@@ -46,12 +46,15 @@ export default async function QuestionVersionPage({
       </h1>
       <p className={ui.muted}>
         {q.bank.curriculumComponentRef} · current version v{q.version.versionNo}
-        {q.version.firstServedAt ? " (served to learners, so it can't be edited)" : ""}. Papers already written keep the version they
-        were served.
+        {q.version.firstServedAt
+          ? " (served to learners, so it can't be edited)"
+          : ""}
+        . Papers already written keep the version they were served.
       </p>
       {versioned ? (
         <p role="status" className={ui.bannerSuccess}>
-          New version saved and now in use for new papers.{warnings ? ` Check: ${warnings}` : ""}
+          New version saved. It is used for new papers once an assessor and then a moderator approve it.
+          {warnings ? ` Check: ${warnings}` : ""}
         </p>
       ) : null}
       {sp.error ? (
@@ -61,12 +64,24 @@ export default async function QuestionVersionPage({
       ) : null}
       <form action={newVersionAction} className={ui.stack}>
         <input type="hidden" name="questionId" value={questionId} />
-        <input type="hidden" name="back" value={`${path}?back=${encodeURIComponent(back)}`} />
+        <input
+          type="hidden"
+          name="back"
+          value={`${path}?back=${encodeURIComponent(back)}`}
+        />
         <div className={ui.field}>
           <label htmlFor="stem" className={ui.label}>
             Question
           </label>
-          <textarea id="stem" name="stem" className={ui.input} rows={3} defaultValue={q.version.stem} required />
+          <textarea
+            placeholder=" "
+            id="stem"
+            name="stem"
+            className={ui.input}
+            rows={3}
+            defaultValue={q.version.stem}
+            required
+          />
         </div>
         {short ? (
           <fieldset className={styles.panel}>
@@ -78,15 +93,37 @@ export default async function QuestionVersionPage({
                   <label className={ui.srOnly} htmlFor={`crit${i}`}>
                     Criterion {i + 1}
                   </label>
-                  <input id={`crit${i}`} name={`crit${i}`} className={ui.input} style={{ flex: 3 }} defaultValue={c?.label ?? ""} placeholder={`Criterion ${i + 1}`} />
+                  <input
+                    id={`crit${i}`}
+                    name={`crit${i}`}
+                    className={ui.input}
+                    style={{ flex: 3 }}
+                    defaultValue={c?.label ?? ""}
+                    placeholder={`Criterion ${i + 1}`}
+                  />
                   <label className={ui.srOnly} htmlFor={`max${i}`}>
                     Maximum marks
                   </label>
-                  <input id={`max${i}`} name={`max${i}`} type="number" min={1} max={100} className={styles.smallInput} defaultValue={c?.maxMarks ?? 1} />
+                  <input
+                    id={`max${i}`}
+                    name={`max${i}`}
+                    type="number"
+                    min={1}
+                    max={100}
+                    className={styles.smallInput}
+                    defaultValue={c?.maxMarks ?? 1}
+                  />
                   <label className={ui.srOnly} htmlFor={`guide${i}`}>
                     Guidance
                   </label>
-                  <input id={`guide${i}`} name={`guide${i}`} className={ui.input} style={{ flex: 3 }} defaultValue={c?.guidance ?? ""} placeholder="Guidance for markers (optional)" />
+                  <input
+                    id={`guide${i}`}
+                    name={`guide${i}`}
+                    className={ui.input}
+                    style={{ flex: 3 }}
+                    defaultValue={c?.guidance ?? ""}
+                    placeholder="Guidance for markers (optional)"
+                  />
                 </div>
               );
             })}
@@ -94,24 +131,46 @@ export default async function QuestionVersionPage({
         ) : (
           <fieldset className={styles.panel}>
             <legend className={styles.panelTitle}>
-              Answers ({q.version.type === "multi" ? "tick every correct answer" : "tick the one correct answer"})
+              Answers (
+              {q.version.type === "multi"
+                ? "tick every correct answer"
+                : "tick the one correct answer"}
+              )
             </legend>
             {Array.from({ length: SLOTS }, (_, i) => {
               const o = q.options[i];
               return (
                 <div key={i} className={ui.row}>
                   <label className={ui.checkbox}>
-                    <input type="checkbox" name="correct" value={i} defaultChecked={o?.isCorrect ?? false} />
+                    <input
+                      type="checkbox"
+                      name="correct"
+                      value={i}
+                      defaultChecked={o?.isCorrect ?? false}
+                    />
                     <span className={ui.srOnly}>Answer {i + 1} is correct</span>
                   </label>
                   <label className={ui.srOnly} htmlFor={`opt${i}`}>
                     Answer {i + 1}
                   </label>
-                  <input id={`opt${i}`} name={`opt${i}`} className={ui.input} style={{ flex: 1 }} defaultValue={o?.label ?? ""} placeholder={`Answer ${i + 1}`} />
+                  <input
+                    id={`opt${i}`}
+                    name={`opt${i}`}
+                    className={ui.input}
+                    style={{ flex: 1 }}
+                    defaultValue={o?.label ?? ""}
+                    placeholder={`Answer ${i + 1}`}
+                  />
                   <label className={ui.srOnly} htmlFor={`pin${i}`}>
                     Position
                   </label>
-                  <select id={`pin${i}`} name={`pin${i}`} className={ui.select} style={{ width: "auto" }} defaultValue={o?.pinnedPosition?.toString() ?? ""}>
+                  <select
+                    id={`pin${i}`}
+                    name={`pin${i}`}
+                    className={ui.select}
+                    style={{ width: "auto" }}
+                    defaultValue={o?.pinnedPosition?.toString() ?? ""}
+                  >
                     <option value="">Shuffled</option>
                     <option value="-1">Pinned last</option>
                     <option value="0">Pinned first</option>
@@ -119,14 +178,28 @@ export default async function QuestionVersionPage({
                 </div>
               );
             })}
-            <p className={ui.hint}>Pin &quot;All of the above&quot; / &quot;None of the above&quot; so they aren&apos;t shuffled.</p>
+            <p className={ui.hint}>
+              Pin &quot;All of the above&quot; / &quot;None of the above&quot;
+              so they aren&apos;t shuffled.
+            </p>
           </fieldset>
         )}
         <div className={ui.field}>
           <label htmlFor="feedback" className={ui.label}>
-            Explanation (shown after practice assessments)
+            Explanation
           </label>
-          <textarea id="feedback" name="feedback" className={ui.input} rows={3} defaultValue={q.version.feedback ?? ""} />
+          <textarea
+            placeholder=" "
+            id="feedback"
+            name="feedback"
+            className={ui.input}
+            rows={3}
+            defaultValue={q.version.feedback ?? ""}
+            aria-describedby="feedback-hint"
+          />
+          <p id="feedback-hint" className={ui.hint}>
+            Shown after practice assessments.
+          </p>
         </div>
         <button type="submit" className={ui.button}>
           Save as v{q.version.versionNo + 1}

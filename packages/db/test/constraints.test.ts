@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as s from "../src/schema";
+import { approveForTest } from "../src/testing";
 import {
   createTestDb,
   expectPgError,
@@ -9,6 +11,20 @@ import {
 } from "./helpers";
 
 let t: TestDb;
+
+/** Insert a draft content item, approve it (ADR-019), then publish it. */
+async function publishApproved(values: typeof s.contentItems.$inferInsert) {
+  const [item] = await t.db
+    .insert(s.contentItems)
+    .values({ ...values, status: "draft" })
+    .returning();
+  await approveForTest(t.db, { type: "content_item", id: item!.id, version: item!.version });
+  await t.db
+    .update(s.contentItems)
+    .set({ status: "published" })
+    .where(eq(s.contentItems.id, item!.id));
+}
+
 beforeAll(async () => {
   t = await createTestDb();
 });
@@ -112,14 +128,14 @@ describe("content items", () => {
       mediaAssetId: "TEST-ASSET",
     });
     await expectPgError(
-      t.db.insert(s.contentItems).values({
+      publishApproved({
         sectionId: f.section.id,
         kind: "audio",
         title: "Published audio",
         mediaAssetId: "TEST-ASSET",
-        status: "published",
       }),
       PG.checkViolation,
+      /content_items_published_media_has_transcript/,
     );
   });
 
@@ -147,27 +163,26 @@ describe("learning content (captions, transcripts, library, progress)", () => {
   it("published video needs captions", async () => {
     const f = await makeFixture(t.db);
     await expectPgError(
-      t.db.insert(s.contentItems).values({
+      publishApproved({
         sectionId: f.section.id,
         kind: "video",
         title: "No captions",
         mediaAssetId: "A",
         transcript: "T",
-        status: "published",
       }),
       PG.checkViolation,
+      /content_items_published_video_has_captions/,
     );
   });
 
   it("the section text may serve as the transcript", async () => {
     const f = await makeFixture(t.db);
-    await t.db.insert(s.contentItems).values({
+    await publishApproved({
       sectionId: f.section.id,
       kind: "audio",
       title: "Audio narrating the text",
       mediaAssetId: "A",
       transcriptIsSectionText: true,
-      status: "published",
     });
   });
 

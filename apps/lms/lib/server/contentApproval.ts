@@ -1,0 +1,251 @@
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import {
+  contentApprovals,
+  contentItems,
+  practicalBriefs,
+  questionVersions,
+  questions,
+  reviewFlags,
+} from "db";
+import type { AccessContext, Requirement } from "@/lib/access";
+import { writeAudit } from "./audit";
+import { authorize } from "./auth";
+import type { ServerCtx } from "./context";
+
+/**
+ * Content approval workflow (docs/lms/decisions.md ADR-019). A question
+ * version, a section's content item version or a practical brief reaches
+ * learners only after an assessor approves it and then a different moderator
+ * approves it. Database triggers (migration 0026) enforce the order, the roles,
+ * append-only records and that approved versions are never edited; this module
+ * gives the same rules friendly errors and does the follow-on step when a
+ * moderator approves (activate the question version or publish the text).
+ *
+ * No screens yet: approval screens go through the design gate (CLAUDE.md).
+ */
+
+export type ApprovalTargetType = "question_version" | "content_item" | "practical_brief";
+export type ApprovalStage = "assessor" | "moderator";
+export type ApprovalOutcome = "approved" | "changes_requested";
+
+export class ApprovalError extends Error {
+  constructor(
+    public readonly code: "not_found" | "order" | "same_person" | "already",
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApprovalError";
+  }
+}
+
+const STAGE_ROLE: Record<ApprovalStage, Requirement> = {
+  assessor: { kind: "roles", anyOf: ["assessor"], stepUp: true },
+  moderator: { kind: "roles", anyOf: ["moderator"], stepUp: true },
+};
+/** Who may see review flags and approval state (never learners or facilitators). */
+const REVIEWERS: Requirement = { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin"], stepUp: true };
+
+type Ctx = ServerCtx;
+type DbCtx = Pick<ServerCtx, "db">;
+
+/** The version an approval refers to: question version number, content item version, or 1 for briefs. */
+async function targetVersion(ctx: DbCtx, type: ApprovalTargetType, id: string): Promise<number | null> {
+  if (type === "question_version") {
+    const [v] = await ctx.db.select({ n: questionVersions.versionNo }).from(questionVersions).where(eq(questionVersions.id, id));
+    return v?.n ?? null;
+  }
+  if (type === "content_item") {
+    const [c] = await ctx.db.select({ n: contentItems.version }).from(contentItems).where(eq(contentItems.id, id));
+    return c?.n ?? null;
+  }
+  const [b] = await ctx.db.select({ id: practicalBriefs.id }).from(practicalBriefs).where(eq(practicalBriefs.id, id));
+  return b ? 1 : null;
+}
+
+export type ReviewState = {
+  assessor: { outcome: ApprovalOutcome; reviewerId: string | null } | null;
+  moderator: { outcome: ApprovalOutcome; reviewerId: string | null } | null;
+  approved: boolean;
+};
+
+/** Latest outcome per stage for one target version (an approval is final for its stage). */
+export async function reviewState(ctx: DbCtx, type: ApprovalTargetType, id: string, version: number): Promise<ReviewState> {
+  const rows = await ctx.db
+    .select({ stage: contentApprovals.stage, outcome: contentApprovals.outcome, reviewerId: contentApprovals.reviewerId })
+    .from(contentApprovals)
+    .where(and(eq(contentApprovals.targetType, type), eq(contentApprovals.targetId, id), eq(contentApprovals.targetVersion, version)))
+    .orderBy(asc(contentApprovals.createdAt));
+  const pick = (stage: ApprovalStage) => {
+    const mine = rows.filter((r) => r.stage === stage);
+    const approved = mine.find((r) => r.outcome === "approved");
+    const last = approved ?? mine[mine.length - 1];
+    return last ? { outcome: last.outcome, reviewerId: last.reviewerId } : null;
+  };
+  const assessor = pick("assessor");
+  const moderator = pick("moderator");
+  return { assessor, moderator, approved: moderator?.outcome === "approved" };
+}
+
+/** True when an assessor and then a moderator approved this version. */
+export async function isApproved(ctx: DbCtx, type: ApprovalTargetType, id: string, version: number): Promise<boolean> {
+  return (await reviewState(ctx, type, id, version)).approved;
+}
+
+/**
+ * Record an assessor or moderator review. A moderator approval of a question
+ * version makes it the version served (the question becomes active); of a
+ * content item, it publishes that text and unpublishes the version it replaces.
+ */
+export async function recordReview(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  input: { type: ApprovalTargetType; targetId: string; stage: ApprovalStage; outcome: ApprovalOutcome; note?: string },
+): Promise<{ approved: boolean }> {
+  const a = await authorize(ctx, actor, STAGE_ROLE[input.stage], `content.review.${input.stage}`);
+  const version = await targetVersion(ctx, input.type, input.targetId);
+  if (version === null) throw new ApprovalError("not_found", "That item no longer exists.");
+  const state = await reviewState(ctx, input.type, input.targetId, version);
+  const mine = input.stage === "assessor" ? state.assessor : state.moderator;
+  if (mine?.outcome === "approved") throw new ApprovalError("already", "This version is already approved at this stage.");
+  if (input.stage === "moderator" && input.outcome === "approved") {
+    if (state.assessor?.outcome !== "approved") throw new ApprovalError("order", "An assessor must approve this version first.");
+    if (state.assessor.reviewerId === a.userId) {
+      throw new ApprovalError("same_person", "You approved this as the assessor; a different moderator must approve it.");
+    }
+  }
+  const note = input.note?.trim().slice(0, 2000) || null;
+
+  await ctx.db.transaction(async (tx) => {
+    await tx.insert(contentApprovals).values({
+      targetType: input.type,
+      targetId: input.targetId,
+      targetVersion: version,
+      stage: input.stage,
+      outcome: input.outcome,
+      reviewerId: a.userId,
+      note,
+    });
+    if (input.stage !== "moderator" || input.outcome !== "approved") return;
+    if (input.type === "question_version") {
+      const [v] = await tx.select({ questionId: questionVersions.questionId }).from(questionVersions).where(eq(questionVersions.id, input.targetId));
+      // As before ADR-019, a new version brings a retired question back into use.
+      await tx
+        .update(questions)
+        .set({ currentVersionId: input.targetId, status: "active" })
+        .where(eq(questions.id, v!.questionId));
+    } else if (input.type === "content_item") {
+      const [item] = await tx.select().from(contentItems).where(eq(contentItems.id, input.targetId));
+      // The text this version replaces (same section, kind and position) stops being shown.
+      await tx
+        .update(contentItems)
+        .set({ status: "draft" })
+        .where(
+          and(
+            eq(contentItems.sectionId, item!.sectionId),
+            eq(contentItems.kind, item!.kind),
+            eq(contentItems.sortOrder, item!.sortOrder),
+            eq(contentItems.status, "published"),
+            ne(contentItems.id, item!.id),
+          ),
+        );
+      await tx.update(contentItems).set({ status: "published" }).where(eq(contentItems.id, item!.id));
+    }
+    // Practical briefs are published by the SDP admin once approved (briefAuthoring.publishBrief).
+  });
+
+  await writeAudit(ctx, {
+    action: "content.review.recorded",
+    actorId: a.userId,
+    entityType: input.type,
+    entityId: input.targetId,
+    after: { version, stage: input.stage, outcome: input.outcome },
+  });
+  return { approved: input.stage === "moderator" && input.outcome === "approved" };
+}
+
+export type ReviewFlagView = {
+  id: string;
+  source: "inline_comment" | "added_log";
+  sourceRef: string | null;
+  note: string;
+  status: "open" | "resolved";
+};
+
+/** Review flags on one item, for assessors, moderators and SDP admins only. */
+export async function reviewFlagsFor(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  target: { type: "qualification" | "module" | "section" | "question" | "practical_brief"; id: string },
+): Promise<ReviewFlagView[]> {
+  await authorize(ctx, actor, REVIEWERS, "content.flags.view");
+  return ctx.db
+    .select({ id: reviewFlags.id, source: reviewFlags.source, sourceRef: reviewFlags.sourceRef, note: reviewFlags.note, status: reviewFlags.status })
+    .from(reviewFlags)
+    .where(and(eq(reviewFlags.targetType, target.type), eq(reviewFlags.targetId, target.id)))
+    .orderBy(asc(reviewFlags.createdAt));
+}
+
+/** An assessor or moderator marks a flag as checked. */
+export async function resolveReviewFlag(ctx: Ctx, actor: AccessContext | null, flagId: string): Promise<void> {
+  const a = await authorize(ctx, actor, { kind: "roles", anyOf: ["assessor", "moderator"], stepUp: true }, "content.flags.resolve");
+  const done = await ctx.db
+    .update(reviewFlags)
+    .set({ status: "resolved", resolvedBy: a.userId, resolvedAt: ctx.now() })
+    .where(and(eq(reviewFlags.id, flagId), eq(reviewFlags.status, "open")))
+    .returning({ id: reviewFlags.id });
+  if (done.length === 0) return;
+  await writeAudit(ctx, { action: "content.flag.resolved", actorId: a.userId, entityType: "review_flag", entityId: flagId });
+}
+
+export type PendingReview = { type: ApprovalTargetType; id: string; version: number; waitingFor: ApprovalStage };
+
+/**
+ * What is waiting for review: draft content item versions, question versions
+ * newer than the served one (or of draft questions) and draft briefs that are
+ * not yet approved by a moderator.
+ */
+export async function pendingReviews(ctx: Ctx, actor: AccessContext | null, limit = 500): Promise<PendingReview[]> {
+  await authorize(ctx, actor, REVIEWERS, "content.review.queue");
+  const approvedAt = (type: ApprovalTargetType, stage: ApprovalStage) =>
+    ctx.db
+      .select({ id: contentApprovals.targetId, version: contentApprovals.targetVersion })
+      .from(contentApprovals)
+      .where(and(eq(contentApprovals.targetType, type), eq(contentApprovals.stage, stage), eq(contentApprovals.outcome, "approved")));
+  const out: PendingReview[] = [];
+  const classify = async (type: ApprovalTargetType, items: { id: string; version: number }[]) => {
+    if (items.length === 0) return;
+    const key = (r: { id: string; version: number }) => `${r.id}:${r.version}`;
+    const a = new Set((await approvedAt(type, "assessor")).map(key));
+    const m = new Set((await approvedAt(type, "moderator")).map(key));
+    for (const i of items) {
+      if (m.has(key(i))) continue;
+      out.push({ type, id: i.id, version: i.version, waitingFor: a.has(key(i)) ? "moderator" : "assessor" });
+    }
+  };
+  // Question versions: of draft questions (current version), or newer than the served version.
+  const versions = await ctx.db
+    .select({ id: questionVersions.id, version: questionVersions.versionNo })
+    .from(questionVersions)
+    .innerJoin(questions, eq(questions.id, questionVersions.questionId))
+    .where(
+      sql`${questions.status} <> 'retired' AND (
+        (${questions.status} = 'draft' AND ${questionVersions.id} = ${questions.currentVersionId})
+        OR ${questionVersions.versionNo} > coalesce((SELECT cv.version_no FROM question_versions cv WHERE cv.id = ${questions.currentVersionId}), 0)
+      )`,
+    )
+    .limit(limit);
+  await classify("question_version", versions);
+  const drafts = await ctx.db
+    .select({ id: contentItems.id, version: contentItems.version })
+    .from(contentItems)
+    .where(eq(contentItems.status, "draft"))
+    .limit(limit);
+  await classify("content_item", drafts);
+  const briefs = await ctx.db
+    .select({ id: practicalBriefs.id })
+    .from(practicalBriefs)
+    .where(inArray(practicalBriefs.status, ["draft"]))
+    .limit(limit);
+  await classify("practical_brief", briefs.map((b) => ({ id: b.id, version: 1 })));
+  return out;
+}

@@ -234,7 +234,8 @@ export function ContactFields({
           <h3 className={styles.groupTitle}>Postal address</h3>
           <TextField
             name="postalAddress.line1"
-            label="Line 1 (e.g. PO Box or street)"
+            label="Line 1"
+            hint="For example, PO Box or street."
             defaultValue={values.postalAddress.line1}
             error={errors["postalAddress.line1"]}
             maxLength={50}

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { staffEditMessageAction, staffSendMessageAction } from "@/app/staff/comms-actions";
+import {
+  staffEditMessageAction,
+  staffSendMessageAction,
+} from "@/app/staff/comms-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/staff.module.css";
 import { StatusBanner, longDateTimeFmt } from "@/components/comms/staff/Shared";
@@ -43,12 +46,18 @@ export default async function StaffConversationPage({
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {c.other.name}
       </h1>
-      <p className={ui.muted}>Private: only you and {c.other.name} can read this. It is kept in the cohort&apos;s communication log.</p>
+      <p className={ui.muted}>
+        Private: only you and {c.other.name} can read this. It is kept in the
+        cohort&apos;s communication log.
+      </p>
       <StatusBanner done={sp.done} error={sp.error} messages={DONE} />
 
       <ol className={`${styles.list} ${styles.thread}`} aria-label="Messages">
         {c.messages.map((m) => (
-          <li key={m.id} className={`${styles.bubble} ${m.mine ? styles.bubbleMine : ""}`}>
+          <li
+            key={m.id}
+            className={`${styles.bubble} ${m.mine ? styles.bubbleMine : ""}`}
+          >
             <div className={styles.itemHead}>
               <strong>{m.mine ? "You" : m.author}</strong>
               <span className={styles.meta}>
@@ -72,7 +81,16 @@ export default async function StaffConversationPage({
                   <label htmlFor={`edit-${m.id}`} className={ui.srOnly}>
                     Edit your message
                   </label>
-                  <textarea id={`edit-${m.id}`} name="body" className={ui.textarea} rows={3} required maxLength={5000} defaultValue={m.body ?? ""} />
+                  <textarea
+                    placeholder=" "
+                    id={`edit-${m.id}`}
+                    name="body"
+                    className={ui.textarea}
+                    rows={3}
+                    required
+                    maxLength={5000}
+                    defaultValue={m.body ?? ""}
+                  />
                   <div>
                     <button type="submit" className={ui.secondary}>
                       Save changes
@@ -91,8 +109,19 @@ export default async function StaffConversationPage({
         <label htmlFor="msg-body" className={ui.label}>
           Reply
         </label>
-        <textarea id="msg-body" name="body" className={ui.textarea} rows={4} required maxLength={5000} />
-        <p className={ui.hint}>Text and links only. The learner gets a notification without your message text.</p>
+        <textarea
+          placeholder=" "
+          id="msg-body"
+          name="body"
+          className={ui.textarea}
+          rows={4}
+          required
+          maxLength={5000}
+        />
+        <p className={ui.hint}>
+          Text and links only. The learner gets a notification without your
+          message text.
+        </p>
         <div>
           <button type="submit" className={ui.button}>
             <Icon name="send" size={18} /> Send

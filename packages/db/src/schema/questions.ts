@@ -11,9 +11,10 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, updatedAt } from "./columns";
+import { createdAt, id, tenantId, tenantKey, updatedAt } from "./columns";
 import {
   blueprintKind,
   lifecycleStatus,
@@ -26,15 +27,23 @@ export const questionBanks = pgTable(
   "question_banks",
   {
     id: id(),
+    tenantId: tenantId(),
     moduleId: uuid()
       .notNull()
       .references(() => modules.id),
     curriculumComponentRef: text().notNull(),
     title: text().notNull(),
+    // Package id, e.g. "bank:KM-02-KT01-KT0101" or "checks:KM-02-S01".
+    externalRef: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("question_banks_module_idx").on(t.moduleId)],
+  (t) => [
+    index("question_banks_module_idx").on(t.moduleId),
+    uniqueIndex("question_banks_tenant_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.moduleId, t.externalRef)
+      .where(sql`${t.externalRef} IS NOT NULL`),
+  ],
 );
 
 export const questions = pgTable(
@@ -44,12 +53,24 @@ export const questions = pgTable(
     bankId: uuid()
       .notNull()
       .references(() => questionBanks.id),
+    tenantId: tenantId(),
+    // The version learners are served. A newer version waits for approval and
+    // becomes current only when a moderator approves it (ADR-019).
     currentVersionId: uuid().references((): AnyPgColumn => questionVersions.id),
     status: lifecycleStatus().notNull().default("draft"),
+    // Package id, e.g. "KM-02-S01-Q01" or "KM-02-B001".
+    externalRef: text(),
+    curriculumComponentRef: text(),
+    sectionId: uuid().references(() => sections.id),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("questions_bank_idx").on(t.bankId)],
+  (t) => [
+    index("questions_bank_idx").on(t.bankId),
+    uniqueIndex("questions_tenant_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.externalRef)
+      .where(sql`${t.externalRef} IS NOT NULL`),
+  ],
 );
 
 /**
@@ -71,6 +92,9 @@ export const questionVersions = pgTable(
     feedback: text(),
     // Marks for the item: 1 for single/multi; the rubric total for short answers.
     maxMarks: integer().notNull().default(1),
+    difficulty: text(),
+    cognitiveLevel: text(),
+    sourceRef: text(),
     firstServedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -81,6 +105,14 @@ export const questionVersions = pgTable(
     ),
     check("question_versions_version_positive", sql`${t.versionNo} >= 1`),
     check("question_versions_max_marks", sql`${t.maxMarks} >= 1`),
+    check(
+      "question_versions_difficulty",
+      sql`${t.difficulty} IS NULL OR ${t.difficulty} IN ('easy', 'medium', 'hard')`,
+    ),
+    check(
+      "question_versions_cognitive_level",
+      sql`${t.cognitiveLevel} IS NULL OR ${t.cognitiveLevel} IN ('recall', 'understand', 'apply', 'analyse', 'evaluate', 'create')`,
+    ),
   ],
 );
 

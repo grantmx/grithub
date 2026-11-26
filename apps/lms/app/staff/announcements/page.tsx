@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
-import { pinAnnouncementAction, publishAnnouncementAction } from "@/app/staff/comms-actions";
+import {
+  pinAnnouncementAction,
+  publishAnnouncementAction,
+} from "@/app/staff/comms-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/staff.module.css";
-import { CohortPicker, NoCohorts, StatusBanner, longDateTimeFmt } from "@/components/comms/staff/Shared";
+import {
+  CohortPicker,
+  NoCohorts,
+  StatusBanner,
+  longDateTimeFmt,
+} from "@/components/comms/staff/Shared";
 import ui from "@/components/ui.module.css";
-import { ANNOUNCE_ROLES, listCohortAnnouncements } from "@/lib/server/announcements";
+import {
+  ANNOUNCE_ROLES,
+  listCohortAnnouncements,
+} from "@/lib/server/announcements";
 import { staffCohorts } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 
@@ -34,7 +45,11 @@ export default async function AnnouncementsPage({
 
   return (
     <div className={styles.page}>
-      <CohortPicker title="Announcements" cohorts={cohorts} selected={cohort.id} />
+      <CohortPicker
+        title="Announcements"
+        cohorts={cohorts}
+        selected={cohort.id}
+      />
       <StatusBanner done={sp.done} error={sp.error} messages={DONE} />
 
       <form action={publishAnnouncementAction} className={styles.form}>
@@ -45,22 +60,45 @@ export default async function AnnouncementsPage({
           <label htmlFor="ann-title" className={ui.label}>
             Title
           </label>
-          <input id="ann-title" name="title" className={ui.input} required maxLength={200} />
+          <input
+            placeholder=" "
+            id="ann-title"
+            name="title"
+            className={ui.input}
+            required
+            maxLength={200}
+          />
         </div>
         <div className={ui.field}>
           <label htmlFor="ann-body" className={ui.label}>
             Message
           </label>
-          <textarea id="ann-body" name="body" className={ui.textarea} rows={6} required maxLength={20000} aria-describedby="ann-body-hint" />
+          <textarea
+            placeholder=" "
+            id="ann-body"
+            name="body"
+            className={ui.textarea}
+            rows={6}
+            required
+            maxLength={20000}
+            aria-describedby="ann-body-hint"
+          />
           <p id="ann-body-hint" className={ui.hint}>
-            You can use the same formatting as section text: headings, lists, links and **bold**.
+            You can use the same formatting as section text: headings, lists,
+            links and **bold**.
           </p>
         </div>
         <label className={ui.checkbox}>
           <input type="checkbox" name="pin" value="1" />
-          <span>Pin to top. It replaces the current pinned announcement for this cohort.</span>
+          <span>
+            Pin to top. It replaces the current pinned announcement for this
+            cohort.
+          </span>
         </label>
-        <p className={ui.hint}>Every learner in the cohort gets a notification, and an email if they have chosen instant emails.</p>
+        <p className={ui.hint}>
+          Every learner in the cohort gets a notification, and an email if they
+          have chosen instant emails.
+        </p>
         <div>
           <button type="submit" className={ui.button}>
             Post announcement
@@ -85,14 +123,21 @@ export default async function AnnouncementsPage({
                   </span>
                 ) : null}
                 <span className={styles.meta}>
-                  {a.author} · {a.publishedAt ? longDateTimeFmt.format(a.publishedAt) : "Not published"}
+                  {a.author} ·{" "}
+                  {a.publishedAt
+                    ? longDateTimeFmt.format(a.publishedAt)
+                    : "Not published"}
                 </span>
               </div>
               <p className={styles.body}>{a.body}</p>
               <form action={pinAnnouncementAction} className={styles.actions}>
                 <input type="hidden" name="id" value={a.id} />
                 <input type="hidden" name="back" value={back} />
-                <input type="hidden" name="pinned" value={a.pinnedAt ? "0" : "1"} />
+                <input
+                  type="hidden"
+                  name="pinned"
+                  value={a.pinnedAt ? "0" : "1"}
+                />
                 <button type="submit" className={ui.textButton}>
                   {a.pinnedAt ? "Unpin" : "Pin to top"}
                 </button>

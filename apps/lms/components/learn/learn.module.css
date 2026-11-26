@@ -1,8 +1,8 @@
 /* Learner experience. Tokens only (design.md §9). */
 
 .pageTitle {
-  font-size: var(--text-2xl);
-  line-height: var(--leading-2xl);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
   margin: 0;
 }
 
@@ -223,16 +223,9 @@
 }
 
 .sectionTitle {
-  font-size: var(--text-2xl);
-  line-height: var(--leading-2xl);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
   margin: 0;
-}
-
-@media (min-width: 900px) {
-  .sectionTitle {
-    font-size: var(--text-3xl);
-    line-height: var(--leading-3xl);
-  }
 }
 
 /* Media: featured, but nothing loads until the learner presses play. */
@@ -725,4 +718,23 @@
   margin: 0;
   flex-shrink: 0;
   accent-color: var(--color-accent);
+}
+
+/* Learn page browse list (design.md §14, 2026-11-14). */
+.summary {
+  margin: 0;
+}
+
+.interest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: auto;
+}
+
+.topicHeading {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  margin: 0 0 var(--space-3);
 }

@@ -120,6 +120,7 @@ export function TextField({
         className={`${ui.input} ${error ? styles.invalid : ""}`}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(name, hint, error)}
+        placeholder=" "
         {...input}
       />
       <Message name={name} hint={hint} error={error} />
@@ -317,15 +318,10 @@ export function AreaPicker({
 
   return (
     <div className={ui.field}>
-      <label htmlFor={fieldId(name)} className={ui.label}>
-        Area where you live
-      </label>
-      <p id={hintId(name)} className={ui.hint}>
-        {province
-          ? "Start typing your suburb, town or village, then choose it from the list."
-          : "Choose your province first."}
-      </p>
-      <div className={styles.combo}>
+      <div className={`${ui.field} ${styles.combo}`}>
+        <label htmlFor={fieldId(name)} className={ui.label}>
+          Area where you live
+        </label>
         <input
           id={fieldId(name)}
           type="text"
@@ -341,6 +337,7 @@ export function AreaPicker({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, "hint", error)}
           className={`${ui.input} ${error ? styles.invalid : ""}`}
+          placeholder=" "
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -384,6 +381,11 @@ export function AreaPicker({
           </ul>
         ) : null}
       </div>
+      <p id={hintId(name)} className={ui.hint}>
+        {province
+          ? "Start typing your suburb, town or village, then choose it from the list."
+          : "Choose your province first."}
+      </p>
       <input type="hidden" name={name} value={chosen?.code ?? ""} />
       <input type="hidden" name={`${name}Label`} value={chosen?.label ?? ""} />
       <p className={ui.hint} aria-live="polite">

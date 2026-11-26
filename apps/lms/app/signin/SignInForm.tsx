@@ -105,6 +105,7 @@ export function SignInForm({
             Email
           </label>
           <input
+            placeholder=" "
             id="email"
             name="email"
             type="email"

@@ -13,6 +13,7 @@ import {
   readMuxConfig,
   type PlaybackGrant,
 } from "@/lib/server/mux";
+import { CatalogueError, setInterest } from "@/lib/server/catalogue";
 import { savePreferences } from "@/lib/server/preferences";
 import { RATE_LIMITS, enforceRateLimit } from "@/lib/server/ratelimit";
 import { InputError, checkId, id, optionalText } from "@/lib/server/input";
@@ -49,6 +50,21 @@ export async function savePreferencesAction(form: FormData): Promise<void> {
     theme: optionalText(form, "theme", 100),
   });
   redirect(await backTo("/"));
+}
+
+/** "I'm interested" / "Remove" on a Learn page course card. */
+export async function courseInterestAction(form: FormData): Promise<void> {
+  const { ctx, actor } = await requireActor();
+  const qualificationId = id(form, "qualificationId");
+  const interested = optionalText(form, "interested", 1) === "1";
+  try {
+    await setInterest(ctx, actor, qualificationId, interested);
+  } catch (e) {
+    if (e instanceof CatalogueError || e instanceof InputError)
+      redirect("/learn?interest=error#browse");
+    throw e;
+  }
+  redirect(`/learn#course-${qualificationId}`);
 }
 
 const sectionUrl = (sectionId: string, hash = "") =>

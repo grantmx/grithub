@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { reopenTicketAction, ticketReplyAction } from "@/app/(learn)/comms-actions";
+import {
+  reopenTicketAction,
+  ticketReplyAction,
+} from "@/app/(learn)/comms-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/learner.module.css";
 import { Notice } from "@/components/comms/learner/Notice";
@@ -48,11 +51,14 @@ export default async function TicketPage({
       <h1 className={learn.pageTitle}>{tk.subject}</h1>
       <p className={styles.itemMeta}>
         <span className={finished ? styles.ok : undefined}>
-          <Icon name={finished ? "done" : "inProgress"} size={18} /> {STATUS_LABEL[tk.status]}
+          <Icon name={finished ? "done" : "inProgress"} size={18} />{" "}
+          {STATUS_LABEL[tk.status]}
         </span>{" "}
         · {CATEGORY_LABEL[tk.category]}
         {tk.cohortName ? ` · ${tk.cohortName}` : ""}
-        {!tk.firstRespondedAt && !finished ? ` · reply due ${fmtDateTime(tk.firstResponseDueAt)}` : ""}
+        {!tk.firstRespondedAt && !finished
+          ? ` · reply due ${fmtDateTime(tk.firstResponseDueAt)}`
+          : ""}
       </p>
       <Notice done={sp.done} error={sp.error} />
 
@@ -60,7 +66,10 @@ export default async function TicketPage({
         <form action={reopenTicketAction} className={styles.noteCard}>
           <input type="hidden" name="ticketId" value={tk.id} />
           <input type="hidden" name="back" value={path} />
-          <p className={styles.postText}>We think this is sorted. If you still need help, tell us and we&apos;ll reopen it.</p>
+          <p className={styles.postText}>
+            We think this is sorted. If you still need help, tell us and
+            we&apos;ll reopen it.
+          </p>
           <div className={styles.actions}>
             <button type="submit" className={learn.secondary}>
               Still need help
@@ -78,10 +87,17 @@ export default async function TicketPage({
           <p className={styles.postText}>{tk.body}</p>
         </li>
         {replies.map((r) => (
-          <li key={r.id} className={r.fromLearner ? styles.postMine : styles.post}>
+          <li
+            key={r.id}
+            className={r.fromLearner ? styles.postMine : styles.post}
+          >
             <p className={styles.postHead}>
-              <span className={styles.author}>{r.fromLearner ? "You" : r.author}</span>
-              {!r.fromLearner ? <span className={styles.tag}>Support</span> : null}
+              <span className={styles.author}>
+                {r.fromLearner ? "You" : r.author}
+              </span>
+              {!r.fromLearner ? (
+                <span className={styles.tag}>Support</span>
+              ) : null}
               <span className={styles.time}>{fmtDateTime(r.createdAt)}</span>
             </p>
             <p className={styles.postText}>{r.body}</p>
@@ -91,7 +107,11 @@ export default async function TicketPage({
 
       {tk.status === "closed" ? (
         <p className={styles.hint}>
-          This ticket is closed. If you need more help, <a href="/messages/help/new" className={learn.textLink}>ask a new question</a>.
+          This ticket is closed. If you need more help,{" "}
+          <a href="/messages/help/new" className={learn.textLink}>
+            ask a new question
+          </a>
+          .
         </p>
       ) : (
         <form action={ticketReplyAction} className={styles.form}>
@@ -99,8 +119,16 @@ export default async function TicketPage({
           <input type="hidden" name="back" value={path} />
           <label className={styles.field}>
             <span className={styles.label}>Add a reply</span>
-            <textarea name="body" className={styles.textarea} required maxLength={5000} />
-            {tk.status === "resolved" ? <span className={styles.hint}>Replying reopens the ticket.</span> : null}
+            <textarea
+              name="body"
+              placeholder=" "
+              className={styles.textarea}
+              required
+              maxLength={5000}
+            />
+            {tk.status === "resolved" ? (
+              <span className={styles.hint}>Replying reopens the ticket.</span>
+            ) : null}
           </label>
           <div className={styles.actions}>
             <button type="submit" className={learn.button}>

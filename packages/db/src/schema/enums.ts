@@ -191,3 +191,33 @@ export const scanStatus = pgEnum("scan_status", [
 // Form 5 readiness and backups (design.md §14, 2026-11-09).
 export const backupRunKind = pgEnum("backup_run_kind", ["backup", "restore_test", "prune"]);
 export const backupRunStatus = pgEnum("backup_run_status", ["ok", "failed"]);
+
+// Content approval (ADR-019): assessor approval, then moderator approval, before
+// a question version, section text or practical brief can reach learners.
+export const approvalTarget = pgEnum("approval_target", [
+  "question_version",
+  "content_item",
+  "practical_brief",
+]);
+export const approvalStage = pgEnum("approval_stage", ["assessor", "moderator"]);
+export const approvalOutcome = pgEnum("approval_outcome", [
+  "approved",
+  "changes_requested",
+]);
+
+// Review flags: items a subject-matter reviewer must check (staff only, never learners).
+export const reviewFlagTarget = pgEnum("review_flag_target", [
+  "qualification",
+  "module",
+  "section",
+  "question",
+  "practical_brief",
+]);
+export const reviewFlagSource = pgEnum("review_flag_source", [
+  "inline_comment",
+  "added_log",
+]);
+export const reviewFlagStatus = pgEnum("review_flag_status", ["open", "resolved"]);
+
+// Optional scripts for audio and video production; never the learner's text.
+export const mediaScriptKind = pgEnum("media_script_kind", ["audio", "video"]);

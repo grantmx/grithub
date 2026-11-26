@@ -59,6 +59,7 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lms_app;
 REVOKE UPDATE, DELETE ON
   audit_log,
   consent_records,
+  content_approvals,
   message_revisions,
   moderation_action_completions,
   moderation_records,

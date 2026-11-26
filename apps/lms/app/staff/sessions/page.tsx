@@ -4,21 +4,32 @@ import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/staff.module.css";
 import { StatusBanner, longDateTimeFmt } from "@/components/comms/staff/Shared";
 import ui from "@/components/ui.module.css";
-import { listStaffSessions, sessionFormOptions } from "@/lib/server/liveSessions";
+import {
+  listStaffSessions,
+  sessionFormOptions,
+} from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Live sessions" };
 export const dynamic = "force-dynamic";
 
 /** Live sessions (design.md §14, 2026-11-08; Form 5 4.2.8): schedule on Zoom, list, open the register. */
-export default async function SessionsPage({ searchParams }: { searchParams: Promise<{ done?: string; error?: string }> }) {
+export default async function SessionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ done?: string; error?: string }>;
+}) {
   const { ctx, actor } = await requirePage("/staff/sessions");
   const sp = await searchParams;
-  const [rows, opts] = await Promise.all([listStaffSessions(ctx, actor), sessionFormOptions(ctx, actor)]);
+  const [rows, opts] = await Promise.all([
+    listStaffSessions(ctx, actor),
+    sessionFormOptions(ctx, actor),
+  ]);
   const now = ctx.now();
   const upcoming = rows.filter((r) => r.endsAt >= now).reverse();
   const past = rows.filter((r) => r.endsAt < now);
-  const multipleQuals = new Set(opts.cohorts.map((c) => c.qualificationId)).size > 1;
+  const multipleQuals =
+    new Set(opts.cohorts.map((c) => c.qualificationId)).size > 1;
 
   const table = (list: typeof rows, isPast: boolean) => (
     <div className={ui.tableWrap}>
@@ -44,7 +55,9 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
               <tr key={r.id}>
                 <td>
                   <a href={`/staff/sessions/${r.id}`}>{r.title}</a>
-                  {r.moduleCode ? <span className={styles.meta}> · {r.moduleCode}</span> : null}
+                  {r.moduleCode ? (
+                    <span className={styles.meta}> · {r.moduleCode}</span>
+                  ) : null}
                 </td>
                 <td>{r.cohortName}</td>
                 <td>{longDateTimeFmt.format(r.startsAt)}</td>
@@ -104,7 +117,12 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
               <label htmlFor="s-cohort" className={ui.label}>
                 Cohort
               </label>
-              <select id="s-cohort" name="cohortId" className={ui.select} required>
+              <select
+                id="s-cohort"
+                name="cohortId"
+                className={ui.select}
+                required
+              >
                 {opts.cohorts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -116,7 +134,12 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
               <label htmlFor="s-module" className={ui.label}>
                 Module (optional)
               </label>
-              <select id="s-module" name="moduleId" className={ui.select} defaultValue="">
+              <select
+                id="s-module"
+                name="moduleId"
+                className={ui.select}
+                defaultValue=""
+              >
                 <option value="">Whole programme</option>
                 {opts.modules.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -124,45 +147,91 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
                   </option>
                 ))}
               </select>
-              {multipleQuals ? <p className={ui.hint}>Pick a module from the cohort&apos;s programme.</p> : null}
+              {multipleQuals ? (
+                <p className={ui.hint}>
+                  Pick a module from the cohort&apos;s programme.
+                </p>
+              ) : null}
             </div>
           </div>
           <div className={ui.field}>
             <label htmlFor="s-title" className={ui.label}>
               Title
             </label>
-            <input id="s-title" name="title" className={ui.input} required maxLength={200} />
+            <input
+              placeholder=" "
+              id="s-title"
+              name="title"
+              className={ui.input}
+              required
+              maxLength={200}
+            />
           </div>
           <div className={ui.field}>
             <label htmlFor="s-details" className={ui.label}>
               Details (optional)
             </label>
-            <textarea id="s-details" name="details" className={ui.textarea} rows={3} maxLength={2000} />
+            <textarea
+              placeholder=" "
+              id="s-details"
+              name="details"
+              className={ui.textarea}
+              rows={3}
+              maxLength={2000}
+            />
           </div>
           <div className={styles.grid2}>
             <div className={ui.field}>
               <label htmlFor="s-start" className={ui.label}>
                 Starts (South African time)
               </label>
-              <input id="s-start" name="startsAt" type="datetime-local" className={ui.input} required />
+              <input
+                id="s-start"
+                name="startsAt"
+                type="datetime-local"
+                className={ui.input}
+                required
+              />
             </div>
             <div className={ui.field}>
               <label htmlFor="s-duration" className={ui.label}>
                 Length (minutes)
               </label>
-              <input id="s-duration" name="durationMinutes" type="number" min={15} max={480} step={5} defaultValue={60} className={ui.input} required />
+              <input
+                placeholder=" "
+                id="s-duration"
+                name="durationMinutes"
+                type="number"
+                min={15}
+                max={480}
+                step={5}
+                defaultValue={60}
+                className={ui.input}
+                required
+              />
             </div>
           </div>
           <div className={ui.field}>
             <label htmlFor="s-join" className={ui.label}>
               Zoom link
             </label>
-            <input id="s-join" name="joinUrl" type="url" className={ui.input} required placeholder="https://zoom.us/j/…" aria-describedby="s-join-hint" />
+            <input
+              id="s-join"
+              name="joinUrl"
+              type="url"
+              className={ui.input}
+              required
+              placeholder="https://zoom.us/j/…"
+              aria-describedby="s-join-hint"
+            />
             <p id="s-join-hint" className={ui.hint}>
               zoom.us links only. Learners always see the link.
             </p>
           </div>
-          <p className={ui.hint}>Every learner in the cohort is emailed a calendar invite now, and again if the session changes or is cancelled.</p>
+          <p className={ui.hint}>
+            Every learner in the cohort is emailed a calendar invite now, and
+            again if the session changes or is cancelled.
+          </p>
           <div>
             <button type="submit" className={ui.button}>
               Schedule session

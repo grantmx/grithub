@@ -187,23 +187,39 @@ Purpose: attendance reporting. LMS attendance is recorded on **assessment days**
 
 Purpose: support load and response-time reporting. **Subject and body are never sent.**
 
+### 3.9 New table: LMS Course Interest (added 2026-11-14)
+
+One row per learner per course, from the Learn page's "I'm interested" (design.md §14, 2026-11-14). Interest only; it is not an enrolment.
+
+| Field            | Type                                 | LMS source                                                                   |
+| ---------------- | ------------------------------------ | ---------------------------------------------------------------------------- |
+| LMS ID (primary) | single line text                     | `course_interests.id` (stable: withdrawing and re-registering reuse the row) |
+| Learner          | link → Learners                      | `user_id`                                                                    |
+| Qualification    | single line text                     | `qualifications.title` (Courses rows are cohorts, so no link)                |
+| Status           | single select: Interested, Withdrawn | `withdrawn_at` null or set                                                   |
+| Interested On    | date                                 | `registered_at`                                                              |
+| Withdrawn On     | date                                 | `withdrawn_at`                                                               |
+
+Purpose: lets the office see who to contact when a new intake opens. The outbox already receives `course_interest.changed` rows (ids only); nothing is sent until the sync is approved and built.
+
 ## 4. Events → Airtable writes
 
-| LMS event                      | Outbox `event_type`        | Airtable write                                                              |
-| ------------------------------ | -------------------------- | --------------------------------------------------------------------------- |
-| Learner invited                | `learner.invited`          | Learners upsert (status Invited, invited on)                                |
-| Learner activated              | `learner.activated`        | Learners upsert (status Active, activated on, consent)                      |
-| Enrolment created or changed   | `enrolment.upserted`       | Courses (if new) → Learners → LMS Enrolments → Courses.Learners             |
-| Section completed              | `section.completed`        | LMS Module Progress + LMS Enrolments (counts)                               |
-| Section check result           | `section_check.graded`     | LMS Module Progress (score and attempt count only)                          |
-| Module progress changed        | `module_progress.changed`  | LMS Module Progress                                                         |
-| Knowledge assessment submitted | `knowledge.submitted`      | Assessments (status Awaiting decision, date)                                |
-| Practical submission status    | `practical.status_changed` | Assessments (status)                                                        |
-| Assessment decision released   | `decision.released`        | Assessments (score, competent or not yet competent)                         |
-| Attendance recorded            | `attendance.recorded`      | Attendance                                                                  |
-| Support ticket opened, closed  | `ticket.changed`           | LMS Support Tickets                                                         |
-| Last active date               | `learner.active`           | Learners + LMS Enrolments. Coalesced to **at most one per learner per day** |
-| Learner deleted or anonymised  | `learner.erased`           | see §5.4                                                                    |
+| LMS event                               | Outbox `event_type`        | Airtable write                                                              |
+| --------------------------------------- | -------------------------- | --------------------------------------------------------------------------- |
+| Learner invited                         | `learner.invited`          | Learners upsert (status Invited, invited on)                                |
+| Learner activated                       | `learner.activated`        | Learners upsert (status Active, activated on, consent)                      |
+| Enrolment created or changed            | `enrolment.upserted`       | Courses (if new) → Learners → LMS Enrolments → Courses.Learners             |
+| Section completed                       | `section.completed`        | LMS Module Progress + LMS Enrolments (counts)                               |
+| Section check result                    | `section_check.graded`     | LMS Module Progress (score and attempt count only)                          |
+| Module progress changed                 | `module_progress.changed`  | LMS Module Progress                                                         |
+| Knowledge assessment submitted          | `knowledge.submitted`      | Assessments (status Awaiting decision, date)                                |
+| Practical submission status             | `practical.status_changed` | Assessments (status)                                                        |
+| Assessment decision released            | `decision.released`        | Assessments (score, competent or not yet competent)                         |
+| Attendance recorded                     | `attendance.recorded`      | Attendance                                                                  |
+| Support ticket opened, closed           | `ticket.changed`           | LMS Support Tickets                                                         |
+| Course interest registered or withdrawn | `course_interest.changed`  | LMS Course Interest (already written to the outbox, 2026-11-14)             |
+| Last active date                        | `learner.active`           | Learners + LMS Enrolments. Coalesced to **at most one per learner per day** |
+| Learner deleted or anonymised           | `learner.erased`           | see §5.4                                                                    |
 
 There are no workplace or logbook events.
 
@@ -306,7 +322,7 @@ To be made in the base after approval, by you in the Airtable UI or by the sync'
    - add **LMS Attempt No** (number);
    - add **LMS Status** (Draft, Submitted, Awaiting decision, Decision released).
 4. Attendance: add the option **Excused** to Presence Status.
-5. Create the tables **LMS Enrolments**, **LMS Module Progress** and **LMS Support Tickets** (§3.6 to §3.8).
+5. Create the tables **LMS Enrolments**, **LMS Module Progress**, **LMS Support Tickets** and **LMS Course Interest** (§3.6 to §3.9).
 
 After that, the new field and table IDs are read once and committed to `fields.ts`.
 

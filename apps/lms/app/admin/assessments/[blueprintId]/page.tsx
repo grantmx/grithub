@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { addRuleAction, publishAction, removeRuleAction, scheduleAction } from "@/app/admin/assess-actions";
+import {
+  addRuleAction,
+  publishAction,
+  removeRuleAction,
+  scheduleAction,
+} from "@/app/admin/assess-actions";
 import styles from "@/components/assess/staff.module.css";
 import ui from "@/components/ui.module.css";
 import { AssessmentError } from "@/lib/server/assessments";
@@ -9,7 +14,11 @@ import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Assessment" };
 
-const dtFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
+const dtFmt = new Intl.DateTimeFormat("en-ZA", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Africa/Johannesburg",
+});
 
 /** Blueprint: rules per curriculum component, publish checks, cohort schedules. */
 export default async function BlueprintPage({
@@ -29,7 +38,16 @@ export default async function BlueprintPage({
     if (e instanceof AssessmentError) notFound();
     throw e;
   }
-  const { blueprint: bp, module: mod, rules, banks, schedules, cohorts, days, validation } = data;
+  const {
+    blueprint: bp,
+    module: mod,
+    rules,
+    banks,
+    schedules,
+    cohorts,
+    days,
+    validation,
+  } = data;
   const draft = bp.status === "draft";
   const summative = bp.kind === "summative";
   const total = rules.reduce((s, r) => s + r.rule.questionCount, 0);
@@ -43,9 +61,16 @@ export default async function BlueprintPage({
         {bp.title}
       </h1>
       <p className={ui.muted}>
-        {summative ? "Summative · written at an assessment day" : "Formative · practice"} · pass mark {bp.passMarkPercent}% ·{" "}
-        {bp.maxAttempts} attempt{bp.maxAttempts === 1 ? "" : "s"} · {bp.timeLimitMinutes ? `${bp.timeLimitMinutes} min` : "no time limit"} ·{" "}
-        {bp.showAnswers ? "answers shown after submitting" : "answers not shown"} · {draft ? "Draft" : "Published (fixed)"}
+        {summative
+          ? "Summative · written at an assessment day"
+          : "Formative · practice"}{" "}
+        · pass mark {bp.passMarkPercent}% · {bp.maxAttempts} attempt
+        {bp.maxAttempts === 1 ? "" : "s"} ·{" "}
+        {bp.timeLimitMinutes ? `${bp.timeLimitMinutes} min` : "no time limit"} ·{" "}
+        {bp.showAnswers
+          ? "answers shown after submitting"
+          : "answers not shown"}{" "}
+        · {draft ? "Draft" : "Published (fixed)"}
       </p>
       {sp.done === "published" ? (
         <p role="status" className={ui.bannerSuccess}>
@@ -66,7 +91,10 @@ export default async function BlueprintPage({
         <h2 id="rules-title" className={styles.panelTitle}>
           Paper blueprint: {total} questions per paper
         </h2>
-        <p className={ui.hint}>Every learner gets the same number of questions from each curriculum component.</p>
+        <p className={ui.hint}>
+          Every learner gets the same number of questions from each curriculum
+          component.
+        </p>
         <div className={ui.tableWrap}>
           <table className={ui.table}>
             <thead>
@@ -109,7 +137,13 @@ export default async function BlueprintPage({
             <label htmlFor="bankId" className={ui.srOnly}>
               Bank
             </label>
-            <select id="bankId" name="bankId" className={ui.select} style={{ width: "auto" }} required>
+            <select
+              id="bankId"
+              name="bankId"
+              className={ui.select}
+              style={{ width: "auto" }}
+              required
+            >
               {banks.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.component}: {b.title}
@@ -119,7 +153,15 @@ export default async function BlueprintPage({
             <label htmlFor="count" className={ui.srOnly}>
               Questions per paper
             </label>
-            <input id="count" name="count" type="number" min={1} max={100} defaultValue={2} className={styles.smallInput} />
+            <input
+              id="count"
+              name="count"
+              type="number"
+              min={1}
+              max={100}
+              defaultValue={2}
+              className={styles.smallInput}
+            />
             <button type="submit" className={ui.secondary}>
               Add or update rule
             </button>
@@ -140,9 +182,16 @@ export default async function BlueprintPage({
             <input type="hidden" name="blueprintId" value={bp.id} />
             <label className={ui.checkbox}>
               <input type="checkbox" name="confirm" value="1" />
-              <span className={ui.hint}>Publish. The rules and settings are then fixed; to change them, create a new assessment.</span>
+              <span className={ui.hint}>
+                Publish. The rules and settings are then fixed; to change them,
+                create a new assessment.
+              </span>
             </label>
-            <button type="submit" className={ui.button} disabled={validation.errors.length > 0}>
+            <button
+              type="submit"
+              className={ui.button}
+              disabled={validation.errors.length > 0}
+            >
               Publish
             </button>
           </form>
@@ -157,12 +206,19 @@ export default async function BlueprintPage({
           <ul className={styles.history}>
             {schedules.map(({ s, cohortName, heldOn, venue }) => (
               <li key={s.id}>
-                {cohortName}: {dtFmt.format(s.opensAt)} – {dtFmt.format(s.closesAt)}
+                {cohortName}: {dtFmt.format(s.opensAt)} –{" "}
+                {dtFmt.format(s.closesAt)}
                 {heldOn ? ` · assessment day ${heldOn}, ${venue}` : ""} ·{" "}
-                <a href={`/admin/assessments/coverage?blueprint=${bp.id}&cohort=${s.cohortId}`}>Coverage</a>
+                <a
+                  href={`/admin/assessments/coverage?blueprint=${bp.id}&cohort=${s.cohortId}`}
+                >
+                  Coverage
+                </a>
               </li>
             ))}
-            {schedules.length === 0 ? <li className={ui.muted}>Not scheduled yet.</li> : null}
+            {schedules.length === 0 ? (
+              <li className={ui.muted}>Not scheduled yet.</li>
+            ) : null}
           </ul>
           <form action={scheduleAction} className={ui.stack}>
             <input type="hidden" name="blueprintId" value={bp.id} />
@@ -171,7 +227,12 @@ export default async function BlueprintPage({
               <label htmlFor="cohortId" className={ui.label}>
                 Cohort
               </label>
-              <select id="cohortId" name="cohortId" className={ui.select} required>
+              <select
+                id="cohortId"
+                name="cohortId"
+                className={ui.select}
+                required
+              >
                 {cohorts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -185,11 +246,16 @@ export default async function BlueprintPage({
                   <label htmlFor="assessmentDay" className={ui.label}>
                     Assessment day
                   </label>
-                  <select id="assessmentDay" name="assessmentDay" className={ui.select}>
+                  <select
+                    id="assessmentDay"
+                    name="assessmentDay"
+                    className={ui.select}
+                  >
                     <option value="new">New day (enter below)</option>
                     {days.map((d) => (
                       <option key={d.id} value={`${d.id}|${d.heldOn}`}>
-                        {d.heldOn} · {d.venue} ({cohorts.find((c) => c.id === d.cohortId)?.name})
+                        {d.heldOn} · {d.venue} (
+                        {cohorts.find((c) => c.id === d.cohortId)?.name})
                       </option>
                     ))}
                   </select>
@@ -199,13 +265,24 @@ export default async function BlueprintPage({
                     <label htmlFor="heldOn" className={ui.label}>
                       New day: date
                     </label>
-                    <input id="heldOn" name="heldOn" type="date" className={ui.input} />
+                    <input
+                      id="heldOn"
+                      name="heldOn"
+                      type="date"
+                      className={ui.input}
+                    />
                   </div>
                   <div className={ui.field}>
                     <label htmlFor="venue" className={ui.label}>
                       New day: venue
                     </label>
-                    <input id="venue" name="venue" className={ui.input} maxLength={200} />
+                    <input
+                      placeholder=" "
+                      id="venue"
+                      name="venue"
+                      className={ui.input}
+                      maxLength={200}
+                    />
                   </div>
                 </div>
                 <div className={ui.row}>
@@ -213,16 +290,33 @@ export default async function BlueprintPage({
                     <label htmlFor="startTime" className={ui.label}>
                       Paper opens
                     </label>
-                    <input id="startTime" name="startTime" type="time" defaultValue="08:00" className={ui.input} required />
+                    <input
+                      id="startTime"
+                      name="startTime"
+                      type="time"
+                      defaultValue="08:00"
+                      className={ui.input}
+                      required
+                    />
                   </div>
                   <div className={ui.field}>
                     <label htmlFor="endTime" className={ui.label}>
                       Paper closes
                     </label>
-                    <input id="endTime" name="endTime" type="time" defaultValue="16:00" className={ui.input} required />
+                    <input
+                      id="endTime"
+                      name="endTime"
+                      type="time"
+                      defaultValue="16:00"
+                      className={ui.input}
+                      required
+                    />
                   </div>
                 </div>
-                <p className={ui.hint}>Times are South African time. The assessor opens each learner&apos;s paper on the day.</p>
+                <p className={ui.hint}>
+                  Times are South African time. The assessor opens each
+                  learner&apos;s paper on the day.
+                </p>
               </>
             ) : (
               <div className={ui.row}>
@@ -230,13 +324,25 @@ export default async function BlueprintPage({
                   <label htmlFor="opensAt" className={ui.label}>
                     Opens
                   </label>
-                  <input id="opensAt" name="opensAt" type="datetime-local" className={ui.input} required />
+                  <input
+                    id="opensAt"
+                    name="opensAt"
+                    type="datetime-local"
+                    className={ui.input}
+                    required
+                  />
                 </div>
                 <div className={ui.field}>
                   <label htmlFor="closesAt" className={ui.label}>
                     Closes
                   </label>
-                  <input id="closesAt" name="closesAt" type="datetime-local" className={ui.input} required />
+                  <input
+                    id="closesAt"
+                    name="closesAt"
+                    type="datetime-local"
+                    className={ui.input}
+                    required
+                  />
                 </div>
               </div>
             )}

@@ -88,6 +88,7 @@ export function PasskeyRegister({
           Name this device
         </label>
         <input
+          placeholder=" "
           id="passkey-label"
           className={ui.input}
           value={label}

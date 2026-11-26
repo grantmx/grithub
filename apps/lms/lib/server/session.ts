@@ -5,6 +5,7 @@ import { CURRENT_NOTICE } from "@/lib/popia";
 import { setupColumns, setupComplete } from "./setupState";
 import type { ServerCtx } from "./context";
 import { randomToken, sha256Hex } from "./crypto";
+import { devBypassActive } from "./devAuth";
 
 export const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -100,7 +101,8 @@ export async function loadAccessContext(
       profileConfirmed: row.profileConfirmed,
     }),
     roles: new Set(grants.map((g) => g.role as StaffRole)),
-    activePasskeys: pk?.n ?? 0,
+    // The local dev login bypass also skips the staff passkey step-up.
+    activePasskeys: devBypassActive() ? Math.max(pk?.n ?? 0, 1) : (pk?.n ?? 0),
   };
 }
 

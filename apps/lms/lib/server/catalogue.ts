@@ -1,0 +1,413 @@
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import {
+  courseInterests,
+  qualifications,
+  syncOutbox,
+  topics,
+  users,
+} from "db";
+import type { AccessContext, Requirement } from "@/lib/access";
+import { authorize } from "./auth";
+import { writeAudit } from "./audit";
+import type { ServerCtx } from "./context";
+import { ADMIN } from "./onboarding";
+
+/**
+ * Course catalogue: the browse list on the learner's Learn page, the learner's
+ * "I'm interested" register, and the SDP admin's topic and listing settings
+ * (design.md §14, 2026-11-14).
+ *
+ * Interest only: registering never creates an enrolment (public application
+ * and enrolment stay deferred, phases.md). Every interest change also writes a
+ * `course_interest.changed` outbox row for the Airtable sync (ids only).
+ */
+
+const USER: Requirement = { kind: "user" };
+
+export const SUMMARY_MAX = 300;
+export const TOPIC_NAME_MAX = 60;
+
+export class CatalogueError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CatalogueError";
+  }
+}
+
+const isUniqueViolation = (e: unknown) =>
+  String((e as { cause?: { code?: string } }).cause?.code) === "23505";
+
+/** Listed = published (status active) and not archived. */
+const listed = and(
+  eq(qualifications.status, "active"),
+  isNull(qualifications.archivedAt),
+);
+
+// ---------------------------------------------------------------------------
+// Learner: browse and interest
+// ---------------------------------------------------------------------------
+
+export type CatalogueCourse = {
+  id: string;
+  title: string;
+  nqfLevel: number;
+  summary: string | null;
+  interested: boolean;
+};
+
+export type CatalogueGroup = {
+  /** null = courses with no topic ("Other courses"), always last. */
+  topic: { id: string; name: string } | null;
+  courses: CatalogueCourse[];
+};
+
+/**
+ * Published courses grouped by topic, leaving out the ones the learner is
+ * actively enrolled in (they're under "Your programmes" above).
+ */
+export async function listCatalogue(
+  ctx: Pick<ServerCtx, "db">,
+  actor: AccessContext,
+): Promise<CatalogueGroup[]> {
+  const rows = await ctx.db
+    .select({
+      id: qualifications.id,
+      title: qualifications.title,
+      nqfLevel: qualifications.nqfLevel,
+      summary: qualifications.summary,
+      topicId: topics.id,
+      topicName: topics.name,
+      interested: sql<boolean>`exists(
+        select 1 from course_interests ci
+         where ci.qualification_id = ${qualifications.id}
+           and ci.user_id = ${actor.userId}
+           and ci.withdrawn_at is null)`,
+    })
+    .from(qualifications)
+    .leftJoin(topics, eq(topics.id, qualifications.topicId))
+    .where(
+      and(
+        listed,
+        sql`not exists(
+          select 1 from enrolments e
+            join cohorts c on c.id = e.cohort_id
+           where e.user_id = ${actor.userId}
+             and e.status = 'active'
+             and c.qualification_id = ${qualifications.id})`,
+      ),
+    )
+    .orderBy(
+      sql`${topics.id} is null`,
+      asc(topics.sortOrder),
+      asc(topics.name),
+      asc(qualifications.title),
+    );
+
+  const groups: CatalogueGroup[] = [];
+  for (const r of rows) {
+    const key = r.topicId ?? null;
+    let group = groups.at(-1);
+    if (!group || (group.topic?.id ?? null) !== key) {
+      group = {
+        topic:
+          r.topicId && r.topicName
+            ? { id: r.topicId, name: r.topicName }
+            : null,
+        courses: [],
+      };
+      groups.push(group);
+    }
+    group.courses.push({
+      id: r.id,
+      title: r.title,
+      nqfLevel: r.nqfLevel,
+      summary: r.summary,
+      interested: Boolean(r.interested),
+    });
+  }
+  return groups;
+}
+
+/**
+ * Register ("I'm interested") or withdraw interest in a listed course.
+ * Idempotent: repeating either does nothing new.
+ */
+export async function setInterest(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  qualificationId: string,
+  interested: boolean,
+): Promise<void> {
+  const a = await authorize(ctx, actor, USER, "learn.courseInterest");
+  const [course] = await ctx.db
+    .select({ id: qualifications.id })
+    .from(qualifications)
+    .where(and(eq(qualifications.id, qualificationId), listed));
+  if (!course) throw new CatalogueError("That course isn't open right now.");
+
+  const now = ctx.now();
+  const changedId = await ctx.db
+    .transaction(async (tx) => {
+      const [existing] = await tx
+        .select({
+          id: courseInterests.id,
+          withdrawnAt: courseInterests.withdrawnAt,
+        })
+        .from(courseInterests)
+        .where(
+          and(
+            eq(courseInterests.userId, a.userId),
+            eq(courseInterests.qualificationId, qualificationId),
+          ),
+        )
+        .for("update");
+
+      let id: string | null = null;
+      if (interested) {
+        if (!existing) {
+          const [row] = await tx
+            .insert(courseInterests)
+            .values({ userId: a.userId, qualificationId, registeredAt: now })
+            .returning({ id: courseInterests.id });
+          id = row!.id;
+        } else if (existing.withdrawnAt) {
+          await tx
+            .update(courseInterests)
+            .set({ withdrawnAt: null, registeredAt: now })
+            .where(eq(courseInterests.id, existing.id));
+          id = existing.id;
+        }
+      } else if (existing && !existing.withdrawnAt) {
+        await tx
+          .update(courseInterests)
+          .set({ withdrawnAt: now })
+          .where(eq(courseInterests.id, existing.id));
+        id = existing.id;
+      }
+
+      if (id) {
+        // The sync worker reads the current row when it sends (airtable-mapping.md §1).
+        await tx.insert(syncOutbox).values({
+          aggregateType: "course_interest",
+          aggregateId: id,
+          eventType: "course_interest.changed",
+          payload: { interested },
+        });
+      }
+      return id;
+    })
+    .catch((e: unknown) => {
+      // Two taps racing to create the same row: the other one won, same result.
+      if (isUniqueViolation(e)) return null;
+      throw e;
+    });
+
+  if (changedId) {
+    await writeAudit(ctx, {
+      action: interested
+        ? "learn.course_interest.registered"
+        : "learn.course_interest.withdrawn",
+      actorId: a.userId,
+      entityType: "course_interest",
+      entityId: changedId,
+      after: { qualificationId },
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Admin: topics, course listing, interested learners
+// ---------------------------------------------------------------------------
+
+export type TopicRow = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  courses: number;
+};
+
+export async function listTopics(
+  ctx: Pick<ServerCtx, "db">,
+): Promise<TopicRow[]> {
+  return ctx.db
+    .select({
+      id: topics.id,
+      name: topics.name,
+      sortOrder: topics.sortOrder,
+      // Qualified by hand: Drizzle leaves single-table columns unqualified.
+      courses: sql<number>`(select count(*)::int from qualifications q where q.topic_id = "topics"."id")`,
+    })
+    .from(topics)
+    .orderBy(asc(topics.sortOrder), asc(topics.name));
+}
+
+function topicInput(name: string, sortOrder: number) {
+  const clean = name.trim();
+  if (!clean || clean.length > TOPIC_NAME_MAX)
+    throw new CatalogueError(
+      `Enter a topic name (up to ${TOPIC_NAME_MAX} characters).`,
+    );
+  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 999)
+    throw new CatalogueError("Enter a position from 0 to 999.");
+  return { name: clean, sortOrder };
+}
+
+export async function saveTopic(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  input: { id?: string; name: string; sortOrder: number },
+): Promise<string> {
+  const admin = await authorize(ctx, actor, ADMIN, "admin.saveTopic");
+  const values = topicInput(input.name, input.sortOrder);
+  try {
+    if (input.id) {
+      const [row] = await ctx.db
+        .update(topics)
+        .set(values)
+        .where(eq(topics.id, input.id))
+        .returning({ id: topics.id });
+      if (!row) throw new CatalogueError("Topic not found.");
+      await writeAudit(ctx, {
+        action: "admin.topic.updated",
+        actorId: admin.userId,
+        entityType: "topic",
+        entityId: row.id,
+        after: { sortOrder: values.sortOrder },
+      });
+      return row.id;
+    }
+    const [row] = await ctx.db
+      .insert(topics)
+      .values(values)
+      .returning({ id: topics.id });
+    await writeAudit(ctx, {
+      action: "admin.topic.created",
+      actorId: admin.userId,
+      entityType: "topic",
+      entityId: row!.id,
+      after: { sortOrder: values.sortOrder },
+    });
+    return row!.id;
+  } catch (e) {
+    if (isUniqueViolation(e))
+      throw new CatalogueError("A topic with that name already exists.");
+    throw e;
+  }
+}
+
+/** Deleting a topic moves its courses to "Other courses" (FK on delete set null). */
+export async function deleteTopic(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  topicId: string,
+): Promise<void> {
+  const admin = await authorize(ctx, actor, ADMIN, "admin.deleteTopic");
+  const [row] = await ctx.db
+    .delete(topics)
+    .where(eq(topics.id, topicId))
+    .returning({ id: topics.id });
+  if (!row) throw new CatalogueError("Topic not found.");
+  await writeAudit(ctx, {
+    action: "admin.topic.deleted",
+    actorId: admin.userId,
+    entityType: "topic",
+    entityId: topicId,
+  });
+}
+
+export type AdminCourseRow = {
+  id: string;
+  title: string;
+  nqfLevel: number;
+  status: "draft" | "active" | "archived";
+  archived: boolean;
+  topicId: string | null;
+  summary: string | null;
+  interested: number;
+};
+
+export async function listCoursesForAdmin(
+  ctx: Pick<ServerCtx, "db">,
+): Promise<AdminCourseRow[]> {
+  const rows = await ctx.db
+    .select({
+      id: qualifications.id,
+      title: qualifications.title,
+      nqfLevel: qualifications.nqfLevel,
+      status: qualifications.status,
+      archivedAt: qualifications.archivedAt,
+      topicId: qualifications.topicId,
+      summary: qualifications.summary,
+      interested: sql<number>`(select count(*)::int from course_interests ci
+        where ci.qualification_id = "qualifications"."id" and ci.withdrawn_at is null)`,
+    })
+    .from(qualifications)
+    .orderBy(asc(qualifications.title));
+  return rows.map(({ archivedAt, ...r }) => ({
+    ...r,
+    archived: archivedAt !== null,
+  }));
+}
+
+export async function setCourseListing(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  input: { qualificationId: string; topicId: string | null; summary: string },
+): Promise<void> {
+  const admin = await authorize(ctx, actor, ADMIN, "admin.setCourseListing");
+  const summary = input.summary.trim().replace(/\s+/g, " ");
+  if (summary.length > SUMMARY_MAX)
+    throw new CatalogueError(
+      `Keep the description to ${SUMMARY_MAX} characters or fewer.`,
+    );
+  if (input.topicId) {
+    const [t] = await ctx.db
+      .select({ id: topics.id })
+      .from(topics)
+      .where(eq(topics.id, input.topicId));
+    if (!t) throw new CatalogueError("Topic not found.");
+  }
+  const [row] = await ctx.db
+    .update(qualifications)
+    .set({ topicId: input.topicId, summary: summary || null })
+    .where(eq(qualifications.id, input.qualificationId))
+    .returning({ id: qualifications.id });
+  if (!row) throw new CatalogueError("Course not found.");
+  await writeAudit(ctx, {
+    action: "admin.course.listing_updated",
+    actorId: admin.userId,
+    entityType: "qualification",
+    entityId: row.id,
+    after: { topicId: input.topicId, hasSummary: summary.length > 0 },
+  });
+}
+
+export type InterestedLearner = {
+  userId: string;
+  name: string;
+  registeredAt: Date;
+};
+
+/** Learners with current interest in a course, newest first. SDP admin only. */
+export async function listInterestedLearners(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  qualificationId: string,
+): Promise<InterestedLearner[]> {
+  await authorize(ctx, actor, ADMIN, "admin.listInterestedLearners");
+  return ctx.db
+    .select({
+      userId: users.id,
+      name: users.displayName,
+      registeredAt: courseInterests.registeredAt,
+    })
+    .from(courseInterests)
+    .innerJoin(users, eq(users.id, courseInterests.userId))
+    .where(
+      and(
+        eq(courseInterests.qualificationId, qualificationId),
+        isNull(courseInterests.withdrawnAt),
+      ),
+    )
+    .orderBy(desc(courseInterests.registeredAt));
+}

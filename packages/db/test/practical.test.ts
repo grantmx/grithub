@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as s from "../src/schema";
+import { approveForTest } from "../src/testing";
 import {
   createTestDb,
   expectPgError,
@@ -64,6 +65,7 @@ async function practical() {
       { briefId: brief.id, label: "B", variantInstructions: "B (fake)", status: "active" },
     ])
     .returning();
+  await approveForTest(t.db, { type: "practical_brief", id: brief.id, version: 1 });
   await t.db
     .update(s.practicalBriefs)
     .set({ status: "published", publishedAt: new Date() })

@@ -8,6 +8,7 @@ import {
 } from "@/app/(learn)/practical-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
+import ui from "@/components/ui.module.css";
 import { EvidenceUploader } from "@/components/practical/EvidenceUploader";
 import { PRACTICAL_STATUS } from "@/components/practical/PracticalBlock";
 import { LINK_HOST_SUMMARY, MAX_EVIDENCE_ITEMS } from "@/lib/evidenceRules";
@@ -18,16 +19,26 @@ import { getBriefPage, PracticalError } from "@/lib/server/practical";
 export const metadata: Metadata = { title: "Practical task" };
 export const dynamic = "force-dynamic";
 
-const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
+const dateFmt = new Intl.DateTimeFormat("en-ZA", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Africa/Johannesburg",
+});
 
-const size = (n: number | null) => (n === null ? "" : n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const size = (n: number | null) =>
+  n === null
+    ? ""
+    : n >= 1024 * 1024
+      ? `${(n / 1024 / 1024).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
 const REASONS: Record<string, string> = {
   not_open: "This task hasn't opened yet.",
   closed: "This task has closed.",
   no_attempts_left: "You've used all your attempts for this task.",
-  awaiting_result: "Your work is being assessed. You'll see the result here once it's released.",
+  awaiting_result:
+    "Your work is being assessed. You'll see the result here once it's released.",
 };
 
 /** L8 practical brief (design-gate decision 2026-11-08, approved wireframe). */
@@ -36,7 +47,11 @@ export default async function BriefPage({
   searchParams,
 }: {
   params: Promise<{ scheduleId: string }>;
-  searchParams: Promise<{ error?: string; submitted?: string; appealed?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    submitted?: string;
+    appealed?: string;
+  }>;
 }) {
   const { scheduleId } = await params;
   const sp = await searchParams;
@@ -60,13 +75,20 @@ export default async function BriefPage({
         › {b.moduleCode}
       </p>
       <h1 className={styles.pageTitle}>{b.title}</h1>
-      <p className={b.status === "competent" ? styles.verdictOk : styles.status}>
+      <p
+        className={b.status === "competent" ? styles.verdictOk : styles.status}
+      >
         Status: {PRACTICAL_STATUS[b.status]}
-        {b.mode === "observed" ? ` · ${dateFmt.format(b.opensAt)}` : b.draft ? ` · due ${dateFmt.format(b.closesAt)}` : ""}
+        {b.mode === "observed"
+          ? ` · ${dateFmt.format(b.opensAt)}`
+          : b.draft
+            ? ` · due ${dateFmt.format(b.closesAt)}`
+            : ""}
       </p>
       {sp.submitted ? (
         <p role="status" className={styles.verdictOk}>
-          <Icon name="done" /> Submitted. Your assessor will review it; results appear after moderation.
+          <Icon name="done" /> Submitted. Your assessor will review it; results
+          appear after moderation.
         </p>
       ) : null}
       {sp.appealed ? (
@@ -85,7 +107,9 @@ export default async function BriefPage({
           <h2 id="task-title" className={styles.cardTitle}>
             Your task: Variant {b.variant.label}
           </h2>
-          <p style={{ whiteSpace: "pre-line", margin: 0 }}>{b.variant.instructions}</p>
+          <p style={{ whiteSpace: "pre-line", margin: 0 }}>
+            {b.variant.instructions}
+          </p>
           <details>
             <summary>Full instructions</summary>
             <p style={{ whiteSpace: "pre-line" }}>{b.instructions}</p>
@@ -95,7 +119,10 @@ export default async function BriefPage({
         <section className={styles.card}>
           <p style={{ whiteSpace: "pre-line", margin: 0 }}>{b.instructions}</p>
           {b.mode === "observed" ? (
-            <p className={styles.hint}>Your assessor watches you do this on the assessment day. There&apos;s nothing to upload.</p>
+            <p className={styles.hint}>
+              Your assessor watches you do this on the assessment day.
+              There&apos;s nothing to upload.
+            </p>
           ) : null}
         </section>
       )}
@@ -114,19 +141,34 @@ export default async function BriefPage({
       </section>
 
       {b.draft ? (
-        <section id="evidence" className={styles.card} aria-labelledby="evidence-title">
+        <section
+          id="evidence"
+          className={styles.card}
+          aria-labelledby="evidence-title"
+        >
           <h2 id="evidence-title" className={styles.cardTitle}>
             Your evidence
           </h2>
           {b.draft.evidence.length ? (
             <ul className={styles.list}>
               {b.draft.evidence.map((e) => (
-                <li key={e.id} className={styles.listItem} style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
-                  <a href={`/evidence/${e.id}`} target="_blank" rel="noopener noreferrer" className={styles.textLink}>
+                <li
+                  key={e.id}
+                  className={styles.listItem}
+                  style={{ justifyContent: "space-between", flexWrap: "wrap" }}
+                >
+                  <a
+                    href={`/evidence/${e.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.textLink}
+                  >
                     {e.kind === "file" ? e.fileName : e.linkUrl}
                   </a>
                   <span className={styles.hint}>
-                    {e.kind === "file" ? `${size(e.sizeBytes)} · ✓ uploaded` : `🔗 ${e.linkHost}`}
+                    {e.kind === "file"
+                      ? `${size(e.sizeBytes)} · ✓ uploaded`
+                      : `🔗 ${e.linkHost}`}
                   </span>
                   <form action={removeEvidenceAction}>
                     <input type="hidden" name="evidenceId" value={e.id} />
@@ -141,37 +183,79 @@ export default async function BriefPage({
           ) : (
             <p className={styles.hint}>Nothing added yet.</p>
           )}
-          <EvidenceUploader submissionId={b.draft.submissionId} existing={b.draft.evidence.length} enabled={b.uploadsEnabled} />
+          <EvidenceUploader
+            submissionId={b.draft.submissionId}
+            existing={b.draft.evidence.length}
+            enabled={b.uploadsEnabled}
+          />
           <p className={styles.hint}>
-            PDF, images, Word, Excel, PowerPoint, TXT or ZIP; up to 20 MB each, {MAX_EVIDENCE_ITEMS} items in total.
+            PDF, images, Word, Excel, PowerPoint, TXT or ZIP; up to 20 MB each,{" "}
+            {MAX_EVIDENCE_ITEMS} items in total.
           </p>
           <form action={addLinkAction} className={styles.field}>
-            <input type="hidden" name="submissionId" value={b.draft.submissionId} />
+            <input
+              type="hidden"
+              name="submissionId"
+              value={b.draft.submissionId}
+            />
             <input type="hidden" name="scheduleId" value={scheduleId} />
             <input type="hidden" name="back" value={path} />
-            <label htmlFor="url">Link (video or repository)</label>
-            <div className={styles.pager}>
-              <input id="url" name="url" type="url" inputMode="url" placeholder="https://" className={styles.answerText} style={{ minHeight: 44 }} required />
+            <div className={styles.pager} style={{ alignItems: "flex-end" }}>
+              <div className={ui.field} style={{ flex: 1 }}>
+                <label htmlFor="url" className={ui.label}>
+                  Link (video or repository)
+                </label>
+                <input
+                  id="url"
+                  name="url"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://"
+                  className={ui.input}
+                  required
+                />
+              </div>
               <button type="submit" className={styles.secondary}>
                 Add link
               </button>
             </div>
-            <span className={styles.hint}>{LINK_HOST_SUMMARY}. Make sure the link isn&apos;t private.</span>
+            <span className={styles.hint}>
+              {LINK_HOST_SUMMARY}. Make sure the link isn&apos;t private.
+            </span>
           </form>
 
-          <form id="submit" action={submitPracticalAction} className={styles.stack}>
-            <input type="hidden" name="submissionId" value={b.draft.submissionId} />
+          <form
+            id="submit"
+            action={submitPracticalAction}
+            className={styles.stack}
+          >
+            <input
+              type="hidden"
+              name="submissionId"
+              value={b.draft.submissionId}
+            />
             <input type="hidden" name="scheduleId" value={scheduleId} />
             {hasLinks ? (
               <label className={styles.confirmLine}>
-                <input type="checkbox" name="linksConfirmed" value="1" defaultChecked={b.draft.linksConfirmed} />
+                <input
+                  type="checkbox"
+                  name="linksConfirmed"
+                  value="1"
+                  defaultChecked={b.draft.linksConfirmed}
+                />
                 <span>Assessors and moderators can open my links.</span>
               </label>
             ) : null}
-            <button type="submit" className={styles.button} disabled={b.draft.evidence.length === 0}>
+            <button
+              type="submit"
+              className={styles.button}
+              disabled={b.draft.evidence.length === 0}
+            >
               Submit for assessment
             </button>
-            <p className={styles.hint}>You can&apos;t change it after submitting.</p>
+            <p className={styles.hint}>
+              You can&apos;t change it after submitting.
+            </p>
           </form>
         </section>
       ) : b.reason && REASONS[b.reason] ? (
@@ -179,7 +263,11 @@ export default async function BriefPage({
       ) : null}
 
       {b.history.length ? (
-        <section id="history" className={styles.card} aria-labelledby="history-title">
+        <section
+          id="history"
+          className={styles.card}
+          aria-labelledby="history-title"
+        >
           <h2 id="history-title" className={styles.cardTitle}>
             History
           </h2>
@@ -187,21 +275,57 @@ export default async function BriefPage({
             {b.history.map((h) => (
               <li key={h.submissionId} className={styles.assessItem}>
                 <span>
-                  Attempt {h.attemptNo} · {h.observed ? "observed" : "submitted"} {h.submittedAt ? dateFmt.format(h.submittedAt) : ""} ·{" "}
-                  {h.result ? (h.result.outcome === "competent" ? "Competent" : "Not yet competent") : "Being assessed"}
+                  Attempt {h.attemptNo} ·{" "}
+                  {h.observed ? "observed" : "submitted"}{" "}
+                  {h.submittedAt ? dateFmt.format(h.submittedAt) : ""} ·{" "}
+                  {h.result
+                    ? h.result.outcome === "competent"
+                      ? "Competent"
+                      : "Not yet competent"
+                    : "Being assessed"}
                 </span>
                 {h.result ? (
                   <>
-                    <p style={{ whiteSpace: "pre-line", margin: 0 }}>{h.result.feedback}</p>
+                    <p style={{ whiteSpace: "pre-line", margin: 0 }}>
+                      {h.result.feedback}
+                    </p>
                     {h.result.appeal.state === "can_appeal" ? (
                       <details>
                         <summary>Appeal this result</summary>
-                        <form action={practicalAppealAction} className={styles.stack}>
-                          <input type="hidden" name="submissionId" value={h.submissionId} />
-                          <input type="hidden" name="scheduleId" value={scheduleId} />
-                          <label htmlFor={`reason-${h.submissionId}`}>Why do you think the result is wrong?</label>
-                          <textarea id={`reason-${h.submissionId}`} name="reason" className={styles.answerText} required maxLength={4000} />
-                          <p className={styles.hint}>You can appeal until {dateFmt.format(h.result.appeal.closesAt)}.</p>
+                        <form
+                          action={practicalAppealAction}
+                          className={styles.stack}
+                        >
+                          <input
+                            type="hidden"
+                            name="submissionId"
+                            value={h.submissionId}
+                          />
+                          <input
+                            type="hidden"
+                            name="scheduleId"
+                            value={scheduleId}
+                          />
+                          <div className={ui.field}>
+                            <label
+                              htmlFor={`reason-${h.submissionId}`}
+                              className={ui.label}
+                            >
+                              Why is the result wrong?
+                            </label>
+                            <textarea
+                              id={`reason-${h.submissionId}`}
+                              name="reason"
+                              placeholder=" "
+                              className={`${ui.input} ${ui.multiline}`}
+                              required
+                              maxLength={4000}
+                            />
+                          </div>
+                          <p className={styles.hint}>
+                            You can appeal until{" "}
+                            {dateFmt.format(h.result.appeal.closesAt)}.
+                          </p>
                           <button type="submit" className={styles.secondary}>
                             Send appeal
                           </button>
@@ -214,7 +338,9 @@ export default async function BriefPage({
                           : h.result.appeal.status === "upheld"
                             ? "A moderator reviewed your appeal and the result stands."
                             : "A moderator arranged a reassessment."}
-                        {h.result.appeal.outcomeNotes ? ` ${h.result.appeal.outcomeNotes}` : ""}
+                        {h.result.appeal.outcomeNotes
+                          ? ` ${h.result.appeal.outcomeNotes}`
+                          : ""}
                       </p>
                     ) : null}
                   </>

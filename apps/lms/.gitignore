@@ -15,3 +15,6 @@
 
 # Testing
 /coverage
+
+# Course packages hold assessment answer keys; this repo is public, so never commit them
+/content/

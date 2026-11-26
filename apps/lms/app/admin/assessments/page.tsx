@@ -7,10 +7,17 @@ import { requirePage } from "@/lib/server/page";
 export const metadata: Metadata = { title: "Assessments" };
 
 /** Admin: knowledge assessment blueprints (rules per curriculum component, settings, schedules). */
-export default async function AssessmentsAdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function AssessmentsAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { ctx, actor } = await requirePage("/admin/assessments");
   const { error } = await searchParams;
-  const [rows, mods] = await Promise.all([listBlueprints(ctx, actor), knowledgeModules(ctx, actor)]);
+  const [rows, mods] = await Promise.all([
+    listBlueprints(ctx, actor),
+    knowledgeModules(ctx, actor),
+  ]);
   return (
     <>
       <div className={ui.spread}>
@@ -44,13 +51,20 @@ export default async function AssessmentsAdminPage({ searchParams }: { searchPar
                   <a href={`/admin/assessments/${b.id}`}>{b.title}</a>
                 </td>
                 <td>
-                  {b.moduleCode} <span className={ui.hint}>{b.qualificationTitle}</span>
+                  {b.moduleCode}{" "}
+                  <span className={ui.hint}>{b.qualificationTitle}</span>
                 </td>
                 <td>{b.kind}</td>
                 <td>{b.questionCount}</td>
                 <td>{b.maxAttempts}</td>
-                <td>{b.timeLimitMinutes ? `${b.timeLimitMinutes} min` : "–"}</td>
-                <td className={b.status === "published" ? ui.statusOk : undefined}>{b.status === "published" ? "✓ Published" : "Draft"}</td>
+                <td>
+                  {b.timeLimitMinutes ? `${b.timeLimitMinutes} min` : "–"}
+                </td>
+                <td
+                  className={b.status === "published" ? ui.statusOk : undefined}
+                >
+                  {b.status === "published" ? "✓ Published" : "Draft"}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -58,7 +72,11 @@ export default async function AssessmentsAdminPage({ searchParams }: { searchPar
       </div>
 
       <h2 className={ui.h2}>New assessment</h2>
-      <form action={createBlueprintAction} className={ui.stack} style={{ maxWidth: "36rem" }}>
+      <form
+        action={createBlueprintAction}
+        className={ui.stack}
+        style={{ maxWidth: "36rem" }}
+      >
         <div className={ui.field}>
           <label htmlFor="moduleId" className={ui.label}>
             Knowledge module
@@ -75,15 +93,27 @@ export default async function AssessmentsAdminPage({ searchParams }: { searchPar
           <label htmlFor="title" className={ui.label}>
             Title
           </label>
-          <input id="title" name="title" className={ui.input} required maxLength={200} />
+          <input
+            placeholder=" "
+            id="title"
+            name="title"
+            className={ui.input}
+            required
+            maxLength={200}
+          />
         </div>
-        <fieldset className={ui.field} style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset
+          className={ui.field}
+          style={{ border: 0, padding: 0, margin: 0 }}
+        >
           <legend className={ui.label}>Type</legend>
           <label className={ui.checkbox}>
-            <input type="radio" name="kind" value="formative" defaultChecked /> Formative (practice: instant score and answers)
+            <input type="radio" name="kind" value="formative" defaultChecked />{" "}
+            Formative (practice: instant score and answers)
           </label>
           <label className={ui.checkbox}>
-            <input type="radio" name="kind" value="summative" /> Summative (assessment day, assessor decides, moderated)
+            <input type="radio" name="kind" value="summative" /> Summative
+            (assessment day, assessor decides, moderated)
           </label>
         </fieldset>
         <div className={ui.row}>
@@ -91,22 +121,50 @@ export default async function AssessmentsAdminPage({ searchParams }: { searchPar
             <label htmlFor="passMarkPercent" className={ui.label}>
               Pass mark %
             </label>
-            <input id="passMarkPercent" name="passMarkPercent" type="number" min={0} max={100} defaultValue={60} className={ui.input} required />
+            <input
+              placeholder=" "
+              id="passMarkPercent"
+              name="passMarkPercent"
+              type="number"
+              min={0}
+              max={100}
+              defaultValue={60}
+              className={ui.input}
+              required
+            />
           </div>
           <div className={ui.field}>
             <label htmlFor="timeLimitMinutes" className={ui.label}>
               Time limit (min)
             </label>
-            <input id="timeLimitMinutes" name="timeLimitMinutes" type="number" min={1} max={600} className={ui.input} placeholder="None" />
+            <input
+              id="timeLimitMinutes"
+              name="timeLimitMinutes"
+              type="number"
+              min={1}
+              max={600}
+              className={ui.input}
+              placeholder="None"
+            />
           </div>
           <div className={ui.field}>
             <label htmlFor="maxAttempts" className={ui.label}>
               Attempts
             </label>
-            <input id="maxAttempts" name="maxAttempts" type="number" min={1} max={10} className={ui.input} placeholder="Default" />
+            <input
+              id="maxAttempts"
+              name="maxAttempts"
+              type="number"
+              min={1}
+              max={10}
+              className={ui.input}
+              placeholder="Default"
+            />
           </div>
         </div>
-        <p className={ui.hint}>Default attempts: summative 2 (1 + 1 reassessment), formative 3.</p>
+        <p className={ui.hint}>
+          Default attempts: summative 2 (1 + 1 reassessment), formative 3.
+        </p>
         <button type="submit" className={ui.button}>
           Create draft
         </button>

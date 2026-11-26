@@ -53,6 +53,11 @@ const ICONS = {
   calendar: "event",
   send: "send",
   edit: "edit",
+  menu: "menu",
+  close: "close",
+  collapse: "left_panel_close",
+  expand: "left_panel_open",
+  profile: "person",
 };
 
 const require = createRequire(import.meta.url);

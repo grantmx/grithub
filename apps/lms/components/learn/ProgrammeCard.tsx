@@ -9,7 +9,15 @@ const STATUS: Record<ProgrammeSummary["status"], string> = {
 };
 
 /** One card per programme (Home and Learn): status, progress and Continue. */
-export function ProgrammeCard({ p }: { p: ProgrammeSummary }) {
+export function ProgrammeCard({
+  p,
+  headingLevel = 2,
+}: {
+  p: ProgrammeSummary;
+  /** 3 when the cards sit under a "Your programmes" heading (Learn page). */
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const pct = p.totalSections
     ? Math.round((p.completedSections / p.totalSections) * 100)
     : 0;
@@ -18,11 +26,11 @@ export function ProgrammeCard({ p }: { p: ProgrammeSummary }) {
     : `/learn/${p.qualificationId}`;
   return (
     <article className={styles.card} aria-labelledby={`prog-${p.enrolmentId}`}>
-      <h2 id={`prog-${p.enrolmentId}`} className={styles.cardTitle}>
+      <Heading id={`prog-${p.enrolmentId}`} className={styles.cardTitle}>
         <a href={`/learn/${p.qualificationId}`} className={styles.textLink}>
           {p.qualificationTitle}
         </a>
-      </h2>
+      </Heading>
       <p className={styles.muted}>{p.cohortName}</p>
       <p
         className={`${styles.status} ${p.status === "learning_complete" ? styles.statusDone : ""}`}

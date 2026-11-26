@@ -15,6 +15,7 @@ import {
   rubricCriteria,
   sections,
 } from "db";
+import { approveForTest } from "db/testing";
 import { makeCohort, makeUser } from "./helpers";
 
 /** All data here is fake test data. */
@@ -60,7 +61,7 @@ export async function makeAssessmentWorld(
       .returning();
     const questionIds: string[] = [];
     for (let i = 1; i <= bankSize; i++) {
-      const [q] = await db.insert(questions).values({ bankId: bank!.id, status: "active" }).returning();
+      const [q] = await db.insert(questions).values({ bankId: bank!.id }).returning();
       const [v] = await db
         .insert(questionVersions)
         .values({ questionId: q!.id, versionNo: 1, stem: `${component} question ${i} (fake)?`, feedback: `Explanation ${component}-${i} (fake)` })
@@ -71,7 +72,8 @@ export async function makeAssessmentWorld(
         { questionVersionId: v!.id, label: `Wrong B ${component}-${i}`, authorOrder: 3 },
         { questionVersionId: v!.id, label: "None of the above", authorOrder: 4, pinnedPosition: -1 },
       ]);
-      await db.update(questions).set({ currentVersionId: v!.id }).where(eq(questions.id, q!.id));
+      await approveForTest(db, { type: "question_version", id: v!.id, version: 1 });
+      await db.update(questions).set({ currentVersionId: v!.id, status: "active" }).where(eq(questions.id, q!.id));
       questionIds.push(q!.id);
     }
     banks.push({ id: bank!.id, component, questionIds });
@@ -86,7 +88,7 @@ export async function makeAssessmentWorld(
       .returning();
     const questionIds: string[] = [];
     for (let i = 1; i <= opts.shortAnswers + 1; i++) {
-      const [q] = await db.insert(questions).values({ bankId: bank!.id, status: "active" }).returning();
+      const [q] = await db.insert(questions).values({ bankId: bank!.id }).returning();
       const [v] = await db
         .insert(questionVersions)
         .values({ questionId: q!.id, versionNo: 1, stem: `Explain thing ${i} (fake)`, type: "short_answer", maxMarks: 5 })
@@ -95,7 +97,8 @@ export async function makeAssessmentWorld(
         { questionVersionId: v!.id, label: "Names the parts", maxMarks: 3, sortOrder: 1 },
         { questionVersionId: v!.id, label: "Explains why", maxMarks: 2, sortOrder: 2 },
       ]);
-      await db.update(questions).set({ currentVersionId: v!.id }).where(eq(questions.id, q!.id));
+      await approveForTest(db, { type: "question_version", id: v!.id, version: 1 });
+      await db.update(questions).set({ currentVersionId: v!.id, status: "active" }).where(eq(questions.id, q!.id));
       questionIds.push(q!.id);
     }
     banks.push({ id: bank!.id, component, questionIds });

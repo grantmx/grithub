@@ -155,6 +155,41 @@
       "when": 1794244346529,
       "tag": "0021_form5_readiness",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794671424544,
+      "tag": "0022_nav_collapsed",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794674114949,
+      "tag": "0023_drop_nav_collapsed",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794676239945,
+      "tag": "0024_course_catalogue",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794738685548,
+      "tag": "0025_content_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794738686858,
+      "tag": "0026_content_approval_rules",
+      "breakpoints": true
     }
   ]
 }

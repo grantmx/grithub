@@ -13,14 +13,28 @@ import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Discussion" };
 
-function Post({ p, back, threadId, nested }: { p: ThreadPost; back: string; threadId: string; nested: boolean }) {
+function Post({
+  p,
+  back,
+  threadId,
+  nested,
+}: {
+  p: ThreadPost;
+  back: string;
+  threadId: string;
+  nested: boolean;
+}) {
   return (
     <li id={`post-${p.id}`} className={p.mine ? styles.postMine : styles.post}>
       <p className={styles.postHead}>
         <span className={styles.author}>{p.mine ? "You" : p.author}</span>
-        {p.authorIsStaff ? <span className={styles.tag}>Facilitator</span> : null}
+        {p.authorIsStaff ? (
+          <span className={styles.tag}>Facilitator</span>
+        ) : null}
         <span className={styles.time}>{fmtDateTime(p.createdAt)}</span>
-        {p.edited && !p.hidden ? <span className={styles.itemMeta}>(edited)</span> : null}
+        {p.edited && !p.hidden ? (
+          <span className={styles.itemMeta}>(edited)</span>
+        ) : null}
       </p>
       {p.hidden ? (
         <p className={styles.removed}>
@@ -30,7 +44,13 @@ function Post({ p, back, threadId, nested }: { p: ThreadPost; back: string; thre
         <p className={styles.postText}>{p.body}</p>
       )}
       <div className={styles.postTools}>
-        <PostTools target={{ kind: "discussion_post", id: p.id }} body={p.body} canEdit={p.canEdit} canReport={p.canReport} back={back} />
+        <PostTools
+          target={{ kind: "discussion_post", id: p.id }}
+          body={p.body}
+          canEdit={p.canEdit}
+          canReport={p.canReport}
+          back={back}
+        />
         {!nested ? (
           <details className={styles.tool}>
             <summary>
@@ -41,8 +61,16 @@ function Post({ p, back, threadId, nested }: { p: ThreadPost; back: string; thre
               <input type="hidden" name="parentId" value={p.id} />
               <input type="hidden" name="back" value={back} />
               <label className={styles.field}>
-                <span className={styles.label}>Reply to {p.mine ? "your post" : p.author}</span>
-                <textarea name="body" className={styles.textarea} required maxLength={5000} />
+                <span className={styles.label}>
+                  Reply to {p.mine ? "your post" : p.author}
+                </span>
+                <textarea
+                  name="body"
+                  placeholder=" "
+                  className={styles.textarea}
+                  required
+                  maxLength={5000}
+                />
               </label>
               <div className={styles.actions}>
                 <button type="submit" className={learn.secondary}>
@@ -96,7 +124,10 @@ export default async function ThreadPage({
           Programme
         </a>{" "}
         ›{" "}
-        <a href={`/learn/discuss/${thread.moduleId}`} className={learn.textLink}>
+        <a
+          href={`/learn/discuss/${thread.moduleId}`}
+          className={learn.textLink}
+        >
           {thread.moduleCode} discussion
         </a>
       </p>
@@ -117,12 +148,20 @@ export default async function ThreadPage({
       </article>
 
       <h2 className={styles.sectionTitle}>
-        {total === 0 ? "No replies yet" : `${total} ${total === 1 ? "reply" : "replies"}`}
+        {total === 0
+          ? "No replies yet"
+          : `${total} ${total === 1 ? "reply" : "replies"}`}
       </h2>
       {posts.length > 0 ? (
         <ol className={styles.thread}>
           {posts.map((p) => (
-            <Post key={p.id} p={p} back={path} threadId={threadId} nested={false} />
+            <Post
+              key={p.id}
+              p={p}
+              back={path}
+              threadId={threadId}
+              nested={false}
+            />
           ))}
         </ol>
       ) : null}
@@ -132,8 +171,17 @@ export default async function ThreadPage({
         <input type="hidden" name="back" value={path} />
         <label className={styles.field}>
           <span className={styles.label}>Add a reply</span>
-          <textarea name="body" className={styles.textarea} required maxLength={5000} />
-          <span className={styles.hint}>Everyone in your cohort can read this. Be kind, and don&apos;t share personal details.</span>
+          <textarea
+            name="body"
+            placeholder=" "
+            className={styles.textarea}
+            required
+            maxLength={5000}
+          />
+          <span className={styles.hint}>
+            Everyone in your cohort can read this. Be kind, and don&apos;t share
+            personal details.
+          </span>
         </label>
         <div className={styles.actions}>
           <button type="submit" className={learn.button}>

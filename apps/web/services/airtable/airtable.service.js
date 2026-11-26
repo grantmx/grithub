@@ -35,9 +35,14 @@ export default class Airtable {
             body: JSON.stringify({ fields })
         })
         .then(res => res.json())
-        .catch(err => {
-            console.error(err);
-            return { error: { message: "Error", type: "error" } }
+        .then(data => {
+            // Airtable reports failures (e.g. an unknown field name) in the response body
+            // rather than by rejecting, so surface them to the caller instead of returning them.
+            if( data?.error ){
+                throw new Error(`Airtable update failed: ${data.error.message ?? data.error.type ?? data.error}`);
+            }
+
+            return data;
         })
     }
 

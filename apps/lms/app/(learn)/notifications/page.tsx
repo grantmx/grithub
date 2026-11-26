@@ -40,7 +40,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <Notice done={sp.done} />
       <p className={styles.hint}>
         {unread > 0 ? `${unread} unread. ` : ""}
-        <a href="/account/notifications" className={learn.textLink}>
+        <a href="/profile#email" className={learn.textLink}>
           Choose which emails you get
         </a>
       </p>

@@ -11,6 +11,7 @@ import {
   practicalBriefs,
   roleGrants,
 } from "db";
+import { approveForTest } from "db/testing";
 import { makeCohort, makeUser } from "./helpers";
 
 /** A published practical brief (3 criteria, `variants` variants) scheduled for a cohort. All fake. */
@@ -57,6 +58,7 @@ export async function makePracticalWorld(
       })),
     )
     .returning();
+  await approveForTest(db, { type: "practical_brief", id: brief!.id, version: 1 });
   await db.update(practicalBriefs).set({ status: "published", publishedAt: new Date() }).where(eq(practicalBriefs.id, brief!.id));
   const now = Date.now();
   let dayId: string | null = null;

@@ -55,11 +55,17 @@ export default async function ConversationPage({
 
       <ol className={styles.thread} aria-label="Messages">
         {c.messages.map((m) => (
-          <li key={m.id} id={`msg-${m.id}`} className={m.mine ? styles.postMine : styles.post}>
+          <li
+            key={m.id}
+            id={`msg-${m.id}`}
+            className={m.mine ? styles.postMine : styles.post}
+          >
             <p className={styles.postHead}>
               <span className={styles.author}>{m.mine ? "You" : m.author}</span>
               <span className={styles.time}>{fmtDateTime(m.createdAt)}</span>
-              {m.edited ? <span className={styles.itemMeta}>(edited)</span> : null}
+              {m.edited ? (
+                <span className={styles.itemMeta}>(edited)</span>
+              ) : null}
             </p>
             {m.hidden ? (
               <p className={styles.removed}>
@@ -68,7 +74,13 @@ export default async function ConversationPage({
             ) : (
               <p className={styles.postText}>{m.body}</p>
             )}
-            <PostTools target={{ kind: "direct_message", id: m.id }} body={m.body} canEdit={m.canEdit} canReport={m.canReport} back={path} />
+            <PostTools
+              target={{ kind: "direct_message", id: m.id }}
+              body={m.body}
+              canEdit={m.canEdit}
+              canReport={m.canReport}
+              back={path}
+            />
           </li>
         ))}
       </ol>
@@ -78,7 +90,13 @@ export default async function ConversationPage({
         <input type="hidden" name="back" value={path} />
         <label className={styles.field}>
           <span className={styles.label}>Reply</span>
-          <textarea name="body" className={styles.textarea} required maxLength={5000} />
+          <textarea
+            name="body"
+            placeholder=" "
+            className={styles.textarea}
+            required
+            maxLength={5000}
+          />
         </label>
         <div className={styles.actions}>
           <button type="submit" className={learn.button}>
