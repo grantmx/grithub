@@ -1,0 +1,501 @@
+component,module,type,sections,section_check_questions,assessment_bank_questions,practical_briefs,gaps
+KM-01-KT01,KM-01,topic,,,,,module not built yet
+KM-01-KT01-KT0101,KM-01,topic_element,,,,,module not built yet
+KM-01-KT01-KT0102,KM-01,topic_element,,,,,module not built yet
+KM-01-KT01-KT0103,KM-01,topic_element,,,,,module not built yet
+KM-01-KT01-KT0104,KM-01,topic_element,,,,,module not built yet
+KM-01-KT01-KT0105,KM-01,topic_element,,,,,module not built yet
+KM-01-KT01-KT0106,KM-01,topic_element,,,,,module not built yet
+KM-01-KT01-IAC0101,KM-01,iac,,,,,module not built yet
+KM-01-KT02,KM-01,topic,,,,,module not built yet
+KM-01-KT02-KT0201,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0202,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0203,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0204,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0205,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0206,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0207,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0208,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0209,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0210,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0211,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0212,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-KT0213,KM-01,topic_element,,,,,module not built yet
+KM-01-KT02-IAC0201,KM-01,iac,,,,,module not built yet
+KM-01-KT03,KM-01,topic,,,,,module not built yet
+KM-01-KT03-KT0301,KM-01,topic_element,,,,,module not built yet
+KM-01-KT03-KT0302,KM-01,topic_element,,,,,module not built yet
+KM-01-KT03-KT0303,KM-01,topic_element,,,,,module not built yet
+KM-01-KT03-KT0304,KM-01,topic_element,,,,,module not built yet
+KM-01-KT03-KT0305,KM-01,topic_element,,,,,module not built yet
+KM-01-KT03-KT0306,KM-01,topic_element,,,,,module not built yet
+KM-01-KT03-KT0307,KM-01,topic_element,,,,,module not built yet
+KM-01-KT03-IAC0301,KM-01,iac,,,,,module not built yet
+KM-01-KT04,KM-01,topic,,,,,module not built yet
+KM-01-KT04-KT0401,KM-01,topic_element,,,,,module not built yet
+KM-01-KT04-KT0402,KM-01,topic_element,,,,,module not built yet
+KM-01-KT04-KT0403,KM-01,topic_element,,,,,module not built yet
+KM-01-KT04-KT0404,KM-01,topic_element,,,,,module not built yet
+KM-01-KT04-KT0405,KM-01,topic_element,,,,,module not built yet
+KM-01-KT04-KT0406,KM-01,topic_element,,,,,module not built yet
+KM-01-KT04-IAC0401,KM-01,iac,,,,,module not built yet
+KM-01-KT05,KM-01,topic,,,,,module not built yet
+KM-01-KT05-KT0501,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0502,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0503,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0504,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0505,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0506,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0507,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0508,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0509,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-KT0510,KM-01,topic_element,,,,,module not built yet
+KM-01-KT05-IAC0501,KM-01,iac,,,,,module not built yet
+KM-01-KT06,KM-01,topic,,,,,module not built yet
+KM-01-KT06-KT0601,KM-01,topic_element,,,,,module not built yet
+KM-01-KT06-KT0602,KM-01,topic_element,,,,,module not built yet
+KM-01-KT06-IAC0601,KM-01,iac,,,,,module not built yet
+KM-01-KT07,KM-01,topic,,,,,module not built yet
+KM-01-KT07-KT0701,KM-01,topic_element,,,,,module not built yet
+KM-01-KT07-KT0702,KM-01,topic_element,,,,,module not built yet
+KM-01-KT07-KT0703,KM-01,topic_element,,,,,module not built yet
+KM-01-KT07-KT0704,KM-01,topic_element,,,,,module not built yet
+KM-01-KT07-IAC0701,KM-01,iac,,,,,module not built yet
+KM-01-KT08,KM-01,topic,,,,,module not built yet
+KM-01-KT08-KT0801,KM-01,topic_element,,,,,module not built yet
+KM-01-KT08-KT0802,KM-01,topic_element,,,,,module not built yet
+KM-01-KT08-KT0803,KM-01,topic_element,,,,,module not built yet
+KM-01-KT08-KT0804,KM-01,topic_element,,,,,module not built yet
+KM-01-KT08-KT0805,KM-01,topic_element,,,,,module not built yet
+KM-01-KT08-IAC0801,KM-01,iac,,,,,module not built yet
+KM-01-KT09,KM-01,topic,,,,,module not built yet
+KM-01-KT09-KT0901,KM-01,topic_element,,,,,module not built yet
+KM-01-KT09-KT0902,KM-01,topic_element,,,,,module not built yet
+KM-01-KT09-KT0903,KM-01,topic_element,,,,,module not built yet
+KM-01-KT09-KT0904,KM-01,topic_element,,,,,module not built yet
+KM-01-KT09-KT0905,KM-01,topic_element,,,,,module not built yet
+KM-01-KT09-KT0906,KM-01,topic_element,,,,,module not built yet
+KM-01-KT09-IAC0901,KM-01,iac,,,,,module not built yet
+KM-02-KT01,KM-02,topic,KM-02-S01 KM-02-S02 KM-02-S03 KM-02-S04,KM-02-S01-Q01 KM-02-S01-Q02 KM-02-S01-Q03 KM-02-S01-Q05 KM-02-S01-Q04 KM-02-S02-Q01 KM-02-S02-Q02 KM-02-S02-Q03 KM-02-S02-Q04 KM-02-S02-Q05 KM-02-S03-Q01 KM-02-S03-Q02 KM-02-S03-Q04 KM-02-S03-Q03 KM-02-S03-Q05 KM-02-S04-Q01 KM-02-S04-Q02 KM-02-S04-Q03 KM-02-S04-Q04 KM-02-S04-Q05,KM-02-B001 KM-02-B002 KM-02-B003 KM-02-B004 KM-02-B005 KM-02-B006 KM-02-B007 KM-02-B008 KM-02-B009 KM-02-B010 KM-02-B011 KM-02-B012,,
+KM-02-KT01-KT0101,KM-02,topic_element,KM-02-S01,KM-02-S01-Q01 KM-02-S01-Q02,KM-02-B001,,
+KM-02-KT01-KT0102,KM-02,topic_element,KM-02-S01,KM-02-S01-Q03 KM-02-S01-Q05,KM-02-B002,,
+KM-02-KT01-KT0103,KM-02,topic_element,KM-02-S01,KM-02-S01-Q04,KM-02-B003 KM-02-B004,,
+KM-02-KT01-KT0104,KM-02,topic_element,KM-02-S02,KM-02-S02-Q01 KM-02-S02-Q02 KM-02-S02-Q03 KM-02-S02-Q04 KM-02-S02-Q05,KM-02-B005 KM-02-B006,,
+KM-02-KT01-KT0105,KM-02,topic_element,KM-02-S03,KM-02-S03-Q01 KM-02-S03-Q02,KM-02-B007 KM-02-B008,,
+KM-02-KT01-KT0106,KM-02,topic_element,KM-02-S03,KM-02-S03-Q04,KM-02-B009,,
+KM-02-KT01-KT0107,KM-02,topic_element,KM-02-S03,KM-02-S03-Q03 KM-02-S03-Q05,KM-02-B010,,
+KM-02-KT01-KT0108,KM-02,topic_element,KM-02-S04,KM-02-S04-Q01 KM-02-S04-Q02 KM-02-S04-Q03 KM-02-S04-Q04 KM-02-S04-Q05,KM-02-B011 KM-02-B012,,
+KM-02-KT01-IAC0101,KM-02,iac,KM-02-S01 KM-02-S02 KM-02-S03 KM-02-S04,KM-02-S01-Q01 KM-02-S01-Q02 KM-02-S01-Q03 KM-02-S01-Q05 KM-02-S01-Q04 KM-02-S02-Q01 KM-02-S02-Q02 KM-02-S02-Q03 KM-02-S02-Q04 KM-02-S02-Q05 KM-02-S03-Q01 KM-02-S03-Q02 KM-02-S03-Q04 KM-02-S03-Q03 KM-02-S03-Q05 KM-02-S04-Q01 KM-02-S04-Q02 KM-02-S04-Q03 KM-02-S04-Q04 KM-02-S04-Q05,KM-02-B001 KM-02-B002 KM-02-B003 KM-02-B004 KM-02-B005 KM-02-B006 KM-02-B007 KM-02-B008 KM-02-B009 KM-02-B010 KM-02-B011 KM-02-B012,,
+KM-02-KT02,KM-02,topic,KM-02-S05 KM-02-S06 KM-02-S35 KM-02-S36,KM-02-S05-Q01 KM-02-S05-Q05 KM-02-S35-Q04 KM-02-S36-Q02 KM-02-S36-Q05 KM-02-S05-Q02 KM-02-S05-Q03 KM-02-S05-Q04 KM-02-S06-Q01 KM-02-S06-Q02 KM-02-S06-Q03 KM-02-S06-Q04 KM-02-S06-Q05,KM-02-B013 KM-02-B014 KM-02-B015 KM-02-B016 KM-02-B017 KM-02-B018 KM-02-B019 KM-02-B020 KM-02-B021 KM-02-B022 KM-02-B023 KM-02-B024,,
+KM-02-KT02-KT0201,KM-02,topic_element,KM-02-S05,KM-02-S05-Q01 KM-02-S05-Q05,KM-02-B013 KM-02-B014,,
+KM-02-KT02-KT0202,KM-02,topic_element,KM-02-S35,KM-02-S35-Q04,KM-02-B015 KM-02-B016,,
+KM-02-KT02-KT0203,KM-02,topic_element,KM-02-S36,KM-02-S36-Q02 KM-02-S36-Q05,KM-02-B017 KM-02-B018,,
+KM-02-KT02-KT0204,KM-02,topic_element,KM-02-S05 KM-02-S06,KM-02-S05-Q02 KM-02-S05-Q03 KM-02-S05-Q04 KM-02-S06-Q01 KM-02-S06-Q02 KM-02-S06-Q03 KM-02-S06-Q04 KM-02-S06-Q05,KM-02-B019 KM-02-B020 KM-02-B021 KM-02-B022 KM-02-B023 KM-02-B024,,
+KM-02-KT02-IAC0201,KM-02,iac,KM-02-S05 KM-02-S06 KM-02-S35 KM-02-S36,KM-02-S05-Q01 KM-02-S05-Q05 KM-02-S35-Q04 KM-02-S36-Q02 KM-02-S36-Q05 KM-02-S05-Q02 KM-02-S05-Q03 KM-02-S05-Q04 KM-02-S06-Q01 KM-02-S06-Q02 KM-02-S06-Q03 KM-02-S06-Q04 KM-02-S06-Q05,KM-02-B013 KM-02-B014 KM-02-B015 KM-02-B016 KM-02-B017 KM-02-B018 KM-02-B019 KM-02-B020 KM-02-B021 KM-02-B022 KM-02-B023 KM-02-B024,,
+KM-02-KT03,KM-02,topic,KM-02-S28 KM-02-S29 KM-02-S30 KM-02-S31 KM-02-S32,KM-02-S28-Q01 KM-02-S28-Q05 KM-02-S30-Q01 KM-02-S30-Q02 KM-02-S30-Q04 KM-02-S31-Q02 KM-02-S31-Q03 KM-02-S31-Q05 KM-02-S28-Q02 KM-02-S28-Q03 KM-02-S28-Q04 KM-02-S29-Q01 KM-02-S29-Q02 KM-02-S29-Q03 KM-02-S29-Q04 KM-02-S29-Q05 KM-02-S31-Q01 KM-02-S31-Q04 KM-02-S30-Q03 KM-02-S30-Q05 KM-02-S32-Q01 KM-02-S32-Q03 KM-02-S32-Q02 KM-02-S32-Q04 KM-02-S32-Q05,KM-02-B025 KM-02-B026 KM-02-B027 KM-02-B028 KM-02-B029 KM-02-B030 KM-02-B031 KM-02-B032 KM-02-B033 KM-02-B034 KM-02-B035 KM-02-B036,,
+KM-02-KT03-KT0301,KM-02,topic_element,KM-02-S28,KM-02-S28-Q01 KM-02-S28-Q05,KM-02-B025,,
+KM-02-KT03-KT0302,KM-02,topic_element,KM-02-S30,KM-02-S30-Q01 KM-02-S30-Q02 KM-02-S30-Q04,KM-02-B026,,
+KM-02-KT03-KT0303,KM-02,topic_element,KM-02-S31,KM-02-S31-Q02 KM-02-S31-Q03 KM-02-S31-Q05,KM-02-B027,,
+KM-02-KT03-KT0304,KM-02,topic_element,KM-02-S28,KM-02-S28-Q02,KM-02-B028,,
+KM-02-KT03-KT0305,KM-02,topic_element,KM-02-S28,KM-02-S28-Q03 KM-02-S28-Q04,KM-02-B029,,
+KM-02-KT03-KT0306,KM-02,topic_element,KM-02-S29,KM-02-S29-Q01 KM-02-S29-Q02,KM-02-B030,,
+KM-02-KT03-KT0307,KM-02,topic_element,KM-02-S29,KM-02-S29-Q03,KM-02-B031,,
+KM-02-KT03-KT0308,KM-02,topic_element,KM-02-S29,KM-02-S29-Q04 KM-02-S29-Q05,KM-02-B032,,
+KM-02-KT03-KT0309,KM-02,topic_element,KM-02-S31,KM-02-S31-Q01 KM-02-S31-Q04,KM-02-B033,,
+KM-02-KT03-KT0310,KM-02,topic_element,KM-02-S30,KM-02-S30-Q03 KM-02-S30-Q05,KM-02-B034,,
+KM-02-KT03-KT0311,KM-02,topic_element,KM-02-S32,KM-02-S32-Q01 KM-02-S32-Q03,KM-02-B035,,
+KM-02-KT03-KT0312,KM-02,topic_element,KM-02-S32,KM-02-S32-Q02 KM-02-S32-Q04 KM-02-S32-Q05,KM-02-B036,,
+KM-02-KT03-IAC0301,KM-02,iac,KM-02-S28 KM-02-S29 KM-02-S30 KM-02-S31 KM-02-S32,KM-02-S28-Q01 KM-02-S28-Q05 KM-02-S30-Q01 KM-02-S30-Q02 KM-02-S30-Q04 KM-02-S31-Q02 KM-02-S31-Q03 KM-02-S31-Q05 KM-02-S28-Q02 KM-02-S28-Q03 KM-02-S28-Q04 KM-02-S29-Q01 KM-02-S29-Q02 KM-02-S29-Q03 KM-02-S29-Q04 KM-02-S29-Q05 KM-02-S31-Q01 KM-02-S31-Q04 KM-02-S30-Q03 KM-02-S30-Q05 KM-02-S32-Q01 KM-02-S32-Q03 KM-02-S32-Q02 KM-02-S32-Q04 KM-02-S32-Q05,KM-02-B025 KM-02-B026 KM-02-B027 KM-02-B028 KM-02-B029 KM-02-B030 KM-02-B031 KM-02-B032 KM-02-B033 KM-02-B034 KM-02-B035 KM-02-B036,,
+KM-02-KT04,KM-02,topic,KM-02-S19 KM-02-S20 KM-02-S21 KM-02-S25 KM-02-S33 KM-02-S34,KM-02-S19-Q01 KM-02-S19-Q03 KM-02-S19-Q02 KM-02-S19-Q04 KM-02-S19-Q05 KM-02-S20-Q05 KM-02-S20-Q01 KM-02-S20-Q02 KM-02-S20-Q03 KM-02-S20-Q04 KM-02-S21-Q01 KM-02-S21-Q02 KM-02-S21-Q03 KM-02-S21-Q04 KM-02-S21-Q05 KM-02-S25-Q04 KM-02-S33-Q01 KM-02-S33-Q02 KM-02-S33-Q03 KM-02-S33-Q04 KM-02-S33-Q05 KM-02-S34-Q01 KM-02-S34-Q02 KM-02-S34-Q03 KM-02-S34-Q04 KM-02-S34-Q05,KM-02-B037 KM-02-B038 KM-02-B039 KM-02-B040 KM-02-B041 KM-02-B042 KM-02-B043 KM-02-B044 KM-02-B045 KM-02-B046 KM-02-B047 KM-02-B048,,
+KM-02-KT04-KT0401,KM-02,topic_element,KM-02-S19,KM-02-S19-Q01,KM-02-B037,,
+KM-02-KT04-KT0402,KM-02,topic_element,KM-02-S19,KM-02-S19-Q03,KM-02-B038,,
+KM-02-KT04-KT0403,KM-02,topic_element,KM-02-S19,KM-02-S19-Q02 KM-02-S19-Q04 KM-02-S19-Q05,KM-02-B039,,
+KM-02-KT04-KT0404,KM-02,topic_element,KM-02-S20,KM-02-S20-Q05,KM-02-B040,,
+KM-02-KT04-KT0405,KM-02,topic_element,KM-02-S20,KM-02-S20-Q01 KM-02-S20-Q02 KM-02-S20-Q03,KM-02-B041,,
+KM-02-KT04-KT0406,KM-02,topic_element,KM-02-S20,KM-02-S20-Q04,KM-02-B042,,
+KM-02-KT04-KT0407,KM-02,topic_element,KM-02-S21,KM-02-S21-Q01 KM-02-S21-Q02,KM-02-B043,,
+KM-02-KT04-KT0408,KM-02,topic_element,KM-02-S21,KM-02-S21-Q03 KM-02-S21-Q04,KM-02-B044,,
+KM-02-KT04-KT0409,KM-02,topic_element,KM-02-S21,KM-02-S21-Q05,KM-02-B045,,
+KM-02-KT04-KT0410,KM-02,topic_element,KM-02-S25,KM-02-S25-Q04,KM-02-B046,,
+KM-02-KT04-KT0411,KM-02,topic_element,KM-02-S33,KM-02-S33-Q01 KM-02-S33-Q02 KM-02-S33-Q03 KM-02-S33-Q04 KM-02-S33-Q05,KM-02-B047,,
+KM-02-KT04-KT0412,KM-02,topic_element,KM-02-S34,KM-02-S34-Q01 KM-02-S34-Q02 KM-02-S34-Q03 KM-02-S34-Q04 KM-02-S34-Q05,KM-02-B048,,
+KM-02-KT04-IAC0401,KM-02,iac,KM-02-S19 KM-02-S20 KM-02-S21 KM-02-S25 KM-02-S33 KM-02-S34,KM-02-S19-Q01 KM-02-S19-Q03 KM-02-S19-Q02 KM-02-S19-Q04 KM-02-S19-Q05 KM-02-S20-Q05 KM-02-S20-Q01 KM-02-S20-Q02 KM-02-S20-Q03 KM-02-S20-Q04 KM-02-S21-Q01 KM-02-S21-Q02 KM-02-S21-Q03 KM-02-S21-Q04 KM-02-S21-Q05 KM-02-S25-Q04 KM-02-S33-Q01 KM-02-S33-Q02 KM-02-S33-Q03 KM-02-S33-Q04 KM-02-S33-Q05 KM-02-S34-Q01 KM-02-S34-Q02 KM-02-S34-Q03 KM-02-S34-Q04 KM-02-S34-Q05,KM-02-B037 KM-02-B038 KM-02-B039 KM-02-B040 KM-02-B041 KM-02-B042 KM-02-B043 KM-02-B044 KM-02-B045 KM-02-B046 KM-02-B047 KM-02-B048,,
+KM-02-KT05,KM-02,topic,KM-02-S22 KM-02-S23 KM-02-S24 KM-02-S25 KM-02-S26 KM-02-S27,KM-02-S22-Q01 KM-02-S22-Q02 KM-02-S22-Q03 KM-02-S22-Q04 KM-02-S22-Q05 KM-02-S23-Q01 KM-02-S23-Q02 KM-02-S23-Q03 KM-02-S24-Q03 KM-02-S24-Q04 KM-02-S24-Q05 KM-02-S24-Q01 KM-02-S24-Q02 KM-02-S27-Q02 KM-02-S23-Q04 KM-02-S23-Q05 KM-02-S25-Q01 KM-02-S25-Q02 KM-02-S25-Q03 KM-02-S25-Q05 KM-02-S26-Q01 KM-02-S26-Q02 KM-02-S26-Q03 KM-02-S26-Q05 KM-02-S27-Q03 KM-02-S27-Q05 KM-02-S26-Q04,KM-02-B049 KM-02-B050 KM-02-B051 KM-02-B052 KM-02-B053 KM-02-B054 KM-02-B055 KM-02-B056 KM-02-B057 KM-02-B058 KM-02-B059 KM-02-B060 KM-02-B061,,
+KM-02-KT05-KT0501,KM-02,topic_element,KM-02-S22,KM-02-S22-Q01,KM-02-B049,,
+KM-02-KT05-KT0502,KM-02,topic_element,KM-02-S22,KM-02-S22-Q02,KM-02-B050,,
+KM-02-KT05-KT0503,KM-02,topic_element,KM-02-S22,KM-02-S22-Q03 KM-02-S22-Q04 KM-02-S22-Q05,KM-02-B051,,
+KM-02-KT05-KT0504,KM-02,topic_element,KM-02-S23,KM-02-S23-Q01 KM-02-S23-Q02 KM-02-S23-Q03,KM-02-B052,,
+KM-02-KT05-KT0505,KM-02,topic_element,KM-02-S24,KM-02-S24-Q03 KM-02-S24-Q04 KM-02-S24-Q05,KM-02-B053,,
+KM-02-KT05-KT0506,KM-02,topic_element,KM-02-S24,KM-02-S24-Q01 KM-02-S24-Q02,KM-02-B054,,
+KM-02-KT05-KT0507,KM-02,topic_element,KM-02-S27,KM-02-S27-Q02,KM-02-B055,,
+KM-02-KT05-KT0508,KM-02,topic_element,KM-02-S23,KM-02-S23-Q04 KM-02-S23-Q05,KM-02-B056,,
+KM-02-KT05-KT0509,KM-02,topic_element,KM-02-S25,KM-02-S25-Q01 KM-02-S25-Q02 KM-02-S25-Q03 KM-02-S25-Q05,KM-02-B057,,
+KM-02-KT05-KT0510,KM-02,topic_element,KM-02-S26,KM-02-S26-Q01 KM-02-S26-Q02 KM-02-S26-Q03 KM-02-S26-Q05,KM-02-B058,,
+KM-02-KT05-KT0511,KM-02,topic_element,KM-02-S27,KM-02-S27-Q03,KM-02-B059,,
+KM-02-KT05-KT0512,KM-02,topic_element,KM-02-S27,KM-02-S27-Q05,KM-02-B060,,
+KM-02-KT05-KT0513,KM-02,topic_element,KM-02-S26,KM-02-S26-Q04,KM-02-B061,,
+KM-02-KT05-IAC0501,KM-02,iac,KM-02-S22 KM-02-S23 KM-02-S24 KM-02-S25 KM-02-S26 KM-02-S27,KM-02-S22-Q01 KM-02-S22-Q02 KM-02-S22-Q03 KM-02-S22-Q04 KM-02-S22-Q05 KM-02-S23-Q01 KM-02-S23-Q02 KM-02-S23-Q03 KM-02-S24-Q03 KM-02-S24-Q04 KM-02-S24-Q05 KM-02-S24-Q01 KM-02-S24-Q02 KM-02-S27-Q02 KM-02-S23-Q04 KM-02-S23-Q05 KM-02-S25-Q01 KM-02-S25-Q02 KM-02-S25-Q03 KM-02-S25-Q05 KM-02-S26-Q01 KM-02-S26-Q02 KM-02-S26-Q03 KM-02-S26-Q05 KM-02-S27-Q03 KM-02-S27-Q05 KM-02-S26-Q04,KM-02-B049 KM-02-B050 KM-02-B051 KM-02-B052 KM-02-B053 KM-02-B054 KM-02-B055 KM-02-B056 KM-02-B057 KM-02-B058 KM-02-B059 KM-02-B060 KM-02-B061,,
+KM-02-KT06,KM-02,topic,KM-02-S07 KM-02-S08 KM-02-S09,KM-02-S07-Q01 KM-02-S07-Q02 KM-02-S07-Q03 KM-02-S07-Q04 KM-02-S07-Q05 KM-02-S08-Q01 KM-02-S08-Q04 KM-02-S08-Q05 KM-02-S09-Q01 KM-02-S09-Q05 KM-02-S08-Q02 KM-02-S08-Q03 KM-02-S09-Q02 KM-02-S09-Q03 KM-02-S09-Q04,KM-02-B062 KM-02-B063 KM-02-B064 KM-02-B065 KM-02-B066 KM-02-B067 KM-02-B068 KM-02-B069 KM-02-B070 KM-02-B071 KM-02-B072 KM-02-B073,,
+KM-02-KT06-KT0601,KM-02,topic_element,KM-02-S07,KM-02-S07-Q01,KM-02-B062 KM-02-B063,,
+KM-02-KT06-KT0602,KM-02,topic_element,KM-02-S07,KM-02-S07-Q02 KM-02-S07-Q03 KM-02-S07-Q04 KM-02-S07-Q05,KM-02-B064 KM-02-B065,,
+KM-02-KT06-KT0603,KM-02,topic_element,KM-02-S08,KM-02-S08-Q01 KM-02-S08-Q04 KM-02-S08-Q05,KM-02-B066 KM-02-B067,,
+KM-02-KT06-KT0604,KM-02,topic_element,KM-02-S09,KM-02-S09-Q01 KM-02-S09-Q05,KM-02-B068 KM-02-B069,,SME check of curriculum classification
+KM-02-KT06-KT0605,KM-02,topic_element,KM-02-S08,KM-02-S08-Q02 KM-02-S08-Q03,KM-02-B070 KM-02-B071,,SME check of curriculum classification
+KM-02-KT06-KT0606,KM-02,topic_element,KM-02-S09,KM-02-S09-Q02 KM-02-S09-Q03 KM-02-S09-Q04,KM-02-B072 KM-02-B073,,
+KM-02-KT06-IAC0601,KM-02,iac,KM-02-S07 KM-02-S08 KM-02-S09,KM-02-S07-Q01 KM-02-S07-Q02 KM-02-S07-Q03 KM-02-S07-Q04 KM-02-S07-Q05 KM-02-S08-Q01 KM-02-S08-Q04 KM-02-S08-Q05 KM-02-S09-Q01 KM-02-S09-Q05 KM-02-S08-Q02 KM-02-S08-Q03 KM-02-S09-Q02 KM-02-S09-Q03 KM-02-S09-Q04,KM-02-B062 KM-02-B063 KM-02-B064 KM-02-B065 KM-02-B066 KM-02-B067 KM-02-B068 KM-02-B069 KM-02-B070 KM-02-B071 KM-02-B072 KM-02-B073,,
+KM-02-KT07,KM-02,topic,KM-02-S10 KM-02-S11,KM-02-S10-Q01 KM-02-S10-Q02 KM-02-S10-Q03 KM-02-S11-Q01 KM-02-S11-Q02 KM-02-S11-Q03 KM-02-S11-Q05 KM-02-S11-Q04,KM-02-B074 KM-02-B075 KM-02-B076 KM-02-B077 KM-02-B078 KM-02-B079,,
+KM-02-KT07-KT0701,KM-02,topic_element,KM-02-S10,KM-02-S10-Q01,KM-02-B074,,
+KM-02-KT07-KT0702,KM-02,topic_element,KM-02-S10,KM-02-S10-Q02 KM-02-S10-Q03,KM-02-B075,,
+KM-02-KT07-KT0703,KM-02,topic_element,KM-02-S11,KM-02-S11-Q01 KM-02-S11-Q02,KM-02-B076,,
+KM-02-KT07-KT0704,KM-02,topic_element,KM-02-S11,KM-02-S11-Q03,KM-02-B077,,
+KM-02-KT07-KT0705,KM-02,topic_element,KM-02-S11,KM-02-S11-Q05,KM-02-B078,,
+KM-02-KT07-KT0706,KM-02,topic_element,KM-02-S11,KM-02-S11-Q04,KM-02-B079,,SME ruling needed (single Number type)
+KM-02-KT07-IAC0701,KM-02,iac,KM-02-S10 KM-02-S11,KM-02-S10-Q01 KM-02-S10-Q02 KM-02-S10-Q03 KM-02-S11-Q01 KM-02-S11-Q02 KM-02-S11-Q03 KM-02-S11-Q05 KM-02-S11-Q04,KM-02-B074 KM-02-B075 KM-02-B076 KM-02-B077 KM-02-B078 KM-02-B079,,
+KM-02-KT08,KM-02,topic,KM-02-S10 KM-02-S12 KM-02-S13 KM-02-S14 KM-02-S15,KM-02-S12-Q01 KM-02-S12-Q02 KM-02-S12-Q03 KM-02-S12-Q04 KM-02-S12-Q05 KM-02-S13-Q02 KM-02-S13-Q03 KM-02-S13-Q05 KM-02-S14-Q01 KM-02-S14-Q02 KM-02-S14-Q03 KM-02-S14-Q04 KM-02-S14-Q05 KM-02-S13-Q01 KM-02-S13-Q04 KM-02-S13-Q06 KM-02-S15-Q02 KM-02-S15-Q03 KM-02-S10-Q04 KM-02-S10-Q05 KM-02-S15-Q01 KM-02-S15-Q04 KM-02-S15-Q05,KM-02-B080 KM-02-B081 KM-02-B090 KM-02-B082 KM-02-B091 KM-02-B083 KM-02-B084 KM-02-B085 KM-02-B086 KM-02-B087 KM-02-B088 KM-02-B089,,
+KM-02-KT08-KT0801,KM-02,topic_element,KM-02-S12,KM-02-S12-Q01,KM-02-B080,,
+KM-02-KT08-KT0802,KM-02,topic_element,KM-02-S12,KM-02-S12-Q02 KM-02-S12-Q03 KM-02-S12-Q04 KM-02-S12-Q05,KM-02-B081 KM-02-B090,,
+KM-02-KT08-KT0803,KM-02,topic_element,KM-02-S13,KM-02-S13-Q02 KM-02-S13-Q03,KM-02-B082 KM-02-B091,,
+KM-02-KT08-KT0804,KM-02,topic_element,KM-02-S13,KM-02-S13-Q05,KM-02-B083,,
+KM-02-KT08-KT0805,KM-02,topic_element,KM-02-S14,KM-02-S14-Q01 KM-02-S14-Q02 KM-02-S14-Q03 KM-02-S14-Q04 KM-02-S14-Q05,KM-02-B084,,
+KM-02-KT08-KT0806,KM-02,topic_element,KM-02-S13,KM-02-S13-Q01 KM-02-S13-Q04 KM-02-S13-Q06,KM-02-B085,,
+KM-02-KT08-KT0807,KM-02,topic_element,KM-02-S15,KM-02-S15-Q02 KM-02-S15-Q03,KM-02-B086,,
+KM-02-KT08-KT0808,KM-02,topic_element,KM-02-S10,KM-02-S10-Q04 KM-02-S10-Q05,KM-02-B087,,
+KM-02-KT08-KT0809,KM-02,topic_element,KM-02-S15,KM-02-S15-Q01,KM-02-B088,,
+KM-02-KT08-KT0810,KM-02,topic_element,KM-02-S15,KM-02-S15-Q04 KM-02-S15-Q05,KM-02-B089,,
+KM-02-KT08-IAC0801,KM-02,iac,KM-02-S10 KM-02-S12 KM-02-S13 KM-02-S14 KM-02-S15,KM-02-S12-Q01 KM-02-S12-Q02 KM-02-S12-Q03 KM-02-S12-Q04 KM-02-S12-Q05 KM-02-S13-Q02 KM-02-S13-Q03 KM-02-S13-Q05 KM-02-S14-Q01 KM-02-S14-Q02 KM-02-S14-Q03 KM-02-S14-Q04 KM-02-S14-Q05 KM-02-S13-Q01 KM-02-S13-Q04 KM-02-S13-Q06 KM-02-S15-Q02 KM-02-S15-Q03 KM-02-S10-Q04 KM-02-S10-Q05 KM-02-S15-Q01 KM-02-S15-Q04 KM-02-S15-Q05,KM-02-B080 KM-02-B081 KM-02-B090 KM-02-B082 KM-02-B091 KM-02-B083 KM-02-B084 KM-02-B085 KM-02-B086 KM-02-B087 KM-02-B088 KM-02-B089,,
+KM-02-KT09,KM-02,topic,KM-02-S16 KM-02-S17 KM-02-S18 KM-02-S27,KM-02-S16-Q06 KM-02-S16-Q03 KM-02-S16-Q01 KM-02-S16-Q02 KM-02-S17-Q01 KM-02-S27-Q04 KM-02-S27-Q01 KM-02-S17-Q02 KM-02-S17-Q03 KM-02-S17-Q04 KM-02-S17-Q05 KM-02-S16-Q04 KM-02-S16-Q05 KM-02-S18-Q01 KM-02-S18-Q02 KM-02-S18-Q03 KM-02-S18-Q04 KM-02-S18-Q05,KM-02-B092 KM-02-B093 KM-02-B094 KM-02-B095 KM-02-B096 KM-02-B097 KM-02-B098 KM-02-B099 KM-02-B100 KM-02-B101 KM-02-B102 KM-02-B103,,
+KM-02-KT09-KT0901,KM-02,topic_element,KM-02-S16,KM-02-S16-Q06,KM-02-B092,,
+KM-02-KT09-KT0902,KM-02,topic_element,KM-02-S16,KM-02-S16-Q03,KM-02-B093,,
+KM-02-KT09-KT0903,KM-02,topic_element,KM-02-S16,KM-02-S16-Q01,KM-02-B094,,
+KM-02-KT09-KT0904,KM-02,topic_element,KM-02-S16,KM-02-S16-Q02,KM-02-B095,,
+KM-02-KT09-KT0905,KM-02,topic_element,KM-02-S17,KM-02-S17-Q01,KM-02-B096,,
+KM-02-KT09-KT0906,KM-02,topic_element,KM-02-S27,KM-02-S27-Q04,KM-02-B097,,
+KM-02-KT09-KT0907,KM-02,topic_element,KM-02-S27,KM-02-S27-Q01,KM-02-B098,,
+KM-02-KT09-KT0908,KM-02,topic_element,KM-02-S17,KM-02-S17-Q02 KM-02-S17-Q03,KM-02-B099,,
+KM-02-KT09-KT0909,KM-02,topic_element,KM-02-S17,KM-02-S17-Q04 KM-02-S17-Q05,KM-02-B100,,
+KM-02-KT09-KT0910,KM-02,topic_element,KM-02-S16,KM-02-S16-Q04 KM-02-S16-Q05,KM-02-B101,,"content ADDED, not in sources: needs SME check"
+KM-02-KT09-KT0911,KM-02,topic_element,KM-02-S18,KM-02-S18-Q01 KM-02-S18-Q02 KM-02-S18-Q03 KM-02-S18-Q04 KM-02-S18-Q05,KM-02-B102 KM-02-B103,,"content ADDED, not in sources: needs SME check"
+KM-02-KT09-IAC0901,KM-02,iac,KM-02-S16 KM-02-S17 KM-02-S18 KM-02-S27,KM-02-S16-Q06 KM-02-S16-Q03 KM-02-S16-Q01 KM-02-S16-Q02 KM-02-S17-Q01 KM-02-S27-Q04 KM-02-S27-Q01 KM-02-S17-Q02 KM-02-S17-Q03 KM-02-S17-Q04 KM-02-S17-Q05 KM-02-S16-Q04 KM-02-S16-Q05 KM-02-S18-Q01 KM-02-S18-Q02 KM-02-S18-Q03 KM-02-S18-Q04 KM-02-S18-Q05,KM-02-B092 KM-02-B093 KM-02-B094 KM-02-B095 KM-02-B096 KM-02-B097 KM-02-B098 KM-02-B099 KM-02-B100 KM-02-B101 KM-02-B102 KM-02-B103,,
+KM-02-KT10,KM-02,topic,KM-02-S35 KM-02-S36,KM-02-S35-Q01 KM-02-S35-Q02 KM-02-S35-Q03 KM-02-S35-Q05 KM-02-S36-Q01 KM-02-S36-Q03 KM-02-S36-Q04,KM-02-B104 KM-02-B105 KM-02-B106 KM-02-B107 KM-02-B108 KM-02-B109,,
+KM-02-KT10-KT1001,KM-02,topic_element,KM-02-S35,KM-02-S35-Q01,KM-02-B104 KM-02-B105,,
+KM-02-KT10-KT1002,KM-02,topic_element,KM-02-S35,KM-02-S35-Q02 KM-02-S35-Q03 KM-02-S35-Q05,KM-02-B106 KM-02-B107,,
+KM-02-KT10-KT1003,KM-02,topic_element,KM-02-S36,KM-02-S36-Q01 KM-02-S36-Q03 KM-02-S36-Q04,KM-02-B108 KM-02-B109,,
+KM-02-KT10-IAC1001,KM-02,iac,KM-02-S35 KM-02-S36,KM-02-S35-Q01 KM-02-S35-Q02 KM-02-S35-Q03 KM-02-S35-Q05 KM-02-S36-Q01 KM-02-S36-Q03 KM-02-S36-Q04,KM-02-B104 KM-02-B105 KM-02-B106 KM-02-B107 KM-02-B108 KM-02-B109,,
+KM-02-KT11,KM-02,topic,KM-02-S29 KM-02-S37 KM-02-S38 KM-02-S39 KM-02-S40 KM-02-S41,KM-02-S29-Q06 KM-02-S37-Q01 KM-02-S37-Q02 KM-02-S37-Q03 KM-02-S37-Q04 KM-02-S37-Q05 KM-02-S38-Q01 KM-02-S38-Q02 KM-02-S38-Q03 KM-02-S39-Q01 KM-02-S39-Q02 KM-02-S39-Q03 KM-02-S39-Q04 KM-02-S39-Q05 KM-02-S38-Q04 KM-02-S38-Q05 KM-02-S40-Q01 KM-02-S40-Q02 KM-02-S40-Q04 KM-02-S40-Q03 KM-02-S40-Q05 KM-02-S41-Q01 KM-02-S41-Q02 KM-02-S41-Q03 KM-02-S41-Q04 KM-02-S41-Q05,KM-02-B110 KM-02-B111 KM-02-B112 KM-02-B113 KM-02-B114 KM-02-B115 KM-02-B116 KM-02-B117 KM-02-B118 KM-02-B119 KM-02-B120 KM-02-B121,,
+KM-02-KT11-KT1101,KM-02,topic_element,KM-02-S29,KM-02-S29-Q06,KM-02-B110 KM-02-B111,,
+KM-02-KT11-KT1102,KM-02,topic_element,KM-02-S37,KM-02-S37-Q01 KM-02-S37-Q02 KM-02-S37-Q03 KM-02-S37-Q04 KM-02-S37-Q05,KM-02-B112 KM-02-B113,,"SME check of ""by reference"" wording"
+KM-02-KT11-KT1103,KM-02,topic_element,KM-02-S38,KM-02-S38-Q01 KM-02-S38-Q02 KM-02-S38-Q03,KM-02-B114 KM-02-B115,,
+KM-02-KT11-KT1104,KM-02,topic_element,KM-02-S39,KM-02-S39-Q01 KM-02-S39-Q02 KM-02-S39-Q03 KM-02-S39-Q04 KM-02-S39-Q05,KM-02-B116,,
+KM-02-KT11-KT1105,KM-02,topic_element,KM-02-S38,KM-02-S38-Q04 KM-02-S38-Q05,KM-02-B117 KM-02-B118,,
+KM-02-KT11-KT1106,KM-02,topic_element,KM-02-S40,KM-02-S40-Q01 KM-02-S40-Q02 KM-02-S40-Q04,KM-02-B119,,
+KM-02-KT11-KT1107,KM-02,topic_element,KM-02-S40,KM-02-S40-Q03 KM-02-S40-Q05,KM-02-B120,,
+KM-02-KT11-KT1108,KM-02,topic_element,KM-02-S41,KM-02-S41-Q01 KM-02-S41-Q02 KM-02-S41-Q03 KM-02-S41-Q04 KM-02-S41-Q05,KM-02-B121,,
+KM-02-KT11-IAC1101,KM-02,iac,KM-02-S29 KM-02-S37 KM-02-S38 KM-02-S39 KM-02-S40 KM-02-S41,KM-02-S29-Q06 KM-02-S37-Q01 KM-02-S37-Q02 KM-02-S37-Q03 KM-02-S37-Q04 KM-02-S37-Q05 KM-02-S38-Q01 KM-02-S38-Q02 KM-02-S38-Q03 KM-02-S39-Q01 KM-02-S39-Q02 KM-02-S39-Q03 KM-02-S39-Q04 KM-02-S39-Q05 KM-02-S38-Q04 KM-02-S38-Q05 KM-02-S40-Q01 KM-02-S40-Q02 KM-02-S40-Q04 KM-02-S40-Q03 KM-02-S40-Q05 KM-02-S41-Q01 KM-02-S41-Q02 KM-02-S41-Q03 KM-02-S41-Q04 KM-02-S41-Q05,KM-02-B110 KM-02-B111 KM-02-B112 KM-02-B113 KM-02-B114 KM-02-B115 KM-02-B116 KM-02-B117 KM-02-B118 KM-02-B119 KM-02-B120 KM-02-B121,,
+KM-03-KT01,KM-03,topic,,,,,module not built yet
+KM-03-KT01-KT0101,KM-03,topic_element,,,,,module not built yet
+KM-03-KT01-KT0102,KM-03,topic_element,,,,,module not built yet
+KM-03-KT01-KT0103,KM-03,topic_element,,,,,module not built yet
+KM-03-KT01-KT0104,KM-03,topic_element,,,,,module not built yet
+KM-03-KT01-KT0105,KM-03,topic_element,,,,,module not built yet
+KM-03-KT01-IAC0101,KM-03,iac,,,,,module not built yet
+KM-03-KT02,KM-03,topic,,,,,module not built yet
+KM-03-KT02-KT0201,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0202,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0203,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0204,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0205,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0206,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0207,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0208,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0209,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0210,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0211,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0212,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-KT0213,KM-03,topic_element,,,,,module not built yet
+KM-03-KT02-IAC0201,KM-03,iac,,,,,module not built yet
+KM-03-KT03,KM-03,topic,,,,,module not built yet
+KM-03-KT03-KT0301,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-KT0302,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-KT0303,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-KT0304,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-KT0305,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-KT0306,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-KT0307,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-KT0308,KM-03,topic_element,,,,,module not built yet
+KM-03-KT03-IAC0301,KM-03,iac,,,,,module not built yet
+KM-03-KT04,KM-03,topic,,,,,module not built yet
+KM-03-KT04-KT0401,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-KT0402,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-KT0403,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-KT0404,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-KT0405,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-KT0406,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-KT0407,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-KT0408,KM-03,topic_element,,,,,module not built yet
+KM-03-KT04-IAC0401,KM-03,iac,,,,,module not built yet
+KM-03-KT05,KM-03,topic,,,,,module not built yet
+KM-03-KT05-KT0501,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0502,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0503,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0504,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0505,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0506,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0507,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0508,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0509,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0510,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-KT0511,KM-03,topic_element,,,,,module not built yet
+KM-03-KT05-IAC0501,KM-03,iac,,,,,module not built yet
+KM-03-KT06,KM-03,topic,,,,,module not built yet
+KM-03-KT06-KT0601,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-KT0602,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-KT0603,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-KT0604,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-KT0605,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-KT0606,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-KT0607,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-KT0608,KM-03,topic_element,,,,,module not built yet
+KM-03-KT06-IAC0601,KM-03,iac,,,,,module not built yet
+KM-03-KT07,KM-03,topic,,,,,module not built yet
+KM-03-KT07-KT0701,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0702,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0703,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0704,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0705,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0706,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0707,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0708,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-KT0709,KM-03,topic_element,,,,,module not built yet
+KM-03-KT07-IAC0701,KM-03,iac,,,,,module not built yet
+KM-03-KT08,KM-03,topic,,,,,module not built yet
+KM-03-KT08-KT0801,KM-03,topic_element,,,,,module not built yet
+KM-03-KT08-KT0802,KM-03,topic_element,,,,,module not built yet
+KM-03-KT08-KT0803,KM-03,topic_element,,,,,module not built yet
+KM-03-KT08-KT0804,KM-03,topic_element,,,,,module not built yet
+KM-03-KT08-KT0805,KM-03,topic_element,,,,,module not built yet
+KM-03-KT08-IAC0801,KM-03,iac,,,,,module not built yet
+KM-03-KT09,KM-03,topic,,,,,module not built yet
+KM-03-KT09-KT0901,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0902,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0903,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0904,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0905,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0906,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0907,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0908,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-KT0909,KM-03,topic_element,,,,,module not built yet
+KM-03-KT09-IAC0901,KM-03,iac,,,,,module not built yet
+PM-01-PS01,PM-01,topic,,,,,module not built yet
+PM-01-PS01-PA0101,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS01-AK0101,PM-01,applied_knowledge,,,,,module not built yet
+PM-01-PS01-IAC0101,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS02,PM-01,topic,,,,,module not built yet
+PM-01-PS02-PA0201,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS02-PA0202,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS02-PA0203,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS02-AK0201,PM-01,applied_knowledge,,,,,module not built yet
+PM-01-PS02-IAC0201,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS02-IAC0202,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS03,PM-01,topic,,,,,module not built yet
+PM-01-PS03-PA0301,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS03-PA0302,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS03-PA0303,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS03-PA0304,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS03-PA0305,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS03-AK0301,PM-01,applied_knowledge,,,,,module not built yet
+PM-01-PS03-IAC0301,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS03-IAC0302,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS04,PM-01,topic,,,,,module not built yet
+PM-01-PS04-PA0401,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS04-PA0402,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS04-PA0403,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS04-PA0404,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS04-PA0405,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS04-AK0401,PM-01,applied_knowledge,,,,,module not built yet
+PM-01-PS04-IAC0401,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS05,PM-01,topic,,,,,module not built yet
+PM-01-PS05-PA0501,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS05-AK0501,PM-01,applied_knowledge,,,,,module not built yet
+PM-01-PS05-IAC0501,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS06,PM-01,topic,,,,,module not built yet
+PM-01-PS06-PA0601,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS06-PA0602,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS06-AK0601,PM-01,applied_knowledge,,,,,module not built yet
+PM-01-PS06-IAC0601,PM-01,iac_practical,,,,,module not built yet
+PM-01-PS07,PM-01,topic,,,,,module not built yet
+PM-01-PS07-PA0701,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS07-PA0702,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS07-PA0703,PM-01,practical_activity,,,,,module not built yet
+PM-01-PS07-AK0701,PM-01,applied_knowledge,,,,,module not built yet
+PM-01-PS07-IAC0701,PM-01,iac_practical,,,,,module not built yet
+PM-02-PS01,PM-02,topic,,,,,no practical brief yet
+PM-02-PS01-PA0101,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS01-AK0101,PM-02,applied_knowledge,,,,,no practical brief yet
+PM-02-PS01-IAC0101,PM-02,iac_practical,,,,,no practical brief yet
+PM-02-PS02,PM-02,topic,,,,,no practical brief yet
+PM-02-PS02-PA0201,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS02-PA0202,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS02-PA0203,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS02-PA0204,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS02-PA0205,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS02-PA0206,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS02-AK0201,PM-02,applied_knowledge,,,,,no practical brief yet
+PM-02-PS02-IAC0201,PM-02,iac_practical,,,,,no practical brief yet
+PM-02-PS03,PM-02,topic,,,,,no practical brief yet
+PM-02-PS03-PA0301,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS03-PA0302,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS03-PA0303,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS03-PA0304,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS03-PA0305,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS03-PA0306,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS03-PA0307,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS03-AK0301,PM-02,applied_knowledge,,,,,no practical brief yet
+PM-02-PS03-IAC0301,PM-02,iac_practical,,,,,no practical brief yet
+PM-02-PS04,PM-02,topic,,,,,no practical brief yet
+PM-02-PS04-PA0401,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0402,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0403,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0404,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0405,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0406,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0407,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0408,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0409,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-PA0410,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS04-AK0401,PM-02,applied_knowledge,,,,,no practical brief yet
+PM-02-PS04-IAC0401,PM-02,iac_practical,,,,,no practical brief yet
+PM-02-PS05,PM-02,topic,,,,,no practical brief yet
+PM-02-PS05-PA0501,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0502,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0503,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0504,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0505,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0506,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0507,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0508,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-PA0509,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS05-AK0501,PM-02,applied_knowledge,,,,,no practical brief yet
+PM-02-PS05-IAC0501,PM-02,iac_practical,,,,,no practical brief yet
+PM-02-PS06,PM-02,topic,,,,,no practical brief yet
+PM-02-PS06-PA0601,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS06-PA0602,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS06-PA0603,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS06-PA0604,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS06-AK0601,PM-02,applied_knowledge,,,,,no practical brief yet
+PM-02-PS06-IAC0601,PM-02,iac_practical,,,,,no practical brief yet
+PM-02-PS07,PM-02,topic,,,,"PM-02-PS07-BRIEF (variants A, B, C)",
+PM-02-PS07-PA0701,PM-02,practical_activity,,,,"PM-02-PS07-BRIEF (variants A, B, C)",
+PM-02-PS07-PA0702,PM-02,practical_activity,,,,"PM-02-PS07-BRIEF (variants A, B, C)",
+PM-02-PS07-PA0703,PM-02,practical_activity,,,,"PM-02-PS07-BRIEF (variants A, B, C)",
+PM-02-PS07-PA0704,PM-02,practical_activity,,,,"PM-02-PS07-BRIEF (variants A, B, C)",
+PM-02-PS07-PA0705,PM-02,practical_activity,,,,"PM-02-PS07-BRIEF (variants A, B, C)",interpretation needs SME ruling
+PM-02-PS07-PA0706,PM-02,practical_activity,,,,"PM-02-PS07-BRIEF (variants A, B, C)",interpretation needs SME ruling
+PM-02-PS07-PA0707,PM-02,practical_activity,,,,"PM-02-PS07-BRIEF (variants A, B, C)",interpretation needs SME ruling
+PM-02-PS07-AK0701,PM-02,applied_knowledge,,,,"PM-02-PS07-BRIEF (variants A, B, C)",
+PM-02-PS07-IAC0701,PM-02,iac_practical,,,,"PM-02-PS07-BRIEF (variants A, B, C)",
+PM-02-PS08,PM-02,topic,,,,,no practical brief yet
+PM-02-PS08-PA0801,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS08-PA0802,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS08-PA0803,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS08-PA0804,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS08-PA0805,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS08-PA0806,PM-02,practical_activity,,,,,no practical brief yet
+PM-02-PS08-AK0801,PM-02,applied_knowledge,,,,,no practical brief yet
+PM-02-PS08-IAC0801,PM-02,iac_practical,,,,,no practical brief yet
+PM-03-PS01,PM-03,topic,,,,,module not built yet
+PM-03-PS01-PA0101,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS01-PA0102,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS01-PA0103,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS01-PA0104,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS01-PA0105,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS01-PA0106,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS01-PA0107,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS01-AK0101,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS01-IAC0101,PM-03,iac_practical,,,,,module not built yet
+PM-03-PS02,PM-03,topic,,,,,module not built yet
+PM-03-PS02-PA0201,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS02-PA0202,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS02-PA0203,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS02-PA0204,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS02-PA0205,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS02-PA0206,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS02-PA0207,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS02-AK0201,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS02-IAC0201,PM-03,iac_practical,,,,,module not built yet
+PM-03-PS03,PM-03,topic,,,,,module not built yet
+PM-03-PS03-PA0301,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS03-PA0302,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS03-PA0303,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS03-AK0301,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS03-IAC0301,PM-03,iac_practical,,,,,module not built yet
+PM-03-PS04,PM-03,topic,,,,,module not built yet
+PM-03-PS04-PA0401,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS04-PA0402,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS04-PA0403,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS04-PA0404,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS04-AK0401,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS04-IAC0401,PM-03,iac_practical,,,,,module not built yet
+PM-03-PS05,PM-03,topic,,,,,module not built yet
+PM-03-PS05-PA0501,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS05-PA0502,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS05-PA0503,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS05-AK0501,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS05-IAC0501,PM-03,iac_practical,,,,,module not built yet
+PM-03-PS06,PM-03,topic,,,,,module not built yet
+PM-03-PS06-PA0601,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0602,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0603,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0604,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0605,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0606,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0607,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0608,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0609,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-PA0610,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS06-AK0601,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS06-IAC0601,PM-03,iac_practical,,,,,module not built yet
+PM-03-PS07,PM-03,topic,,,,,module not built yet
+PM-03-PS07-PA0701,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS07-PA0702,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS07-PA0703,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS07-PA0704,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS07-PA0705,PM-03,practical_activity,,,,,module not built yet
+PM-03-PS07-AK0701,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS07-AK0702,PM-03,applied_knowledge,,,,,module not built yet
+PM-03-PS07-IAC0701,PM-03,iac_practical,,,,,module not built yet
+PM-04-PS01,PM-04,topic,,,,,module not built yet
+PM-04-PS01-PM0101,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0102,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0103,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0104,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0105,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0106,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0107,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0108,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0109,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0110,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-PM0111,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS01-AK0101,PM-04,applied_knowledge,,,,,module not built yet
+PM-04-PS01-IAC0101,PM-04,iac_practical,,,,,module not built yet
+PM-04-PS02,PM-04,topic,,,,,module not built yet
+PM-04-PS02-PM0201,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0202,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0203,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0204,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0205,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0206,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0207,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0208,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0209,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0210,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-PM0211,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS02-AK0201,PM-04,applied_knowledge,,,,,module not built yet
+PM-04-PS02-IAC0201,PM-04,iac_practical,,,,,module not built yet
+PM-04-PS03,PM-04,topic,,,,,module not built yet
+PM-04-PS03-PM0301,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS03-AK0301,PM-04,applied_knowledge,,,,,module not built yet
+PM-04-PS03-IAC0301,PM-04,iac_practical,,,,,module not built yet
+PM-04-PS04,PM-04,topic,,,,,module not built yet
+PM-04-PS04-PM0401,PM-04,practical_activity,,,,,module not built yet
+PM-04-PS04-AK0401,PM-04,applied_knowledge,,,,,module not built yet
+PM-04-PS04-IAC0401,PM-04,iac_practical,,,,,module not built yet

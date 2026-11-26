@@ -1,0 +1,42 @@
+section,slug,title,components,topics,est_minutes,optional_media,flags
+01,syntax-values-literals,JavaScript syntax: values and literals,KM-02-KT01-KT0101 KM-02-KT01-KT0102 KM-02-KT01-KT0103,KT01,6,,0102 thin in sources
+02,script-tags,Adding JavaScript to a web page with script tags,KM-02-KT01-KT0104,KT01,5,,
+03,tidy-code,"Writing tidy code: whitespace, semicolons and comments",KM-02-KT01-KT0105 KM-02-KT01-KT0106 KM-02-KT01-KT0107,KT01,7,,"0105, 0106 thin in sources"
+04,events,Events: making a page respond to the user,KM-02-KT01-KT0108,KT01,7,"Video: short screen recording of onclick, onsubmit and onmouseover in action",
+05,variables-and-names,Variables: what they are and how to name them,KM-02-KT02-KT0201 KM-02-KT02-KT0204,KT02,6,Audio: concept summary,
+06,let-const-var,"Declaring variables with let, const and var",KM-02-KT02-KT0204,KT02,8,,
+07,eight-data-types,Data types: the eight types in JavaScript,KM-02-KT06-KT0601 KM-02-KT06-KT0602,KT06,6,Audio: concept summary,
+08,primitive-trivial-types,Primitive and trivial data types,KM-02-KT06-KT0603 KM-02-KT06-KT0605,KT06,7,,
+09,composite-types-typeof,Composite data types and the typeof operator,KM-02-KT06-KT0604 KM-02-KT06-KT0606,KT06,8,,Curriculum classification needs SME check
+10,implicit-conversion,Implicit conversion and coercion,KM-02-KT07-KT0701 KM-02-KT07-KT0702 KM-02-KT08-KT0808,KT07 KT08,7,,
+11,explicit-conversion,Converting values on purpose,KM-02-KT07-KT0703 KM-02-KT07-KT0704 KM-02-KT07-KT0705 KM-02-KT07-KT0706,KT07,9,,0706 needs SME ruling (single Number type)
+12,arithmetic-assignment,Arithmetic and assignment operators,KM-02-KT08-KT0801 KM-02-KT08-KT0802,KT08,6,,
+13,comparison-equality,Comparison operators and equality: == versus ===,KM-02-KT08-KT0803 KM-02-KT08-KT0804 KM-02-KT08-KT0806,KT08,8,,PILOT candidate
+14,logical-operators,Logical operators,KM-02-KT08-KT0805,KT08,6,,
+15,precedence-ternary,"Statements, expressions, precedence and the ternary operator",KM-02-KT08-KT0807 KM-02-KT08-KT0809 KM-02-KT08-KT0810,KT08,8,,
+16,if-else,"Making decisions with if, if...else and else if",KM-02-KT09-KT0901 KM-02-KT09-KT0902 KM-02-KT09-KT0903 KM-02-KT09-KT0904 KM-02-KT09-KT0910,KT09,8,,0910 NOT in sources: ADDED
+17,nested-truthy-falsy,Nested ifs and truthy and falsy values,KM-02-KT09-KT0905 KM-02-KT09-KT0908 KM-02-KT09-KT0909,KT09,8,,
+18,switch,Switch statements,KM-02-KT09-KT0911,KT09,6,,0911 NOT in sources: ADDED
+19,array-basics,"Arrays: elements, length and index",KM-02-KT04-KT0401 KM-02-KT04-KT0402 KM-02-KT04-KT0403,KT04,6,Audio: concept summary,
+20,create-change-arrays,Creating arrays and changing their contents,KM-02-KT04-KT0404 KM-02-KT04-KT0405 KM-02-KT04-KT0406,KT04,8,,
+21,sort-copy-destructure,"Sorting, copying and destructuring arrays",KM-02-KT04-KT0407 KM-02-KT04-KT0408 KM-02-KT04-KT0409,KT04,8,,
+22,while-loop,Repeating code: iteration and the while loop,KM-02-KT05-KT0501 KM-02-KT05-KT0502 KM-02-KT05-KT0503,KT05,7,"Video: step-through of a loop, one pass at a time",0502 thin in sources
+23,for-loop,The for loop and counting backwards,KM-02-KT05-KT0504 KM-02-KT05-KT0508,KT05,7,,
+24,dowhile-forin,do...while and for...in loops,KM-02-KT05-KT0505 KM-02-KT05-KT0506,KT05,7,,
+25,loop-arrays,Looping through arrays,KM-02-KT05-KT0509 KM-02-KT04-KT0410,KT04 KT05,7,,
+26,nested-loops,Nested loops and looping backwards through data,KM-02-KT05-KT0510 KM-02-KT05-KT0513,KT05,7,Video: tracing a nested loop,0513 thin in sources
+27,break-continue,Controlling loops with break and continue,KM-02-KT05-KT0507 KM-02-KT05-KT0511 KM-02-KT05-KT0512 KM-02-KT09-KT0906 KM-02-KT09-KT0907,KT05 KT09,8,Video: tracing break and continue,0507 thin in sources; KT09 0906/0907 duplicate loop elements
+28,function-basics,"Functions: what they are, declaring and calling",KM-02-KT03-KT0301 KM-02-KT03-KT0304 KM-02-KT03-KT0305,KT03,7,,
+29,parameters-return,"Parameters, arguments, default values and return",KM-02-KT03-KT0306 KM-02-KT03-KT0307 KM-02-KT03-KT0308 KM-02-KT11-KT1101,KT03 KT11,9,,0308 thin in sources; 0307 and 1101 duplicate
+30,declaration-vs-expression,Function declarations versus function expressions,KM-02-KT03-KT0302 KM-02-KT03-KT0310,KT03,6,,0302 and 0310 duplicate
+31,helper-functions,Helper functions and functions calling functions,KM-02-KT03-KT0303 KM-02-KT03-KT0309,KT03,6,,"0303, 0309 thin in sources"
+32,arrow-functions,Arrow functions,KM-02-KT03-KT0311 KM-02-KT03-KT0312,KT03,7,,
+33,array-methods,Common array methods,KM-02-KT04-KT0411,KT04,7,,
+34,map-filter-reduce,"Transforming data with map, filter and reduce",KM-02-KT04-KT0412,KT04,9,"Video: visual walk-through of map, filter and reduce",
+35,local-scope,Scope: what it is and local scope,KM-02-KT10-KT1001 KM-02-KT10-KT1002 KM-02-KT02-KT0202,KT02 KT10,7,Video: diagram of nested scopes,
+36,global-scope,Global scope and why to limit it,KM-02-KT10-KT1003 KM-02-KT02-KT0203,KT02 KT10,6,,
+37,value-vs-reference,Passing arguments: by value and by reference,KM-02-KT11-KT1102,KT11,8,Video: diagram of copies versus shared objects,'by reference' wording needs SME check
+38,higher-order,First-class and higher-order functions,KM-02-KT11-KT1103 KM-02-KT11-KT1105,KT11,8,,
+39,callbacks,Callback functions,KM-02-KT11-KT1104,KT11,7,,
+40,call-apply-bind,"call, apply and bind",KM-02-KT11-KT1106 KM-02-KT11-KT1107,KT11,8,,
+41,iife,Immediately invoked function expressions (IIFE),KM-02-KT11-KT1108,KT11,5,,

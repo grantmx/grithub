@@ -1,0 +1,153 @@
+term,definition,first_section,status
+literal,"A fixed value written directly in the code, such as 100, ""text"" or false.",KM-02-S01,draft
+string,"A value that holds text, written between quotation marks.",KM-02-S01,draft
+syntax,The set of rules for how code must be written so that JavaScript can read it.,KM-02-S01,draft
+syntax error,"An error reported when code breaks the syntax rules, so JavaScript cannot read it.",KM-02-S01,draft
+value,"A piece of data in a program, such as a number, a string or a Boolean.",KM-02-S01,draft
+attribute,"Extra information written inside an HTML tag, such as src or onclick.",KM-02-S02,draft
+external file,A separate .js file that holds JavaScript and is linked to a page with the src attribute.,KM-02-S02,draft
+inline script,JavaScript written between the opening and closing script tags in an HTML file.,KM-02-S02,draft
+script tag,The HTML tag that adds JavaScript to a web page.,KM-02-S02,draft
+comment,"Text in the code that JavaScript ignores, written for people to read.",KM-02-S03,draft
+semicolon,The symbol (;) that marks the end of a statement.,KM-02-S03,draft
+statement,"A single instruction that performs an action, such as declaring a variable.",KM-02-S03,draft
+whitespace,"Spaces, tabs and blank lines in code, which JavaScript mostly ignores.",KM-02-S03,draft
+event,"Something that happens on a web page, such as a click or a form being submitted.",KM-02-S04,draft
+event handler,The code or function that runs when an event happens.,KM-02-S04,draft
+event type,"The kind of event, such as click, submit or mouseover.",KM-02-S04,draft
+HTML5 standard events,"The set of events defined by HTML5, such as onchange, onload and onkeydown.",KM-02-S04,draft
+camelCase,A naming style where the first word is lowercase and each new word starts with a capital letter.,KM-02-S05,draft
+case-sensitive,"Treating capital and small letters as different, so score and Score are different names.",KM-02-S05,draft
+reserved word,"A word with a special meaning in JavaScript, such as class or function, that cannot be used as a name.",KM-02-S05,draft
+variable,A named container that stores a value in memory so it can be read and changed.,KM-02-S05,draft
+const,A keyword that declares a block-scoped variable that must be given a value and cannot be reassigned.,KM-02-S06,draft
+declare,To create a variable or function.,KM-02-S06,draft
+hoisting,JavaScript making some declarations available before the line where they are written.,KM-02-S06,draft
+initialise,To give a variable its first value when it is created.,KM-02-S06,draft
+let,A keyword that declares a block-scoped variable that can be reassigned.,KM-02-S06,draft
+var,"The older keyword for declaring a function-scoped variable, which is generally avoided today.",KM-02-S06,draft
+BigInt,A data type for whole numbers too large for the Number type.,KM-02-S07,draft
+data type,"The kind of value a variable holds, which decides how operations work on it.",KM-02-S07,draft
+Object,A data type that holds a collection of related data as key and value pairs.,KM-02-S07,draft
+Symbol,"A data type for a unique value, used as an identifier.",KM-02-S07,draft
+immutable,Cannot be changed in place. A primitive value can only be replaced by a different value.,KM-02-S08,draft
+primitive data type,"A simple, immutable data type that holds a single value, such as Number, String or Boolean.",KM-02-S08,draft
+trivial data type,"The curriculum's term for null and undefined, the types that mean no value.",KM-02-S08,draft
+array,An ordered list of values stored in a single variable.,KM-02-S09,draft
+composite data type,"A data type that holds more than one value or a block of code: object, array or function.",KM-02-S09,draft
+function,A reusable block of code designed to perform a task.,KM-02-S09,draft
+typeof,An operator that gives the type of a value as lowercase text.,KM-02-S09,draft
+implicit conversion,"A type conversion that JavaScript does automatically, also called type coercion.",KM-02-S10,draft
+NaN,The result when a value cannot be turned into a number. It stands for not a number.,KM-02-S10,draft
+type conversion,Changing a value from one data type to another.,KM-02-S10,draft
+explicit conversion,"A type conversion that the programmer chooses to do, for example with Number().",KM-02-S11,draft
+join(),"An array method that joins the elements into one piece of text, using a separator you choose.",KM-02-S11,draft
+Number(),A function that converts a value to a number.,KM-02-S11,draft
+parseFloat(),A function that reads a number with decimals from the start of a piece of text.,KM-02-S11,draft
+parseInt(),A function that reads a whole number from the start of a piece of text.,KM-02-S11,draft
+split(),A string method that cuts text into an array at a separator you choose.,KM-02-S11,draft
+String(),A function that converts a value to text.,KM-02-S11,draft
+arithmetic operator,"An operator that does maths: +, -, *, / and %.",KM-02-S12,draft
+assignment operator,The operator (=) that stores the value on its right in the variable on its left.,KM-02-S12,draft
+operand,A value that an operator works on.,KM-02-S12,draft
+operator,"A symbol that performs an operation on values, such as + or ===.",KM-02-S12,draft
+remainder,What is left over after one number is divided by another. In JavaScript the % operator gives it.,KM-02-S12,draft
+Boolean,A value that is either true or false.,KM-02-S13,draft
+comparison operator,"A symbol that compares two values and gives back true or false, such as >, <= or ===.",KM-02-S13,draft
+loose equality,"Comparing two values with ==, which converts them to the same type first if they are different.",KM-02-S13,draft
+null,A value you set on purpose to mean empty or no value.,KM-02-S13,draft
+strict equality,"Comparing two values with ===, which checks both value and type and converts nothing.",KM-02-S13,draft
+type coercion,"The automatic conversion of a value from one type to another, for example the text ""5"" becoming the number 5.",KM-02-S13,draft
+undefined,The value a variable holds when it has been declared but not given a value.,KM-02-S13,draft
+AND,"The && operator, which is true only when both sides are true.",KM-02-S14,draft
+logical operator,"An operator that combines or reverses Boolean values: &&, || and !.",KM-02-S14,draft
+NOT,"The ! operator, which reverses a Boolean value.",KM-02-S14,draft
+OR,"The || operator, which is true when at least one side is true.",KM-02-S14,draft
+conditional (ternary) operator,The operator that picks one of two values: condition ? valueIfTrue : valueIfFalse.,KM-02-S15,draft
+expression,"Code that produces a value, such as 3 + 4.",KM-02-S15,draft
+operator precedence,The order in which operators are applied in an expression.,KM-02-S15,draft
+block,Code between curly braces { } that is treated as a group.,KM-02-S16,draft
+condition,An expression that is true or false and decides which code runs.,KM-02-S16,draft
+conditional statement,A statement that runs code only when a condition is true.,KM-02-S16,draft
+else if,A way to chain further conditions after an if statement.,KM-02-S16,draft
+falsy,"A value that JavaScript treats as false in a condition: false, 0, """", null, undefined and NaN.",KM-02-S17,draft
+nested if,An if statement placed inside another if statement.,KM-02-S17,draft
+short-circuit evaluation,"Stopping as soon as the result is known, such as || returning the first truthy value.",KM-02-S17,draft
+truthy,A value that JavaScript treats as true in a condition.,KM-02-S17,draft
+case,"One value to match in a switch statement, with the code to run if it matches.",KM-02-S18,draft
+default,The part of a switch statement that runs when no case matches.,KM-02-S18,draft
+fall-through,Running the code of the next case in a switch because break was left out.,KM-02-S18,draft
+switch statement,A statement that compares one value against several cases using strict equality.,KM-02-S18,draft
+element,One item stored in an array.,KM-02-S19,draft
+index,"The position number of an element in an array, starting at 0.",KM-02-S19,draft
+length,The property that gives the number of elements in an array.,KM-02-S19,draft
+array constructor,The new Array() syntax for creating an array.,KM-02-S20,draft
+pop,An array method that removes the last element and gives it back.,KM-02-S20,draft
+push,An array method that adds an element to the end of the array.,KM-02-S20,draft
+shift,An array method that removes the first element and gives it back.,KM-02-S20,draft
+unshift,An array method that adds an element to the start of the array.,KM-02-S20,draft
+destructuring,Pulling values out of an array into separate variables in one line.,KM-02-S21,draft
+slice,An array method that returns a copy of part of an array without changing the original.,KM-02-S21,draft
+sort,"An array method that arranges the elements, alphabetically by default.",KM-02-S21,draft
+spread operator,"The three dots (...) that spread the elements of an array, often used to copy it.",KM-02-S21,draft
+infinite loop,"A loop whose condition never becomes false, so it never ends.",KM-02-S22,draft
+iteration,Executing a block of code repeatedly. One pass through a loop is one iteration.,KM-02-S22,draft
+loop,A structure that repeats a block of code.,KM-02-S22,draft
+while loop,"A loop that repeats while a condition is true, checking the condition first.",KM-02-S22,draft
+counter,"A variable that counts the passes of a loop, often called i.",KM-02-S23,draft
+decrement,"Decreasing a value by 1, for example with i--.",KM-02-S23,draft
+for loop,"A loop with a starting value, a condition and an update in one line.",KM-02-S23,draft
+do...while loop,A loop that runs its block once before checking the condition.,KM-02-S24,draft
+for...in loop,A loop that goes through the keys of an object.,KM-02-S24,draft
+key,The name of a property in an object.,KM-02-S24,draft
+property,A key and value pair stored in an object.,KM-02-S24,draft
+for...of loop,A loop that gives each value of an array in turn.,KM-02-S25,draft
+forEach,An array method that runs a function once for each element.,KM-02-S25,draft
+inner loop,The loop that is inside another loop.,KM-02-S26,draft
+matrix,"An array of arrays, like a table of rows and columns.",KM-02-S26,draft
+nested loop,A loop placed inside another loop.,KM-02-S26,draft
+outer loop,The loop that contains another loop.,KM-02-S26,draft
+break,A keyword that exits a loop or a switch case immediately.,KM-02-S27,draft
+continue,A keyword that skips the rest of the current pass of a loop and moves to the next.,KM-02-S27,draft
+loop control,Using keywords such as break and continue to change how a loop runs.,KM-02-S27,draft
+call (a function),To run a function by writing its name followed by brackets.,KM-02-S28,draft
+function body,The code inside a function's curly braces.,KM-02-S28,draft
+function declaration,Defining a function with the function keyword and a name.,KM-02-S28,draft
+argument,The actual value passed to a function when it is called.,KM-02-S29,draft
+default parameter,A parameter with a default value that is used when no argument is given.,KM-02-S29,draft
+parameter,A variable listed in a function's definition that receives a value.,KM-02-S29,draft
+return,A keyword that sends a value back from a function and ends the function.,KM-02-S29,draft
+anonymous function,A function that has no name of its own.,KM-02-S30,draft
+function expression,A function created and assigned to a variable.,KM-02-S30,draft
+helper function,A small function that does a subtask to support a larger function.,KM-02-S31,draft
+arrow function,"A short way to write a function expression, using =>.",KM-02-S32,draft
+concise body,"An arrow function body with no braces or return, which returns a single expression.",KM-02-S32,draft
+concat,An array method that joins arrays into a new array.,KM-02-S33,draft
+includes,An array method that gives true or false depending on whether a value is in the array.,KM-02-S33,draft
+indexOf,"An array method that gives the position of a value, or -1 if it is not found.",KM-02-S33,draft
+splice,"An array method that removes and inserts elements, changing the original array.",KM-02-S33,draft
+accumulator,The running result that reduce carries from one element to the next.,KM-02-S34,draft
+data transformation,"Turning one set of data into another, for example with map, filter or reduce.",KM-02-S34,draft
+filter,An array method that returns a new array with only the elements that pass a test.,KM-02-S34,draft
+map,An array method that returns a new array with a function applied to every element.,KM-02-S34,draft
+reduce,An array method that turns an array into a single value.,KM-02-S34,draft
+block scope,Scope limited to the curly braces where a let or const variable was declared.,KM-02-S35,draft
+function scope,"Scope that covers a whole function, which is how var behaves.",KM-02-S35,draft
+local scope,"The scope inside a function or block, where a variable can only be used there.",KM-02-S35,draft
+ReferenceError,The error JavaScript reports when you use a variable that is not defined.,KM-02-S35,draft
+scope,The part of a program where a variable can be used.,KM-02-S35,draft
+global scope,"The scope outside any function or block, where variables can be used anywhere.",KM-02-S36,draft
+global variable,A variable declared outside any function or block.,KM-02-S36,draft
+shadowing,A local variable hiding a variable with the same name from an outer scope.,KM-02-S36,draft
+pass by reference,"Giving a function a reference to an object or array, so changes to it affect the original.",KM-02-S37,draft
+pass by value,"Giving a function a copy of a primitive value, so the original is not changed.",KM-02-S37,draft
+reference,A pointer to where an object or array is stored.,KM-02-S37,draft
+closure,"An inner function remembering the variables around it, even after the outer function has finished.",KM-02-S38,draft
+first-class function,"A function treated like any other value: stored, passed as an argument and returned.",KM-02-S38,draft
+higher-order function,"A function that takes a function as an argument, returns a function, or both.",KM-02-S38,draft
+callback function,"A function passed to another function, which calls it later.",KM-02-S39,draft
+apply(),A method like call() that takes the arguments together in an array.,KM-02-S40,draft
+bind(),A method that returns a new function with this fixed to a chosen value.,KM-02-S40,draft
+call(),A method that runs a function straight away with a chosen this value and arguments given one by one.,KM-02-S40,draft
+this,The object a function is working with.,KM-02-S40,draft
+IIFE,An immediately invoked function expression: a function that runs as soon as it is defined.,KM-02-S41,draft

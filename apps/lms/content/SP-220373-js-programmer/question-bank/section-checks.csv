@@ -1,0 +1,714 @@
+id,section,component,difficulty,cognitive_level,stem,option_a,option_b,option_c,option_d,option_e,correct,pinned_options,explanation,source_ref,status
+KM-02-S01-Q01,KM-02-S01,KM-02-KT01-KT0101,easy,recall,What is syntax in JavaScript?,The set of rules for how code must be written so JavaScript can read it,The speed at which JavaScript is able to run a program,The list of all the values that a program is allowed to store,The output that a program prints in the console when it runs,,a,,"Syntax is the set of rules for writing code. If the rules are broken, JavaScript reports a syntax error.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S01-Q02,KM-02-S01,KM-02-KT01-KT0101,easy,understand,A line of code is missing its closing quotation mark. What will JavaScript do with that line?,Run the line but print nothing,Report a syntax error because it cannot read the line,Add the missing quotation mark and carry on,Ignore the line and run the next one,,b,,"JavaScript cannot guess what you meant. When code breaks the syntax rules, it stops and reports a syntax error.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S01-Q03,KM-02-S01,KM-02-KT01-KT0102,easy,recall,Which of these is a Boolean value?,"""true""",True,true,1,,c,,"A Boolean is true or false, written in lowercase without quotation marks. ""true"" in quotation marks is a string, True with a capital T is not a Boolean, and 1 is a number.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S01-Q04,KM-02-S01,KM-02-KT01-KT0103,medium,apply,"Look at this line of code:
+
+let city = ""George"";
+
+What is ""George"" in this line?",A numeric literal,A Boolean literal,A variable name,A string literal,,d,,"""George"" is text written directly in the code between quotation marks, so it is a string literal. The name city is the variable name.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S01-Q05,KM-02-S01,KM-02-KT01-KT0102,medium,apply,Which line stores a string value in a variable?,"let town = ""Mossel Bay"";",let town = Mossel Bay;,let town = 4001;,let town = false;,,a,,"A string must be written between quotation marks. Without them, JavaScript cannot read Mossel Bay. The other lines store a number and a Boolean.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S02-Q01,KM-02-S02,KM-02-KT01-KT0104,easy,recall,What is the job of the script tag in an HTML page?,It changes the colour and the layout of the whole page,"It adds JavaScript to the page, either written inside it or linked from a file",It saves a copy of the page in the browser’s memory,It makes the page load faster than it would otherwise,,b,,The script tag is how JavaScript is added to an HTML page. It can hold the code itself (inline) or link to an external file with src.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S02-Q02,KM-02-S02,KM-02-KT01-KT0104,easy,apply,Which line links an external JavaScript file named app.js to a page?,"<script href=""app.js""></script>","<javascript src=""app.js""></javascript>","<script src=""app.js""></script>","<link src=""app.js""></link>",,c,,"The script tag uses the src attribute to point to the file. href is used on other tags, and javascript is not an HTML tag.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S02-Q03,KM-02-S02,KM-02-KT01-KT0104,medium,understand,A developer moves JavaScript from inside an HTML file into a separate .js file. Which is a benefit of this change?,The code now runs faster than inline code,The browser no longer needs a script tag,The code can only be read by the developer,"Several pages can share the same code, and the HTML stays tidy",,d,,External files keep code in one place and can be reused by many pages. The page still needs a script tag with src to load the file.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S02-Q04,KM-02-S02,KM-02-KT01-KT0104,medium,recall,Where is inline JavaScript written?,Between the opening and closing script tags in the HTML file,"Inside the title of the page, in the head section",After the closing html tag at the end of the file only,In the src attribute of the script tag in the head,,a,,An inline script is written between the opening and closing script tags. The src attribute is used for linking to a file instead.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S02-Q05,KM-02-S02,KM-02-KT01-KT0104,medium,understand,"In <script src=""app.js""></script>, what does the src attribute tell the browser?",Which language the script is written in,Where to find the JavaScript file to load,How many times to run the script,What the script is called inside the page,,b,,src is short for source. It gives the location of the file that contains the JavaScript.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S03-Q01,KM-02-S03,KM-02-KT01-KT0105,easy,recall,How does JavaScript treat extra spaces and blank lines between statements?,It reports a syntax error for every blank line,It runs the code twice,"It ignores most of them, so the code still runs",It only allows them inside comments,,c,,JavaScript ignores most whitespace. We still use it to make code easier to read.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S03-Q02,KM-02-S03,KM-02-KT01-KT0105,medium,understand,"Two programs do exactly the same thing. One is neatly spaced and indented, the other is squeezed onto one line. Why is the neat version better?",It runs faster in the browser,It uses less memory,It avoids needing any comments,It is easier for people to read and maintain,,d,,Layout does not change how the program runs. It makes the code easier for people to read and maintain.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S03-Q03,KM-02-S03,KM-02-KT01-KT0107,easy,recall,Which line is a valid single-line comment in JavaScript?,// Calculate the total,# Calculate the total,-- Calculate the total,** Calculate the total **,,a,,JavaScript uses two slashes for a single-line comment. The other symbols are used in other languages or are not comments.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S03-Q04,KM-02-S03,KM-02-KT01-KT0106,medium,understand,What does a semicolon do in JavaScript?,It starts a comment,It marks the end of a statement,It joins two strings together,It stops the program from running,,b,,"A semicolon ends a statement. JavaScript can add some missing ones, but writing them yourself is best practice.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S03-Q05,KM-02-S03,KM-02-KT01-KT0107,medium,understand,What is the main use of /* ... */ in JavaScript?,Writing a comment that can only be one line long,Marking a block of code to run later,Writing a comment that can run over several lines,Marking where a loop starts and stops,,c,,/* starts a multi-line comment and */ ends it. JavaScript ignores everything in between.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S04-Q01,KM-02-S04,KM-02-KT01-KT0108,easy,recall,What is an event in a web page?,A line of code that stores a value in the computer’s memory,A note written for people that JavaScript ignores,A way of repeating a block of code many times,"Something that happens on the page, such as a click, that code can respond to",,d,,"An event is something that happens on the page, often caused by the user. JavaScript can run code when it happens.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S04-Q02,KM-02-S04,KM-02-KT01-KT0108,easy,recall,Which event type runs when a user clicks an element?,onclick,onsubmit,onmouseover,onload,,a,,"onclick runs when an element is clicked. onsubmit belongs to forms, onmouseover runs when the pointer moves onto an element, and onload runs when the page has loaded.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S04-Q03,KM-02-S04,KM-02-KT01-KT0108,medium,apply,A web form must run code when it is submitted. Which attribute is placed on the form element?,onclick,onsubmit,onmouseout,onkeydown,,b,,"onsubmit runs when the form is submitted. onclick would run on any click on the form, not only when it is submitted.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S04-Q04,KM-02-S04,KM-02-KT01-KT0108,medium,understand,When does the onmouseout event run?,When the mouse pointer moves onto an element,When the element is clicked,When the mouse pointer moves off an element,When the page has finished loading,,c,,onmouseout is the opposite of onmouseover. It runs when the pointer leaves the element.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S04-Q05,KM-02-S04,KM-02-KT01-KT0108,medium,apply,"A page contains this button:
+
+<button onclick=""console.log('Hi')"">Go</button>
+
+What happens?","Hi appears in the console once, when the page loads",Hi appears when the pointer moves over the button,Hi appears in a pop-up box,Hi appears in the console each time the button is clicked,,d,,"The onclick attribute runs its code each time the button is clicked. console.log prints to the console, not to a pop-up box.","SPCurrJavaScriptProgrammer460.pdf section 2.2.1, p.13 (KM-02-KT01); learner_guide KM-02-KT01 JavaScript Syntax",draft
+KM-02-S05-Q01,KM-02-S05,KM-02-KT02-KT0201,easy,recall,What is a variable in JavaScript?,A named container that stores a value so the program can use and change it,A fixed value that is written directly in the code and never given a name,A rule that decides how code must be written so it can be read,A piece of text in the code that JavaScript always ignores,,a,,"A variable is a symbolic name for a value stored in memory. Because it is a container, the value can be read and changed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S05-Q02,KM-02-S05,KM-02-KT02-KT0204,easy,apply,Which of these is a valid variable name?,2ndPlace,totalPrice,my-name,class,,b,,"A name cannot start with a digit (2ndPlace), cannot contain a hyphen (my-name) and cannot be a reserved word (class). totalPrice follows all the rules.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S05-Q03,KM-02-S05,KM-02-KT02-KT0204,medium,apply,"What does this code print?
+
+let score = 10;
+let Score = 20;
+console.log(score);",20,30,10,"An error, because the names are too similar",,c,,"JavaScript is case-sensitive, so score and Score are two different variables. console.log(score) prints the value of score, which is 10.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S05-Q04,KM-02-S05,KM-02-KT02-KT0204,medium,understand,Why can the word function not be used as a variable name?,It is too long for JavaScript to store as a name,Variable names must always begin with a capital letter,JavaScript only allows names that have been used before,It is a reserved word that already has a special meaning in JavaScript,,d,,"Reserved words, such as function, class and return, already have a special meaning in the language, so JavaScript reports an error if you try to use them as names.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S05-Q05,KM-02-S05,KM-02-KT02-KT0201,medium,apply,"What does this code print?
+
+let age = 21;
+age = 22;
+console.log(age);",22,21,43,An error,,a,,"A variable can be given a new value. The old value 21 is replaced by 22, so 22 is printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S06-Q01,KM-02-S06,KM-02-KT02-KT0204,easy,recall,Which keyword declares a variable that cannot be reassigned?,let,const,var,static,,b,,"const creates a constant. After it is given a value, trying to reassign it causes an error.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S06-Q02,KM-02-S06,KM-02-KT02-KT0204,medium,apply,"What happens when this code runs?
+
+const rate = 15;
+rate = 20;",rate becomes 20 and the program carries on,rate stays 15 and no error is reported,JavaScript reports an error because a const cannot be reassigned,rate becomes 35 because the values are added,,c,,A const cannot be reassigned. Trying to give it a new value causes an error.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S06-Q03,KM-02-S06,KM-02-KT02-KT0204,medium,understand,Which statement correctly compares let and var?,"let is function-scoped and can be redeclared, while var is block-scoped and cannot be","let and var work in exactly the same way, so either can be used","let can never be reassigned, while var can always be reassigned","let is block-scoped and cannot be redeclared in the same scope, while var is function-scoped and can be",,d,,let is block-scoped and cannot be declared twice in the same scope. var is function-scoped and can be redeclared. Both can be reassigned.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S06-Q04,KM-02-S06,KM-02-KT02-KT0204,medium,apply,"What happens when this code runs?
+
+let total = 5;
+let total = 10;",JavaScript reports an error because total has already been declared,total becomes 10 and no error is reported,total becomes 15 because the two values are added,total stays 5 and the second line is ignored,,a,,"A let variable cannot be declared twice in the same scope. With var, the second declaration would be allowed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S06-Q05,KM-02-S06,KM-02-KT02-KT0204,easy,recall,Which keyword is generally avoided in modern JavaScript because of hoisting problems?,let,var,const,function,,b,,"var is hoisted in a way that can cause surprising results, so modern JavaScript uses let and const instead.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S07-Q01,KM-02-S07,KM-02-KT06-KT0601,easy,recall,What does a data type tell JavaScript?,How much memory the computer has available to the program,Which line of the program should run next,"What kind of value something is, so it knows how to work with it",What the variable should be called in the code,,c,,A data type classifies a value. It helps JavaScript decide how operations and comparisons should work.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S07-Q02,KM-02-S07,KM-02-KT06-KT0602,easy,recall,How many fundamental data types does JavaScript have?,Five,Six,Ten,Eight,,d,,"JavaScript has eight fundamental types: Number, String, Boolean, Undefined, Null, Symbol, BigInt and Object.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S07-Q03,KM-02-S07,KM-02-KT06-KT0602,medium,recall,Which of these is one of JavaScript’s fundamental data types?,BigInt,Character,Decimal,Tuple,,a,,"BigInt holds very large whole numbers. JavaScript has no separate Character, Decimal or Tuple type.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S07-Q04,KM-02-S07,KM-02-KT06-KT0602,medium,understand,Which description matches the Object data type?,A single true or false value,A collection of related data stored as key and value pairs,A piece of text written between quotation marks,The value of a variable that has no value yet,,b,,"An Object stores related data as key and value pairs. True or false is a Boolean, text is a String, and a variable with no value is Undefined.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S07-Q05,KM-02-S07,KM-02-KT06-KT0602,medium,understand,Which data type is used for a value that is set on purpose to mean empty?,Undefined,Boolean,Null,Object,,c,,Null is a value you set on purpose to mean empty. Undefined is what a variable holds when it has been declared but not given a value.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S08-Q01,KM-02-S08,KM-02-KT06-KT0603,easy,recall,Which group contains only the primitive types listed in this course?,"Number, Array and Function","String, Object and Null","Boolean, Undefined and Array","Number, String and Boolean",,d,,"In this course the main primitive types are Number, String and Boolean. Arrays and objects are composite types, and null and undefined are trivial types.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S08-Q02,KM-02-S08,KM-02-KT06-KT0605,medium,apply,"A developer writes this line:
+
+let middleName = null;
+
+What does null mean here?",The variable is empty on purpose,The variable has not been given a value yet,The variable holds the number zero,The variable holds an empty string,,a,,null is set on purpose to mean empty. A variable that has not been given a value holds undefined instead.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S08-Q03,KM-02-S08,KM-02-KT06-KT0605,medium,apply,"What does this code print?
+
+let result;
+console.log(result);",null,undefined,0,An error,,b,,A variable that is declared but not given a value holds undefined.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S08-Q04,KM-02-S08,KM-02-KT06-KT0603,medium,understand,What does it mean that primitive values are immutable?,The type of the value can never be changed once it is set,The value can only be used one time in the whole program,"The value itself cannot be changed, only replaced by a different value",The value cannot be stored inside a variable at all,,c,,"Immutable means the value cannot be altered in place. A variable can still be given a new value, which replaces the old one.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S08-Q05,KM-02-S08,KM-02-KT06-KT0603,medium,apply,"What does this code print?
+
+console.log(""Java"" + ""Script"");",Java Script,NaN,undefined,JavaScript,,d,,Using + on two strings joins them together. No space is added unless you include one.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S09-Q01,KM-02-S09,KM-02-KT06-KT0604,easy,recall,Which group contains only composite data types?,"Object, array and function","Number, string and Boolean","Null, undefined and symbol","String, array and Boolean",,a,,"The curriculum names object, array and function as the composite types. Number, string and Boolean are primitive, and null and undefined are trivial.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S09-Q02,KM-02-S09,KM-02-KT06-KT0606,easy,apply,"What does this code print?
+
+console.log(typeof ""hello"");",String,string,text,hello,,b,,"typeof gives the type name in lowercase, so the result is string.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S09-Q03,KM-02-S09,KM-02-KT06-KT0606,medium,apply,"What does this code print?
+
+console.log(typeof 3.14);",float,decimal,number,integer,,c,,"JavaScript uses one Number type for both whole numbers and decimals, so typeof 3.14 gives number.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S09-Q04,KM-02-S09,KM-02-KT06-KT0606,hard,apply,"What does this code print?
+
+console.log(typeof null);",null,undefined,string,object,,d,,typeof null gives object. This is a known quirk in JavaScript. It does not mean that null is an object.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S09-Q05,KM-02-S09,KM-02-KT06-KT0604,medium,understand,Which description matches an array?,An ordered list of values,A collection of key and value pairs,A block of code that can be run when needed,A single true or false value,,a,,"An array is an ordered list of values. A collection of key and value pairs is an object, and a block of code is a function.","SPCurrJavaScriptProgrammer460.pdf section 2.2.6, p.15 (KM-02-KT06); learner_guide KM-02-KT06 JavaScript Data Types",draft
+KM-02-S10-Q01,KM-02-S10,KM-02-KT07-KT0701,easy,recall,What is type coercion in JavaScript?,A programmer choosing a data type when a variable is created,JavaScript automatically converting a value from one type to another,A rule that stops a variable from changing its value,A message that appears when code contains an error,,b,,Type coercion is implicit conversion: JavaScript changes the type for you when you mix types in an expression.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S10-Q02,KM-02-S10,KM-02-KT07-KT0702,medium,apply,"What does this code print?
+
+console.log(""5"" + 2);",7,10,52,NaN,,c,,"One side of + is a string, so JavaScript joins the values as text and the result is 52.","SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S10-Q03,KM-02-S10,KM-02-KT07-KT0702,medium,apply,"What does this code print?
+
+console.log(""5"" * 2);",52,7,NaN,10,,d,,"The * operator converts the string ""5"" to the number 5, so the result is 10.","SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S10-Q04,KM-02-S10,KM-02-KT08-KT0808,medium,apply,"What does this code print?
+
+console.log(true + 1);",2,true1,1,NaN,,a,,"In arithmetic, true is converted to 1, so the result is 2.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S10-Q05,KM-02-S10,KM-02-KT08-KT0808,hard,understand,"Why does ""5"" - 1 give 4 while ""5"" + 1 gives 51?","+ is always done before -, so the order changes the answer","- converts both sides to numbers, but + joins when one side is a string",Every operator turns strings into numbers before it runs,"- joins text together, while + works only with numbers",,b,,"The + operator joins text when either side is a string. The - operator only works with numbers, so it converts the string to a number first.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S11-Q01,KM-02-S11,KM-02-KT07-KT0703,medium,apply,"What does this code print?
+
+console.log(Number(""20"") + 5);",205,NaN,25,20 + 5,,c,,"Number(""20"") converts the text to the number 20, so + adds and the result is 25. Without the conversion, + would join the text and give 205.","SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S11-Q02,KM-02-S11,KM-02-KT07-KT0703,easy,recall,Which line converts a number to text?,Number(123),parseInt(123),Boolean(123),String(123),,d,,"String() converts a value to text. Number() and parseInt() give numbers, and Boolean() gives true or false.","SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S11-Q03,KM-02-S11,KM-02-KT07-KT0704,medium,apply,"What does this code print?
+
+console.log([1, 2, 3].join(""-""));",1-2-3,123,"[1, 2, 3]",6,,a,,"join() puts the separator you give it between the items, so the result is the text 1-2-3.","SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S11-Q04,KM-02-S11,KM-02-KT07-KT0706,medium,apply,"What does this code print?
+
+console.log(Math.floor(2.7));",3,2,2.7,0.7,,b,,Math.floor() rounds down to the nearest whole number. 3 is the result of Math.round().,"SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S11-Q05,KM-02-S11,KM-02-KT07-KT0705,medium,apply,"What does this code print?
+
+console.log(Boolean(""hello""));",false,hello,true,NaN,,c,,"Boolean() gives true for most values, including any text that is not empty. Only values such as 0 and empty text give false.","SPCurrJavaScriptProgrammer460.pdf section 2.2.7, p.16 (KM-02-KT07); learner_guide KM-02-KT07 Type Conversions",draft
+KM-02-S12-Q01,KM-02-S12,KM-02-KT08-KT0801,easy,recall,What is an operator in JavaScript?,A named container that stores a value for later use,A block of code that is saved so it can be run again,A piece of text that is written for people to read,A symbol that performs an operation on one or more values,,d,,"An operator performs an operation on values, which are called operands. In 5 + 3, the operator is +.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S12-Q02,KM-02-S12,KM-02-KT08-KT0802,easy,apply,"What does this code print?
+
+console.log(7 % 2);",1,3.5,3,14,,a,,"The % operator gives the remainder after division. Two goes into seven three times, and 1 is left over.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S12-Q03,KM-02-S12,KM-02-KT08-KT0802,medium,understand,In the line let x = 10; what does the single equals sign do?,It checks whether x is equal to 10,It assigns the value 10 to the variable x,It adds 10 to the value of x,It declares that x can never change,,b,,A single = is the assignment operator. It stores the value on the right in the variable on the left. Comparing is done with == or ===.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S12-Q04,KM-02-S12,KM-02-KT08-KT0802,medium,apply,"What does this code print?
+
+let x = 10;
+x += 5;
+console.log(x);",5,10,15,105,,c,,"x += 5 is the same as x = x + 5, so x becomes 15.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S12-Q05,KM-02-S12,KM-02-KT08-KT0802,medium,apply,"What does this code print?
+
+console.log(10 / 4);",2,6,40,2.5,,d,,The / operator gives a decimal result when the division does not come out evenly. 10 divided by 4 is 2.5.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S13-Q01,KM-02-S13,KM-02-KT08-KT0806,easy,recall,"In JavaScript, what does the strict equality operator === compare?","Only the value, after converting both operands to the same type",The value and the type of the two operands,"Only the type, without looking at the value",Whether both operands are numbers,,b,,"=== compares both the value and the type, and it never converts anything. Converting the types first is what == (loose equality) does.",SPCurrJavaScriptProgrammer460.pdf §2.2.8 p.16 (KM-02-KT08); learner_guide KM-02-KT08 Content Summary,draft
+KM-02-S13-Q02,KM-02-S13,KM-02-KT08-KT0803,easy,apply,"What does this code print?
+
+let score = 50;
+console.log(score > 50, score >= 50);",true true,false false,false true,true false,,c,,"50 is not greater than 50, so score > 50 is false. 50 is greater than or equal to 50, so score >= 50 is true.",SPCurrJavaScriptProgrammer460.pdf §2.2.8 p.16 (KM-02-KT08); learner_guide KM-02-KT08 Content Summary,draft
+KM-02-S13-Q03,KM-02-S13,KM-02-KT08-KT0803,medium,understand,A program contains the expression price <= balance. What kind of value does this expression produce?,A number showing the difference,A string describing the comparison,The larger of the two values,A Boolean: either true or false,,d,,"A comparison operator always produces a Boolean, which is either true or false. Programs use this result to make decisions.",SPCurrJavaScriptProgrammer460.pdf §2.2.8 p.16 (KM-02-KT08); learner_guide KM-02-KT08 Content Summary,draft
+KM-02-S13-Q04,KM-02-S13,KM-02-KT08-KT0806,medium,apply,"A web form returns a learner’s age as text, for example:
+
+let age = ""18"";
+
+Which condition is true only when age holds the number 18, and not the text ""18""?",age === 18,age == 18,age = 18,age >= 18,,a,,"=== checks the type as well as the value, so it is false for the text ""18"". == converts the text to a number first, so it would be true. A single = assigns a value instead of comparing, and >= would also be true for the text.",SPCurrJavaScriptProgrammer460.pdf §2.2.8 p.16 (KM-02-KT08); learner_guide KM-02-KT08 Content Summary,draft
+KM-02-S13-Q05,KM-02-S13,KM-02-KT08-KT0804,medium,understand,Which statement about comparing null and undefined is correct?,null == undefined and null === undefined are both true,null == undefined and null === undefined are both false,"null == undefined is true, but null === undefined is false","null == undefined is false, but null === undefined is true",,c,,"null and undefined are loosely equal to each other, so == gives true. They are different types, so === gives false.",SPCurrJavaScriptProgrammer460.pdf §2.2.8 p.16 (KM-02-KT08); learner_guide KM-02-KT08 Content Summary,draft
+KM-02-S13-Q06,KM-02-S13,KM-02-KT08-KT0806,hard,apply,"What does this code print?
+
+console.log(""5"" !== 5, ""5"" != 5);",false true,true false,true true,false false,,b,,"!== is the strict version, and the text ""5"" is a different type from the number 5, so ""5"" !== 5 is true. != is the loose version, which converts the text to a number first, so ""5"" != 5 is false.",SPCurrJavaScriptProgrammer460.pdf §2.2.8 p.16 (KM-02-KT08); learner_guide KM-02-KT08 Content Summary,draft
+KM-02-S14-Q01,KM-02-S14,KM-02-KT08-KT0805,easy,recall,Which operator means AND in JavaScript?,&&,||,!,==,,a,,"&& is the AND operator. || is OR, ! is NOT, and == is a comparison.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S14-Q02,KM-02-S14,KM-02-KT08-KT0805,easy,apply,"What does this code print?
+
+console.log(true && false);",true,false,undefined,1,,b,,"AND is true only when both sides are true. One side is false, so the result is false.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S14-Q03,KM-02-S14,KM-02-KT08-KT0805,medium,apply,"What does this code print?
+
+console.log(true || false);",false,undefined,true,0,,c,,"OR is true when at least one side is true. The left side is true, so the result is true.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S14-Q04,KM-02-S14,KM-02-KT08-KT0805,medium,understand,What does the ! operator do to a Boolean value?,It makes it true whatever it was before,It checks whether it is equal to another value,It joins it to another Boolean with AND,"It reverses it, so true becomes false and false becomes true",,d,,! is the NOT operator. It reverses a Boolean value.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S14-Q05,KM-02-S14,KM-02-KT08-KT0805,hard,apply,"What does this code print?
+
+console.log(!(5 > 3));",false,true,5,3,,a,,"5 > 3 is true, and ! reverses it to false.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S15-Q01,KM-02-S15,KM-02-KT08-KT0809,easy,understand,"Which of these is an expression, because it produces a value?",let total = 7;,3 + 4,if (a > b) { },for (let i = 0; i < 3; i++) { },,b,,"3 + 4 works out to the value 7, so it is an expression. The others perform actions, so they are statements.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S15-Q02,KM-02-S15,KM-02-KT08-KT0807,medium,apply,"What does this code print?
+
+console.log(2 + 3 * 4);",20,24,14,9,,c,,"Multiplication has a higher precedence than addition, so 3 * 4 is worked out first. 2 + 12 is 14.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S15-Q03,KM-02-S15,KM-02-KT08-KT0807,medium,apply,"What does this code print?
+
+console.log(10 - 4 - 3);",9,10,17,3,,d,,"Operators with the same precedence are worked out from left to right. 10 - 4 is 6, and 6 - 3 is 3.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S15-Q04,KM-02-S15,KM-02-KT08-KT0810,medium,apply,"What does this code print?
+
+let age = 18;
+let status = (age >= 18) ? ""adult"" : ""minor"";
+console.log(status);",adult,minor,true,undefined,,a,,"The condition age >= 18 is true, so the ternary operator gives the value before the colon, which is adult.","SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S15-Q05,KM-02-S15,KM-02-KT08-KT0810,medium,understand,What is the conditional (ternary) operator?,An operator that always returns true or false,A shortcut that picks one of two values depending on a condition,An operator that repeats code while a condition is true,An operator that converts a value to a number,,b,,The ternary operator is written condition ? valueIfTrue : valueIfFalse. It is a shortcut for choosing between two values.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.8, p.16 (KM-02-KT08); learner_guide KM-02-KT08 Operators",draft
+KM-02-S16-Q01,KM-02-S16,KM-02-KT09-KT0903,easy,recall,When does the code inside an if block run?,Every time the program runs,Only when its condition is false,Only when its condition is true,Only after the else block has run,,c,,An if block runs only when its condition evaluates to true. Otherwise it is skipped.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S16-Q02,KM-02-S16,KM-02-KT09-KT0904,medium,apply,"What does this code print?
+
+let score = 40;
+if (score >= 50) {
+  console.log(""Pass"");
+} else {
+  console.log(""Fail"");
+}",Pass,Pass and Fail,Nothing is printed,Fail,,d,,"40 is not at least 50, so the condition is false and the else block runs.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S16-Q03,KM-02-S16,KM-02-KT09-KT0902,easy,understand,What is the purpose of the else block in an if...else statement?,It holds the code that runs when the condition is false,It repeats the code in the if block,It stores the result of the condition,It stops the program from running,,a,,The else block is the alternative path. It runs when the if condition is false.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S16-Q04,KM-02-S16,KM-02-KT09-KT0910,medium,apply,"What does this code print?
+
+let mark = 68;
+if (mark >= 75) {
+  console.log(""Distinction"");
+} else if (mark >= 50) {
+  console.log(""Pass"");
+} else {
+  console.log(""Fail"");
+}",Distinction,Pass,Fail,Pass and Fail,,b,,"68 is not at least 75, so the first block is skipped. 68 is at least 50, so the second block runs and the rest is skipped.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S16-Q05,KM-02-S16,KM-02-KT09-KT0910,hard,apply,"What does this code print?
+
+let mark = 80;
+if (mark >= 50) {
+  console.log(""Pass"");
+} else if (mark >= 75) {
+  console.log(""Distinction"");
+}",Distinction,Pass and Distinction,Pass,Nothing is printed,,c,,"The conditions are checked in order. mark >= 50 is true, so Pass is printed and the else if is skipped.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S16-Q06,KM-02-S16,KM-02-KT09-KT0901,easy,understand,Why do programs use conditional statements?,To repeat a block of code until the program is stopped,To store several values together in a single variable,To convert a value from one data type to another,To run different code depending on whether a condition is true or false,,d,,Conditional statements let a program make decisions. They run code only when a condition is met.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S17-Q01,KM-02-S17,KM-02-KT09-KT0905,medium,apply,"What does this code print?
+
+let score = 60;
+if (score >= 50) {
+  if (score >= 75) {
+    console.log(""Distinction"");
+  } else {
+    console.log(""Pass"");
+  }
+}",Pass,Distinction,Fail,Nothing is printed,,a,,"The outer condition is true, so the inner if is reached. 60 is not at least 75, so the inner else runs and Pass is printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S17-Q02,KM-02-S17,KM-02-KT09-KT0908,easy,recall,Which of these values is falsy in JavaScript?,"""false""",0,1,"""hello""",,b,,"0 is falsy. The text ""false"" is a non-empty string, so it is truthy. 1 and ""hello"" are truthy too.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S17-Q03,KM-02-S17,KM-02-KT09-KT0908,medium,apply,"What does this code print?
+
+if (""0"") {
+  console.log(""yes"");
+} else {
+  console.log(""no"");
+}",no,yes and no,yes,An error,,c,,"""0"" is text that is not empty, so it is truthy and the if block runs.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S17-Q04,KM-02-S17,KM-02-KT09-KT0909,medium,apply,"What does this code print?
+
+let inputName = """";
+let name = inputName || ""Guest"";
+console.log(name);",An empty line,undefined,true,Guest,,d,,"An empty string is falsy, so || moves on to the next value and the result is Guest.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S17-Q05,KM-02-S17,KM-02-KT09-KT0909,hard,understand,"Why does inputName || ""Guest"" give ""Guest"" when inputName is an empty string?","An empty string is falsy, so || returns the value on its right",|| always returns the value on its right,"An empty string is truthy, so it is replaced",The name is too short to be kept,,a,,"The || operator returns the first truthy value. An empty string is falsy, so the right-hand side is returned.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S18-Q01,KM-02-S18,KM-02-KT09-KT0911,easy,recall,What does the break keyword do inside a switch case?,It skips to the next case without running any code,"It leaves the switch, so the cases below it do not run",It restarts the switch from the first case,It ends the whole program immediately,,b,,"break stops the switch. Without it, JavaScript falls through and runs the code of the next case as well.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S18-Q02,KM-02-S18,KM-02-KT09-KT0911,medium,apply,"What does this code print?
+
+let day = 2;
+switch (day) {
+  case 1:
+    console.log(""Monday"");
+    break;
+  case 2:
+    console.log(""Tuesday"");
+    break;
+  default:
+    console.log(""Other"");
+}",Monday,Other,Tuesday,Tuesday and Other,,c,,"The value 2 matches case 2, so Tuesday is printed. break leaves the switch, so default does not run.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S18-Q03,KM-02-S18,KM-02-KT09-KT0911,medium,apply,"What does this code print?
+
+let day = 9;
+switch (day) {
+  case 1:
+    console.log(""Monday"");
+    break;
+  case 2:
+    console.log(""Tuesday"");
+    break;
+  default:
+    console.log(""Other"");
+}",Monday,Tuesday,Nothing is printed,Other,,d,,"No case matches 9, so the default case runs.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S18-Q04,KM-02-S18,KM-02-KT09-KT0911,hard,apply,"What does this code print?
+
+let level = 2;
+switch (level) {
+  case 1:
+    console.log(""Level 1"");
+  case 2:
+    console.log(""Level 2"");
+  case 3:
+    console.log(""Level 3"");
+}",Level 2 and then Level 3,Level 2 only,"Level 1, Level 2 and Level 3",Level 3 only,,a,,"case 2 matches, and there is no break, so JavaScript falls through and also runs case 3. It does not run case 1.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S18-Q05,KM-02-S18,KM-02-KT09-KT0911,hard,understand,"A switch checks the text ""5"" against a case written as the number 5. What happens?","The case matches, because JavaScript converts the text to a number","The case does not match, because the type must match as well as the value",The switch reports an error because the types are different,"The default case always runs, whatever the values are",,b,,"A switch uses strict equality, so the text ""5"" and the number 5 do not match. If no other case matches, the default case runs.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S19-Q01,KM-02-S19,KM-02-KT04-KT0401,easy,recall,What is an array in JavaScript?,A single value that is written directly in the code,A block of code that is saved so it can be run again,An ordered list that stores several values in a single variable,A rule that decides how code must be laid out,,c,,"An array stores multiple values, as an ordered list, in one variable.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S19-Q02,KM-02-S19,KM-02-KT04-KT0403,easy,apply,"What does this code print?
+
+const colours = [""red"", ""green"", ""blue""];
+console.log(colours[1]);",red,blue,undefined,green,,d,,"Indexes start at 0, so index 1 is the second element, which is green.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S19-Q03,KM-02-S19,KM-02-KT04-KT0402,medium,apply,"What does this code print?
+
+const days = [""Mon"", ""Tue"", ""Wed"", ""Thu""];
+console.log(days.length);",4,3,5,Thu,,a,,The length property gives the number of elements. This array has four elements.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S19-Q04,KM-02-S19,KM-02-KT04-KT0403,medium,recall,What is the index of the first element in an array?,1,0,-1,The length of the array,,b,,"Array indexes start at 0, so the first element is at index 0.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S19-Q05,KM-02-S19,KM-02-KT04-KT0403,hard,apply,"What does this code print?
+
+const items = [""a"", ""b"", ""c"", ""d"", ""e""];
+console.log(items[items.length - 1]);",d,undefined,e,5,,c,,"The array has five elements, so length is 5 and length - 1 is 4. The element at index 4 is e.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S20-Q01,KM-02-S20,KM-02-KT04-KT0405,easy,apply,"What does this code print?
+
+const a = [1, 2];
+a.push(3);
+console.log(a);","[3, 1, 2]","[1, 2]",[3],"[1, 2, 3]",,d,,"push() adds an element to the end of the array, so the array becomes [1, 2, 3].","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S20-Q02,KM-02-S20,KM-02-KT04-KT0405,medium,apply,"What does this code print?
+
+const names = [""Ann"", ""Ben"", ""Cara""];
+names.shift();
+console.log(names);","[""Ben"", ""Cara""]","[""Ann"", ""Ben""]","[""Ann"", ""Cara""]","[""Cara""]",,a,,"shift() removes the first element, so Ann is removed and the array becomes [""Ben"", ""Cara""].","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S20-Q03,KM-02-S20,KM-02-KT04-KT0405,medium,understand,Which method adds an element to the start of an array?,push(),unshift(),shift(),pop(),,b,,"unshift() adds to the start. push() adds to the end, and shift() and pop() remove elements.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S20-Q04,KM-02-S20,KM-02-KT04-KT0406,medium,apply,"What does this code print?
+
+const colours = [""red"", ""green"", ""blue""];
+colours[1] = ""yellow"";
+console.log(colours);","[""yellow"", ""green"", ""blue""]","[""red"", ""green"", ""yellow""]","[""red"", ""yellow"", ""blue""]","[""red"", ""green"", ""blue"", ""yellow""]",,c,,Index 1 is the second element. Assigning to it replaces green with yellow.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S20-Q05,KM-02-S20,KM-02-KT04-KT0404,medium,recall,Which line creates an array using the array constructor?,"const colours = [""red"", ""green""];","const colours = Array.new(""red"", ""green"");","const colours = array(""red"", ""green"");","const colours = new Array(""red"", ""green"");",,d,,"new Array() is the array constructor. Square brackets create an array too, but that is the array literal, not the constructor.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S21-Q01,KM-02-S21,KM-02-KT04-KT0407,medium,apply,"What does this code print?
+
+const names = [""Sipho"", ""Anele"", ""Thandi""];
+names.sort();
+console.log(names);","[""Anele"", ""Sipho"", ""Thandi""]","[""Thandi"", ""Sipho"", ""Anele""]","[""Sipho"", ""Anele"", ""Thandi""]","[""Anele"", ""Thandi"", ""Sipho""]",,a,,"By default .sort() arranges text alphabetically, so the order is Anele, Sipho, Thandi.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S21-Q02,KM-02-S21,KM-02-KT04-KT0407,hard,apply,"What does this code print?
+
+const numbers = [10, 9, 1];
+numbers.sort();
+console.log(numbers);","[1, 9, 10]","[1, 10, 9]","[10, 9, 1]","[9, 10, 1]",,b,,"Without a comparison function, .sort() treats the numbers as text. As text, ""1"" comes first, then ""10"", then ""9"".","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S21-Q03,KM-02-S21,KM-02-KT04-KT0408,medium,apply,"What does this code print?
+
+const a = [1, 2, 3];
+const b = [...a];
+b.push(4);
+console.log(a);","[1, 2, 3, 4]",[4],"[1, 2, 3]","[1, 2, 3, 1, 2, 3]",,c,,The spread operator makes an independent copy. Changing b does not change a.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S21-Q04,KM-02-S21,KM-02-KT04-KT0408,hard,apply,"What does this code print?
+
+const a = [1, 2, 3];
+const b = a;
+b.push(4);
+console.log(a);","[1, 2, 3]",[4],An error,"[1, 2, 3, 4]",,d,,"const b = a does not copy the array. Both names point to the same array, so adding to b also changes a.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S21-Q05,KM-02-S21,KM-02-KT04-KT0409,medium,apply,"What does this code print?
+
+const colours = [""red"", ""green"", ""blue""];
+const [first, second] = colours;
+console.log(second);",green,red,blue,second,,a,,Destructuring gives the variables the elements in order. first receives red and second receives green.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S22-Q01,KM-02-S22,KM-02-KT05-KT0501,easy,recall,What is a loop used for in a program?,Storing a value under a name so it can be used later,Repeating a block of code without writing it out many times,Choosing between two blocks of code based on a condition,Joining two pieces of text into one longer piece of text,,b,,A loop repeats a block of code. Loops reduce duplication and make it easy to work through collections of data.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S22-Q02,KM-02-S22,KM-02-KT05-KT0502,easy,understand,"In a loop, what is one iteration?",The condition that decides whether the loop continues,The value the loop starts with before it begins,One pass through the block of code inside the loop,The point where the loop stops running,,c,,"Each time the block of code inside the loop runs once, that is one iteration.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S22-Q03,KM-02-S22,KM-02-KT05-KT0503,medium,apply,"What does this code print?
+
+let i = 0;
+while (i < 3) {
+  console.log(i);
+  i++;
+}","1, then 2, then 3","0, then 1, then 2, then 3","3, then 3, then 3","0, then 1, then 2",,d,,"i starts at 0 and the loop runs while i is less than 3, so it prints 0, 1 and 2.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S22-Q04,KM-02-S22,KM-02-KT05-KT0503,hard,apply,"What does this code print?
+
+let total = 0;
+let count = 1;
+while (count <= 5) {
+  total += count;
+  count++;
+}
+console.log(total);",15,10,5,120,,a,,"The loop adds 1 + 2 + 3 + 4 + 5, which is 15.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S22-Q05,KM-02-S22,KM-02-KT05-KT0503,medium,understand,"A while loop starts with a true condition, but nothing inside the loop ever changes the variable in that condition. What happens?",The loop runs once and then stops,"The loop never stops, because the condition stays true",JavaScript stops the loop automatically after ten passes,The loop is skipped because nothing changes,,b,,"Without an update, the condition never becomes false. This is called an infinite loop.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S23-Q01,KM-02-S23,KM-02-KT05-KT0504,easy,recall,What are the three parts inside the brackets of a for loop?,"A name, a value and a type","A condition, an if block and an else block","A starting value, a condition and an update","A function, an argument and a return value",,c,,"A for loop has a starting value, a condition and an update, separated by semicolons.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S23-Q02,KM-02-S23,KM-02-KT05-KT0504,medium,apply,"How many times does the body of this loop run?
+
+for (let i = 0; i < 3; i++) {
+  console.log(i);
+}",2 times,4 times,0 times,3 times,,d,,"i takes the values 0, 1 and 2, and the loop stops when i reaches 3. The body runs three times.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S23-Q03,KM-02-S23,KM-02-KT05-KT0504,medium,apply,"What does this code print?
+
+let total = 0;
+for (let i = 1; i <= 4; i++) {
+  total += i;
+}
+console.log(total);",10,6,4,24,,a,,"The loop adds 1 + 2 + 3 + 4, which is 10.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S23-Q04,KM-02-S23,KM-02-KT05-KT0508,medium,apply,"What does this code print?
+
+for (let i = 3; i >= 1; i--) {
+  console.log(i);
+}","1, then 2, then 3","3, then 2, then 1","3, then 2, then 1, then 0","2, then 1, then 0",,b,,"The counter starts at 3 and decreases by 1 each time. The loop runs while i is at least 1, so it prints 3, 2 and 1.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S23-Q05,KM-02-S23,KM-02-KT05-KT0508,medium,understand,How does a loop that counts backwards differ from a loop that counts forwards?,The loop must use a different keyword called reverse,The condition must always use the word before,"The counter starts high and is decreased each time, for example with i--",The counter must start at a negative number,,c,,"To count backwards, start at the high number, keep going while the counter is at least the end value, and decrease the counter with i--.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S24-Q01,KM-02-S24,KM-02-KT05-KT0506,easy,recall,How does a do...while loop differ from a while loop?,It checks the condition twice before each pass,It can only be used with arrays,It never stops running unless it is told to,It runs the block once before it checks the condition,,d,,"A do...while loop runs its block first and checks the condition afterwards, so the block always runs at least once.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S24-Q02,KM-02-S24,KM-02-KT05-KT0506,medium,apply,"How many times is Hi printed?
+
+let n = 10;
+do {
+  console.log(""Hi"");
+  n++;
+} while (n < 5);",Once,Never,Five times,It never stops,,a,,"The block runs first, so Hi is printed once. Then the condition n < 5 is false, so the loop ends.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S24-Q03,KM-02-S24,KM-02-KT05-KT0505,easy,recall,What does a for...in loop go through in an object?,The values stored in its properties,"The keys, which are the names of its properties",The number of properties it has,The data types of its properties,,b,,A for...in loop gives you the keys. You use object[key] to get the matching value.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S24-Q04,KM-02-S24,KM-02-KT05-KT0505,medium,apply,"What does this code print?
+
+const car = { make: ""Toyota"", year: 2020 };
+for (let key in car) {
+  console.log(key);
+}","Toyota, then 2020","0, then 1","make, then year",car,,c,,"In a for...in loop, key holds the name of each property, so make and year are printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S24-Q05,KM-02-S24,KM-02-KT05-KT0505,hard,apply,"What does this code print?
+
+const car = { make: ""Toyota"", year: 2020 };
+for (let key in car) {
+  console.log(car[key]);
+}","make, then year","car, then car","undefined, then undefined","Toyota, then 2020",,d,,"key holds each property name, and car[key] looks up the value for that name, so Toyota and 2020 are printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S25-Q01,KM-02-S25,KM-02-KT05-KT0509,easy,recall,"Which loop gives you each value of an array directly, without using an index?",for...of,for...in,while,do...while,,a,,for...of gives each value of an array in turn. for...in goes through the keys of an object.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S25-Q02,KM-02-S25,KM-02-KT05-KT0509,medium,apply,"What does this code print?
+
+const marks = [60, 70, 80];
+let total = 0;
+for (let i = 0; i < marks.length; i++) {
+  total += marks[i];
+}
+console.log(total);",3,210,70,0,,b,,The loop adds every element of the array: 60 + 70 + 80 is 210.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S25-Q03,KM-02-S25,KM-02-KT05-KT0509,medium,apply,"What does this code print?
+
+const names = [""Ann"", ""Ben""];
+for (const n of names) {
+  console.log(""Hi "" + n);
+}","Hi Ben, then Hi Ann","Hi names, then Hi names","Hi Ann, then Hi Ben","Hi 0, then Hi 1",,c,,"for...of gives each value in order, so the loop prints Hi Ann and then Hi Ben.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S25-Q04,KM-02-S25,KM-02-KT04-KT0410,medium,understand,Why are loops and arrays often used together?,A loop changes the length of an array each time it runs,An array can only be created inside a loop,A loop makes an array faster to sort,A loop can process every element without the code being repeated for each one,,d,,"A loop lets you write the code once, and it works for any number of elements in the array.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S25-Q05,KM-02-S25,KM-02-KT05-KT0509,hard,apply,"What does this code print?
+
+const marks = [55, 82, 70];
+let highest = marks[0];
+for (const mark of marks) {
+  if (mark > highest) {
+    highest = mark;
+  }
+}
+console.log(highest);",82,55,70,207,,a,,"highest starts at 55. The loop replaces it with 82 when it is reached, and 70 is not higher than 82, so the result is 82.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S26-Q01,KM-02-S26,KM-02-KT05-KT0510,easy,recall,What is a nested loop?,A loop that never reaches its end,A loop that is placed inside another loop,A loop that counts backwards from a high number,A loop that goes through the keys of an object,,b,,A nested loop is a loop inside another loop. The inner loop runs fully for every pass of the outer loop.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S26-Q02,KM-02-S26,KM-02-KT05-KT0510,medium,apply,"How many lines does this code print?
+
+for (let i = 0; i < 3; i++) {
+  for (let j = 0; j < 2; j++) {
+    console.log(i, j);
+  }
+}",5,3,6,2,,c,,"The outer loop runs 3 times and the inner loop runs 2 times for each of those, so 3 × 2 = 6.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S26-Q03,KM-02-S26,KM-02-KT05-KT0510,medium,understand,"In a nested loop, how many times does the inner loop run through all of its passes?",Once for the whole program,Only on the last pass of the outer loop,Only when the outer loop uses break,Once for every pass of the outer loop,,d,,"For each pass of the outer loop, the inner loop starts again and runs all its passes.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S26-Q04,KM-02-S26,KM-02-KT05-KT0513,medium,apply,"What does this code print?
+
+const items = [""a"", ""b"", ""c""];
+for (let i = items.length - 1; i >= 0; i--) {
+  console.log(items[i]);
+}","c, then b, then a","a, then b, then c","c, then b, then a, then undefined","b, then a",,a,,"The counter starts at the last index, 2, and decreases to 0, so the elements are printed in reverse order.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S26-Q05,KM-02-S26,KM-02-KT05-KT0510,hard,apply,"What does this code print?
+
+const a = [""red"", ""green"", ""blue""];
+const b = [""blue"", ""yellow"", ""red""];
+for (const x of a) {
+  for (const y of b) {
+    if (x === y) {
+      console.log(""Common: "" + x);
+    }
+  }
+}","Common: blue, then Common: red","Common: red, then Common: blue",Common: red only,"Common: red, then Common: green, then Common: blue",,b,,"The outer loop takes red first, and it is found in b. Green is not found. Blue is found last. So red is printed before blue.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S27-Q01,KM-02-S27,KM-02-KT09-KT0907,easy,recall,What does the break keyword do inside a loop?,It skips only the current pass of the loop,It restarts the loop from the beginning,It exits the loop immediately,It stops the loop from running at all,,c,,break leaves the loop straight away. JavaScript carries on with the code after the loop.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S27-Q02,KM-02-S27,KM-02-KT05-KT0507,easy,understand,What does the continue keyword do inside a loop?,It exits the loop immediately and carries on after it,It repeats the current pass once more before moving on,It stops the whole program from running at that point,It skips the rest of the current pass and moves to the next one,,d,,"continue skips the rest of the current pass. The loop is not finished, and it carries on with the next pass.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S27-Q03,KM-02-S27,KM-02-KT05-KT0511,medium,apply,"What does this code print?
+
+for (let i = 0; i < 10; i++) {
+  if (i === 3) {
+    break;
+  }
+  console.log(i);
+}","0, then 1, then 2","0, then 1, then 2, then 3","3, then 4, then 5",0 up to 9,,a,,"When i is 3, break exits the loop before the number is printed. So only 0, 1 and 2 are printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S27-Q04,KM-02-S27,KM-02-KT09-KT0906,medium,apply,"What does this code print?
+
+for (let i = 0; i < 5; i++) {
+  if (i === 2) {
+    continue;
+  }
+  console.log(i);
+}","0, then 1","0, then 1, then 3, then 4","0, then 1, then 2, then 3, then 4",2 only,,b,,"When i is 2, continue skips the print. The loop then carries on with 3 and 4.","SPCurrJavaScriptProgrammer460.pdf section 2.2.9, pp.16-17 (KM-02-KT09); learner_guide KM-02-KT09 Conditional Statements for Control Flow",draft
+KM-02-S27-Q05,KM-02-S27,KM-02-KT05-KT0512,hard,apply,"What does this code print?
+
+const marks = [55, 0, 72];
+for (const mark of marks) {
+  if (mark === 0) {
+    continue;
+  }
+  console.log(mark);
+}","55, then 0, then 72",55 only,"55, then 72",72 only,,c,,The 0 is skipped by continue. The loop then carries on and prints 72.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.5, p.15 (KM-02-KT05); learner_guide KM-02-KT05 Iteration (Loops)",draft
+KM-02-S28-Q01,KM-02-S28,KM-02-KT03-KT0301,easy,recall,What is a function in JavaScript?,A single value that is written directly in the code,A symbol that compares two values and gives true or false,A list that stores several values under one variable name,A reusable block of code that is designed to perform a task,,d,,A function is a block of code that performs a task. You write it once and can run it many times.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S28-Q02,KM-02-S28,KM-02-KT03-KT0304,easy,apply,Which line correctly begins the declaration of a function named greet?,function greet() {,greet function() {,def greet() {,new greet() {,,a,,"A function declaration starts with the function keyword, then the name and brackets.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S28-Q03,KM-02-S28,KM-02-KT03-KT0305,easy,apply,Which line calls a function named greet?,greet;,greet();,call greet;,function greet;,,b,,You call a function by writing its name followed by brackets.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S28-Q04,KM-02-S28,KM-02-KT03-KT0305,medium,apply,"What does this code print?
+
+function greet() {
+  console.log(""Hello!"");
+}",Hello! is printed once when the code runs,undefined is printed once when the code runs,"Nothing, because the function is declared but never called","An error, because greet has no value",,c,,Declaring a function does not run it. Nothing is printed until the function is called with greet().,"SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S28-Q05,KM-02-S28,KM-02-KT03-KT0301,medium,apply,"What does this code print?
+
+function greet() {
+  console.log(""Hello!"");
+}
+greet();
+greet();",Hello! once,Nothing,greet twice,Hello! twice,,d,,"The function is called twice, so its body runs twice and Hello! is printed twice.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S29-Q01,KM-02-S29,KM-02-KT03-KT0306,easy,recall,What is the difference between a parameter and an argument?,"A parameter is a name in the function definition, and an argument is the value passed in a call","A parameter is a value passed in a call, and an argument is a name in the definition","A parameter is a kind of loop, and an argument is a kind of condition",A parameter and an argument are two names for exactly the same thing,,a,,Parameters are the variables listed in the definition. Arguments are the actual values you pass when you call the function.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S29-Q02,KM-02-S29,KM-02-KT03-KT0306,medium,apply,"What does this code print?
+
+function multiply(a, b) {
+  return a * b;
+}
+console.log(multiply(4, 5));",9,20,45,undefined,,b,,"The function returns a * b, so multiply(4, 5) gives 20.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S29-Q03,KM-02-S29,KM-02-KT03-KT0307,medium,apply,"What does this code print?
+
+function greet(name = ""Guest"") {
+  console.log(""Hello, "" + name);
+}
+greet();","Hello, undefined","Hello,","Hello, Guest",An error,,c,,"No argument is passed, so the default value Guest is used.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S29-Q04,KM-02-S29,KM-02-KT03-KT0308,medium,understand,What does the return keyword do in a function?,It prints a value on the screen and keeps the function running,It calls the function again with the same arguments,It stores the value in a global variable,It sends a value back to the code that called the function and ends the function,,d,,"return hands a value back to the caller. It also ends the function, so code after it in the body does not run.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S29-Q05,KM-02-S29,KM-02-KT03-KT0308,hard,apply,"What does this code print?
+
+function double(n) {
+  n * 2;
+}
+console.log(double(4));",undefined,8,4,An error,,a,,"The function does not use return, so it gives back undefined. The calculation n * 2 is worked out but never returned.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S29-Q06,KM-02-S29,KM-02-KT11-KT1101,medium,understand,What does a default parameter do?,It makes the parameter impossible to change inside the function,It gives the parameter a value to use when no argument is passed,It makes the function return the value of that parameter,It makes the function run only the first time it is called,,b,,"A default parameter is used when the caller leaves out that argument. If an argument is passed, the passed value is used.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S30-Q01,KM-02-S30,KM-02-KT03-KT0302,easy,recall,Which of these is a function expression?,"function add(a, b) { return a + b; }","add(2, 3);","const add = function (a, b) { return a + b; };",return a + b;,,c,,"A function expression assigns a function to a variable. The second option is a function declaration, and the others are a function call and a return statement.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S30-Q02,KM-02-S30,KM-02-KT03-KT0302,medium,understand,Which of these can be called on a line above where it is written?,A function expression stored with const,Both of them,Neither of them,A function declaration,,d,,"A function declaration is hoisted, so it is available before the code runs. A function expression is not available until its line has run.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S30-Q03,KM-02-S30,KM-02-KT03-KT0310,medium,apply,"What does this code print?
+
+const double = function (n) {
+  return n * 2;
+};
+console.log(double(4));",8,4,function,undefined,,a,,"The variable double holds a function that returns n * 2, so double(4) is 8.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S30-Q04,KM-02-S30,KM-02-KT03-KT0302,hard,apply,"What happens when this code runs?
+
+console.log(cube(3));
+const cube = function (n) {
+  return n * n * n;
+};",27 is printed after the function is found,"JavaScript reports an error, because cube is not ready yet",undefined is printed because it is not ready yet,NaN is printed because the value is not a number,,b,,"A function expression is not hoisted. The line that creates it has not run when cube(3) is called, so JavaScript reports an error.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S30-Q05,KM-02-S30,KM-02-KT03-KT0310,medium,recall,A function expression is stored in a variable named add. How do you call it?,"function add(2, 3)","call add(2, 3)","add(2, 3)",add.2.3,,c,,You call a function expression with the variable's name followed by brackets that hold the arguments.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S31-Q01,KM-02-S31,KM-02-KT03-KT0309,easy,recall,What is a helper function?,A function that has no name and cannot be called,A function that is built into the browser and cannot be changed,A function that runs by itself when the page loads,A small function that supports a larger function by doing a subtask,,d,,"A helper function does a small subtask. The larger function calls it, which promotes modular design and readability.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S31-Q02,KM-02-S31,KM-02-KT03-KT0303,medium,apply,"What does this code print?
+
+function square(n) {
+  return n * n;
+}
+function sumOfSquares(a, b) {
+  return square(a) + square(b);
+}
+console.log(sumOfSquares(3, 4));",25,7,49,12,,a,,"square(3) is 9 and square(4) is 16, and 9 + 16 is 25.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S31-Q03,KM-02-S31,KM-02-KT03-KT0303,medium,understand,A function calls another function inside its body. What is one benefit of doing this?,The called function no longer needs a name,A complex task is broken into smaller parts that can be reused,The first function can run without being called,The code is guaranteed to run faster,,b,,Calling smaller functions breaks a complex task into parts. Each part has one job and can be reused.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S31-Q04,KM-02-S31,KM-02-KT03-KT0309,medium,apply,"What does this code print?
+
+function fullName(first, last) {
+  return first + "" "" + last;
+}
+function greet(first, last) {
+  console.log(""Hello, "" + fullName(first, last));
+}
+greet(""Thandi"", ""Mokoena"");","Hello, fullName","Hello, undefined","Hello, Thandi Mokoena",Thandi Mokoena,,c,,"greet calls fullName, which returns Thandi Mokoena. greet then prints Hello, followed by that text.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S31-Q05,KM-02-S31,KM-02-KT03-KT0303,hard,apply,"What does this code print?
+
+function half(n) {
+  return n / 2;
+}
+function describe(n) {
+  return ""Half is "" + half(n);
+}
+console.log(describe(10));",Half is 10,Half is half(10),5,Half is 5,,d,,"half(10) returns 5. describe adds that to the text, so the result is Half is 5.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S32-Q01,KM-02-S32,KM-02-KT03-KT0311,easy,recall,Which symbol marks an arrow function?,=>,->,==>,>>,,a,,"An arrow function is written with =>, which is an equals sign followed by a greater-than sign.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S32-Q02,KM-02-S32,KM-02-KT03-KT0312,medium,apply,"What does this code print?
+
+const square = x => x * x;
+console.log(square(5));",10,25,x * x,undefined,,b,,The concise body returns x * x automatically. square(5) is 25.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S32-Q03,KM-02-S32,KM-02-KT03-KT0311,medium,apply,"What does this code print?
+
+const add = (a, b) => {
+  return a + b;
+};
+console.log(add(2, 3));",23,a + b,5,undefined,,c,,"The arrow function returns a + b, so add(2, 3) is 5.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S32-Q04,KM-02-S32,KM-02-KT03-KT0312,medium,understand,When can the curly braces and the return keyword be left out of an arrow function?,When the function has no parameters at all,When the function is called more than once,When the function is declared with the function keyword,When the body is a single expression whose value should be returned,,d,,"A concise body returns the value of a single expression automatically, so no braces or return are needed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S32-Q05,KM-02-S32,KM-02-KT03-KT0312,hard,apply,"What does this code print?
+
+const sayHi = () => ""Hi"";
+console.log(sayHi());",Hi,undefined,"() => ""Hi""",An error,,a,,"The concise body returns the text Hi. Calling sayHi() gives that value, so Hi is printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.3, p.14 (KM-02-KT03); learner_guide KM-02-KT03 Functions",draft
+KM-02-S33-Q01,KM-02-S33,KM-02-KT04-KT0411,easy,recall,"Which method tells you only whether an array contains a value, by returning true or false?",indexOf(),includes(),splice(),concat(),,b,,"includes() returns true or false. indexOf() returns a position, or -1 when the value is not found.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S33-Q02,KM-02-S33,KM-02-KT04-KT0411,medium,apply,"What does this code print?
+
+const items = [""a"", ""b"", ""c""];
+console.log(items.indexOf(""c""));",3,c,2,true,,c,,"indexOf() returns the position of the value. Indexes start at 0, so c is at position 2.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S33-Q03,KM-02-S33,KM-02-KT04-KT0411,hard,apply,"What does this code print?
+
+const items = [""a"", ""b"", ""c""];
+console.log(items.indexOf(""z""));",0,undefined,false,-1,,d,,"When indexOf() does not find the value, it returns -1.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S33-Q04,KM-02-S33,KM-02-KT04-KT0411,medium,apply,"What does this code print?
+
+const nums = [10, 20, 30, 40];
+console.log(nums.slice(1, 3));","[20, 30]","[20, 30, 40]","[10, 20, 30]","[10, 20]",,a,,"slice(1, 3) starts at index 1 and stops before index 3, so it gives [20, 30].","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S33-Q05,KM-02-S33,KM-02-KT04-KT0411,hard,apply,"What does the array contain after this code runs?
+
+const nums = [1, 2, 3, 4];
+nums.splice(1, 2);
+console.log(nums);","[2, 3]","[1, 4]","[1, 2]","[3, 4]",,b,,"splice(1, 2) removes two elements starting at index 1, which removes 2 and 3. The array becomes [1, 4].","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S34-Q01,KM-02-S34,KM-02-KT04-KT0412,easy,recall,Which array method returns a new array that contains only the elements that pass a test?,map(),reduce(),filter(),slice(),,c,,filter() keeps only the elements for which the function returns true. map() changes every element and reduce() gives a single value.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S34-Q02,KM-02-S34,KM-02-KT04-KT0412,medium,apply,"What does this code print?
+
+console.log([1, 2, 3].map(n => n * 2));","[1, 2, 3]",12,"[2, 3]","[2, 4, 6]",,d,,"map() applies the function to every element and returns a new array of the results: 2, 4 and 6.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S34-Q03,KM-02-S34,KM-02-KT04-KT0412,medium,apply,"What does this code print?
+
+console.log([5, 12, 8, 20].filter(n => n > 10));","[12, 20]","[5, 8]","[12, 8, 20]",2,,a,,filter() keeps the elements for which the test is true. Only 12 and 20 are greater than 10.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S34-Q04,KM-02-S34,KM-02-KT04-KT0412,hard,apply,"What does this code print?
+
+console.log([1, 2, 3, 4].reduce((sum, n) => sum + n, 0));",4,10,24,"[1, 2, 3, 4]",,b,,reduce() starts with 0 and adds each element to the running total: 0 + 1 + 2 + 3 + 4 is 10.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S34-Q05,KM-02-S34,KM-02-KT04-KT0412,medium,understand,What does the reduce() method return?,A new array with every element changed,A new array with only some of the elements,A single value built from all the elements of the array,The position of a value in the array,,c,,"reduce() boils an array down to a single value, such as a total. map() and filter() return arrays.","SPCurrJavaScriptProgrammer460.pdf section 2.2.4, pp.14-15 (KM-02-KT04); learner_guide KM-02-KT04 Arrays",draft
+KM-02-S35-Q01,KM-02-S35,KM-02-KT10-KT1001,easy,recall,What does the scope of a variable describe?,The type of value that the variable can hold,The number of times the variable can be changed,The name that the variable is given in the code,The part of a program where the variable can be used,,d,,Scope is the part of a program where a variable is defined and accessible.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.10, p.17 (KM-02-KT10); learner_guide KM-02-KT10 Scope",draft
+KM-02-S35-Q02,KM-02-S35,KM-02-KT10-KT1002,medium,apply,"What happens when this code runs?
+
+function greet() {
+  let learnerName = ""Alice"";
+}
+greet();
+console.log(learnerName);","A ReferenceError, because learnerName is local to the function",Alice is printed because the function has already run,undefined is printed because the variable has no value,An empty line is printed because the text is empty,,a,,"learnerName is a local variable. It can only be used inside the function where it was declared, so using it outside is a ReferenceError.","SPCurrJavaScriptProgrammer460.pdf section 2.2.10, p.17 (KM-02-KT10); learner_guide KM-02-KT10 Scope",draft
+KM-02-S35-Q03,KM-02-S35,KM-02-KT10-KT1002,medium,understand,Which declaration creates a variable with function scope?,let,var,const,let and const together,,b,,var has function scope. let and const have block scope.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.10, p.17 (KM-02-KT10); learner_guide KM-02-KT10 Scope",draft
+KM-02-S35-Q04,KM-02-S35,KM-02-KT02-KT0202,medium,apply,"What happens when this code runs?
+
+{
+  let inside = ""hello"";
+}
+console.log(inside);",hello is printed because the block has already run,undefined is printed because the value is missing,"A ReferenceError, because inside is local to its block",null is printed because the variable is empty,,c,,"A variable declared with let has block scope, so it cannot be used outside the braces.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S35-Q05,KM-02-S35,KM-02-KT10-KT1002,hard,apply,"What does this code print?
+
+{
+  var message = ""visible"";
+}
+console.log(message);",undefined,A ReferenceError,null,visible,,d,,"var has function scope, not block scope, so it can still be used outside the braces.","SPCurrJavaScriptProgrammer460.pdf section 2.2.10, p.17 (KM-02-KT10); learner_guide KM-02-KT10 Scope",draft
+KM-02-S36-Q01,KM-02-S36,KM-02-KT10-KT1003,easy,recall,Where is a global variable declared?,"Outside of any function or block, so it can be used anywhere in the script","Inside a function, so it can only be used in that function","Inside a loop, so it can only be used in that loop","Inside an if block, so it can only be used there",,a,,"A global variable is declared outside functions and blocks, and it can be used throughout the script.","SPCurrJavaScriptProgrammer460.pdf section 2.2.10, p.17 (KM-02-KT10); learner_guide KM-02-KT10 Scope",draft
+KM-02-S36-Q02,KM-02-S36,KM-02-KT02-KT0203,medium,apply,"What does this code print?
+
+let site = ""GRIT Hub"";
+function showSite() {
+  console.log(site);
+}
+showSite();",undefined,GRIT Hub,A ReferenceError,site,,b,,"site is a global variable, so the function can read it.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S36-Q03,KM-02-S36,KM-02-KT10-KT1003,medium,understand,Why are too many global variables discouraged?,They always use more memory than local variables,They can only hold text and never numbers,"Any part of the program can change them, which makes bugs hard to find",They stop functions from being called more than once,,c,,"Global variables can be modified anywhere, so it is hard to tell which code caused a bug. They can also cause name conflicts.","SPCurrJavaScriptProgrammer460.pdf section 2.2.10, p.17 (KM-02-KT10); learner_guide KM-02-KT10 Scope",draft
+KM-02-S36-Q04,KM-02-S36,KM-02-KT10-KT1003,hard,apply,"What does this code print?
+
+let level = ""global"";
+function show() {
+  let level = ""local"";
+  console.log(level);
+}
+show();
+console.log(level);","local, then local","global, then global","global, then local","local, then global",,d,,"Inside show() the local level hides the global one, so local is printed. Outside the function the global value is unchanged, so global is printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.10, p.17 (KM-02-KT10); learner_guide KM-02-KT10 Scope",draft
+KM-02-S36-Q05,KM-02-S36,KM-02-KT02-KT0203,medium,apply,"What does this code print?
+
+let count = 0;
+function increase() {
+  count++;
+}
+increase();
+increase();
+console.log(count);",2,0,1,undefined,,a,,"count is global, and each call to increase() changes it. After two calls the value is 2.","SPCurrJavaScriptProgrammer460.pdf section 2.2.2, pp.13-14 (KM-02-KT02); learner_guide KM-02-KT02 JavaScript Variables",draft
+KM-02-S37-Q01,KM-02-S37,KM-02-KT11-KT1102,easy,recall,"When a number is passed into a function, what does the function receive?","The original variable itself, so any change is visible outside","A copy of the value, so the original outside the function is not affected",A reference to the same place in memory as the original,"Only the name of the variable, not its value",,b,,Primitive values such as numbers are passed by value. The function works with a copy.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S37-Q02,KM-02-S37,KM-02-KT11-KT1102,medium,apply,"What does this code print?
+
+function change(x) {
+  x = 5;
+}
+let a = 3;
+change(a);
+console.log(a);",5,undefined,3,8,,c,,"The number is passed by value, so the function changes only its own copy. The variable a is still 3.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S37-Q03,KM-02-S37,KM-02-KT11-KT1102,medium,apply,"What does this code print?
+
+function modify(obj) {
+  obj.name = ""Updated"";
+}
+let user = { name: ""John"" };
+modify(user);
+console.log(user.name);",John,undefined,obj,Updated,,d,,"Objects are passed by reference. The function changes the same object, so user.name is now Updated.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S37-Q04,KM-02-S37,KM-02-KT11-KT1102,hard,apply,"What does the array items contain after this code runs?
+
+function addItem(list) {
+  list.push(""x"");
+}
+const items = [""a""];
+addItem(items);
+console.log(items);","[""a"", ""x""]","[""a""]","[""x"", ""a""]","[""a"", ""x"", ""x""]",,a,,"Arrays are passed by reference, so list and items are the same array. Adding to list also changes items.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S37-Q05,KM-02-S37,KM-02-KT11-KT1102,medium,understand,Why does changing a property of an object inside a function also change the original object?,The function makes a copy of the object and then swaps it with the original,"The function receives a reference to the same object, not a separate copy",JavaScript always changes the original value of any argument,The object is moved out of the original variable,,b,,"Objects are passed by reference. There is only one object, and both names point to it.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S38-Q01,KM-02-S38,KM-02-KT11-KT1103,easy,recall,What does it mean that functions are first-class in JavaScript?,They always run before any other code in the program,They can only be called once during a program,"They can be stored, passed in as arguments and returned",They cannot be changed after they have been declared,,c,,"First-class means a function is treated like any other value, so you can store it, pass it and return it.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S38-Q02,KM-02-S38,KM-02-KT11-KT1103,medium,understand,Which description matches a higher-order function?,A function that is declared at the top of a file,A function that has more than three parameters,A function that returns a number greater than ten,A function that takes a function as an argument or returns a function,,d,,"A higher-order function works with other functions, either by taking one as an argument or by returning one.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S38-Q03,KM-02-S38,KM-02-KT11-KT1103,medium,apply,"What does this code print?
+
+function greet() {
+  return ""Hi"";
+}
+const sayHi = greet;
+console.log(sayHi());",Hi,greet,undefined,An error,,a,,sayHi holds the same function as greet. Calling sayHi() runs it and returns Hi.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S38-Q04,KM-02-S38,KM-02-KT11-KT1105,medium,apply,"What does this code print?
+
+function multiplier(factor) {
+  return function (x) {
+    return x * factor;
+  };
+}
+const triple = multiplier(3);
+console.log(triple(4));",7,12,34,4,,b,,"multiplier(3) returns a function that multiplies by 3. triple(4) is 4 * 3, which is 12.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S38-Q05,KM-02-S38,KM-02-KT11-KT1105,hard,understand,"In the code above, what does multiplier(2) return?","The number 2, which is the value of factor","The number 4, which is 2 multiplied by 2",A new function that multiplies its input by 2,"undefined, because nothing is printed",,c,,multiplier returns a function and not a number. That function remembers the factor and multiplies by it.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S39-Q01,KM-02-S39,KM-02-KT11-KT1104,easy,recall,What is a callback function?,A function that calls itself over and over until it is stopped,A function that returns a number to the code that called it,A function that is declared inside a loop,"A function that is passed to another function, which calls it later",,d,,A callback is a function passed as an argument. The function that receives it decides when to call it.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S39-Q02,KM-02-S39,KM-02-KT11-KT1104,medium,apply,"What does this code print?
+
+function process(data, callback) {
+  callback(data);
+}
+process(""Task"", console.log);",Task,console.log,undefined,Nothing is printed,,a,,"process calls the callback, console.log, with the data Task, so Task is printed.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S39-Q03,KM-02-S39,KM-02-KT11-KT1104,medium,apply,"What does this code print?
+
+function repeat(times, callback) {
+  for (let i = 0; i < times; i++) {
+    callback(i);
+  }
+}
+repeat(3, i => console.log(i * 2));","0, then 1, then 2","0, then 2, then 4","2, then 4, then 6","0, then 3, then 6",,b,,"repeat calls the callback with 0, 1 and 2. The callback prints each value multiplied by 2: 0, 2 and 4.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S39-Q04,KM-02-S39,KM-02-KT11-KT1104,medium,understand,"Which line passes the function greet to run as a callback, without calling it?",run(greet());,"run(""greet"");",run(greet);,greet(run);,,c,,run(greet) passes the function itself. run(greet()) would call greet immediately and pass its result.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S39-Q05,KM-02-S39,KM-02-KT11-KT1104,hard,understand,Which of these array methods takes a callback function?,push(),indexOf(),includes(),map(),,d,,"map() takes a function that it calls for each element. push(), indexOf() and includes() take values, not functions.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S40-Q01,KM-02-S40,KM-02-KT11-KT1106,easy,recall,What does call() do?,It runs a function straight away with a chosen this value and arguments given one by one,It returns a new function without running the original,It runs a function straight away with arguments given in an array,It stops a function that is already running,,a,,"call() runs the function now. You give the this value first, then the arguments one by one.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S40-Q02,KM-02-S40,KM-02-KT11-KT1106,medium,understand,How does apply() differ from call()?,apply() returns a new function instead of running one,apply() takes the arguments together in an array,apply() can only be used with arrow functions,apply() fixes this so that it can never change,,b,,Both run the function immediately. The difference is that apply() takes its arguments in an array.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S40-Q03,KM-02-S40,KM-02-KT11-KT1107,medium,understand,What does bind() return?,The result of running the function straight away,An array of the arguments that were passed,A new function with this fixed to the value you gave,The original function with its name changed,,c,,bind() does not run the function. It returns a new function that has this fixed.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S40-Q04,KM-02-S40,KM-02-KT11-KT1106,medium,apply,"What does this code print?
+
+function greet(greeting) {
+  return greeting + "", "" + this.name;
+}
+const user = { name: ""Thandi"" };
+console.log(greet.call(user, ""Hello""));","Hello, undefined","Thandi, Hello","Hello, name","Hello, Thandi",,d,,"call() runs greet with this set to user, so this.name is Thandi.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S40-Q05,KM-02-S40,KM-02-KT11-KT1107,hard,apply,"What does this code print?
+
+function greet(greeting) {
+  return greeting + "", "" + this.name;
+}
+const user = { name: ""Thandi"" };
+const greetUser = greet.bind(user);
+console.log(greetUser(""Hi""));","Hi, Thandi","Hi, undefined","Thandi, Hi",function,,a,,"bind() creates greetUser with this fixed to user. Calling greetUser(""Hi"") gives Hi, Thandi.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S41-Q01,KM-02-S41,KM-02-KT11-KT1108,easy,recall,What is an immediately invoked function expression (IIFE)?,A function that can only be called one time later,A function that runs as soon as it is defined,A function that has no parameters and no body,A function that is stored in a global variable,,b,,"An IIFE is defined and called in the same step, so it runs immediately.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S41-Q02,KM-02-S41,KM-02-KT11-KT1108,medium,apply,Which line is an IIFE?,"function () { console.log(""Hi""); }","(function () { console.log(""Hi""); });","(function () { console.log(""Hi""); })();","function run() { console.log(""Hi""); }",,c,,An IIFE wraps a function expression in brackets and then calls it with a second pair of brackets. The third option is wrapped but never called.,"SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S41-Q03,KM-02-S41,KM-02-KT11-KT1108,medium,apply,"What does this code print?
+
+(function () {
+  console.log(""Running"");
+})();","Nothing, because the function is never called","Running, but only after it is called by name","Running, twice","Running, once, as soon as the code runs",,d,,"The final brackets call the function straight away, so Running is printed once.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S41-Q04,KM-02-S41,KM-02-KT11-KT1108,medium,understand,"In an IIFE, what is the job of the second pair of brackets at the end?",They call the function straight away,They give the function a name,They stop the function from running,They make the function faster,,a,,"The first brackets turn the function into an expression, and the second pair () calls it immediately.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft
+KM-02-S41-Q05,KM-02-S41,KM-02-KT11-KT1108,hard,apply,"What does this code print?
+
+(function () {
+  const secret = ""hidden"";
+})();
+console.log(typeof secret);",hidden,undefined,string,object,,b,,"secret is local to the IIFE. Outside it does not exist, so typeof secret gives the text undefined.","SPCurrJavaScriptProgrammer460.pdf section 2.2.11, p.17 (KM-02-KT11); learner_guide KM-02-KT11 Advanced Functions in JavaScript",draft

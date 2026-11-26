@@ -1,0 +1,66 @@
+module: KM-02
+code: "900219-000-00-KM-02"
+title: "Principles of Programming with JavaScript"
+type: knowledge
+nqf_level: 4
+credits: 9
+status: draft
+order_note: "Section order differs from the curriculum topic order by design (approved at Gate 2). Traceability is by component, not position."
+topics:
+  - {id: KM-02-KT01, title: "JavaScript syntax", weight_percent: 10}
+  - {id: KM-02-KT02, title: "JavaScript variables", weight_percent: 10}
+  - {id: KM-02-KT03, title: "Functions", weight_percent: 10}
+  - {id: KM-02-KT04, title: "Arrays", weight_percent: 10}
+  - {id: KM-02-KT05, title: "Iteration (Loops)", weight_percent: 10}
+  - {id: KM-02-KT06, title: "JavaScript data types", weight_percent: 10}
+  - {id: KM-02-KT07, title: "Type conversions", weight_percent: 5}
+  - {id: KM-02-KT08, title: "Operators", weight_percent: 10}
+  - {id: KM-02-KT09, title: "Conditional statements for control flow", weight_percent: 10}
+  - {id: KM-02-KT10, title: "Scope", weight_percent: 5}
+  - {id: KM-02-KT11, title: "Advanced functions in JavaScript", weight_percent: 10}
+sections:
+  - {id: KM-02-S01, file: "sections/01-syntax-values-literals.md", title: "JavaScript syntax: values and literals", estimated_minutes: 6}
+  - {id: KM-02-S02, file: "sections/02-script-tags.md", title: "Adding JavaScript to a web page with script tags", estimated_minutes: 5}
+  - {id: KM-02-S03, file: "sections/03-tidy-code.md", title: "Writing tidy code: whitespace, semicolons and comments", estimated_minutes: 7}
+  - {id: KM-02-S04, file: "sections/04-events.md", title: "Events: making a page respond to the user", estimated_minutes: 7}
+  - {id: KM-02-S05, file: "sections/05-variables-and-names.md", title: "Variables: what they are and how to name them", estimated_minutes: 6}
+  - {id: KM-02-S06, file: "sections/06-let-const-var.md", title: "Declaring variables with let, const and var", estimated_minutes: 8}
+  - {id: KM-02-S07, file: "sections/07-eight-data-types.md", title: "Data types: the eight types in JavaScript", estimated_minutes: 6}
+  - {id: KM-02-S08, file: "sections/08-primitive-trivial-types.md", title: "Primitive and trivial data types", estimated_minutes: 7}
+  - {id: KM-02-S09, file: "sections/09-composite-types-typeof.md", title: "Composite data types and the typeof operator", estimated_minutes: 8}
+  - {id: KM-02-S10, file: "sections/10-implicit-conversion.md", title: "Implicit conversion and coercion", estimated_minutes: 7}
+  - {id: KM-02-S11, file: "sections/11-explicit-conversion.md", title: "Converting values on purpose", estimated_minutes: 9}
+  - {id: KM-02-S12, file: "sections/12-arithmetic-assignment.md", title: "Arithmetic and assignment operators", estimated_minutes: 6}
+  - {id: KM-02-S13, file: "sections/13-comparison-equality.md", title: "Comparison operators and equality: == versus ===", estimated_minutes: 8}
+  - {id: KM-02-S14, file: "sections/14-logical-operators.md", title: "Logical operators", estimated_minutes: 6}
+  - {id: KM-02-S15, file: "sections/15-precedence-ternary.md", title: "Statements, expressions, precedence and the ternary operator", estimated_minutes: 8}
+  - {id: KM-02-S16, file: "sections/16-if-else.md", title: "Making decisions with if, if...else and else if", estimated_minutes: 8}
+  - {id: KM-02-S17, file: "sections/17-nested-truthy-falsy.md", title: "Nested ifs and truthy and falsy values", estimated_minutes: 8}
+  - {id: KM-02-S18, file: "sections/18-switch.md", title: "Switch statements", estimated_minutes: 6}
+  - {id: KM-02-S19, file: "sections/19-array-basics.md", title: "Arrays: elements, length and index", estimated_minutes: 6}
+  - {id: KM-02-S20, file: "sections/20-create-change-arrays.md", title: "Creating arrays and changing their contents", estimated_minutes: 8}
+  - {id: KM-02-S21, file: "sections/21-sort-copy-destructure.md", title: "Sorting, copying and destructuring arrays", estimated_minutes: 8}
+  - {id: KM-02-S22, file: "sections/22-while-loop.md", title: "Repeating code: iteration and the while loop", estimated_minutes: 7}
+  - {id: KM-02-S23, file: "sections/23-for-loop.md", title: "The for loop and counting backwards", estimated_minutes: 7}
+  - {id: KM-02-S24, file: "sections/24-dowhile-forin.md", title: "do...while and for...in loops", estimated_minutes: 7}
+  - {id: KM-02-S25, file: "sections/25-loop-arrays.md", title: "Looping through arrays", estimated_minutes: 7}
+  - {id: KM-02-S26, file: "sections/26-nested-loops.md", title: "Nested loops and looping backwards through data", estimated_minutes: 7}
+  - {id: KM-02-S27, file: "sections/27-break-continue.md", title: "Controlling loops with break and continue", estimated_minutes: 8}
+  - {id: KM-02-S28, file: "sections/28-function-basics.md", title: "Functions: what they are, declaring and calling", estimated_minutes: 7}
+  - {id: KM-02-S29, file: "sections/29-parameters-return.md", title: "Parameters, arguments, default values and return", estimated_minutes: 9}
+  - {id: KM-02-S30, file: "sections/30-declaration-vs-expression.md", title: "Function declarations versus function expressions", estimated_minutes: 6}
+  - {id: KM-02-S31, file: "sections/31-helper-functions.md", title: "Helper functions and functions calling functions", estimated_minutes: 6}
+  - {id: KM-02-S32, file: "sections/32-arrow-functions.md", title: "Arrow functions", estimated_minutes: 7}
+  - {id: KM-02-S33, file: "sections/33-array-methods.md", title: "Common array methods", estimated_minutes: 7}
+  - {id: KM-02-S34, file: "sections/34-map-filter-reduce.md", title: "Transforming data with map, filter and reduce", estimated_minutes: 9}
+  - {id: KM-02-S35, file: "sections/35-local-scope.md", title: "Scope: what it is and local scope", estimated_minutes: 7}
+  - {id: KM-02-S36, file: "sections/36-global-scope.md", title: "Global scope and why to limit it", estimated_minutes: 6}
+  - {id: KM-02-S37, file: "sections/37-value-vs-reference.md", title: "Passing arguments: by value and by reference", estimated_minutes: 8}
+  - {id: KM-02-S38, file: "sections/38-higher-order.md", title: "First-class and higher-order functions", estimated_minutes: 8}
+  - {id: KM-02-S39, file: "sections/39-callbacks.md", title: "Callback functions", estimated_minutes: 7}
+  - {id: KM-02-S40, file: "sections/40-call-apply-bind.md", title: "call, apply and bind", estimated_minutes: 8}
+  - {id: KM-02-S41, file: "sections/41-iife.md", title: "Immediately invoked function expressions (IIFE)", estimated_minutes: 5}
+question_banks:
+  section_checks: question-bank/section-checks.csv
+  assessment_bank: question-bank/assessment-bank.csv
+estimated_reading_minutes_total: 291

@@ -1,0 +1,67 @@
+where,file,added_content,status
+KM-02-S01,modules/02-principles-of-programming/sections/01-syntax-values-literals.md,"strings may use single or double quotation marks, and False is not a Boolean (case sensitivity).",open
+KM-02-S02,modules/02-principles-of-programming/sections/02-script-tags.md,"the reasons for choosing an external file, and that the file name should end in .js.",open
+KM-02-S02,modules/02-principles-of-programming/sections/02-script-tags.md,placing the script tag at the bottom of the body.,open
+KM-02-S03,modules/02-principles-of-programming/sections/03-tidy-code.md,the advice to explain why and not what in comments.,open
+KM-02-S04,modules/02-principles-of-programming/sections/04-events.md,the use of return false in the onsubmit example.,open
+KM-02-S05,modules/02-principles-of-programming/sections/05-variables-and-names.md,"digits are allowed after the first character, and spaces and hyphens are not allowed.",open
+KM-02-S06,modules/02-principles-of-programming/sections/06-let-const-var.md,the explanation of hoisting. The sources only say that var is generally avoided because of hoisting issues.,open
+KM-02-S06,modules/02-principles-of-programming/sections/06-let-const-var.md,the advice to use const by default.,open
+KM-02-S07,modules/02-principles-of-programming/sections/07-eight-data-types.md,the one-line descriptions of Symbol and BigInt. The sources list the names only.,open
+KM-02-S07,modules/02-principles-of-programming/sections/07-eight-data-types.md,a variable can hold values of different types at different times (dynamic typing).,open
+KM-02-S08,modules/02-principles-of-programming/sections/08-primitive-trivial-types.md,Symbol and BigInt are primitive types in standard JavaScript.,open
+KM-02-S09,modules/02-principles-of-programming/sections/09-composite-types-typeof.md,"in standard JavaScript, arrays and functions are special kinds of object. The curriculum lists object, array and function as three composite types.",open
+KM-02-S09,modules/02-principles-of-programming/sections/09-composite-types-typeof.md,the use of Array.isArray() to check for an array.,open
+KM-02-S10,modules/02-principles-of-programming/sections/10-implicit-conversion.md,the explanation of NaN.,open
+KM-02-S11,modules/02-principles-of-programming/sections/11-explicit-conversion.md,"in JavaScript, whole numbers and decimals are both the Number type, so converting between them changes the value, not the type. The curriculum element is ""Integer to float and vice versa"".",open
+KM-02-S12,modules/02-principles-of-programming/sections/12-arithmetic-assignment.md,"the shortcut operators +=, -=, *= and /=. The curriculum names the assignment operator only.",open
+KM-02-S13,modules/02-principles-of-programming/sections/13-comparison-equality.md,"the full operator table. The curriculum names ""comparison operators"" as a group; the sources show only >, <=, == and ===.",open
+KM-02-S13,modules/02-principles-of-programming/sections/13-comparison-equality.md,rand example (South African context).,open
+KM-02-S13,modules/02-principles-of-programming/sections/13-comparison-equality.md,warning about = versus ==.,open
+KM-02-S13,modules/02-principles-of-programming/sections/13-comparison-equality.md,the 0 == false example.,open
+KM-02-S13,modules/02-principles-of-programming/sections/13-comparison-equality.md,the age example and the advice to use === by default.,open
+KM-02-S13,modules/02-principles-of-programming/sections/13-comparison-equality.md,"the last sentence about 0, an empty string and false.",open
+KM-02-S15,modules/02-principles-of-programming/sections/15-precedence-ternary.md,"the precedence table. The learner guide gives one example, 2 + 3 * 4.",open
+KM-02-S15,modules/02-principles-of-programming/sections/15-precedence-ternary.md,the ternary operator is the only operator with three operands.,open
+KM-02-S16,modules/02-principles-of-programming/sections/16-if-else.md,"the whole else if subsection. The curriculum lists ""Else...if"" (KT0910), but neither the learner guide nor the facilitator guide teaches it.",open
+KM-02-S17,modules/02-principles-of-programming/sections/17-nested-truthy-falsy.md,"the ""0"" example. It follows from the rule that non-empty strings are truthy.",open
+KM-02-S17,modules/02-principles-of-programming/sections/17-nested-truthy-falsy.md,the warning that 0 is falsy and would be replaced by the default.,open
+KM-02-S18,modules/02-principles-of-programming/sections/18-switch.md,"this whole section. The curriculum lists ""Switch statement"" (KT0911), but neither the learner guide nor the facilitator guide teaches it.",open
+KM-02-S19,modules/02-principles-of-programming/sections/19-array-basics.md,South African province names used as example data.,open
+KM-02-S19,modules/02-principles-of-programming/sections/19-array-basics.md,"asking for an index that does not exist gives undefined, and the last element is at index length - 1.",open
+KM-02-S20,modules/02-principles-of-programming/sections/20-create-change-arrays.md,const stops reassignment but not changes to the contents of an array.,open
+KM-02-S21,modules/02-principles-of-programming/sections/21-sort-copy-destructure.md,"the default sort order of numbers, and that sort() changes the original array.",open
+KM-02-S21,modules/02-principles-of-programming/sections/21-sort-copy-destructure.md,assigning an array to another variable does not copy it.,open
+KM-02-S22,modules/02-principles-of-programming/sections/22-while-loop.md,the ++ shortcut.,open
+KM-02-S22,modules/02-principles-of-programming/sections/22-while-loop.md,the explanation of infinite loops.,open
+KM-02-S23,modules/02-principles-of-programming/sections/23-for-loop.md,the -- shortcut.,open
+KM-02-S24,modules/02-principles-of-programming/sections/24-dowhile-forin.md,the explanation of why square brackets are used with the key.,open
+KM-02-S24,modules/02-principles-of-programming/sections/24-dowhile-forin.md,"for arrays, for...of and for are usually preferred over for...in.",open
+KM-02-S25,modules/02-principles-of-programming/sections/25-loop-arrays.md,"the forEach example and the explanation of for...of. The sources name for, for...of and forEach but do not explain them.",open
+KM-02-S26,modules/02-principles-of-programming/sections/26-nested-loops.md,the matrix (array of arrays) example.,open
+KM-02-S27,modules/02-principles-of-programming/sections/27-break-continue.md,the caution about continue skipping the update in a while loop.,open
+KM-02-S28,modules/02-principles-of-programming/sections/28-function-basics.md,"console.log, Number and parseInt are examples of built-in functions already used in this module.",open
+KM-02-S28,modules/02-principles-of-programming/sections/28-function-basics.md,the advice to start function names with a verb.,open
+KM-02-S29,modules/02-principles-of-programming/sections/29-parameters-return.md,the default is used when the argument is missing (or undefined).,open
+KM-02-S29,modules/02-principles-of-programming/sections/29-parameters-return.md,a function without return gives back undefined.,open
+KM-02-S30,modules/02-principles-of-programming/sections/30-declaration-vs-expression.md,the term anonymous function.,open
+KM-02-S30,modules/02-principles-of-programming/sections/30-declaration-vs-expression.md,the hoisting explanation for functions. The learner guide states that declarations are hoisted and expressions are not.,open
+KM-02-S31,modules/02-principles-of-programming/sections/31-helper-functions.md,the description of how JavaScript pauses and resumes functions.,open
+KM-02-S31,modules/02-principles-of-programming/sections/31-helper-functions.md,the list of benefits beyond modular design and readability.,open
+KM-02-S32,modules/02-principles-of-programming/sections/32-arrow-functions.md,the rules about brackets around parameters.,open
+KM-02-S33,modules/02-principles-of-programming/sections/33-array-methods.md,"the table showing which methods change the original array, and the explanation of slice(start, end) and splice(start, deleteCount, ...newItems). The learner guide lists the method names only.",open
+KM-02-S34,modules/02-principles-of-programming/sections/34-map-filter-reduce.md,"the explanation of the accumulator, the trace table, and chaining. The learner guide gives one line for each method.",open
+KM-02-S35,modules/02-principles-of-programming/sections/35-local-scope.md,function parameters are local to the function.,open
+KM-02-S36,modules/02-principles-of-programming/sections/36-global-scope.md,the term shadowing and the explanation of name conflicts and modularity. The learner guide says only that globals can be modified anywhere and can lead to bugs.,open
+KM-02-S37,modules/02-principles-of-programming/sections/37-value-vs-reference.md,the replace example and the explanation that JavaScript passes a copy of the reference. The learner guide states that objects and arrays are passed by reference.,open
+KM-02-S38,modules/02-principles-of-programming/sections/38-higher-order.md,the term closure and the explanation that the inner function remembers factor.,open
+KM-02-S39,modules/02-principles-of-programming/sections/39-callbacks.md,"map, filter and forEach callbacks as examples of callbacks already used.",open
+KM-02-S40,modules/02-principles-of-programming/sections/40-call-apply-bind.md,the explanation of what this refers to. The learner guide says only that call() and bind() fix a this value.,open
+KM-02-S41,modules/02-principles-of-programming/sections/41-iife.md,"the explanation of why IIFEs are used (private scope, one-time setup). The learner guide defines an IIFE as a function that runs as soon as it is defined.",open
+pm-02-ps07-use-operators.md,practical/briefs/pm-02-ps07-use-operators.md,"all scenarios, names, figures and data are fictional examples.",open
+pm-02-ps07-use-operators.md,practical/briefs/pm-02-ps07-use-operators.md,PA0705 'Compare objects' is interpreted as comparing two objects with === and then comparing their property values.,open
+pm-02-ps07-use-operators.md,practical/briefs/pm-02-ps07-use-operators.md,PA0706 'Test or define a relation between two entities' is interpreted as testing a relation between two values with a comparison.,open
+pm-02-ps07-use-operators.md,practical/briefs/pm-02-ps07-use-operators.md,PA0707 'with one key difference' is interpreted as showing how a result changes once a value has been converted.,open
+pm-02-ps07-use-operators.md,practical/rubrics/pm-02-ps07-use-operators.md,the object-comparison explanation (the sources do not cover comparing objects).,open
+KM-02-S16 and S18,modules/02-principles-of-programming/sections,All questions in sections 16 and 18 (and bank questions B101, B102, B103 on else if and switch) depend on ADDED content. Approve or correct the section first.,open
+All sections,modules/02-principles-of-programming/sections,All code examples are original illustrations written for this course. Each was run in Node.js and the printed results match the comments. A subject-matter expert should still review them.,open

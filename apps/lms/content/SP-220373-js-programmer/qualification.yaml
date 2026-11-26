@@ -1,0 +1,39 @@
+name: "JavaScript Programmer"
+type: "Skills Programme (QCTO)"
+skills_programme_id: "SP-220373"        # SP document, p.1
+curriculum_code: "900219-000-00-00"     # curriculum document, p.1
+saqa_id: TODO                           # not given in either official document. Four GRIT Hub documents label the curriculum code as a SAQA ID.
+nqf_level: 4
+credits: 60
+duration_days: 75
+duration_weeks: 15
+ofo_title: "Software developer"
+ofo_code: "251201"
+quality_assuring_body: "Quality Council for Trades and Occupations (QCTO)"
+status: "Approved"
+start_date: "11/03/2022"
+end_date: "11/03/2027"
+last_date_for_enrolment: "11/03/2028"        # later than the end date; see review report
+last_date_for_achievement: "11/03/2031"
+entry_requirements: "Grade 11 with Maths Lit and English; access to equipment, internet connectivity and how to work remotely"
+components:
+  knowledge:
+    - {id: "900219-000-00-KM-01", title: "Introduction to JavaScript Programming", credits: 6}
+    - {id: "900219-000-00-KM-02", title: "Principles of Programming with JavaScript", credits: 9}
+    - {id: "900219-000-00-KM-03", title: "Intermediate Programming Principles in JavaScript", credits: 9}
+  practical:
+    - {id: "900219-000-00-PM-01", title: "JavaScript Programming Basics for Beginners", credits: 6}
+    - {id: "900219-000-00-PM-02", title: "Programme with JavaScript", credits: 6}
+    - {id: "900219-000-00-PM-03", title: "Intermediate Programming with JavaScript", credits: 12}
+    - {id: "900219-000-00-PM-04", title: "Projects with JavaScript", credits: 12}
+fisa:
+  format: "Practical assessment integrating the exit level outcomes, with simultaneous verbal assessment"
+  max_time_hours: 6
+  pass_mark_percent: 75                  # SP document; GRIT Hub guides say 70 (conflict logged)
+sdp_confirmed:
+  sdp_name: TODO
+  accreditation_number: TODO
+  assessor_names: TODO
+  moderator_names: TODO
+  delivery_model: TODO                   # online study plus in-person assessment days (from GRIT Hub brief)
+status_of_this_file: draft
