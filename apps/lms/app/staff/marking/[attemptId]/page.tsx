@@ -12,7 +12,11 @@ import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Marking" };
 
-const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
+const dateFmt = new Intl.DateTimeFormat("en-ZA", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Africa/Johannesburg",
+});
 
 const DONE: Record<string, string> = {
   marked: "Marks saved.",
@@ -48,7 +52,8 @@ export default async function MarkingPage({
     <div className={ui.stack}>
       <KeyNav prev={prevHref} next={nextHref} />
       <p className={ui.hint}>
-        <a href="/staff/marking">Marking queue</a> › {v.learner.name} · {v.blueprint.title} · attempt {v.attempt.attemptNo}
+        <a href="/staff/marking">Marking queue</a> › {v.learner.name} ·{" "}
+        {v.blueprint.title} · attempt {v.attempt.attemptNo}
       </p>
       <div className={ui.spread}>
         <h1 className={ui.h1} style={{ margin: 0 }}>
@@ -80,15 +85,20 @@ export default async function MarkingPage({
             <dd>{v.cohort.name}</dd>
             <dt>Submitted</dt>
             <dd>
-              {v.attempt.submittedAt ? dateFmt.format(v.attempt.submittedAt) : "–"}
+              {v.attempt.submittedAt
+                ? dateFmt.format(v.attempt.submittedAt)
+                : "–"}
               {v.attempt.autoSubmitted ? " (time limit)" : ""}
             </dd>
             {v.sitting ? (
               <>
                 <dt>Register</dt>
                 <dd>
-                  {v.sitting.attendance ?? "not recorded"} · ID {v.sitting.idVerified ? "checked" : "not checked"} ·{" "}
-                  {v.sitting.signedOffBy ? `signed off by ${v.sitting.signedOffBy}` : "not signed off"}
+                  {v.sitting.attendance ?? "not recorded"} · ID{" "}
+                  {v.sitting.idVerified ? "checked" : "not checked"} ·{" "}
+                  {v.sitting.signedOffBy
+                    ? `signed off by ${v.sitting.signedOffBy}`
+                    : "not signed off"}
                 </dd>
               </>
             ) : null}
@@ -104,7 +114,11 @@ export default async function MarkingPage({
               <input type="hidden" name="position" value={it.position} />
               <input type="hidden" name="back" value={path} />
               {it.criteria.map((c) => (
-                <fieldset key={c.id} className={styles.criterion} disabled={!!v.current}>
+                <fieldset
+                  key={c.id}
+                  className={styles.criterion}
+                  disabled={!!v.current}
+                >
                   <legend>
                     {c.label} (0–{c.maxMarks})
                   </legend>
@@ -112,7 +126,12 @@ export default async function MarkingPage({
                   <div className={styles.marks}>
                     {Array.from({ length: c.maxMarks + 1 }, (_, n) => (
                       <label key={n} className={styles.mark}>
-                        <input type="radio" name={`c:${c.id}`} value={n} defaultChecked={c.marks === n} />
+                        <input
+                          type="radio"
+                          name={`c:${c.id}`}
+                          value={n}
+                          defaultChecked={c.marks === n}
+                        />
                         <span>{n}</span>
                       </label>
                     ))}
@@ -124,6 +143,7 @@ export default async function MarkingPage({
                   Item note (optional)
                 </label>
                 <input
+                  placeholder=" "
                   id={`note-${it.position}`}
                   name="note"
                   className={ui.input}
@@ -145,29 +165,48 @@ export default async function MarkingPage({
             <input type="hidden" name="attemptId" value={attemptId} />
             <input type="hidden" name="back" value={path} />
             <p>
-              Score {v.score.raw}/{v.score.max} ({v.score.percent}%) · pass mark {v.blueprint.passMarkPercent}%
+              Score {v.score.raw}/{v.score.max} ({v.score.percent}%) · pass mark{" "}
+              {v.blueprint.passMarkPercent}%
               {v.score.suggested ? (
                 <>
                   <br />
-                  Suggested: <strong>{v.score.suggested === "competent" ? "Competent" : "Not yet competent"}</strong>
+                  Suggested:{" "}
+                  <strong>
+                    {v.score.suggested === "competent"
+                      ? "Competent"
+                      : "Not yet competent"}
+                  </strong>
                 </>
               ) : (
                 <>
                   <br />
-                  <span className={ui.statusWarn}>Mark every short answer to see the suggestion.</span>
+                  <span className={ui.statusWarn}>
+                    Mark every short answer to see the suggestion.
+                  </span>
                 </>
               )}
             </p>
-            {v.current && !v.current.releasedAt && v.current.moderation.some((m) => m.outcome === "referred_back") ? (
+            {v.current &&
+            !v.current.releasedAt &&
+            v.current.moderation.some((m) => m.outcome === "referred_back") ? (
               <p role="status" className={ui.bannerError}>
-                The moderator disagreed with this decision. Read their comments below, then record a new decision.
+                The moderator disagreed with this decision. Read their comments
+                below, then record a new decision.
               </p>
             ) : null}
             {v.current ? (
               <p className={ui.hint}>
-                Current decision: <strong>{v.current.outcome === "competent" ? "Competent" : "Not yet competent"}</strong> by{" "}
-                {v.current.assessorName}, {dateFmt.format(v.current.decidedAt)}
-                {v.current.releasedAt ? " · released" : " · in the moderation batch"}
+                Current decision:{" "}
+                <strong>
+                  {v.current.outcome === "competent"
+                    ? "Competent"
+                    : "Not yet competent"}
+                </strong>{" "}
+                by {v.current.assessorName},{" "}
+                {dateFmt.format(v.current.decidedAt)}
+                {v.current.releasedAt
+                  ? " · released"
+                  : " · in the moderation batch"}
               </p>
             ) : null}
             {v.canDecide ? (
@@ -177,6 +216,7 @@ export default async function MarkingPage({
                     Feedback for the learner
                   </label>
                   <textarea
+                    placeholder=" "
                     id="feedback"
                     name="feedback"
                     className={ui.input}
@@ -185,13 +225,28 @@ export default async function MarkingPage({
                     maxLength={8000}
                   />
                 </div>
-                <div className={styles.radios} role="radiogroup" aria-label="Outcome">
+                <div
+                  className={styles.radios}
+                  role="radiogroup"
+                  aria-label="Outcome"
+                >
                   <label>
-                    <input type="radio" name="outcome" value="competent" defaultChecked={outcome === "competent"} /> Competent
+                    <input
+                      type="radio"
+                      name="outcome"
+                      value="competent"
+                      defaultChecked={outcome === "competent"}
+                    />{" "}
+                    Competent
                   </label>
                   <label>
-                    <input type="radio" name="outcome" value="not_yet_competent" defaultChecked={outcome === "not_yet_competent"} /> Not
-                    yet competent
+                    <input
+                      type="radio"
+                      name="outcome"
+                      value="not_yet_competent"
+                      defaultChecked={outcome === "not_yet_competent"}
+                    />{" "}
+                    Not yet competent
                   </label>
                 </div>
                 <label className={ui.checkbox}>
@@ -203,10 +258,20 @@ export default async function MarkingPage({
                   </span>
                 </label>
                 <div className={ui.spread}>
-                  <button type="submit" name="intent" value="draft" className={ui.secondary}>
+                  <button
+                    type="submit"
+                    name="intent"
+                    value="draft"
+                    className={ui.secondary}
+                  >
                     Save draft
                   </button>
-                  <button type="submit" name="intent" value="record" className={ui.button}>
+                  <button
+                    type="submit"
+                    name="intent"
+                    value="record"
+                    className={ui.button}
+                  >
                     Record decision
                   </button>
                 </div>
@@ -228,16 +293,24 @@ export default async function MarkingPage({
               <ol className={styles.history}>
                 {v.decisions.map((d) => (
                   <li key={d.id}>
-                    <span className={d.superseded ? styles.superseded : undefined}>
-                      {d.outcome === "competent" ? "Competent" : "Not yet competent"} · {d.assessorName} ·{" "}
-                      {dateFmt.format(d.decidedAt)}
+                    <span
+                      className={d.superseded ? styles.superseded : undefined}
+                    >
+                      {d.outcome === "competent"
+                        ? "Competent"
+                        : "Not yet competent"}{" "}
+                      · {d.assessorName} · {dateFmt.format(d.decidedAt)}
                     </span>
                     {d.moderation.map((m) => (
                       <ModerationNote
                         key={m.id}
                         m={m}
                         back={path}
-                        actionsForm={!d.superseded && !d.releasedAt && d.assessorId === actor.userId}
+                        actionsForm={
+                          !d.superseded &&
+                          !d.releasedAt &&
+                          d.assessorId === actor.userId
+                        }
                       />
                     ))}
                   </li>

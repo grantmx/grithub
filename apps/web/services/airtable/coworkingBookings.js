@@ -15,6 +15,16 @@ function escapeFormulaValue(value){
 }
 
 
+// Airtable.create() reports failures as { result: "error", msg } instead of throwing.
+function assertCreated(record, what){
+    if( !record?.id ){
+        throw new Error(`Airtable failed to create ${what}: ${record?.msg ?? record?.error?.message ?? "unknown error"}`);
+    }
+
+    return record;
+}
+
+
 function addHoursToTime(time, hours){
     if( !time || !hours ) return undefined;
 
@@ -76,12 +86,12 @@ export async function savePendingCoworkingBooking(metadata){
     let userRecord = await usersTable.find(`{Email} = "${escapeFormulaValue(metadata.email)}"`);
 
     if( !userRecord ){
-        userRecord = await usersTable.create({
+        userRecord = assertCreated(await usersTable.create({
             "First Name": metadata.first_name,
             "Last Name": metadata.last_name,
             "Email": metadata.email,
             "Phone/WhatsApp Number": metadata.phone
-        });
+        }), "user");
     }
 
     await usersTable.update(userRecord.id, {
@@ -105,7 +115,10 @@ export async function claimPendingCoworkingBooking(email){
         return null;
     }
 
-    await usersTable.update(userRecord.id, { "Pending Booking Data": "" });
+    // The customer has already paid, so don't drop the booking just because clearing
+    // the stash failed; a later booking by the same email overwrites it anyway.
+    await usersTable.update(userRecord.id, { "Pending Booking Data": "" })
+        .catch(err => console.error("Failed to clear pending booking data", err));
 
     try {
         return JSON.parse(pendingData);
@@ -136,12 +149,12 @@ export async function recordCoworkingBooking({ reference, amountRands, paidAt, m
     let userRecord = await usersTable.find(`{Email} = "${escapeFormulaValue(metadata.email)}"`);
 
     if( !userRecord ){
-        userRecord = await usersTable.create({
+        userRecord = assertCreated(await usersTable.create({
             "First Name": metadata.first_name,
             "Last Name": metadata.last_name,
             "Email": metadata.email,
             "Phone/WhatsApp Number": metadata.phone
-        });
+        }), "user");
     }
 
     // one Airtable booking entry per day, so venue staff can track entrance for each day booked
@@ -153,7 +166,7 @@ export async function recordCoworkingBooking({ reference, amountRands, paidAt, m
     const bookingRecords = [];
 
     for( const [ dayIndex, day ] of days.entries() ){
-        const bookingRecord = await bookingsTable.create({
+        const bookingRecord = assertCreated(await bookingsTable.create({
             "Booking ID": days.length > 1 ? `${reference}-day${dayIndex + 1}` : reference,
             "User": [ userRecord.id ],
             "Co-Working Space Name": metadata.workspace,
@@ -162,19 +175,19 @@ export async function recordCoworkingBooking({ reference, amountRands, paidAt, m
             ...(metadata.duration === "hourly" ? { "End Time": addHoursToTime(day.arrival, metadata.hours) } : {}),
             "Status": "Confirmed",
             "Notes": buildNotes(metadata, dayIndex, days.length)
-        });
+        }), "booking");
 
         bookingRecords.push(bookingRecord);
     }
 
-    await paymentsTable.create({
+    assertCreated(await paymentsTable.create({
         "Payment ID": reference,
         "User": [ userRecord.id ],
         "Co-Working Booking": bookingRecords.map(record => record.id),
         "Payment Amount": amountRands,
         "Payment Method": "Paystack",
         "Payment Timestamp": paidAt
-    }, { typecast: true });
+    }, { typecast: true }), "payment");
 
     return { created: true, userRecord, bookingRecords };
 }

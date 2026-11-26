@@ -12,7 +12,13 @@ import {
   revokeOwnPasskey,
   verifyPasskeyRegistration,
 } from "@/lib/server/auth";
-import { InputError, checkJsonObject, checkText, id } from "@/lib/server/input";
+import {
+  InputError,
+  checkJsonObject,
+  checkText,
+  id,
+  optionalText,
+} from "@/lib/server/input";
 import { RateLimitError } from "@/lib/server/ratelimit";
 import {
   clearSessionCookie,
@@ -70,6 +76,11 @@ export async function completePasskeyRegistration(
 
 export async function revokePasskey(form: FormData): Promise<void> {
   const ctx = await getServerCtx();
+  // Learners remove passkeys from Profile; staff and sign-in prompts use
+  // /account/passkeys (design.md §14, 2026-11-14).
+  const base =
+    optionalText(form, "from", 20) === "profile" ? "/profile" : "/account/passkeys";
+  const hash = base === "/profile" ? "#passkeys" : "";
   try {
     await revokeOwnPasskey(
       ctx,
@@ -77,11 +88,11 @@ export async function revokePasskey(form: FormData): Promise<void> {
       id(form, "passkeyId"),
     );
   } catch (e) {
-    if (e instanceof AuthError) redirect(`/account/passkeys?error=${e.code}`);
-    if (e instanceof InputError) redirect("/account/passkeys?error=not_found");
+    if (e instanceof AuthError) redirect(`${base}?error=${e.code}${hash}`);
+    if (e instanceof InputError) redirect(`${base}?error=not_found${hash}`);
     throw e;
   }
-  redirect("/account/passkeys?revoked=1");
+  redirect(`${base}?revoked=1${hash}`);
 }
 
 export async function signOut(): Promise<void> {

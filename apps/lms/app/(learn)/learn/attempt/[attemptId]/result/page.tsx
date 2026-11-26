@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { appealAction } from "@/app/(learn)/assess-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
+import ui from "@/components/ui.module.css";
 import { AssessmentError, getAttemptResult } from "@/lib/server/assessments";
 import { requirePage } from "@/lib/server/page";
 
@@ -28,11 +29,17 @@ export default async function ResultPage({
   searchParams,
 }: {
   params: Promise<{ attemptId: string }>;
-  searchParams: Promise<{ submitted?: string; appealed?: string; error?: string }>;
+  searchParams: Promise<{
+    submitted?: string;
+    appealed?: string;
+    error?: string;
+  }>;
 }) {
   const { attemptId } = await params;
   const sp = await searchParams;
-  const { ctx, actor } = await requirePage(`/learn/attempt/${attemptId}/result`);
+  const { ctx, actor } = await requirePage(
+    `/learn/attempt/${attemptId}/result`,
+  );
   let r;
   try {
     r = await getAttemptResult(ctx, actor, attemptId);
@@ -64,8 +71,9 @@ export default async function ResultPage({
                 {r.score.raw} / {r.score.max}
               </p>
               <p className={styles.muted}>
-                {Math.round((r.score.raw / r.score.max) * 100)}% · practice pass mark {r.passMarkPercent}%. Practice
-                assessments don&apos;t count towards competence.
+                {Math.round((r.score.raw / r.score.max) * 100)}% · practice pass
+                mark {r.passMarkPercent}%. Practice assessments don&apos;t count
+                towards competence.
               </p>
             </>
           ) : null}
@@ -73,9 +81,14 @@ export default async function ResultPage({
             <ol className={styles.list} aria-label="Your answers">
               {r.items.map((it) => (
                 <li key={it.position} className={styles.check}>
-                  <p className={it.isCorrect ? styles.verdictOk : styles.verdictBad}>
+                  <p
+                    className={
+                      it.isCorrect ? styles.verdictOk : styles.verdictBad
+                    }
+                  >
                     <Icon name={it.isCorrect ? "correct" : "wrong"} />
-                    Question {it.position}: {it.isCorrect ? "Correct" : "Not quite"}
+                    Question {it.position}:{" "}
+                    {it.isCorrect ? "Correct" : "Not quite"}
                   </p>
                   <p className={styles.stem}>{it.stem}</p>
                   <div className={styles.fieldset}>
@@ -84,11 +97,21 @@ export default async function ResultPage({
                         key={i}
                         className={`${styles.optionResult} ${o.correct ? styles.optionCorrect : o.chosen ? styles.optionWrong : ""}`}
                       >
-                        <span aria-hidden="true">{o.correct ? <Icon name="correct" /> : o.chosen ? <Icon name="wrong" /> : null}</span>
+                        <span aria-hidden="true">
+                          {o.correct ? (
+                            <Icon name="correct" />
+                          ) : o.chosen ? (
+                            <Icon name="wrong" />
+                          ) : null}
+                        </span>
                         <span>{o.label}</span>
                         {o.correct || o.chosen ? (
                           <span className={styles.resultTag}>
-                            {o.correct && o.chosen ? "Your answer · correct" : o.correct ? "Correct answer" : "Your answer"}
+                            {o.correct && o.chosen
+                              ? "Your answer · correct"
+                              : o.correct
+                                ? "Correct answer"
+                                : "Your answer"}
                           </span>
                         ) : null}
                       </div>
@@ -102,24 +125,42 @@ export default async function ResultPage({
         </>
       ) : r.released ? (
         <>
-          <p className={r.released.outcome === "competent" ? styles.verdictOk : styles.verdictBad}>
-            <Icon name={r.released.outcome === "competent" ? "done" : "note"} size={24} />
-            {r.released.outcome === "competent" ? "Competent" : "Not yet competent"}
+          <p
+            className={
+              r.released.outcome === "competent"
+                ? styles.verdictOk
+                : styles.verdictBad
+            }
+          >
+            <Icon
+              name={r.released.outcome === "competent" ? "done" : "note"}
+              size={24}
+            />
+            {r.released.outcome === "competent"
+              ? "Competent"
+              : "Not yet competent"}
           </p>
           <section className={styles.card} aria-labelledby="feedback-title">
             <h2 id="feedback-title" className={styles.cardTitle}>
               Feedback from your assessor
             </h2>
             <p style={{ whiteSpace: "pre-line" }}>{r.released.feedback}</p>
-            <p className={styles.hint}>Released {dateFmt.format(r.released.releasedAt)}</p>
+            <p className={styles.hint}>
+              Released {dateFmt.format(r.released.releasedAt)}
+            </p>
           </section>
-          <section id="appeal" className={styles.card} aria-labelledby="appeal-title">
+          <section
+            id="appeal"
+            className={styles.card}
+            aria-labelledby="appeal-title"
+          >
             <h2 id="appeal-title" className={styles.cardTitle}>
               Appeal this result
             </h2>
             {sp.appealed ? (
               <p role="status" className={styles.verdictOk}>
-                <Icon name="done" /> Your appeal was sent. A moderator will review it.
+                <Icon name="done" /> Your appeal was sent. A moderator will
+                review it.
               </p>
             ) : null}
             {sp.error && APPEAL_ERRORS[sp.error] ? (
@@ -130,11 +171,23 @@ export default async function ResultPage({
             {r.released.appeal.state === "can_appeal" ? (
               <form action={appealAction} className={styles.stack}>
                 <input type="hidden" name="attemptId" value={attemptId} />
-                <div className={styles.field}>
-                  <label htmlFor="reason">Why do you think the result is wrong?</label>
-                  <textarea id="reason" name="reason" className={styles.answerText} required maxLength={4000} />
+                <div className={ui.field}>
+                  <label htmlFor="reason" className={ui.label}>
+                    Why is the result wrong?
+                  </label>
+                  <textarea
+                    id="reason"
+                    name="reason"
+                    placeholder=" "
+                    className={`${ui.input} ${ui.multiline}`}
+                    required
+                    maxLength={4000}
+                  />
                 </div>
-                <p className={styles.hint}>You can appeal until {dateFmt.format(r.released.appeal.closesAt)}.</p>
+                <p className={styles.hint}>
+                  You can appeal until{" "}
+                  {dateFmt.format(r.released.appeal.closesAt)}.
+                </p>
                 <button type="submit" className={styles.secondary}>
                   Send appeal
                 </button>
@@ -146,10 +199,14 @@ export default async function ResultPage({
                   : r.released.appeal.status === "upheld"
                     ? "A moderator reviewed your appeal and the result stands."
                     : "A moderator reviewed your appeal and arranged a reassessment. Your facilitator will tell you when."}
-                {r.released.appeal.outcomeNotes ? ` ${r.released.appeal.outcomeNotes}` : ""}
+                {r.released.appeal.outcomeNotes
+                  ? ` ${r.released.appeal.outcomeNotes}`
+                  : ""}
               </p>
             ) : (
-              <p className={styles.muted}>The appeal period for this result has ended.</p>
+              <p className={styles.muted}>
+                The appeal period for this result has ended.
+              </p>
             )}
           </section>
         </>

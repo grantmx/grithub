@@ -10,3 +10,5 @@ export * from "./auth";
 export * from "./progress";
 export * from "./qcto";
 export * from "./compliance";
+export * from "./catalogue";
+export * from "./content";

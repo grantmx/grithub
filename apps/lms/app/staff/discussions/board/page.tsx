@@ -16,7 +16,12 @@ export const dynamic = "force-dynamic";
 export default async function BoardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ cohort?: string; module?: string; error?: string; done?: string }>;
+  searchParams: Promise<{
+    cohort?: string;
+    module?: string;
+    error?: string;
+    done?: string;
+  }>;
 }) {
   const { ctx, actor } = await requirePage("/staff/discussions/board");
   const sp = await searchParams;
@@ -33,7 +38,8 @@ export default async function BoardPage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href={`/staff/discussions?cohort=${sp.cohort}`}>Discussions</a> › {data.module.cohortName}
+        <a href={`/staff/discussions?cohort=${sp.cohort}`}>Discussions</a> ›{" "}
+        {data.module.cohortName}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {data.module.code}: {data.module.title}
@@ -62,7 +68,10 @@ export default async function BoardPage({
                 <tr key={t.id}>
                   <td>
                     {t.pinnedAt ? (
-                      <span className={styles.tag} style={{ marginRight: "var(--space-2)" }}>
+                      <span
+                        className={styles.tag}
+                        style={{ marginRight: "var(--space-2)" }}
+                      >
                         <Icon name="pin" size={14} /> Pinned
                       </span>
                     ) : null}
@@ -87,15 +96,32 @@ export default async function BoardPage({
           <label htmlFor="th-title" className={ui.label}>
             Title
           </label>
-          <input id="th-title" name="title" className={ui.input} required maxLength={200} />
+          <input
+            placeholder=" "
+            id="th-title"
+            name="title"
+            className={ui.input}
+            required
+            maxLength={200}
+          />
         </div>
         <div className={ui.field}>
           <label htmlFor="th-body" className={ui.label}>
             Opening post
           </label>
-          <textarea id="th-body" name="body" className={ui.textarea} rows={5} required maxLength={5000} />
+          <textarea
+            placeholder=" "
+            id="th-body"
+            name="body"
+            className={ui.textarea}
+            rows={5}
+            required
+            maxLength={5000}
+          />
         </div>
-        <p className={ui.hint}>Learners in the cohort are notified. Text and links only.</p>
+        <p className={ui.hint}>
+          Learners in the cohort are notified. Text and links only.
+        </p>
         <div>
           <button type="submit" className={ui.button}>
             Start discussion

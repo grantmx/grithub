@@ -20,6 +20,7 @@ export default async function AdminLayout({
           items: [
             { href: "/admin/people", label: "People" },
             { href: "/admin/cohorts", label: "Cohorts" },
+            { href: "/admin/courses", label: "Courses" },
             { href: "/admin/assessments", label: "Assessments" },
             { href: "/admin/practical", label: "Practical tasks" },
             { href: "/admin/form5", label: "Form 5 readiness" },

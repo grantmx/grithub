@@ -39,6 +39,7 @@ export function DetailsForm({
           Your name
         </label>
         <input
+          placeholder=" "
           id="displayName"
           name="displayName"
           className={ui.input}

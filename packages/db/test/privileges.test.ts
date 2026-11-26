@@ -90,5 +90,7 @@ describe("least-privilege runtime role (lms_app)", () => {
     await fails(() => app`delete from audit_log`, "42501");
     await fails(() => app`delete from consent_records`, "42501");
     await fails(() => app`update moderation_records set id = id`, "42501");
+    await fails(() => app`update content_approvals set note = 'x'`, "42501");
+    await fails(() => app`delete from content_approvals`, "42501");
   });
 });

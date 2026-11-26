@@ -15,7 +15,7 @@
   gap: var(--space-6);
   text-align: center;
 
-  & .logo{
+  & .logo {
     margin: 0 auto;
   }
 }
@@ -35,13 +35,30 @@
 }
 
 .h1 {
-  font-size: var(--text-2xl);
-  line-height: var(--leading-2xl);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
 }
 
 .h2 {
-  font-size: var(--text-xl);
-  line-height: var(--leading-xl);
+  font-size: var(--text-heading);
+  line-height: var(--leading-heading);
+}
+
+/* Large serif headline (Home greeting, sign-in/setup, holding pages), like
+   the apps/web About and Terms titles. Combine with an h1. */
+.display {
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+}
+
+/* Intro paragraph under a title, as apps/web's lead: Inter Light, muted. */
+.lead {
+  margin: 0;
+  max-width: var(--measure-reading);
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
+  font-weight: var(--weight-light);
+  color: var(--color-text-muted);
 }
 
 .muted {
@@ -87,6 +104,9 @@
 }
 
 .field {
+  /* Room above the box for the raised (floated) label. */
+  --float-lift: 0.75rem;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -94,6 +114,66 @@
 
 .label {
   font-weight: var(--weight-semibold);
+}
+
+/*
+ * Floating labels (design.md §14, 2026-11-14), outlined style.
+ * Markup: .field > .label immediately followed by .input/.select/.textarea,
+ * then any hint or error. The label rests inside an empty text box and rises
+ * onto the top border on focus or once there is a value. Selects, date/time
+ * inputs and any input without a placeholder attribute stay raised, so text
+ * inputs and textareas need placeholder=" " (or a real example placeholder,
+ * which only shows while focused).
+ */
+.field:has(> .label + :is(.input, .select, .textarea)) {
+  padding-top: var(--float-lift);
+}
+
+.field > .label:has(+ :is(.input, .select, .textarea)) {
+  position: absolute;
+  z-index: 1;
+  top: var(--float-lift);
+  left: calc(var(--space-3) - 0.25rem);
+  max-width: calc(100% - 2 * var(--space-3));
+  padding: 0 0.25rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
+  /* Bottom half masks the box border; top half shows whatever is behind. */
+  background: linear-gradient(transparent 50%, var(--color-surface) 50%);
+  transform-origin: left center;
+  /* Raised: centred on the top border, 80% size. */
+  transform: translateY(-50%) scale(0.8);
+  pointer-events: none;
+}
+
+/* Resting: an empty text box that is not focused. */
+.field:has(> .label + :is(.input, .textarea):placeholder-shown:not(:focus))
+  > .label {
+  /* Line up with the text inside the box (padding + 1px border). */
+  transform: translateY(calc(var(--space-3) + 1px)) scale(1);
+}
+
+/* Example placeholders only show once the label has moved out of the way. */
+.field > .label + :is(.input, .textarea):not(:focus)::placeholder {
+  color: transparent;
+}
+
+.field:has(> .label + :focus) > .label {
+  color: var(--color-focus);
+}
+
+.field:has(> .label + [aria-invalid="true"]) > .label {
+  color: var(--color-danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .field > .label:has(+ :is(.input, .select, .textarea)) {
+    transition:
+      transform 150ms ease,
+      color 150ms ease;
+  }
 }
 
 .hint {
@@ -114,6 +194,34 @@
   padding: var(--space-3);
   min-height: 44px;
   width: 100%;
+}
+
+/* Focus: 2px blue border (the border is the focus indicator, no outline). */
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: inset 0 0 0 1px var(--color-focus);
+}
+
+.input[aria-invalid="true"],
+.select[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.input[aria-invalid="true"]:focus,
+.select[aria-invalid="true"]:focus,
+.textarea[aria-invalid="true"]:focus {
+  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 1px var(--color-danger);
+}
+
+/* A multi-line box in the body font (use with .input on a <textarea>). */
+.input.multiline {
+  min-height: 7rem;
+  resize: vertical;
 }
 
 .textarea {

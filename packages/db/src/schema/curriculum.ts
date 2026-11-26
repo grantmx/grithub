@@ -10,9 +10,10 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, tenantId, updatedAt } from "./columns";
+import { createdAt, id, tenantId, tenantKey, updatedAt } from "./columns";
 import {
   briefMode,
   contentKind,
@@ -23,25 +24,88 @@ import {
   qualificationStatus,
 } from "./enums";
 
+/**
+ * Topics group courses on the learner's Learn page (design.md §14, 2026-11-14).
+ * Managed by the SDP admin; listed in sort_order, then name.
+ */
+export const topics = pgTable(
+  "topics",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    name: text().notNull(),
+    sortOrder: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("topics_tenant_name_uq").on(
+      tenantKey(t.tenantId),
+      sql`lower(${t.name})`,
+    ),
+    check("topics_name_length", sql`char_length(${t.name}) BETWEEN 1 AND 60`),
+  ],
+);
+
 export const qualifications = pgTable(
   "qualifications",
   {
     id: id(),
+    tenantId: tenantId(),
+    // Stable id from a content package (e.g. the Skills Programme id), for idempotent imports.
+    externalRef: text(),
     saqaId: text(),
     curriculumCode: text().notNull(),
+    skillsProgrammeId: text(),
+    credits: integer(),
+    durationDays: integer(),
+    // Final integrated summative assessment (FISA) settings from the programme document.
+    fisaMaxHours: integer(),
+    fisaPassMarkPercent: integer(),
     title: text().notNull(),
     nqfLevel: smallint().notNull(),
     status: qualificationStatus().notNull().default("draft"),
+    // Browse list (Learn page): the course's topic heading and a one-to-two
+    // sentence summary written by the SDP admin.
+    topicId: uuid().references(() => topics.id, { onDelete: "set null" }),
+    summary: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     archivedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
-    unique("qualifications_curriculum_code_uq").on(t.curriculumCode),
+    uniqueIndex("qualifications_tenant_curriculum_code_uq").on(
+      tenantKey(t.tenantId),
+      t.curriculumCode,
+    ),
+    uniqueIndex("qualifications_tenant_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.externalRef)
+      .where(sql`${t.externalRef} IS NOT NULL`),
+    check(
+      "qualifications_credits_positive",
+      sql`${t.credits} IS NULL OR ${t.credits} > 0`,
+    ),
+    check(
+      "qualifications_duration_positive",
+      sql`${t.durationDays} IS NULL OR ${t.durationDays} > 0`,
+    ),
+    check(
+      "qualifications_fisa_hours_positive",
+      sql`${t.fisaMaxHours} IS NULL OR ${t.fisaMaxHours} > 0`,
+    ),
+    check(
+      "qualifications_fisa_pass_mark_range",
+      sql`${t.fisaPassMarkPercent} IS NULL OR ${t.fisaPassMarkPercent} BETWEEN 0 AND 100`,
+    ),
     check(
       "qualifications_nqf_level_range",
       sql`${t.nqfLevel} BETWEEN 1 AND 10`,
     ),
+    check(
+      "qualifications_summary_length",
+      sql`${t.summary} IS NULL OR char_length(${t.summary}) <= 300`,
+    ),
+    index("qualifications_topic_idx").on(t.topicId),
   ],
 );
 
@@ -49,10 +113,13 @@ export const modules = pgTable(
   "modules",
   {
     id: id(),
+    tenantId: tenantId(),
     qualificationId: uuid()
       .notNull()
       .references(() => qualifications.id),
     code: text().notNull(),
+    // Package id, e.g. "KM-02".
+    externalRef: text(),
     type: moduleType().notNull(),
     title: text().notNull(),
     credits: integer().notNull(),
@@ -62,6 +129,9 @@ export const modules = pgTable(
   },
   (t) => [
     unique("modules_qualification_code_uq").on(t.qualificationId, t.code),
+    uniqueIndex("modules_tenant_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.qualificationId, t.externalRef)
+      .where(sql`${t.externalRef} IS NOT NULL`),
     check("modules_credits_positive", sql`${t.credits} > 0`),
   ],
 );
@@ -70,16 +140,32 @@ export const sections = pgTable(
   "sections",
   {
     id: id(),
+    tenantId: tenantId(),
     moduleId: uuid()
       .notNull()
       .references(() => modules.id),
     title: text().notNull(),
+    // First curriculum component; the full list is section_components.
     curriculumComponentRef: text().notNull(),
+    // Package id, e.g. "KM-02-S01".
+    externalRef: text(),
+    estimatedMinutes: integer(),
+    outcomes: text().array().notNull().default(sql`'{}'::text[]`),
+    sourceRefs: text().array().notNull().default(sql`'{}'::text[]`),
     sortOrder: integer().notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("sections_module_idx").on(t.moduleId)],
+  (t) => [
+    index("sections_module_idx").on(t.moduleId),
+    uniqueIndex("sections_tenant_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.moduleId, t.externalRef)
+      .where(sql`${t.externalRef} IS NOT NULL`),
+    check(
+      "sections_estimated_minutes_positive",
+      sql`${t.estimatedMinutes} IS NULL OR ${t.estimatedMinutes} > 0`,
+    ),
+  ],
 );
 
 /**
@@ -154,14 +240,20 @@ export const practicalBriefs = pgTable(
   "practical_briefs",
   {
     id: id(),
+    tenantId: tenantId(),
     moduleId: uuid()
       .notNull()
       .references(() => modules.id),
     curriculumComponentRef: text().notNull(),
+    // Package id, e.g. "PM-02-PS07-BRIEF".
+    externalRef: text(),
     title: text().notNull(),
     instructions: text().notNull(),
     // Plain-text summary; the structured rubric is brief_criteria.
     assessmentCriteria: text().notNull(),
+    // Assessor and moderator only, never sent to learners: expected results,
+    // acceptable answers and assessor notes from the marking rubric.
+    markingGuide: text(),
     mode: briefMode().notNull().default("submission"),
     maxAttempts: integer().notNull().default(2),
     // Criteria and variants are locked once published (every variant shares them).
@@ -172,7 +264,13 @@ export const practicalBriefs = pgTable(
   },
   (t) => [
     index("practical_briefs_module_idx").on(t.moduleId),
-    check("practical_briefs_max_attempts", sql`${t.maxAttempts} BETWEEN 1 AND 10`),
+    uniqueIndex("practical_briefs_tenant_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.externalRef)
+      .where(sql`${t.externalRef} IS NOT NULL`),
+    check(
+      "practical_briefs_max_attempts",
+      sql`${t.maxAttempts} BETWEEN 1 AND 10`,
+    ),
     check(
       "practical_briefs_published_at",
       sql`(${t.status} = 'published') = (${t.publishedAt} IS NOT NULL)`,
@@ -199,7 +297,11 @@ export const briefCriteria = pgTable(
   },
   (t) => [
     unique("brief_criteria_brief_code_uq").on(t.tenantId, t.briefId, t.code),
-    unique("brief_criteria_brief_order_uq").on(t.tenantId, t.briefId, t.sortOrder),
+    unique("brief_criteria_brief_order_uq").on(
+      t.tenantId,
+      t.briefId,
+      t.sortOrder,
+    ),
   ],
 );
 

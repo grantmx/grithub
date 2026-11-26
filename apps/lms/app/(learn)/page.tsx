@@ -45,7 +45,7 @@ export default async function HomePage() {
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
   return (
     <div className={styles.stack}>
-      <h1 className={styles.pageTitle}>
+      <h1 className={`${styles.pageTitle} ${ui.display}`}>
         {greeting(ctx.now())}
         {name ? `, ${name}` : ""}
       </h1>

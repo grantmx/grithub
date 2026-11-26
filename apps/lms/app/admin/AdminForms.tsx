@@ -63,6 +63,7 @@ export function CreateCohortForm({
           Cohort name
         </label>
         <input
+          placeholder=" "
           id="name"
           name="name"
           className={ui.input}
@@ -123,6 +124,7 @@ export function ModerationRateForm({
         Moderation sampling rate for {cohortName} (percent)
       </label>
       <input
+        placeholder=" "
         id={`rate-${cohortId}`}
         name="percent"
         type="number"
@@ -162,6 +164,7 @@ export function InviteLearnerForm({ cohortId }: { cohortId: string }) {
           Full name
         </label>
         <input
+          placeholder=" "
           id="name"
           name="name"
           className={ui.input}
@@ -175,6 +178,7 @@ export function InviteLearnerForm({ cohortId }: { cohortId: string }) {
           Email
         </label>
         <input
+          placeholder=" "
           id="email"
           name="email"
           type="email"
@@ -304,6 +308,7 @@ export function ImportLearners({
           …or paste the CSV
         </label>
         <textarea
+          placeholder=" "
           id="csvText"
           className={ui.textarea}
           value={csv}
@@ -391,6 +396,7 @@ export function RecoveryForm({
           Reason
         </label>
         <textarea
+          placeholder=" "
           id="reason"
           name="reason"
           className={ui.input}

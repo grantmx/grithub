@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import { SAST } from "@/components/comms/staff/Shared";
 import ui from "@/components/ui.module.css";
-import { type Form5Section, type ItemStatus, SECTION_TITLES, STATUS_LABEL } from "@/lib/form5";
+import {
+  type Form5Section,
+  type ItemStatus,
+  SECTION_TITLES,
+  STATUS_LABEL,
+} from "@/lib/form5";
 import type { BackupLogRow } from "@/lib/server/backup";
 import type { Readiness, ReadinessItem } from "@/lib/server/readiness";
 import styles from "./form5.module.css";
@@ -13,7 +18,10 @@ import styles from "./form5.module.css";
  * edit forms per row through `rowExtra`, the evaluator page renders it read-only.
  */
 
-const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeZone: SAST });
+const dateFmt = new Intl.DateTimeFormat("en-ZA", {
+  dateStyle: "medium",
+  timeZone: SAST,
+});
 const dateTimeFmt = new Intl.DateTimeFormat("en-ZA", {
   day: "numeric",
   month: "short",
@@ -43,7 +51,9 @@ export function SummaryBar({ counts }: { counts: Readiness["counts"] }) {
   return (
     <p className={styles.summary} aria-label="Summary">
       <span className={styles.ready}>✓ {counts.ready} ready</span>
-      <span className={styles.attention}>! {counts.attention} need attention</span>
+      <span className={styles.attention}>
+        ! {counts.attention} need attention
+      </span>
       <span>▢ {counts.manual} manual documents</span>
       <span className={styles.na}>– {counts.na} not applicable</span>
     </p>
@@ -60,7 +70,8 @@ function EvidenceLinks({ item }: { item: ReadinessItem }) {
           <li key={l.href + l.label}>
             {external ? (
               <a href={l.href} target="_blank" rel="noopener noreferrer">
-                {l.label} ↗<span className={ui.srOnly}> (opens in a new tab)</span>
+                {l.label} ↗
+                <span className={ui.srOnly}> (opens in a new tab)</span>
               </a>
             ) : (
               <a href={l.href}>{l.label} ›</a>
@@ -90,7 +101,8 @@ function LiveCheck({ item }: { item: ReadinessItem }) {
           Document: <strong>{d.title}</strong>
           {d.issuer ? `, ${d.issuer}` : ""}; kept at {d.location}
           {d.validUntil ? `; valid until ${d.validUntil}` : ""}
-          {d.notes ? ` (${d.notes})` : ""} · recorded by {d.recordedBy}, {dateFmt.format(d.createdAt)}
+          {d.notes ? ` (${d.notes})` : ""} · recorded by {d.recordedBy},{" "}
+          {dateFmt.format(d.createdAt)}
         </li>
       ) : null}
     </ul>
@@ -112,7 +124,11 @@ export function ReadinessView({
   return (
     <>
       {sections.map((section) => (
-        <section key={section} className={styles.panel} aria-labelledby={`sec-${section}`}>
+        <section
+          key={section}
+          className={styles.panel}
+          aria-labelledby={`sec-${section}`}
+        >
           <h2 id={`sec-${section}`}>
             {section} {SECTION_TITLES[section]}
           </h2>
@@ -156,12 +172,18 @@ export function ReadinessView({
   );
 }
 
-export function ManualStillNeeded({ items }: { items: Readiness["manualStillNeeded"] }) {
+export function ManualStillNeeded({
+  items,
+}: {
+  items: Readiness["manualStillNeeded"];
+}) {
   return (
     <section className={styles.panel} aria-labelledby="manual-needed">
       <h2 id="manual-needed">Still needs a manual document</h2>
       {items.length === 0 ? (
-        <p className={styles.muted}>None: every manual document has a reference recorded.</p>
+        <p className={styles.muted}>
+          None: every manual document has a reference recorded.
+        </p>
       ) : (
         <ul className={styles.lines}>
           {items.map((m) => (
@@ -188,9 +210,21 @@ function size(bytes: number | null) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function BackupsSection({ item, log, children }: { item: ReadinessItem | undefined; log: BackupLogRow[]; children?: ReactNode }) {
+export function BackupsSection({
+  item,
+  log,
+  children,
+}: {
+  item: ReadinessItem | undefined;
+  log: BackupLogRow[];
+  children?: ReactNode;
+}) {
   return (
-    <section id="backups" className={styles.panel} aria-labelledby="backups-title">
+    <section
+      id="backups"
+      className={styles.panel}
+      aria-labelledby="backups-title"
+    >
       <h2 id="backups-title">Backup and restore log</h2>
       {item ? (
         <div className={styles.inline}>
@@ -242,7 +276,11 @@ export function BackupsSection({ item, log, children }: { item: ReadinessItem | 
                     )}
                   </td>
                   <td>{size(b.sizeBytes)}</td>
-                  <td>{b.tableCount !== null ? `${b.tableCount} / ${b.rowCount ?? 0}` : "—"}</td>
+                  <td>
+                    {b.tableCount !== null
+                      ? `${b.tableCount} / ${b.rowCount ?? 0}`
+                      : "—"}
+                  </td>
                   <td>
                     {b.sha256 ? (
                       <span className={styles.hash} title={b.sha256}>
@@ -252,10 +290,15 @@ export function BackupsSection({ item, log, children }: { item: ReadinessItem | 
                       "—"
                     )}
                   </td>
-                  <td>{b.recordedBy ?? (b.kind === "restore_test" ? "—" : "Automatic")}</td>
+                  <td>
+                    {b.recordedBy ??
+                      (b.kind === "restore_test" ? "—" : "Automatic")}
+                  </td>
                   <td>
                     {b.notes}
-                    {b.prunedAt ? `${b.notes ? " · " : ""}file deleted ${dateFmt.format(b.prunedAt)}` : ""}
+                    {b.prunedAt
+                      ? `${b.notes ? " · " : ""}file deleted ${dateFmt.format(b.prunedAt)}`
+                      : ""}
                   </td>
                 </tr>
               ))}
@@ -285,14 +328,22 @@ export function PackForm({
 }) {
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
   return (
-    <form method="get" action="/staff/evidence/form5/pack" className={styles.panel}>
+    <form
+      method="get"
+      action="/staff/evidence/form5/pack"
+      className={styles.panel}
+    >
       <h2>Evidence pack</h2>
       <input type="hidden" name="qualification" value={qualificationId} />
       <div className={styles.inline}>
         {cohorts.length > 0 ? (
-          <label className={styles.form} style={{ padding: 0 }}>
-            Sample cohort
-            <select name="cohort" className={ui.select} defaultValue={cohortId ?? ""}>
+          <label className={ui.field}>
+            <span className={ui.label}>Sample cohort</span>
+            <select
+              name="cohort"
+              className={ui.select}
+              defaultValue={cohortId ?? ""}
+            >
               {cohorts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -301,12 +352,17 @@ export function PackForm({
             </select>
           </label>
         ) : null}
-        <label className={styles.form} style={{ padding: 0 }}>
-          Communication from
-          <input type="date" name="from" className={ui.input} defaultValue={from} />
+        <label className={ui.field}>
+          <span className={ui.label}>Communication from</span>
+          <input
+            type="date"
+            name="from"
+            className={ui.input}
+            defaultValue={from}
+          />
         </label>
-        <label className={styles.form} style={{ padding: 0 }}>
-          to
+        <label className={ui.field}>
+          <span className={ui.label}>To</span>
           <input type="date" name="to" className={ui.input} defaultValue={to} />
         </label>
         <button type="submit" className={ui.button}>
@@ -314,10 +370,14 @@ export function PackForm({
         </button>
       </div>
       <p className={styles.muted}>
-        One PDF: readiness snapshot, assessment schedule, a sample randomised paper, a sample moderation report, a communication log
-        sample and the backup and restore log. Learners are shown as &quot;Learner A&quot;, &quot;Learner B&quot;.{" "}
-        {admin ? "Answer keys and per-question marks are left out of exports by SDP admins. " : ""}Every export is recorded in the audit
-        log.
+        One PDF: readiness snapshot, assessment schedule, a sample randomised
+        paper, a sample moderation report, a communication log sample and the
+        backup and restore log. Learners are shown as &quot;Learner A&quot;,
+        &quot;Learner B&quot;.{" "}
+        {admin
+          ? "Answer keys and per-question marks are left out of exports by SDP admins. "
+          : ""}
+        Every export is recorded in the audit log.
       </p>
     </form>
   );
@@ -339,7 +399,13 @@ export function QualificationPicker({
       <label htmlFor="qualification" className={ui.srOnly}>
         Qualification
       </label>
-      <select id="qualification" name="qualification" className={ui.select} defaultValue={selected} style={{ width: "auto" }}>
+      <select
+        id="qualification"
+        name="qualification"
+        className={ui.select}
+        defaultValue={selected}
+        style={{ width: "auto" }}
+      >
         {qualifications.map((q) => (
           <option key={q.id} value={q.id}>
             {q.title} ({q.code})

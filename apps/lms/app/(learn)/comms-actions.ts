@@ -159,7 +159,7 @@ export async function markAllReadAction() {
 }
 
 export async function emailPrefsAction(form: FormData) {
-  await run("/account/notifications", "/account/notifications", async (ctx, actor) => {
+  await run("/profile#email", "/profile#email", async (ctx, actor) => {
     await saveEmailPrefs(ctx, actor, {
       announcements: text(form, "announcements"),
       discussions: text(form, "discussions"),

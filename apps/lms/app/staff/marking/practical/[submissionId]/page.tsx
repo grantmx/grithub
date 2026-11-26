@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { assessorLinkAction, judgementsAction, practicalDecisionAction } from "@/app/staff/assess-actions";
+import {
+  assessorLinkAction,
+  judgementsAction,
+  practicalDecisionAction,
+} from "@/app/staff/assess-actions";
 import { KeyNav } from "@/components/assess/KeyNav";
 import styles from "@/components/assess/staff.module.css";
 import { EvidenceUploader } from "@/components/practical/EvidenceUploader";
@@ -15,7 +19,11 @@ import { evidenceStore } from "@/lib/server/evidenceStore";
 export const metadata: Metadata = { title: "Practical marking" };
 export const dynamic = "force-dynamic";
 
-const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
+const dateFmt = new Intl.DateTimeFormat("en-ZA", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Africa/Johannesburg",
+});
 
 const DONE: Record<string, string> = {
   judged: "Criteria saved.",
@@ -52,8 +60,9 @@ export default async function PracticalMarkingPage({
     <div className={ui.stack}>
       <KeyNav prev={prevHref} next={nextHref} />
       <p className={ui.hint}>
-        <a href="/staff/marking?kind=practical">Marking queue</a> › {v.learner.name} · {v.moduleCode} {v.brief.title} · Variant {v.variant.label} ·
-        attempt {v.submission.attemptNo}
+        <a href="/staff/marking?kind=practical">Marking queue</a> ›{" "}
+        {v.learner.name} · {v.moduleCode} {v.brief.title} · Variant{" "}
+        {v.variant.label} · attempt {v.submission.attemptNo}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {v.learner.name}
@@ -76,40 +85,66 @@ export default async function PracticalMarkingPage({
           </h2>
           <details>
             <summary>Variant {v.variant.label} instructions</summary>
-            <p style={{ whiteSpace: "pre-line" }}>{v.variant.variantInstructions}</p>
+            <p style={{ whiteSpace: "pre-line" }}>
+              {v.variant.variantInstructions}
+            </p>
           </details>
           <dl className={styles.kv}>
             <dt>Cohort</dt>
             <dd>{v.cohort.name}</dd>
             <dt>{v.submission.observed ? "Observed" : "Submitted"}</dt>
-            <dd>{v.submission.submittedAt ? dateFmt.format(v.submission.submittedAt) : "–"}</dd>
+            <dd>
+              {v.submission.submittedAt
+                ? dateFmt.format(v.submission.submittedAt)
+                : "–"}
+            </dd>
             {v.sitting ? (
               <>
                 <dt>Register</dt>
                 <dd>
-                  {v.sitting.heldOn} · {v.sitting.venue} · {v.sitting.attendance ?? "not recorded"} · ID {v.sitting.idVerified ? "checked" : "not checked"}
+                  {v.sitting.heldOn} · {v.sitting.venue} ·{" "}
+                  {v.sitting.attendance ?? "not recorded"} · ID{" "}
+                  {v.sitting.idVerified ? "checked" : "not checked"}
                 </dd>
               </>
             ) : null}
             {!v.submission.observed ? (
               <>
                 <dt>Links</dt>
-                <dd>{v.submission.linksConfirmed ? "Learner confirmed assessors can open them" : "–"}</dd>
+                <dd>
+                  {v.submission.linksConfirmed
+                    ? "Learner confirmed assessors can open them"
+                    : "–"}
+                </dd>
               </>
             ) : null}
           </dl>
           <EvidenceViewer evidence={v.evidence} />
           {v.submission.observed && !locked ? (
             <div className={ui.stack}>
-              <p className={ui.hint}>Attach your own photos, notes or a link (optional).</p>
-              <EvidenceUploader submissionId={submissionId} existing={v.evidence.length} enabled={evidenceStore().kind !== "none"} />
+              <p className={ui.hint}>
+                Attach your own photos, notes or a link (optional).
+              </p>
+              <EvidenceUploader
+                submissionId={submissionId}
+                existing={v.evidence.length}
+                enabled={evidenceStore().kind !== "none"}
+              />
               <form action={assessorLinkAction} className={ui.row}>
                 <input type="hidden" name="submissionId" value={submissionId} />
                 <input type="hidden" name="back" value={path} />
                 <label htmlFor="url" className={ui.srOnly}>
                   Link
                 </label>
-                <input id="url" name="url" type="url" placeholder="https://" className={ui.input} style={{ flex: 1 }} required />
+                <input
+                  id="url"
+                  name="url"
+                  type="url"
+                  placeholder="https://"
+                  className={ui.input}
+                  style={{ flex: 1 }}
+                  required
+                />
                 <button type="submit" className={ui.secondary}>
                   Add link
                 </button>
@@ -124,23 +159,46 @@ export default async function PracticalMarkingPage({
             <input type="hidden" name="submissionId" value={submissionId} />
             <input type="hidden" name="back" value={path} />
             {v.criteria.map((c) => (
-              <fieldset key={c.id} className={styles.criterion} disabled={locked}>
+              <fieldset
+                key={c.id}
+                className={styles.criterion}
+                disabled={locked}
+              >
                 <legend>
                   {c.code} {c.label}
                 </legend>
                 {c.guidance ? <p className={ui.hint}>{c.guidance}</p> : null}
                 <div className={styles.radios}>
                   <label>
-                    <input type="radio" name={`met:${c.id}`} value="met" defaultChecked={c.met === true} /> Met
+                    <input
+                      type="radio"
+                      name={`met:${c.id}`}
+                      value="met"
+                      defaultChecked={c.met === true}
+                    />{" "}
+                    Met
                   </label>
                   <label>
-                    <input type="radio" name={`met:${c.id}`} value="not_met" defaultChecked={c.met === false} /> Not yet met
+                    <input
+                      type="radio"
+                      name={`met:${c.id}`}
+                      value="not_met"
+                      defaultChecked={c.met === false}
+                    />{" "}
+                    Not yet met
                   </label>
                 </div>
                 <label htmlFor={`comment-${c.id}`} className={ui.srOnly}>
                   Comment on {c.code}
                 </label>
-                <input id={`comment-${c.id}`} name={`comment:${c.id}`} className={ui.input} placeholder="Comment (optional)" defaultValue={c.comment ?? ""} maxLength={2000} />
+                <input
+                  id={`comment-${c.id}`}
+                  name={`comment:${c.id}`}
+                  className={ui.input}
+                  placeholder="Comment (optional)"
+                  defaultValue={c.comment ?? ""}
+                  maxLength={2000}
+                />
               </fieldset>
             ))}
             {v.submission.observed ? (
@@ -149,6 +207,7 @@ export default async function PracticalMarkingPage({
                   Observation notes
                 </label>
                 <textarea
+                  placeholder=" "
                   id="observationNotes"
                   name="observationNotes"
                   className={ui.input}
@@ -173,23 +232,43 @@ export default async function PracticalMarkingPage({
             <p>
               {v.suggested ? (
                 <>
-                  Suggested: <strong>{v.suggested === "competent" ? "Competent" : "Not yet competent"}</strong>{" "}
-                  <span className={ui.hint}>(Competent only when every criterion is met)</span>
+                  Suggested:{" "}
+                  <strong>
+                    {v.suggested === "competent"
+                      ? "Competent"
+                      : "Not yet competent"}
+                  </strong>{" "}
+                  <span className={ui.hint}>
+                    (Competent only when every criterion is met)
+                  </span>
                 </>
               ) : (
-                <span className={ui.statusWarn}>Judge every criterion to see the suggestion.</span>
+                <span className={ui.statusWarn}>
+                  Judge every criterion to see the suggestion.
+                </span>
               )}
             </p>
-            {v.current && !v.current.releasedAt && v.current.moderation.some((m) => m.outcome === "referred_back") ? (
+            {v.current &&
+            !v.current.releasedAt &&
+            v.current.moderation.some((m) => m.outcome === "referred_back") ? (
               <p role="status" className={ui.bannerError}>
-                The moderator disagreed with this decision. Read their comments below, then record a new decision.
+                The moderator disagreed with this decision. Read their comments
+                below, then record a new decision.
               </p>
             ) : null}
             {v.current ? (
               <p className={ui.hint}>
-                Current decision: <strong>{v.current.outcome === "competent" ? "Competent" : "Not yet competent"}</strong> by {v.current.assessorName},{" "}
+                Current decision:{" "}
+                <strong>
+                  {v.current.outcome === "competent"
+                    ? "Competent"
+                    : "Not yet competent"}
+                </strong>{" "}
+                by {v.current.assessorName},{" "}
                 {dateFmt.format(v.current.decidedAt)}
-                {v.current.releasedAt ? " · released" : " · in the moderation batch"}
+                {v.current.releasedAt
+                  ? " · released"
+                  : " · in the moderation batch"}
               </p>
             ) : null}
             {v.canDecide ? (
@@ -198,14 +277,38 @@ export default async function PracticalMarkingPage({
                   <label htmlFor="feedback" className={ui.label}>
                     Feedback for the learner
                   </label>
-                  <textarea id="feedback" name="feedback" className={ui.input} rows={6} defaultValue={v.draft?.feedback ?? ""} maxLength={8000} />
+                  <textarea
+                    placeholder=" "
+                    id="feedback"
+                    name="feedback"
+                    className={ui.input}
+                    rows={6}
+                    defaultValue={v.draft?.feedback ?? ""}
+                    maxLength={8000}
+                  />
                 </div>
-                <div className={styles.radios} role="radiogroup" aria-label="Outcome">
+                <div
+                  className={styles.radios}
+                  role="radiogroup"
+                  aria-label="Outcome"
+                >
                   <label>
-                    <input type="radio" name="outcome" value="competent" defaultChecked={outcome === "competent"} /> Competent
+                    <input
+                      type="radio"
+                      name="outcome"
+                      value="competent"
+                      defaultChecked={outcome === "competent"}
+                    />{" "}
+                    Competent
                   </label>
                   <label>
-                    <input type="radio" name="outcome" value="not_yet_competent" defaultChecked={outcome === "not_yet_competent"} /> Not yet competent
+                    <input
+                      type="radio"
+                      name="outcome"
+                      value="not_yet_competent"
+                      defaultChecked={outcome === "not_yet_competent"}
+                    />{" "}
+                    Not yet competent
                   </label>
                 </div>
                 <label className={ui.checkbox}>
@@ -217,10 +320,20 @@ export default async function PracticalMarkingPage({
                   </span>
                 </label>
                 <div className={ui.spread}>
-                  <button type="submit" name="intent" value="draft" className={ui.secondary}>
+                  <button
+                    type="submit"
+                    name="intent"
+                    value="draft"
+                    className={ui.secondary}
+                  >
                     Save draft
                   </button>
-                  <button type="submit" name="intent" value="record" className={ui.button}>
+                  <button
+                    type="submit"
+                    name="intent"
+                    value="record"
+                    className={ui.button}
+                  >
                     Record decision
                   </button>
                 </div>
@@ -242,15 +355,24 @@ export default async function PracticalMarkingPage({
               <ol className={styles.history}>
                 {v.decisions.map((d) => (
                   <li key={d.id}>
-                    <span className={d.superseded ? styles.superseded : undefined}>
-                      {d.outcome === "competent" ? "Competent" : "Not yet competent"} · {d.assessorName} · {dateFmt.format(d.decidedAt)}
+                    <span
+                      className={d.superseded ? styles.superseded : undefined}
+                    >
+                      {d.outcome === "competent"
+                        ? "Competent"
+                        : "Not yet competent"}{" "}
+                      · {d.assessorName} · {dateFmt.format(d.decidedAt)}
                     </span>
                     {d.moderation.map((m) => (
                       <ModerationNote
                         key={m.id}
                         m={m}
                         back={path}
-                        actionsForm={!d.superseded && !d.releasedAt && d.assessorId === actor.userId}
+                        actionsForm={
+                          !d.superseded &&
+                          !d.releasedAt &&
+                          d.assessorId === actor.userId
+                        }
                       />
                     ))}
                   </li>

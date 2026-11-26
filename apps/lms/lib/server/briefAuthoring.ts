@@ -13,6 +13,7 @@ import type { AccessContext, Requirement } from "@/lib/access";
 import { writeAudit } from "./audit";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
+import { isApproved } from "./contentApproval";
 import { PracticalError } from "./practical";
 
 /**
@@ -149,12 +150,27 @@ export async function addCriterion(ctx: Ctx, actor: AccessContext | null, briefI
     .onConflictDoNothing()
     .returning({ id: briefCriteria.id });
   if (inserted.length === 0) throw new PracticalError("invalid", "That criterion code is already used.");
+  await syncCriteriaSummary(ctx, briefId);
 }
 
 export async function removeCriterion(ctx: Ctx, actor: AccessContext | null, briefId: string, criterionId: string) {
   await authorize(ctx, actor, ADMIN, "briefs.removeCriterion");
   await assertDraft(ctx, briefId);
   await ctx.db.delete(briefCriteria).where(and(eq(briefCriteria.id, criterionId), eq(briefCriteria.briefId, briefId)));
+  await syncCriteriaSummary(ctx, briefId);
+}
+
+/** Keep the plain-text summary in step with the structured rubric (while draft). */
+async function syncCriteriaSummary(ctx: Ctx, briefId: string) {
+  const criteria = await ctx.db
+    .select({ code: briefCriteria.code, label: briefCriteria.label })
+    .from(briefCriteria)
+    .where(eq(briefCriteria.briefId, briefId))
+    .orderBy(asc(briefCriteria.sortOrder));
+  await ctx.db
+    .update(practicalBriefs)
+    .set({ assessmentCriteria: criteria.map((c) => `${c.code} ${c.label}`).join(". ") })
+    .where(eq(practicalBriefs.id, briefId));
 }
 
 export async function addVariant(ctx: Ctx, actor: AccessContext | null, briefId: string, label: string, instructions: string) {
@@ -183,14 +199,13 @@ export async function publishBrief(ctx: Ctx, actor: AccessContext | null, briefI
   const variants = await ctx.db.select({ id: briefVariants.id }).from(briefVariants).where(and(eq(briefVariants.briefId, briefId), eq(briefVariants.status, "active")));
   const problems = publishProblems(criteria.length, variants.length);
   if (problems.length) throw new PracticalError("invalid", problems.join(" "));
+  // ADR-019: an assessor and then a moderator approve the brief first (also a database rule).
+  if (!(await isApproved(ctx, "practical_brief", briefId, 1))) {
+    throw new PracticalError("invalid", "An assessor and then a moderator must approve this task before it can be published.");
+  }
   await ctx.db
     .update(practicalBriefs)
-    .set({
-      status: "published",
-      publishedAt: ctx.now(),
-      // Keep the plain-text summary in step with the structured rubric.
-      assessmentCriteria: criteria.map((c) => `${c.code} ${c.label}`).join(". "),
-    })
+    .set({ status: "published", publishedAt: ctx.now() })
     .where(eq(practicalBriefs.id, briefId));
   await writeAudit(ctx, { action: "admin.brief.published", actorId: a.userId, entityType: "practical_brief", entityId: briefId, after: { criteria: criteria.length, variants: variants.length } });
 }

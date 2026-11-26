@@ -20,7 +20,7 @@ export function AuthPage({
           width={250}
           height={70}
         />
-        <h1 className={ui.h1}>{title}</h1>
+        <h1 className={`${ui.h1} ${ui.display}`}>{title}</h1>
         {children}
       </div>
     </main>

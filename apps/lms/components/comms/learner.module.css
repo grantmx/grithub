@@ -219,14 +219,13 @@
   max-width: 44rem;
 }
 
+/* Fields share the floating-label styles in ui.module.css (design.md §14). */
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  composes: field from "../ui.module.css";
 }
 
 .label {
-  font-weight: var(--weight-semibold);
+  composes: label from "../ui.module.css";
 }
 
 .hint {
@@ -235,20 +234,20 @@
   margin: 0;
 }
 
-.input,
-.textarea,
-.select {
-  font: inherit;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-input);
-  padding: var(--space-3);
-  min-height: 44px;
-  width: 100%;
+.input {
+  composes: input from "../ui.module.css";
 }
 
+.select {
+  composes: select from "../ui.module.css";
+}
+
+/* Body font, not ui.textarea's code font, so compose the plain input box. */
 .textarea {
+  composes: input from "../ui.module.css";
+}
+
+textarea.textarea {
   min-height: 7rem;
   resize: vertical;
 }

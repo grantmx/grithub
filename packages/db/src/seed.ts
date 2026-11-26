@@ -62,6 +62,68 @@ export async function seedDemo(
       .returning({ id: s.qualifications.id });
     const qualificationId = must(qualification).id;
 
+    // Cohort and roles first: the demo assessor and moderator approve the
+    // demo content before it is published (ADR-019).
+    const [cohort] = await tx
+      .insert(s.cohorts)
+      .values({
+        qualificationId,
+        name: "DEMO Cohort A (fake)",
+        startsOn: isoDate(now),
+        endsOn: isoDate(new Date(now.getTime() + 180 * DAY_MS)),
+      })
+      .returning({ id: s.cohorts.id });
+    const cohortId = must(cohort).id;
+
+    await tx.insert(s.roleGrants).values([
+      { userId: userIds.admin, role: "sdp_admin" },
+      {
+        userId: userIds.facilitator,
+        role: "facilitator",
+        cohortId,
+        grantedBy: userIds.admin,
+      },
+      {
+        userId: userIds.assessor,
+        role: "assessor",
+        cohortId,
+        grantedBy: userIds.admin,
+      },
+      {
+        userId: userIds.moderator,
+        role: "moderator",
+        cohortId,
+        grantedBy: userIds.admin,
+      },
+      {
+        userId: userIds.evaluator,
+        role: "external_evaluator",
+        expiresAt: new Date(now.getTime() + 30 * DAY_MS),
+        grantedBy: userIds.admin,
+      },
+    ]);
+    // Assessor approval, then moderator approval, of one content version.
+    const approve = async (
+      targetType: "question_version" | "content_item" | "practical_brief",
+      targetId: string,
+      targetVersion: number,
+    ) => {
+      const base = { targetType, targetId, targetVersion, outcome: "approved" as const };
+      await tx.insert(s.contentApprovals).values({ ...base, stage: "assessor", reviewerId: userIds.assessor });
+      await tx.insert(s.contentApprovals).values({ ...base, stage: "moderator", reviewerId: userIds.moderator });
+    };
+    const publishContent = async (values: typeof s.contentItems.$inferInsert) => {
+      const [item] = await tx
+        .insert(s.contentItems)
+        .values({ ...values, status: "draft" })
+        .returning({ id: s.contentItems.id, version: s.contentItems.version });
+      await approve("content_item", must(item).id, must(item).version);
+      await tx
+        .update(s.contentItems)
+        .set({ status: "published" })
+        .where(eq(s.contentItems.id, must(item).id));
+    };
+
     const [km] = await tx
       .insert(s.modules)
       .values({
@@ -102,7 +164,7 @@ export async function seedDemo(
       const sectionId = must(section).id;
 
       if (sec.media) {
-        await tx.insert(s.contentItems).values({
+        await publishContent({
           sectionId,
           kind: sec.media.kind,
           title: `DEMO ${sec.media.kind} placeholder`,
@@ -114,16 +176,14 @@ export async function seedDemo(
           transcriptIsSectionText: sec.media.transcript === null,
           captionsLanguage: sec.media.kind === "video" ? "en" : null,
           sortOrder: 0,
-          status: "published",
         });
       }
-      await tx.insert(s.contentItems).values({
+      await publishContent({
         sectionId,
         kind: "text",
         title: sec.title,
         body: sec.body,
         sortOrder: 1,
-        status: "published",
       });
 
       const [bank] = await tx
@@ -146,7 +206,7 @@ export async function seedDemo(
       for (const q of sec.questions) {
         const [question] = await tx
           .insert(s.questions)
-          .values({ bankId, status: "active" })
+          .values({ bankId })
           .returning({ id: s.questions.id });
         const questionId = must(question).id;
 
@@ -171,9 +231,10 @@ export async function seedDemo(
             authorOrder: idx + 1,
           })),
         );
+        await approve("question_version", versionId, 1);
         await tx
           .update(s.questions)
-          .set({ currentVersionId: versionId })
+          .set({ currentVersionId: versionId, status: "active" })
           .where(eq(s.questions.id, questionId));
         await tx.insert(s.sectionPoolQuestions).values({ poolId, questionId });
       }
@@ -189,12 +250,11 @@ export async function seedDemo(
         sortOrder: 1,
       })
       .returning({ id: s.sections.id });
-    await tx.insert(s.contentItems).values({
+    await publishContent({
       sectionId: must(psec).id,
       kind: "text",
       title: demoPracticalSection.title,
       body: demoPracticalSection.body,
-      status: "published",
     });
     // Practical briefs: criteria and variants are added while draft, then the
     // brief is published (they lock). One evidence brief, one observed brief.
@@ -228,6 +288,7 @@ export async function seedDemo(
       await tx.insert(s.briefVariants).values(
         b.variants.map((v) => ({ ...v, briefId, status: "active" as const })),
       );
+      await approve("practical_brief", briefId, 1);
       await tx
         .update(s.practicalBriefs)
         .set({ status: "published", publishedAt: now })
@@ -259,7 +320,7 @@ export async function seedDemo(
     for (const qa of demoShortAnswers) {
       const [question] = await tx
         .insert(s.questions)
-        .values({ bankId: must(saBank).id, status: "active" })
+        .values({ bankId: must(saBank).id })
         .returning({ id: s.questions.id });
       const [version] = await tx
         .insert(s.questionVersions)
@@ -280,9 +341,10 @@ export async function seedDemo(
           sortOrder: i + 1,
         })),
       );
+      await approve("question_version", must(version).id, 1);
       await tx
         .update(s.questions)
-        .set({ currentVersionId: must(version).id })
+        .set({ currentVersionId: must(version).id, status: "active" })
         .where(eq(s.questions.id, must(question).id));
     }
 
@@ -341,45 +403,7 @@ export async function seedDemo(
       .set({ status: "published", publishedAt: now })
       .where(eq(s.assessmentBlueprints.moduleId, kmId));
 
-    // Cohort, roles, enrolments.
-    const [cohort] = await tx
-      .insert(s.cohorts)
-      .values({
-        qualificationId,
-        name: "DEMO Cohort A (fake)",
-        startsOn: isoDate(now),
-        endsOn: isoDate(new Date(now.getTime() + 180 * DAY_MS)),
-      })
-      .returning({ id: s.cohorts.id });
-    const cohortId = must(cohort).id;
-
-    await tx.insert(s.roleGrants).values([
-      { userId: userIds.admin, role: "sdp_admin" },
-      {
-        userId: userIds.facilitator,
-        role: "facilitator",
-        cohortId,
-        grantedBy: userIds.admin,
-      },
-      {
-        userId: userIds.assessor,
-        role: "assessor",
-        cohortId,
-        grantedBy: userIds.admin,
-      },
-      {
-        userId: userIds.moderator,
-        role: "moderator",
-        cohortId,
-        grantedBy: userIds.admin,
-      },
-      {
-        userId: userIds.evaluator,
-        role: "external_evaluator",
-        expiresAt: new Date(now.getTime() + 30 * DAY_MS),
-        grantedBy: userIds.admin,
-      },
-    ]);
+    // Enrolments.
     await tx.insert(s.enrolments).values(
       (["learner1", "learner2", "learner3"] as const).map((k) => ({
         userId: userIds[k],

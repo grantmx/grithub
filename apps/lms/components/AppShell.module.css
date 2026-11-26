@@ -1,56 +1,209 @@
+/*
+ * Learner shell (design.md §14, 2026-11-14): left sidebar from 900px,
+ * collapsible to an icon rail; below 900px a slim top bar and a drawer.
+ */
 .shell {
+  --header-height: 70px;
+  --sidebar-width: 15rem;
+  --rail-width: 4.5rem;
   min-height: 100dvh;
   background: var(--color-bg);
   color: var(--color-text);
-  display: flex;
-  flex-direction: column;
 }
 
-.top {
+/* ---- Header (all sizes) ------------------------------------------------ */
+
+.header {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-4);
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-surface-sunken);
-  min-height: 56px;
+  height: var(--header-height);
+}
+
+.barLogo {
+  display: inline-flex;
+  padding: 0 var(--space-2);
+  gap: var(--space-4);
+  text-decoration: none !important;
+  border: none !important;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    
+    color: #999;
+    font-size: 1.75rem;
+    font-weight: lighter;
+    border-left: 1px solid var(--color-surface-sunken);
+    padding-left: var(--space-4);
+  }
+}
+
+/* Holds the search bar later; pushes the bell to the right. */
+.barCenter {
+  flex: 1;
+  min-width: 0;
 }
 
 .logo {
-  width: 120px;
+  width: 200px;
   height: auto;
   display: block;
 }
 
-.topNav {
-  display: none;
-  gap: var(--space-1);
-  margin-right: auto;
+.iconButton[aria-current="page"] {
+  background: var(--color-surface-sunken);
 }
 
-.spacer {
-  margin-right: auto;
+.iconButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--color-text);
+  border: none;
+  background: none;
+}
+
+/* ---- Sidebar ------------------------------------------------------------ */
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: min(var(--sidebar-width) + 2rem, 85vw);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-surface-sunken);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Phones: off-canvas until opened. */
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+
+.sidebar[data-open],
+.sidebar:target {
+  transform: none;
+  visibility: visible;
+  box-shadow: var(--shadow-overlay);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar {
+    transition:
+      transform 200ms ease,
+      visibility 200ms;
+  }
+}
+
+.drawerClose {
+  align-self: flex-end;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.sideNav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.navList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navList + .navList {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-surface-sunken);
 }
 
 .navLink {
-  display: inline-flex;
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-3);
+  width: 100%;
   min-height: 44px;
-  border-radius: var(--radius-input);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
   color: var(--color-text);
-  text-decoration: none;
+  font: inherit;
   font-size: var(--text-ui);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.navLink:hover {
+  background: var(--color-surface-sunken);
 }
 
 .navLink[aria-current="page"] {
   font-weight: var(--weight-semibold);
-  box-shadow: inset 0 -3px 0 var(--color-brand);
+  background: var(--color-surface-sunken);
+  box-shadow: inset 3px 0 0 var(--color-brand);
 }
+
+.iconWrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  border: 2px solid var(--color-surface);
+}
+
+.sideFoot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-surface-sunken);
+}
+
+/* Collapsing only applies to the laptop sidebar. */
+.collapseToggle {
+  display: none;
+}
+
+/* ---- Display menu ------------------------------------------------------- */
 
 .display {
   position: relative;
@@ -58,14 +211,6 @@
 
 .display summary {
   list-style: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-input);
 }
 
 .display summary::-webkit-details-marker {
@@ -73,15 +218,11 @@
 }
 
 .displayPanel {
-  position: absolute;
-  right: 0;
-  top: calc(100% + var(--space-1));
-  width: 17rem;
+  margin: var(--space-2) 0;
   padding: var(--space-4);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-overlay);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -125,28 +266,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.bell {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  border-radius: var(--radius-input);
-  color: var(--color-text);
-}
-
-.dot {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-pill);
-  background: var(--color-brand);
-  border: 2px solid var(--color-surface);
-}
-
 .srOnly {
   position: absolute;
   width: 1px;
@@ -156,62 +275,108 @@
   white-space: nowrap;
 }
 
+/* ---- Content ------------------------------------------------------------ */
+
 .main {
-  flex: 1;
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4) calc(var(--space-16) + var(--space-8));
+  padding: var(--space-6) var(--space-4) var(--space-12);
 }
 
-.bottomNav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-surface-sunken);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.bottomLink {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: var(--space-2) 0;
-  min-height: 56px;
-  color: var(--color-text-muted);
-  text-decoration: none;
-  font-size: var(--text-xs);
-}
-
-.bottomLink[aria-current="page"] {
-  color: var(--color-accent);
-  font-weight: var(--weight-semibold);
-}
+/* ---- Laptops: fixed sidebar --------------------------------------------- */
 
 @media (min-width: 900px) {
-  .topNav {
-    display: flex;
-  }
-  .spacer {
+  .drawerToggle,
+  .drawerClose,
+  .backdrop {
     display: none;
   }
-  .bottomNav {
-    display: none;
+
+  .header {
+    grid-column: 1 / -1;
+    padding: 0 var(--space-3);
   }
+
+  .logo {
+    width: 200px;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: var(--header-height);
+    height: calc(100dvh - var(--header-height));
+    width: var(--sidebar-width);
+    transform: none;
+    visibility: visible;
+    box-shadow: none;
+    transition: none;
+  }
+
+  .shell {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+  }
+
   .main {
-    padding-bottom: var(--space-12);
+    padding: var(--space-8) var(--space-6) var(--space-12);
+  }
+
+  .collapseToggle {
+    display: inline-flex;
+  }
+
+  /* Display panel opens beside the sidebar so it never pushes the nav. */
+  .displayPanel {
+    position: absolute;
+    left: calc(100% + var(--space-2));
+    bottom: 0;
+    width: 17rem;
+    margin: 0;
+    box-shadow: var(--shadow-overlay);
+    z-index: 50;
+  }
+
+  /* Icon rail. Labels stay in the accessibility tree and show as a
+     tooltip on hover or keyboard focus. */
+  .shell[data-collapsed] .sidebar {
+    width: var(--rail-width);
+    padding-inline: var(--space-2);
+    overflow: visible;
+  }
+
+  .shell[data-collapsed] .navLink {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .shell[data-collapsed] .label {
+    position: absolute;
+    left: calc(100% + var(--space-2));
+    top: 50%;
+    transform: translateY(-50%);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-input);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular, 400);
+    pointer-events: none;
+    z-index: 50;
+    clip-path: inset(50%);
+  }
+
+  .shell[data-collapsed] .navLink:hover .label,
+  .shell[data-collapsed] .navLink:focus-visible .label {
+    clip-path: none;
   }
 }
 
 @media print {
-  .top,
-  .bottomNav {
+  .header,
+  .sidebar,
+  .backdrop {
     display: none;
   }
 }

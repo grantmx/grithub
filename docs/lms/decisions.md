@@ -169,6 +169,19 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - External evaluators' page views are audit-logged in the proxy.
 - **Consequences:** deploying this before the backup store exists makes nightly backups fail visibly on the dashboard (dossier T-12). The production database must be switched to `lms_app` by a person with owner access (T-13).
 
+## ADR-019: Content approval workflow and the content importer
+
+- **Status:** Accepted (2026-11-15). Changes ADR-015 for moderators: they still never edit question versions, but they now approve them.
+- **Context:** Course packages (starting with SP-220373 JavaScript Programmer) arrive as Markdown, YAML and CSV with assessment questions and answer keys. Content must be checked by an assessor and then a moderator before learners see it, and loading it must never bypass that check. Before this, a new question version went live as soon as an assessor saved it, and section text and briefs had no review step.
+- **Decision:**
+  - **Two-stage approval** for question versions, section content item versions and practical briefs: an assessor approves, then a *different* moderator approves (`content_approvals`, append-only). Database triggers (`0026_content_approval_rules.sql`) enforce the order, that reviewers are active users holding the stage's role, and that nothing becomes active or published without both approvals. Approved versions are frozen: a change is a new version that goes through approval again. A published brief's title may still change, as before.
+  - A question keeps serving its approved version until the new version is approved; the moderator's approval switches it (`lib/server/contentApproval.ts`). Moderator approval of a section text publishes it and unpublishes the version it replaces. Briefs are still published by the SDP admin, and only once approved.
+  - Content that was already live when the workflow arrived was back-filled as approved (`legacy`) by the migration; legacy approvals can't be inserted afterwards.
+  - **Content importer** (`yarn workspace lms content:import`, see `docs/lms/content-import.md`): a CLI only (screens go through the design gate). Dry run validates and reports, writing nothing; the real import runs as an SDP admin in one transaction, is idempotent by package ids within the current tenant, imports everything as draft and audits who, when, the package hash and counts (never question text or answers).
+  - **Review flags** (`review_flags`) hold `<!-- ADDED -->` comments and added-content-log rows for reviewers; they are removed from learner text and are visible to assessors, moderators and SDP admins only. Audio scripts and video outlines are stored as optional media scripts, never as learner text.
+  - The rubric's expected results and assessor notes go to `practical_briefs.marking_guide` (staff only); criteria descriptors become criterion guidance.
+- **Consequences:** nothing new reaches learners until approval screens exist (they need the design gate); until then reviews can only be recorded by server code or tests. Package rubrics that score 0 to 4 don't fit the Met / Not yet met practical marking model yet and need a decision before use.
+
 ## Open questions
 
 ### Compliance and governance

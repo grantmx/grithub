@@ -22,9 +22,11 @@ import type { ServerCtx } from "./context";
 
 /**
  * Authoring (design-gate decision 2026-11-08): SDP admins build blueprints
- * and cohort schedules; assessors and moderators retire questions or create
- * new versions from analytics. Served versions are never edited (database
- * trigger); a published blueprint is fixed (database trigger).
+ * and cohort schedules; assessors retire questions or create new versions
+ * from analytics. Served and approved versions are never edited (database
+ * triggers); a published blueprint is fixed (database trigger). A new version
+ * is used only after an assessor and then a moderator approve it (ADR-019,
+ * lib/server/contentApproval.ts).
  */
 
 const ADMIN: Requirement = { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
@@ -471,10 +473,11 @@ export async function createQuestionVersion(
           })),
       );
     }
-    await tx
-      .update(questions)
-      .set({ currentVersionId: v!.id, status: "active" })
-      .where(eq(questions.id, questionId));
+    // A draft question shows its newest version; an active question keeps
+    // serving its approved version until the new one is approved (ADR-019).
+    if (current.question.status === "draft") {
+      await tx.update(questions).set({ currentVersionId: v!.id }).where(eq(questions.id, questionId));
+    }
     return v!.id;
   });
   await writeAudit(ctx, {

@@ -173,6 +173,11 @@ export function requirementFor(pathname: string): Requirement {
   ) {
     return { kind: "user" };
   }
+  // Profile (design.md §14, 2026-11-14): the signed-in user's own details,
+  // email preferences and passkeys. Replaces /more.
+  if (pathname === "/profile") {
+    return { kind: "user" };
+  }
   return { kind: "user" };
 }
 

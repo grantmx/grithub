@@ -1,13 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cancelSessionAction, recordingAction, sessionAttendanceAction, updateSessionAction } from "@/app/staff/comms-actions";
+import {
+  cancelSessionAction,
+  recordingAction,
+  sessionAttendanceAction,
+  updateSessionAction,
+} from "@/app/staff/comms-actions";
 import staffStyles from "@/components/assess/staff.module.css";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/staff.module.css";
 import { StatusBanner, longDateTimeFmt } from "@/components/comms/staff/Shared";
 import ui from "@/components/ui.module.css";
 import { CommsError } from "@/lib/server/comms";
-import { type AttendanceStatus, getSessionRegister, toSastLocal } from "@/lib/server/liveSessions";
+import {
+  type AttendanceStatus,
+  getSessionRegister,
+  toSastLocal,
+} from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Live session" };
@@ -16,7 +25,8 @@ export const dynamic = "force-dynamic";
 // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
 const DONE = {
   scheduled: "Session scheduled. Learners have been emailed a calendar invite.",
-  updated: "Saved. If the time, link or title changed, learners were emailed an updated invite.",
+  updated:
+    "Saved. If the time, link or title changed, learners were emailed an updated invite.",
   cancelled: "Session cancelled. Learners have been emailed.",
   recording_added: "Recording link added. Learners see it on the session.",
 };
@@ -56,9 +66,13 @@ export default async function SessionPage({
     : !started
       ? "Attendance can be marked once the session has started."
       : null;
-  const attended = reg.rows.filter((r) => r.status === "present" || r.status === "late").length;
+  const attended = reg.rows.filter(
+    (r) => r.status === "present" || r.status === "late",
+  ).length;
   const marked = reg.rows.filter((r) => r.status).length;
-  const minutes = Math.round((s.endsAt.getTime() - s.startsAt.getTime()) / 60_000);
+  const minutes = Math.round(
+    (s.endsAt.getTime() - s.startsAt.getTime()) / 60_000,
+  );
 
   return (
     <div className={styles.page}>
@@ -81,22 +95,38 @@ export default async function SessionPage({
       </p>
       <StatusBanner done={sp.done} error={sp.error} messages={DONE} />
 
-      <section aria-labelledby="register" className={styles.form} style={{ maxWidth: "none" }}>
+      <section
+        aria-labelledby="register"
+        className={styles.form}
+        style={{ maxWidth: "none" }}
+      >
         <h2 id="register" className={styles.formTitle}>
           Attendance
         </h2>
         <p className={styles.meta}>
           {marked} of {reg.rows.length} marked · {attended} attended
         </p>
-        {registerBlocked ? <p className={ui.bannerInfo}>{registerBlocked}</p> : null}
-        {reg.rows.length === 0 ? <p className={ui.muted}>No learners in this cohort.</p> : null}
+        {registerBlocked ? (
+          <p className={ui.bannerInfo}>{registerBlocked}</p>
+        ) : null}
+        {reg.rows.length === 0 ? (
+          <p className={ui.muted}>No learners in this cohort.</p>
+        ) : null}
         <ul className={styles.register}>
           {reg.rows.map((row) => (
             <li key={row.enrolmentId} className={styles.registerRow}>
               <p className={styles.registerName}>{row.name}</p>
-              <form action={sessionAttendanceAction} className={staffStyles.chipButtons} aria-label={`Attendance for ${row.name}`}>
+              <form
+                action={sessionAttendanceAction}
+                className={staffStyles.chipButtons}
+                aria-label={`Attendance for ${row.name}`}
+              >
                 <input type="hidden" name="sessionId" value={sessionId} />
-                <input type="hidden" name="enrolmentId" value={row.enrolmentId} />
+                <input
+                  type="hidden"
+                  name="enrolmentId"
+                  value={row.enrolmentId}
+                />
                 <input type="hidden" name="back" value={path} />
                 {STATUSES.map((st) => (
                   <button
@@ -123,7 +153,11 @@ export default async function SessionPage({
           {s.recordingUrl ? (
             <p className={styles.meta}>
               Current:{" "}
-              <a href={s.recordingUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                href={s.recordingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {s.recordingUrl} <Icon name="link" size={14} />
               </a>
             </p>
@@ -133,9 +167,18 @@ export default async function SessionPage({
           <label htmlFor="rec-url" className={ui.label}>
             Recording link
           </label>
-          <input id="rec-url" name="recordingUrl" type="url" className={ui.input} required aria-describedby="rec-hint" />
+          <input
+            placeholder=" "
+            id="rec-url"
+            name="recordingUrl"
+            type="url"
+            className={ui.input}
+            required
+            aria-describedby="rec-hint"
+          />
           <p id="rec-hint" className={ui.hint}>
-            A Zoom cloud recording, or an unlisted YouTube, Vimeo, Google Drive or OneDrive link. Learners get a notification (no email).
+            A Zoom cloud recording, or an unlisted YouTube, Vimeo, Google Drive
+            or OneDrive link. Learners get a notification (no email).
           </p>
           <div>
             <button type="submit" className={ui.secondary}>
@@ -154,7 +197,12 @@ export default async function SessionPage({
             <label htmlFor="e-module" className={ui.label}>
               Module (optional)
             </label>
-            <select id="e-module" name="moduleId" className={ui.select} defaultValue={s.moduleId ?? ""}>
+            <select
+              id="e-module"
+              name="moduleId"
+              className={ui.select}
+              defaultValue={s.moduleId ?? ""}
+            >
               <option value="">Whole programme</option>
               {reg.modules.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -167,35 +215,80 @@ export default async function SessionPage({
             <label htmlFor="e-title" className={ui.label}>
               Title
             </label>
-            <input id="e-title" name="title" className={ui.input} required maxLength={200} defaultValue={s.title} />
+            <input
+              placeholder=" "
+              id="e-title"
+              name="title"
+              className={ui.input}
+              required
+              maxLength={200}
+              defaultValue={s.title}
+            />
           </div>
           <div className={ui.field}>
             <label htmlFor="e-details" className={ui.label}>
               Details (optional)
             </label>
-            <textarea id="e-details" name="details" className={ui.textarea} rows={3} maxLength={2000} defaultValue={s.details} />
+            <textarea
+              placeholder=" "
+              id="e-details"
+              name="details"
+              className={ui.textarea}
+              rows={3}
+              maxLength={2000}
+              defaultValue={s.details}
+            />
           </div>
           <div className={styles.grid2}>
             <div className={ui.field}>
               <label htmlFor="e-start" className={ui.label}>
                 Starts (South African time)
               </label>
-              <input id="e-start" name="startsAt" type="datetime-local" className={ui.input} required defaultValue={toSastLocal(s.startsAt)} />
+              <input
+                id="e-start"
+                name="startsAt"
+                type="datetime-local"
+                className={ui.input}
+                required
+                defaultValue={toSastLocal(s.startsAt)}
+              />
             </div>
             <div className={ui.field}>
               <label htmlFor="e-duration" className={ui.label}>
                 Length (minutes)
               </label>
-              <input id="e-duration" name="durationMinutes" type="number" min={15} max={480} step={5} defaultValue={minutes} className={ui.input} required />
+              <input
+                placeholder=" "
+                id="e-duration"
+                name="durationMinutes"
+                type="number"
+                min={15}
+                max={480}
+                step={5}
+                defaultValue={minutes}
+                className={ui.input}
+                required
+              />
             </div>
           </div>
           <div className={ui.field}>
             <label htmlFor="e-join" className={ui.label}>
               Zoom link
             </label>
-            <input id="e-join" name="joinUrl" type="url" className={ui.input} required defaultValue={s.joinUrl} />
+            <input
+              placeholder=" "
+              id="e-join"
+              name="joinUrl"
+              type="url"
+              className={ui.input}
+              required
+              defaultValue={s.joinUrl}
+            />
           </div>
-          <p className={ui.hint}>Changing the time, length, link or title emails every learner an updated calendar invite.</p>
+          <p className={ui.hint}>
+            Changing the time, length, link or title emails every learner an
+            updated calendar invite.
+          </p>
           <div>
             <button type="submit" className={ui.button}>
               Save changes
@@ -212,7 +305,8 @@ export default async function SessionPage({
           <label className={ui.checkbox}>
             <input type="checkbox" name="confirm" value="1" required />
             <span>
-              Cancel &quot;{s.title}&quot;. Every learner in {reg.cohortName} is emailed a cancellation, and it can&apos;t be undone.
+              Cancel &quot;{s.title}&quot;. Every learner in {reg.cohortName} is
+              emailed a cancellation, and it can&apos;t be undone.
             </span>
           </label>
           <div>

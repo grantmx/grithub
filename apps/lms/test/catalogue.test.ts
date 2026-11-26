@@ -1,0 +1,320 @@
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  cohorts,
+  courseInterests,
+  qualifications,
+  syncOutbox,
+  topics,
+} from "db";
+import { AccessDeniedError } from "@/lib/server/auth";
+import {
+  CatalogueError,
+  deleteTopic,
+  listCatalogue,
+  listCoursesForAdmin,
+  listInterestedLearners,
+  listTopics,
+  saveTopic,
+  setCourseListing,
+  setInterest,
+} from "@/lib/server/catalogue";
+import {
+  actorFor,
+  auditActions,
+  createTestDb,
+  makeCtx,
+  makeUser,
+  type TestDb,
+} from "./helpers";
+
+let t: TestDb;
+beforeAll(async () => {
+  t = await createTestDb();
+});
+afterAll(async () => {
+  await t?.teardown();
+});
+
+let n = 0;
+async function makeCourse(opts: {
+  title: string;
+  status?: "draft" | "active" | "archived";
+  topicId?: string | null;
+  archived?: boolean;
+}) {
+  const [q] = await t.db
+    .insert(qualifications)
+    .values({
+      curriculumCode: `CAT-${++n}-${Date.now()}`,
+      title: opts.title,
+      nqfLevel: 5,
+      status: opts.status ?? "active",
+      topicId: opts.topicId ?? null,
+      archivedAt: opts.archived ? new Date() : null,
+    })
+    .returning();
+  return q!;
+}
+
+async function learner(cohortId?: string) {
+  const user = await makeUser(t.db, { cohortId });
+  const ctx = makeCtx(t.db);
+  return { user, ctx, actor: (await actorFor(ctx, user.id)).actor };
+}
+
+async function admin() {
+  const user = await makeUser(t.db, { roles: ["sdp_admin"], passkeys: 1 });
+  const ctx = makeCtx(t.db);
+  return { user, ctx, actor: (await actorFor(ctx, user.id)).actor };
+}
+
+/** Only the courses this test created (the DB is shared across tests). */
+const mine = (
+  groups: Awaited<ReturnType<typeof listCatalogue>>,
+  prefix: string,
+) =>
+  groups
+    .map((g) => ({
+      topic: g.topic?.name ?? null,
+      courses: g.courses
+        .filter((c) => c.title.startsWith(prefix))
+        .map((c) => c.title),
+    }))
+    .filter((g) => g.courses.length > 0);
+
+describe("Learn page browse list", () => {
+  it("lists published courses grouped by topic, Other courses last, leaving out enrolled ones", async () => {
+    const [later] = await t.db
+      .insert(topics)
+      .values({ name: `B topic ${n}`, sortOrder: 2 })
+      .returning();
+    const [first] = await t.db
+      .insert(topics)
+      .values({ name: `Z topic ${n}`, sortOrder: 1 })
+      .returning();
+    await makeCourse({ title: "G1 Project Manager", topicId: later!.id });
+    await makeCourse({ title: "G1 Coding", topicId: first!.id });
+    await makeCourse({ title: "G1 Agriculture" });
+    await makeCourse({
+      title: "G1 Draft course",
+      status: "draft",
+      topicId: first!.id,
+    });
+    await makeCourse({ title: "G1 Archived course", archived: true });
+    const enrolledIn = await makeCourse({
+      title: "G1 Enrolled course",
+      topicId: first!.id,
+    });
+    const [cohort] = await t.db
+      .insert(cohorts)
+      .values({
+        qualificationId: enrolledIn.id,
+        name: "G1 cohort",
+        startsOn: "2030-01-01",
+        endsOn: "2030-06-30",
+      })
+      .returning();
+    const { ctx, actor } = await learner(cohort!.id);
+
+    const groups = mine(await listCatalogue(ctx, actor), "G1 ");
+    expect(groups).toEqual([
+      { topic: first!.name, courses: ["G1 Coding"] },
+      { topic: later!.name, courses: ["G1 Project Manager"] },
+      { topic: null, courses: ["G1 Agriculture"] },
+    ]);
+    expect((await listCatalogue(ctx, actor)).at(-1)?.topic).toBeNull();
+  });
+});
+
+describe("I'm interested", () => {
+  it("registers, withdraws and re-registers on one stable row, with outbox and audit", async () => {
+    const course = await makeCourse({ title: "I1 Course" });
+    const { ctx, actor, user } = await learner();
+
+    await setInterest(ctx, actor, course.id, true);
+    await setInterest(ctx, actor, course.id, true); // idempotent
+    let [row] = await t.db
+      .select()
+      .from(courseInterests)
+      .where(eq(courseInterests.userId, user.id));
+    expect(row!.withdrawnAt).toBeNull();
+    const rowId = row!.id;
+    let listedCourse = (await listCatalogue(ctx, actor))
+      .flatMap((g) => g.courses)
+      .find((c) => c.id === course.id);
+    expect(listedCourse?.interested).toBe(true);
+
+    await setInterest(ctx, actor, course.id, false);
+    [row] = await t.db
+      .select()
+      .from(courseInterests)
+      .where(eq(courseInterests.userId, user.id));
+    expect(row!.withdrawnAt).not.toBeNull();
+    listedCourse = (await listCatalogue(ctx, actor))
+      .flatMap((g) => g.courses)
+      .find((c) => c.id === course.id);
+    expect(listedCourse?.interested).toBe(false);
+
+    await setInterest(ctx, actor, course.id, true);
+    const rows = await t.db
+      .select()
+      .from(courseInterests)
+      .where(eq(courseInterests.userId, user.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.id).toBe(rowId);
+    expect(rows[0]!.withdrawnAt).toBeNull();
+
+    // One outbox row per real change (3), ids only: no names or emails.
+    const outbox = await t.db
+      .select()
+      .from(syncOutbox)
+      .where(
+        and(
+          eq(syncOutbox.aggregateType, "course_interest"),
+          eq(syncOutbox.aggregateId, rowId),
+        ),
+      );
+    expect(outbox.map((o) => o.eventType)).toEqual([
+      "course_interest.changed",
+      "course_interest.changed",
+      "course_interest.changed",
+    ]);
+    expect(JSON.stringify(outbox.map((o) => o.payload))).not.toContain(
+      user.email,
+    );
+
+    const actions = await auditActions(t.db, user.id);
+    expect(
+      actions.filter((a) => a === "learn.course_interest.registered"),
+    ).toHaveLength(2);
+    expect(
+      actions.filter((a) => a === "learn.course_interest.withdrawn"),
+    ).toHaveLength(1);
+  });
+
+  it("refuses draft and archived courses", async () => {
+    const draft = await makeCourse({ title: "I2 Draft", status: "draft" });
+    const archived = await makeCourse({ title: "I2 Archived", archived: true });
+    const { ctx, actor } = await learner();
+    await expect(
+      setInterest(ctx, actor, draft.id, true),
+    ).rejects.toBeInstanceOf(CatalogueError);
+    await expect(
+      setInterest(ctx, actor, archived.id, true),
+    ).rejects.toBeInstanceOf(CatalogueError);
+  });
+
+  it("refuses signed-out callers", async () => {
+    const course = await makeCourse({ title: "I3 Course" });
+    await expect(
+      setInterest(makeCtx(t.db), null, course.id, true),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe("Admin → Courses", () => {
+  it("only the SDP admin (with a passkey) manages topics and listings", async () => {
+    const course = await makeCourse({ title: "A1 Course" });
+    const { ctx, actor } = await learner();
+    await expect(
+      saveTopic(ctx, actor, { name: "Nope", sortOrder: 0 }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      setCourseListing(ctx, actor, {
+        qualificationId: course.id,
+        topicId: null,
+        summary: "x",
+      }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      listInterestedLearners(ctx, actor, course.id),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+
+    const noPasskey = await makeUser(t.db, {
+      roles: ["sdp_admin"],
+      passkeys: 0,
+    });
+    const c2 = makeCtx(t.db);
+    await expect(
+      saveTopic(c2, (await actorFor(c2, noPasskey.id)).actor, {
+        name: "Nope",
+        sortOrder: 0,
+      }),
+    ).rejects.toMatchObject({ decision: { result: "stepup" } });
+  });
+
+  it("creates, renames and deletes topics; names are unique ignoring case", async () => {
+    const { ctx, actor } = await admin();
+    const id = await saveTopic(ctx, actor, {
+      name: "  Digital & Tech A2 ",
+      sortOrder: 1,
+    });
+    await expect(
+      saveTopic(ctx, actor, { name: "digital & tech a2", sortOrder: 0 }),
+    ).rejects.toThrow("already exists");
+    await expect(
+      saveTopic(ctx, actor, { name: "", sortOrder: 0 }),
+    ).rejects.toBeInstanceOf(CatalogueError);
+    await expect(
+      saveTopic(ctx, actor, { name: "Bad pos", sortOrder: -1 }),
+    ).rejects.toBeInstanceOf(CatalogueError);
+    await saveTopic(ctx, actor, { id, name: "Digital A2", sortOrder: 3 });
+    const [topic] = await t.db.select().from(topics).where(eq(topics.id, id));
+    expect(topic).toMatchObject({ name: "Digital A2", sortOrder: 3 });
+
+    const course = await makeCourse({ title: "A2 Course", topicId: id });
+    expect((await listTopics(ctx)).find((x) => x.id === id)?.courses).toBe(1);
+    await deleteTopic(ctx, actor, id);
+    const [after] = await t.db
+      .select()
+      .from(qualifications)
+      .where(eq(qualifications.id, course.id));
+    expect(after!.topicId).toBeNull();
+  });
+
+  it("sets a course's topic and description, and lists interested learners", async () => {
+    const { ctx, actor, user } = await admin();
+    const topicId = await saveTopic(ctx, actor, {
+      name: "Business A3",
+      sortOrder: 0,
+    });
+    const course = await makeCourse({ title: "A3 Course" });
+
+    await expect(
+      setCourseListing(ctx, actor, {
+        qualificationId: course.id,
+        topicId,
+        summary: "x".repeat(301),
+      }),
+    ).rejects.toBeInstanceOf(CatalogueError);
+    await setCourseListing(ctx, actor, {
+      qualificationId: course.id,
+      topicId,
+      summary: "  Plan and run   projects. ",
+    });
+    const row = (await listCoursesForAdmin(ctx)).find(
+      (c) => c.id === course.id,
+    );
+    expect(row).toMatchObject({
+      topicId,
+      summary: "Plan and run projects.",
+      interested: 0,
+    });
+
+    const a = await learner();
+    const b = await learner();
+    await setInterest(a.ctx, a.actor, course.id, true);
+    await setInterest(b.ctx, b.actor, course.id, true);
+    await setInterest(b.ctx, b.actor, course.id, false);
+    const interested = await listInterestedLearners(ctx, actor, course.id);
+    expect(interested.map((l) => l.userId)).toEqual([a.user.id]);
+    expect(
+      (await listCoursesForAdmin(ctx)).find((c) => c.id === course.id)
+        ?.interested,
+    ).toBe(1);
+    expect(await auditActions(t.db, user.id)).toContain(
+      "admin.course.listing_updated",
+    );
+  });
+});

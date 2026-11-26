@@ -35,7 +35,8 @@
         "DATABASE_POOL_MAX",
         "BACKUP_BLOB_READ_WRITE_TOKEN",
         "BACKUP_STORE",
-        "RESTORE_DATABASE_URL"
+        "RESTORE_DATABASE_URL",
+        "LMS_DEV_LOGIN_EMAIL"
       ]
     },
     "test": {

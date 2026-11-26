@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assessmentAttempts, assessmentDecisions, attemptItems, enrolments, questionVersions, questions } from "db";
 import { coverageReport, questionAnalytics } from "@/lib/server/analytics";
@@ -23,6 +23,7 @@ import {
 import { getMarkingView, getReplay, markingQueue, recordDecision, saveDecisionDraft, saveItemMarks } from "@/lib/server/marking";
 import { closeBatch, decideAppeal, getBatch, listAppeals, moderateDecision, setSample } from "@/lib/server/moderation";
 import { exportPaperPdf } from "@/lib/server/paperExport";
+import { recordReview } from "@/lib/server/contentApproval";
 import {
   addExtraTime,
   getRegister,
@@ -336,6 +337,17 @@ describe("analytics, retiring and new versions", () => {
       criteria: [],
     });
     expect(warnings[0]).toMatch(/Pin "None of the above"/);
+    // ADR-019: the new version waits for assessor then moderator approval;
+    // until then the question keeps its served version (and stays retired).
+    const [waiting] = await t.db.select().from(questions).where(eq(questions.id, qid));
+    const [v1] = await t.db.select().from(questionVersions).where(eq(questionVersions.id, waiting!.currentVersionId!));
+    expect(v1!.versionNo).toBe(1);
+    expect(waiting!.status).toBe("retired");
+    const [newVersion] = await t.db.select().from(questionVersions).where(and(eq(questionVersions.questionId, qid), eq(questionVersions.versionNo, 2)));
+    const moderatorUser = await makeUser(t.db, { roles: ["moderator"], passkeys: 1 });
+    const { actor: moderator } = await actorFor(ctx, moderatorUser.id);
+    await recordReview(ctx, assessor, { type: "question_version", targetId: newVersion!.id, stage: "assessor", outcome: "approved" });
+    await recordReview(ctx, moderator, { type: "question_version", targetId: newVersion!.id, stage: "moderator", outcome: "approved" });
     const [q] = await t.db.select().from(questions).where(eq(questions.id, qid));
     const [v] = await t.db.select().from(questionVersions).where(eq(questionVersions.id, q!.currentVersionId!));
     expect(v!.versionNo).toBe(2);

@@ -22,11 +22,23 @@ body {
   font-weight: var(--weight-regular);
 }
 
+/* As apps/web: serif h1/h2, Inter bold/semibold sub-headings (design.md §9). */
 h1,
-h2,
-h3 {
+h2 {
+  font-family: var(--font-serif);
   font-weight: var(--weight-semibold);
   margin: 0;
+}
+
+h3 {
+  font-weight: var(--weight-bold);
+  margin: 0;
+}
+
+h4,
+h5,
+h6 {
+  font-weight: var(--weight-semibold);
 }
 
 a {

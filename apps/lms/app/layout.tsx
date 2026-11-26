@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Inter } from "next/font/google";
+import { Inter, Playfair_Display } from "next/font/google";
 import "./styles/globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
+});
+
+// Serif for h1/h2 and headline text, as on apps/web (design.md §2, 2026-11-14).
+// One static weight keeps it to a single small font file.
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["600"],
+  display: "swap",
+  variable: "--font-playfair",
 });
 
 export const metadata: Metadata = {
@@ -26,7 +35,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-ZA" className={inter.variable}>
+    <html lang="en-ZA" className={`${inter.variable} ${playfair.variable}`}>
       <body>
         <a className="skip-link" href="#main">
           Skip to content

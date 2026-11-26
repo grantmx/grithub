@@ -14,7 +14,8 @@
     "backup:restore": "tsx scripts/restore-backup.ts",
     "load:sessions": "tsx scripts/load-test-sessions.ts",
     "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
-    "email:template": "tsx scripts/build-email-template.ts"
+    "email:template": "tsx scripts/build-email-template.ts",
+    "content:import": "tsx scripts/import-content.ts"
   },
   "dependencies": {
     "@mux/mux-player-react": "^3.13.4",
@@ -26,7 +27,8 @@
     "next": "16.1.4",
     "pdf-lib": "1.17.1",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "yaml": "2.6.1"
   },
   "devDependencies": {
     "@material-symbols/svg-400": "0.48.1",

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { briefPartAction, scheduleBriefAction } from "@/app/admin/assess-actions";
+import {
+  briefPartAction,
+  scheduleBriefAction,
+} from "@/app/admin/assess-actions";
 import styles from "@/components/assess/staff.module.css";
 import ui from "@/components/ui.module.css";
 import { getBriefForAdmin } from "@/lib/server/briefAuthoring";
@@ -9,7 +12,11 @@ import { PracticalError } from "@/lib/server/practical";
 
 export const metadata: Metadata = { title: "Practical task" };
 
-const dtFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
+const dtFmt = new Intl.DateTimeFormat("en-ZA", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Africa/Johannesburg",
+});
 
 /** Brief editor: criteria (rubric) and equivalent variants while draft; publish; schedule. */
 export default async function BriefAdminPage({
@@ -29,7 +36,16 @@ export default async function BriefAdminPage({
     if (e instanceof PracticalError) notFound();
     throw e;
   }
-  const { brief, module: mod, criteria, variants, schedules, cohorts, days, problems } = data;
+  const {
+    brief,
+    module: mod,
+    criteria,
+    variants,
+    schedules,
+    cohorts,
+    days,
+    problems,
+  } = data;
   const draft = brief.status === "draft";
   const observed = brief.mode === "observed";
   const hidden = (op: string, partId?: string) => (
@@ -49,11 +65,20 @@ export default async function BriefAdminPage({
         {brief.title}
       </h1>
       <p className={ui.muted}>
-        {brief.curriculumComponentRef} · {observed ? "Observed on an assessment day" : "Evidence submission"} · {brief.maxAttempts} attempt
-        {brief.maxAttempts === 1 ? "" : "s"} · {draft ? "Draft" : "Published (fixed)"}
+        {brief.curriculumComponentRef} ·{" "}
+        {observed ? "Observed on an assessment day" : "Evidence submission"} ·{" "}
+        {brief.maxAttempts} attempt
+        {brief.maxAttempts === 1 ? "" : "s"} ·{" "}
+        {draft ? "Draft" : "Published (fixed)"}
       </p>
-      {sp.done === "published" ? <p className={ui.bannerSuccess}>Published. Schedule it for a cohort below.</p> : null}
-      {sp.done === "scheduled" ? <p className={ui.bannerSuccess}>Scheduled.</p> : null}
+      {sp.done === "published" ? (
+        <p className={ui.bannerSuccess}>
+          Published. Schedule it for a cohort below.
+        </p>
+      ) : null}
+      {sp.done === "scheduled" ? (
+        <p className={ui.bannerSuccess}>Scheduled.</p>
+      ) : null}
       {sp.error ? (
         <p role="alert" className={ui.bannerError}>
           {sp.error}
@@ -70,7 +95,9 @@ export default async function BriefAdminPage({
             <li key={c.id} className={ui.spread}>
               <span>
                 <strong>{c.code}</strong> {c.label}
-                {c.guidance ? <span className={ui.hint}> · {c.guidance}</span> : null}
+                {c.guidance ? (
+                  <span className={ui.hint}> · {c.guidance}</span>
+                ) : null}
               </span>
               {draft ? (
                 <form action={briefPartAction}>
@@ -82,14 +109,36 @@ export default async function BriefAdminPage({
               ) : null}
             </li>
           ))}
-          {criteria.length === 0 ? <li className={ui.muted}>None yet.</li> : null}
+          {criteria.length === 0 ? (
+            <li className={ui.muted}>None yet.</li>
+          ) : null}
         </ul>
         {draft ? (
           <form action={briefPartAction} className={ui.row}>
             {hidden("add-criterion")}
-            <input name="code" aria-label="Code" placeholder={`AC${criteria.length + 1}`} className={styles.smallInput} required maxLength={20} />
-            <input name="label" aria-label="Criterion" placeholder="What the assessor checks" className={ui.input} style={{ flex: 2 }} required />
-            <input name="guidance" aria-label="Guidance" placeholder="Guidance (optional)" className={ui.input} style={{ flex: 2 }} />
+            <input
+              name="code"
+              aria-label="Code"
+              placeholder={`AC${criteria.length + 1}`}
+              className={styles.smallInput}
+              required
+              maxLength={20}
+            />
+            <input
+              name="label"
+              aria-label="Criterion"
+              placeholder="What the assessor checks"
+              className={ui.input}
+              style={{ flex: 2 }}
+              required
+            />
+            <input
+              name="guidance"
+              aria-label="Guidance"
+              placeholder="Guidance (optional)"
+              className={ui.input}
+              style={{ flex: 2 }}
+            />
             <button type="submit" className={ui.secondary}>
               Add criterion
             </button>
@@ -117,13 +166,29 @@ export default async function BriefAdminPage({
               ) : null}
             </li>
           ))}
-          {variants.length === 0 ? <li className={ui.muted}>None yet.</li> : null}
+          {variants.length === 0 ? (
+            <li className={ui.muted}>None yet.</li>
+          ) : null}
         </ul>
         {draft ? (
           <form action={briefPartAction} className={ui.row}>
             {hidden("add-variant")}
-            <input name="label" aria-label="Label" placeholder={String.fromCharCode(65 + variants.length)} className={styles.smallInput} required maxLength={20} />
-            <input name="instructions" aria-label="Variant instructions" placeholder="What's different in this variant" className={ui.input} style={{ flex: 3 }} required />
+            <input
+              name="label"
+              aria-label="Label"
+              placeholder={String.fromCharCode(65 + variants.length)}
+              className={styles.smallInput}
+              required
+              maxLength={20}
+            />
+            <input
+              name="instructions"
+              aria-label="Variant instructions"
+              placeholder="What's different in this variant"
+              className={ui.input}
+              style={{ flex: 3 }}
+              required
+            />
             <button type="submit" className={ui.secondary}>
               Add variant
             </button>
@@ -139,9 +204,16 @@ export default async function BriefAdminPage({
             ))}
             <label className={ui.checkbox}>
               <input type="checkbox" name="confirm" value="1" />
-              <span className={ui.hint}>Publish. Criteria and variants are then fixed; to change them, create a new task.</span>
+              <span className={ui.hint}>
+                Publish. Criteria and variants are then fixed; to change them,
+                create a new task.
+              </span>
             </label>
-            <button type="submit" className={ui.button} disabled={problems.length > 0}>
+            <button
+              type="submit"
+              className={ui.button}
+              disabled={problems.length > 0}
+            >
               Publish
             </button>
           </form>
@@ -156,11 +228,14 @@ export default async function BriefAdminPage({
           <ul className={styles.history}>
             {schedules.map(({ s, cohortName, heldOn, venue }) => (
               <li key={s.id}>
-                {cohortName}: {dtFmt.format(s.opensAt)} – {dtFmt.format(s.closesAt)}
+                {cohortName}: {dtFmt.format(s.opensAt)} –{" "}
+                {dtFmt.format(s.closesAt)}
                 {heldOn ? ` · assessment day ${heldOn}, ${venue}` : ""}
               </li>
             ))}
-            {schedules.length === 0 ? <li className={ui.muted}>Not scheduled yet.</li> : null}
+            {schedules.length === 0 ? (
+              <li className={ui.muted}>Not scheduled yet.</li>
+            ) : null}
           </ul>
           <form action={scheduleBriefAction} className={ui.stack}>
             <input type="hidden" name="briefId" value={brief.id} />
@@ -169,7 +244,12 @@ export default async function BriefAdminPage({
               <label htmlFor="cohortId" className={ui.label}>
                 Cohort
               </label>
-              <select id="cohortId" name="cohortId" className={ui.select} required>
+              <select
+                id="cohortId"
+                name="cohortId"
+                className={ui.select}
+                required
+              >
                 {cohorts.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -183,11 +263,16 @@ export default async function BriefAdminPage({
                   <label htmlFor="assessmentDay" className={ui.label}>
                     Assessment day
                   </label>
-                  <select id="assessmentDay" name="assessmentDay" className={ui.select}>
+                  <select
+                    id="assessmentDay"
+                    name="assessmentDay"
+                    className={ui.select}
+                  >
                     <option value="new">New day (enter below)</option>
                     {days.map((d) => (
                       <option key={d.id} value={`${d.id}|${d.heldOn}`}>
-                        {d.heldOn} · {d.venue} ({cohorts.find((c) => c.id === d.cohortId)?.name})
+                        {d.heldOn} · {d.venue} (
+                        {cohorts.find((c) => c.id === d.cohortId)?.name})
                       </option>
                     ))}
                   </select>
@@ -197,13 +282,24 @@ export default async function BriefAdminPage({
                     <label htmlFor="heldOn" className={ui.label}>
                       New day: date
                     </label>
-                    <input id="heldOn" name="heldOn" type="date" className={ui.input} />
+                    <input
+                      id="heldOn"
+                      name="heldOn"
+                      type="date"
+                      className={ui.input}
+                    />
                   </div>
                   <div className={ui.field}>
                     <label htmlFor="venue" className={ui.label}>
                       New day: venue
                     </label>
-                    <input id="venue" name="venue" className={ui.input} maxLength={200} />
+                    <input
+                      placeholder=" "
+                      id="venue"
+                      name="venue"
+                      className={ui.input}
+                      maxLength={200}
+                    />
                   </div>
                 </div>
                 <div className={ui.row}>
@@ -211,13 +307,27 @@ export default async function BriefAdminPage({
                     <label htmlFor="startTime" className={ui.label}>
                       From
                     </label>
-                    <input id="startTime" name="startTime" type="time" defaultValue="08:00" className={ui.input} required />
+                    <input
+                      id="startTime"
+                      name="startTime"
+                      type="time"
+                      defaultValue="08:00"
+                      className={ui.input}
+                      required
+                    />
                   </div>
                   <div className={ui.field}>
                     <label htmlFor="endTime" className={ui.label}>
                       To
                     </label>
-                    <input id="endTime" name="endTime" type="time" defaultValue="16:00" className={ui.input} required />
+                    <input
+                      id="endTime"
+                      name="endTime"
+                      type="time"
+                      defaultValue="16:00"
+                      className={ui.input}
+                      required
+                    />
                   </div>
                 </div>
               </>
@@ -227,13 +337,25 @@ export default async function BriefAdminPage({
                   <label htmlFor="opensAt" className={ui.label}>
                     Opens
                   </label>
-                  <input id="opensAt" name="opensAt" type="datetime-local" className={ui.input} required />
+                  <input
+                    id="opensAt"
+                    name="opensAt"
+                    type="datetime-local"
+                    className={ui.input}
+                    required
+                  />
                 </div>
                 <div className={ui.field}>
                   <label htmlFor="closesAt" className={ui.label}>
                     Due
                   </label>
-                  <input id="closesAt" name="closesAt" type="datetime-local" className={ui.input} required />
+                  <input
+                    id="closesAt"
+                    name="closesAt"
+                    type="datetime-local"
+                    className={ui.input}
+                    required
+                  />
                 </div>
               </div>
             )}

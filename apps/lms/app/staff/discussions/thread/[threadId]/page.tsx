@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pinThreadAction, staffEditPostAction, staffReplyAction } from "@/app/staff/comms-actions";
+import {
+  pinThreadAction,
+  staffEditPostAction,
+  staffReplyAction,
+} from "@/app/staff/comms-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/staff.module.css";
 import { StatusBanner, longDateTimeFmt } from "@/components/comms/staff/Shared";
@@ -21,7 +25,17 @@ const DONE = {
   unpinned: "Unpinned.",
 };
 
-function Post({ p, threadId, back, nested }: { p: ThreadPost; threadId: string; back: string; nested: boolean }) {
+function Post({
+  p,
+  threadId,
+  back,
+  nested,
+}: {
+  p: ThreadPost;
+  threadId: string;
+  back: string;
+  nested: boolean;
+}) {
   return (
     <li id={`post-${p.id}`} className={styles.item}>
       <div className={styles.itemHead}>
@@ -50,7 +64,15 @@ function Post({ p, threadId, back, nested }: { p: ThreadPost; threadId: string; 
               <label htmlFor={`reply-${p.id}`} className={ui.srOnly}>
                 Your reply to {p.author}
               </label>
-              <textarea id={`reply-${p.id}`} name="body" className={ui.textarea} rows={3} required maxLength={5000} />
+              <textarea
+                placeholder=" "
+                id={`reply-${p.id}`}
+                name="body"
+                className={ui.textarea}
+                rows={3}
+                required
+                maxLength={5000}
+              />
               <div>
                 <button type="submit" className={ui.button}>
                   Post reply
@@ -68,8 +90,19 @@ function Post({ p, threadId, back, nested }: { p: ThreadPost; threadId: string; 
               <label htmlFor={`edit-${p.id}`} className={ui.srOnly}>
                 Edit your reply
               </label>
-              <textarea id={`edit-${p.id}`} name="body" className={ui.textarea} rows={3} required maxLength={5000} defaultValue={p.body ?? ""} />
-              <p className={ui.hint}>The earlier text is kept in the communication log.</p>
+              <textarea
+                placeholder=" "
+                id={`edit-${p.id}`}
+                name="body"
+                className={ui.textarea}
+                rows={3}
+                required
+                maxLength={5000}
+                defaultValue={p.body ?? ""}
+              />
+              <p className={ui.hint}>
+                The earlier text is kept in the communication log.
+              </p>
               <div>
                 <button type="submit" className={ui.secondary}>
                   Save changes
@@ -114,8 +147,11 @@ export default async function StaffThreadPage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href={`/staff/discussions?cohort=${thread.cohortId}`}>Discussions</a> ›{" "}
-        <a href={`/staff/discussions/board?cohort=${thread.cohortId}&module=${thread.moduleId}`}>
+        <a href={`/staff/discussions?cohort=${thread.cohortId}`}>Discussions</a>{" "}
+        ›{" "}
+        <a
+          href={`/staff/discussions/board?cohort=${thread.cohortId}&module=${thread.moduleId}`}
+        >
           {thread.moduleCode} · {thread.cohortName}
         </a>
       </p>
@@ -129,7 +165,11 @@ export default async function StaffThreadPage({
         {data.canPin ? (
           <form action={pinThreadAction}>
             <input type="hidden" name="threadId" value={threadId} />
-            <input type="hidden" name="pinned" value={thread.pinnedAt ? "0" : "1"} />
+            <input
+              type="hidden"
+              name="pinned"
+              value={thread.pinnedAt ? "0" : "1"}
+            />
             <input type="hidden" name="back" value={path} />
             <button type="submit" className={ui.textButton}>
               {thread.pinnedAt ? "Unpin" : "Pin to top"}
@@ -143,7 +183,9 @@ export default async function StaffThreadPage({
         <div className={styles.itemHead}>
           <strong>{thread.author}</strong>
           <span className={styles.tag}>Staff</span>
-          <span className={styles.meta}>{longDateTimeFmt.format(thread.createdAt)}</span>
+          <span className={styles.meta}>
+            {longDateTimeFmt.format(thread.createdAt)}
+          </span>
         </div>
         <p className={styles.body}>{thread.body}</p>
       </section>
@@ -154,7 +196,13 @@ export default async function StaffThreadPage({
       {posts.length === 0 ? <p className={ui.muted}>No replies yet.</p> : null}
       <ul className={styles.list}>
         {posts.map((p) => (
-          <Post key={p.id} p={p} threadId={threadId} back={path} nested={false} />
+          <Post
+            key={p.id}
+            p={p}
+            threadId={threadId}
+            back={path}
+            nested={false}
+          />
         ))}
       </ul>
 
@@ -165,7 +213,15 @@ export default async function StaffThreadPage({
         <label htmlFor="reply-main" className={ui.srOnly}>
           Your reply
         </label>
-        <textarea id="reply-main" name="body" className={ui.textarea} rows={4} required maxLength={5000} />
+        <textarea
+          placeholder=" "
+          id="reply-main"
+          name="body"
+          className={ui.textarea}
+          rows={4}
+          required
+          maxLength={5000}
+        />
         <div>
           <button type="submit" className={ui.button}>
             Post reply

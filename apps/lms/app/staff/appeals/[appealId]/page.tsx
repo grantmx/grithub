@@ -14,7 +14,11 @@ import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Appeal" };
 
-const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
+const dateFmt = new Intl.DateTimeFormat("en-ZA", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Africa/Johannesburg",
+});
 
 /** Appeal split view: paper replay | appeal reason, decision history, Uphold / Reassess. */
 export default async function AppealPage({
@@ -33,10 +37,22 @@ export default async function AppealPage({
     a = await getAppeal(ctx, actor, appealId);
     if (a.decision.submissionId) {
       const p = await getSubmissionView(ctx, actor, a.decision.submissionId);
-      view = { kind: "practical" as const, learnerName: p.learner.name, title: p.brief.title, decisions: p.decisions, practical: p };
+      view = {
+        kind: "practical" as const,
+        learnerName: p.learner.name,
+        title: p.brief.title,
+        decisions: p.decisions,
+        practical: p,
+      };
     } else {
       const r = await getReplay(ctx, actor, a.decision.attemptId!);
-      view = { kind: "knowledge" as const, learnerName: r.learner.name, title: r.blueprint.title, decisions: r.decisions, knowledge: r };
+      view = {
+        kind: "knowledge" as const,
+        learnerName: r.learner.name,
+        title: r.blueprint.title,
+        decisions: r.decisions,
+        knowledge: r,
+      };
     }
   } catch (e) {
     if (e instanceof AssessmentError || e instanceof PracticalError) notFound();
@@ -67,7 +83,10 @@ export default async function AppealPage({
           {view.kind === "knowledge" ? (
             <>
               <h2 id="paper-title" className={styles.panelTitle}>
-                Paper (served order) · <a href={`/staff/attempts/${view.knowledge.attempt.id}/pdf`}>PDF</a>
+                Paper (served order) ·{" "}
+                <a href={`/staff/attempts/${view.knowledge.attempt.id}/pdf`}>
+                  PDF
+                </a>
               </h2>
               <PaperView items={view.knowledge.items} />
             </>
@@ -80,7 +99,12 @@ export default async function AppealPage({
               <ul className={styles.history}>
                 {view.practical.criteria.map((c) => (
                   <li key={c.id}>
-                    <strong>{c.code}</strong> {c.label}: {c.met === null ? "not judged" : c.met ? "Met" : "Not yet met"}
+                    <strong>{c.code}</strong> {c.label}:{" "}
+                    {c.met === null
+                      ? "not judged"
+                      : c.met
+                        ? "Met"
+                        : "Not yet met"}
                     {c.comment ? ` · ${c.comment}` : ""}
                   </li>
                 ))}
@@ -93,8 +117,12 @@ export default async function AppealPage({
             <h2 id="reason-title" className={styles.panelTitle}>
               Learner&apos;s reason
             </h2>
-            <p style={{ whiteSpace: "pre-line", margin: 0 }}>{a.appeal.reason}</p>
-            <p className={ui.hint}>Submitted {dateFmt.format(a.appeal.submittedAt)}</p>
+            <p style={{ whiteSpace: "pre-line", margin: 0 }}>
+              {a.appeal.reason}
+            </p>
+            <p className={ui.hint}>
+              Submitted {dateFmt.format(a.appeal.submittedAt)}
+            </p>
           </section>
           <section className={styles.panel} aria-labelledby="history-title">
             <h2 id="history-title" className={styles.panelTitle}>
@@ -103,13 +131,20 @@ export default async function AppealPage({
             <ol className={styles.history}>
               {view.decisions.map((d) => (
                 <li key={d.id}>
-                  <span className={d.superseded ? styles.superseded : undefined}>
-                    {d.outcome === "competent" ? "Competent" : "Not yet competent"} · {d.assessorName} · {dateFmt.format(d.decidedAt)}
+                  <span
+                    className={d.superseded ? styles.superseded : undefined}
+                  >
+                    {d.outcome === "competent"
+                      ? "Competent"
+                      : "Not yet competent"}{" "}
+                    · {d.assessorName} · {dateFmt.format(d.decidedAt)}
                   </span>
                   <div className={ui.hint}>Feedback: {d.feedback}</div>
                   {d.moderation.map((m) => (
                     <div key={m.id} className={ui.hint}>
-                      Moderation: {m.outcome === "upheld" ? "upheld" : "referred back"} by {m.moderatorName}
+                      Moderation:{" "}
+                      {m.outcome === "upheld" ? "upheld" : "referred back"} by{" "}
+                      {m.moderatorName}
                     </div>
                   ))}
                 </li>
@@ -121,21 +156,39 @@ export default async function AppealPage({
               <h2 className={styles.panelTitle}>Outcome</h2>
               <input type="hidden" name="appealId" value={appealId} />
               <input type="hidden" name="back" value={path} />
-              <div className={styles.radios} role="radiogroup" aria-label="Appeal outcome">
+              <div
+                className={styles.radios}
+                role="radiogroup"
+                aria-label="Appeal outcome"
+              >
                 <label>
-                  <input type="radio" name="outcome" value="upheld" required /> Uphold the decision
+                  <input type="radio" name="outcome" value="upheld" required />{" "}
+                  Uphold the decision
                 </label>
                 <label>
-                  <input type="radio" name="outcome" value="reassess" /> Reassess (one more attempt, marked by the cohort&apos;s assessor and always moderated)
+                  <input type="radio" name="outcome" value="reassess" />{" "}
+                  Reassess (one more attempt, marked by the cohort&apos;s
+                  assessor and always moderated)
                 </label>
               </div>
               <label htmlFor="notes" className={ui.label}>
                 Explanation for the learner
               </label>
-              <textarea id="notes" name="notes" className={ui.input} rows={5} required maxLength={4000} />
+              <textarea
+                placeholder=" "
+                id="notes"
+                name="notes"
+                className={ui.input}
+                rows={5}
+                required
+                maxLength={4000}
+              />
               <label className={ui.checkbox}>
                 <input type="checkbox" name="confirm" value="1" />
-                <span className={ui.hint}>The outcome is final and shown to the learner. Reassess gives them one extra attempt.</span>
+                <span className={ui.hint}>
+                  The outcome is final and shown to the learner. Reassess gives
+                  them one extra attempt.
+                </span>
               </label>
               <button type="submit" className={ui.button}>
                 Record outcome
