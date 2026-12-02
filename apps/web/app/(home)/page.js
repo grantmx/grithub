@@ -22,6 +22,7 @@ import rasberypifoundation from "@/public/assets/partners/rpf-logo-white.svg"
 import tedx from "@/public/assets/partners/TEDx_Logo_George-white-horz-2.png"
 import grbiz from "@/public/assets/partners/garden-route-business-logo-trans.png"
 import rotary from "@/public/assets/partners/rotary-of-george-logo-white.webp"
+import elevenlabs from "@/public/assets/partners/elevenlabs-logo-white.svg"
 import MuxPlayer from "@mux/mux-player-react";
 
 
@@ -98,6 +99,16 @@ export default async function Home(){
 										<Image
 											src={tedx}
 											alt="TEDxGeorge"
+											className={clsx(Style.partnerLogo, Style.whiteLogo)}
+										/>
+									</a>
+								</div>
+
+								<div className="col-2 d-none d-md-flex align-items-center justify-content-center">
+									<a title="eleven labs" href="https://elevenlabs.io/impact-program" target="_blank" className="d-block" rel="noreferrer">
+										<Image
+											src={elevenlabs}
+											alt="Eleven Labs"
 											className={clsx(Style.partnerLogo, Style.whiteLogo)}
 										/>
 									</a>
