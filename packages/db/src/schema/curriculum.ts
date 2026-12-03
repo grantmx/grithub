@@ -199,6 +199,8 @@ export const contentItems = pgTable(
     sortOrder: integer().notNull().default(0),
     status: publishStatus().notNull().default("draft"),
     version: integer().notNull().default(1),
+    // Written in the LMS lesson-text editor, not by the content importer (see question_versions.edited_in_lms).
+    editedInLms: boolean().notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -259,6 +261,10 @@ export const practicalBriefs = pgTable(
     // Criteria and variants are locked once published (every variant shares them).
     status: publishStatus().notNull().default("draft"),
     publishedAt: timestamp({ withTimezone: true }),
+    // Criteria or variants changed in the LMS after import: a re-import leaves the brief alone.
+    editedInLmsAt: timestamp({ withTimezone: true }),
+    // SHA-256 of the brief as last imported, to tell whether the package changed it since.
+    importHash: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

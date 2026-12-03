@@ -1,0 +1,104 @@
+import ui from "@/components/ui.module.css";
+import type { AccessContext } from "@/lib/access";
+import { type ReviewPage, approvableAll } from "@/lib/server/contentReview";
+import { ApproveAllBar, ReviewItemCard, type Viewer } from "./ReviewItemCard";
+
+/** Which stage this person reviews at (both roles: chosen with ?as=moderator). */
+export function viewerFor(actor: AccessContext, as: string | undefined): Viewer {
+  const isAssessor = actor.roles.has("assessor");
+  const isModerator = actor.roles.has("moderator");
+  const stage = isAssessor && isModerator ? (as === "moderator" ? "moderator" : "assessor") : isAssessor ? "assessor" : isModerator ? "moderator" : null;
+  return { userId: actor.userId, stage, isAssessor, isAdmin: actor.roles.has("sdp_admin") };
+}
+
+/** Path with ?as= kept, for people who hold both reviewer roles. */
+export function withAs(path: string, actor: AccessContext, as: string | undefined) {
+  return actor.roles.has("assessor") && actor.roles.has("moderator") && as === "moderator" ? `${path}?as=moderator` : path;
+}
+
+export function StageSwitch({ actor, as, path }: { actor: AccessContext; as: string | undefined; path: string }) {
+  if (!(actor.roles.has("assessor") && actor.roles.has("moderator"))) return null;
+  const mod = as === "moderator";
+  return (
+    <nav aria-label="Review as" className={ui.chips}>
+      <a href={path} className={mod ? ui.chip : ui.chipActive} aria-current={mod ? undefined : "page"}>
+        As assessor
+      </a>
+      <a href={`${path}?as=moderator`} className={mod ? ui.chipActive : ui.chip} aria-current={mod ? "page" : undefined}>
+        As moderator
+      </a>
+    </nav>
+  );
+}
+
+// TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
+function doneMessage(done: string | undefined): string | null {
+  if (!done) return null;
+  if (done === "approved") return "Approved.";
+  if (done === "sent_back") return "Sent back with your note.";
+  if (done.startsWith("approved_all:")) return `Approved ${done.slice(13)} items.`;
+  if (done.startsWith("text_saved:")) return `Saved as version ${done.slice(11)}. It needs approval again.`;
+  return null;
+}
+
+export function ReviewPageView({
+  page,
+  actor,
+  as,
+  path,
+  done,
+  error,
+}: {
+  page: ReviewPage;
+  actor: AccessContext;
+  as: string | undefined;
+  path: string;
+  done?: string;
+  error?: string;
+}) {
+  const viewer = viewerFor(actor, as);
+  const back = withAs(path, actor, as);
+  const message = doneMessage(done);
+  const waiting = viewer.stage ? page.items.filter((i) => i.status.waitingFor === viewer.stage).length : 0;
+  const approvable = viewer.stage ? approvableAll(page.items, viewer.stage, viewer.userId) : [];
+  return (
+    <div className={ui.stack} style={{ maxWidth: "56rem" }}>
+      <p className={ui.hint}>
+        <a href={withAs("/staff/content-review", actor, as)}>Content review</a> › {page.module.code} {page.module.title}
+      </p>
+      <h1 className={ui.h1} style={{ margin: 0 }}>
+        {page.title}
+      </h1>
+      <p className={ui.muted} style={{ margin: 0 }}>
+        {page.ref}
+        {viewer.stage ? ` · reviewing as ${viewer.stage}` : " · read-only"}
+        {` · ${page.items.length} item${page.items.length === 1 ? "" : "s"}, ${waiting} waiting for you`}
+      </p>
+      <StageSwitch actor={actor} as={as} path={path} />
+      {message ? (
+        <p role="status" className={ui.bannerSuccess}>
+          {message}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className={ui.bannerError}>
+          {error}
+        </p>
+      ) : null}
+      {page.outcomes.length ? (
+        <details>
+          <summary>Learning outcomes ({page.outcomes.length})</summary>
+          <ul>
+            {page.outcomes.map((o) => (
+              <li key={o}>{o}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+      {page.items.map((item) => (
+        <ReviewItemCard key={item.id} item={item} viewer={viewer} back={back} />
+      ))}
+      {viewer.stage && waiting > 0 ? <ApproveAllBar stage={viewer.stage} approvable={approvable} waiting={waiting} back={back} /> : null}
+    </div>
+  );
+}

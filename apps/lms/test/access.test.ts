@@ -585,3 +585,31 @@ describe("Form 5 readiness and QCTO panel routes per role", () => {
     expect(decide(requirementFor("/api/cron/section-audio/extra"), null).result).toBe("signin");
   });
 });
+
+// Content review (design.md §14, 2026-12-03).
+const CONTENT_REVIEW_MATRIX: [string, ("allow" | "forbidden")[]][] = [
+  ["/staff/content-review", [F, F, A, A, A, F]],
+  ["/staff/content-review/section/s1", [F, F, A, A, A, F]],
+  ["/staff/content-review/topic/m1/KM-02-KT01", [F, F, A, A, A, F]],
+  ["/staff/content-review/brief/b1", [F, F, A, A, A, F]],
+  ["/staff/content-review/text/c1", [F, F, A, F, F, F]],
+];
+
+describe("content review routes per role", () => {
+  for (const [route, expected] of CONTENT_REVIEW_MATRIX) {
+    COMMS_ROLES.forEach((role, i) => {
+      it(`${role} → ${route}: ${expected[i]}`, () => {
+        const roles = role === "learner" ? [] : [role as StaffRole];
+        expect(decide(requirementFor(route), ctx(roles)).result).toBe(expected[i]);
+      });
+    });
+  }
+  it.each([
+    ["assessor", "/staff/content-review"],
+    ["moderator", "/staff/content-review/section/s1"],
+    ["sdp_admin", "/staff/content-review"],
+    ["assessor", "/staff/content-review/text/c1"],
+  ] as const)("%s without a passkey → stepup on %s", (role, route) => {
+    expect(decide(requirementFor(route), ctx([role], { activePasskeys: 0 })).result).toBe("stepup");
+  });
+});

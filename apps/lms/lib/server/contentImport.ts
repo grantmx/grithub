@@ -96,6 +96,10 @@ export type ImportResult = {
     briefCriteria: number;
     flagsCreated: number;
     flagsExisting: number;
+    /** Items edited in the LMS that the import left alone (design.md §14, 2026-12-03). */
+    keptLmsEdits: number;
+    /** Of those, items the package also changed since it was last imported. */
+    conflicts: number;
   };
   findings: Finding[];
   traceability: TraceDiff[];
@@ -184,6 +188,29 @@ export async function importPackage(
     briefCriteria: 0,
     flagsCreated: 0,
     flagsExisting: 0,
+    keptLmsEdits: 0,
+    conflicts: 0,
+  };
+  /**
+   * An item edited in the LMS wins over the package (design.md §14, 2026-12-03):
+   * the import leaves it alone and reports it; when the package also changed
+   * since the last imported version, it is reported as a conflict.
+   */
+  const keepLmsEdit = (ref: string, what: string, packageChanged: boolean | null) => {
+    counts.keptLmsEdits += 1;
+    if (packageChanged === false) {
+      note("info", "lms_edit", ref, `The ${what} was edited in the LMS, so the package was not applied. Update the package to match the LMS.`);
+      return;
+    }
+    counts.conflicts += 1;
+    note(
+      "warning",
+      "lms_conflict",
+      ref,
+      packageChanged
+        ? `The ${what} was edited in the LMS and the package changed it too. The LMS version was kept: compare the two and update one of them.`
+        : `The ${what} was edited in the LMS and it can't be told whether the package changed it since. The LMS version was kept: compare the two.`,
+    );
   };
   const bump = (c: EntityCount, kind: keyof EntityCount) => (c[kind] += 1);
 
@@ -312,6 +339,15 @@ export async function importPackage(
         await tx.insert(contentItems).values({ sectionId: sid, kind: "text", title: s.title, body: s.body, sortOrder: 1, status: "draft" });
         bump(counts.sectionTexts, "created");
       } else if (latest.body === s.body && latest.title === s.title) {
+        bump(counts.sectionTexts, "unchanged");
+      } else if (latest.editedInLms) {
+        const [base] = await tx
+          .select({ title: contentItems.title, body: contentItems.body })
+          .from(contentItems)
+          .where(and(eq(contentItems.sectionId, sid), eq(contentItems.kind, "text"), eq(contentItems.sortOrder, 1), eq(contentItems.editedInLms, false)))
+          .orderBy(desc(contentItems.version))
+          .limit(1);
+        keepLmsEdit(s.ref, "section text", base ? base.body !== s.body || base.title !== s.title : null);
         bump(counts.sectionTexts, "unchanged");
       } else if (latest.status === "draft" && !(await hasApproval(tx, "content_item", latest.id, latest.version))) {
         await tx.update(contentItems).set({ title: s.title, body: s.body }).where(eq(contentItems.id, latest.id));
@@ -450,6 +486,20 @@ export async function importPackage(
             opts.map(optionKey).join("\n") === x.options.map(optionKey).join("\n");
           if (same) {
             bump(counts.questions, metaChanged ? "updated" : "unchanged");
+          } else if (latest?.editedInLms) {
+            const [base] = await tx
+              .select()
+              .from(questionVersions)
+              .where(and(eq(questionVersions.questionId, questionId), eq(questionVersions.editedInLms, false)))
+              .orderBy(desc(questionVersions.versionNo))
+              .limit(1);
+            let changed: boolean | null = null;
+            if (base) {
+              const baseOpts = await tx.select().from(answerOptions).where(eq(answerOptions.questionVersionId, base.id)).orderBy(asc(answerOptions.authorOrder));
+              changed = differs(base, versionContent(x)) || baseOpts.map(optionKey).join("\n") !== x.options.map(optionKey).join("\n");
+            }
+            keepLmsEdit(x.ref, "question", changed);
+            bump(counts.questions, metaChanged ? "updated" : "unchanged");
           } else if (latest && !latest.firstServedAt && !(await hasApproval(tx, "question_version", latest.id, latest.versionNo))) {
             await tx.update(questionVersions).set(versionContent(x)).where(eq(questionVersions.id, latest.id));
             await tx.delete(answerOptions).where(eq(answerOptions.questionVersionId, latest.id));
@@ -487,10 +537,11 @@ export async function importPackage(
       };
       const wantVariants = b.variants.map((v) => ({ label: v.label, variantInstructions: v.title ? `${v.title}\n\n${v.instructions}` : v.instructions }));
       const wantCriteria = b.criteria.map((c, i) => ({ code: c.code, label: c.label, guidance: c.guidance || null, sortOrder: i + 1 }));
+      const importHash = sha256(JSON.stringify([fields, wantVariants, wantCriteria]));
       const [ex] = await tx.select().from(practicalBriefs).where(and(eq(practicalBriefs.externalRef, b.ref), tenantIs(practicalBriefs.tenantId, tenant)));
       let bid: string;
       if (!ex) {
-        const [row] = await tx.insert(practicalBriefs).values({ ...fields, externalRef: b.ref, tenantId: tenant, status: "draft" }).returning({ id: practicalBriefs.id });
+        const [row] = await tx.insert(practicalBriefs).values({ ...fields, externalRef: b.ref, tenantId: tenant, status: "draft", importHash }).returning({ id: practicalBriefs.id });
         bid = row!.id;
         await tx.insert(briefCriteria).values(wantCriteria.map((c) => ({ ...c, briefId: bid, tenantId: tenant })));
         await tx.insert(briefVariants).values(wantVariants.map((v) => ({ ...v, briefId: bid, status: "active" as const })));
@@ -505,12 +556,16 @@ export async function importPackage(
         const variantsSame = JSON.stringify(haveVariants.map((v) => [v.label, v.variantInstructions])) === JSON.stringify([...wantVariants].sort((x, y) => x.label.localeCompare(y.label)).map((v) => [v.label, v.variantInstructions]));
         const fieldsSame = !differs(ex, fields);
         if (fieldsSame && criteriaSame && variantsSame) {
+          if (ex.importHash !== importHash) await tx.update(practicalBriefs).set({ importHash }).where(eq(practicalBriefs.id, bid));
+          bump(counts.briefs, "unchanged");
+        } else if (ex.editedInLmsAt) {
+          keepLmsEdit(b.ref, "practical brief", ex.importHash ? ex.importHash !== importHash : null);
           bump(counts.briefs, "unchanged");
         } else if (ex.status === "published" || (await hasApproval(tx, "practical_brief", bid, 1))) {
           note("warning", "brief_frozen", b.ref, "The brief is approved or published in the LMS and differs from the package. It was not changed: approved briefs are frozen. Create a new brief for the changed version.");
           bump(counts.briefs, "unchanged");
         } else {
-          if (!fieldsSame) await tx.update(practicalBriefs).set(fields).where(eq(practicalBriefs.id, bid));
+          await tx.update(practicalBriefs).set({ ...fields, importHash }).where(eq(practicalBriefs.id, bid));
           if (!criteriaSame) {
             await tx.delete(briefCriteria).where(eq(briefCriteria.briefId, bid));
             await tx.insert(briefCriteria).values(wantCriteria.map((c) => ({ ...c, briefId: bid, tenantId: tenant })));

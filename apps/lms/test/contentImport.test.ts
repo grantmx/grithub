@@ -17,7 +17,7 @@ import { computeTraceability, diffTraceability, type PackageFiles, parsePackage,
 import { formatReport } from "@/lib/contentImport/report";
 import { sanitiseBody } from "@/lib/contentImport/text";
 import { AccessDeniedError } from "@/lib/server/auth";
-import { ApprovalError, pendingReviews, recordReview, reviewFlagsFor } from "@/lib/server/contentApproval";
+import { ApprovalError, pendingReviews, recordReview, resolveReviewFlag, reviewFlagsFor } from "@/lib/server/contentApproval";
 import { ImportError, actorContextForCli, importPackage } from "@/lib/server/contentImport";
 import { getSectionPage } from "@/lib/server/learning";
 import { getCheckView } from "@/lib/server/sectionCheck";
@@ -313,6 +313,9 @@ describe("content import", () => {
       const ctx = makeCtx(t.db);
       const [sec] = await t.db.select().from(sections).where(eq(sections.externalRef, "KM-01-S01"));
       const [item] = await t.db.select().from(contentItems).where(eq(contentItems.sectionId, sec!.id));
+      // Reviewer notes on the section must be ticked off first (design.md §14, 2026-12-03).
+      await expect(recordReview(ctx, assessor, { type: "content_item", targetId: item!.id, stage: "assessor", outcome: "approved" })).rejects.toMatchObject({ code: "flags" });
+      for (const f of await reviewFlagsFor(ctx, assessor, { type: "section", id: sec!.id })) await resolveReviewFlag(ctx, assessor, f.id);
       await recordReview(ctx, assessor, { type: "content_item", targetId: item!.id, stage: "assessor", outcome: "approved" });
       await recordReview(ctx, moderator, { type: "content_item", targetId: item!.id, stage: "moderator", outcome: "approved" });
       expect((await t.db.select().from(contentItems).where(eq(contentItems.id, item!.id)))[0]!.status).toBe("published");
@@ -361,8 +364,9 @@ describe("content import", () => {
       await expect(reviewFlagsFor(ctx, learner, { type: "section", id: sec!.id })).rejects.toBeInstanceOf(AccessDeniedError);
       const flags = await reviewFlagsFor(ctx, assessor, { type: "section", id: sec!.id });
       expect(flags.length).toBeGreaterThan(0);
-      const open = await t.db.select().from(reviewFlags).where(and(eq(reviewFlags.targetId, sec!.id), eq(reviewFlags.status, "open")));
-      expect(open.length).toBe(flags.length);
+      // Ticked off before the text was approved (above): resolved, not deleted.
+      const rows = await t.db.select().from(reviewFlags).where(and(eq(reviewFlags.targetId, sec!.id), eq(reviewFlags.status, "resolved")));
+      expect(rows.length).toBe(flags.length);
     });
   });
 });

@@ -39,7 +39,7 @@ export default async function QuestionVersionPage({
   return (
     <div className={ui.stack} style={{ maxWidth: "48rem" }}>
       <p className={ui.hint}>
-        <a href={back}>Back to analytics</a>
+        <a href={back}>Back</a>
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         New version of a question

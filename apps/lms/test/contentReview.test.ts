@@ -1,0 +1,251 @@
+import { and, desc, eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { contentApprovals, contentItems, practicalBriefs, questionVersions, questions, sections } from "db";
+import type { AccessContext, StaffRole } from "@/lib/access";
+import { parsePackage, type PackageFiles } from "@/lib/contentImport/parse";
+import { AccessDeniedError } from "@/lib/server/auth";
+import { createQuestionVersion } from "@/lib/server/authoring";
+import { addVariant } from "@/lib/server/briefAuthoring";
+import { approveAll, recordReview, resolveReviewFlag } from "@/lib/server/contentApproval";
+import { importPackage } from "@/lib/server/contentImport";
+import {
+  approvableAll,
+  getTextForEdit,
+  reviewBrief,
+  reviewOverview,
+  reviewSection,
+  reviewTopic,
+  ReviewError,
+  saveSectionText,
+  topicOf,
+} from "@/lib/server/contentReview";
+import { checkRows, questionCsv, section1, syntheticPackage } from "./contentImportFixture";
+import { actorFor, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
+
+/** Content review screens and the "LMS edit wins" re-import rule (design.md §14, 2026-12-03). */
+
+let t: TestDb;
+let admin: AccessContext;
+let assessor: AccessContext;
+let moderator: AccessContext;
+let both: AccessContext;
+let facilitator: AccessContext;
+let s1: string;
+let s2: string;
+let km: string;
+
+async function staff(roles: StaffRole[]): Promise<AccessContext> {
+  const u = await makeUser(t.db, { roles, passkeys: 1 });
+  return (await actorFor(makeCtx(t.db), u.id)).actor;
+}
+
+async function runImport(files: PackageFiles) {
+  const { pkg, findings } = parsePackage(files);
+  return importPackage(makeCtx(t.db), admin, pkg!, findings);
+}
+
+beforeAll(async () => {
+  t = await createTestDb();
+  admin = await staff(["sdp_admin"]);
+  assessor = await staff(["assessor"]);
+  moderator = await staff(["moderator"]);
+  both = await staff(["assessor", "moderator"]);
+  facilitator = await staff(["facilitator"]);
+  await runImport(syntheticPackage());
+  const [a] = await t.db.select().from(sections).where(eq(sections.externalRef, "KM-01-S01"));
+  const [b] = await t.db.select().from(sections).where(eq(sections.externalRef, "KM-01-S02"));
+  s1 = a!.id;
+  s2 = b!.id;
+  km = a!.moduleId;
+});
+afterAll(async () => {
+  await t?.teardown();
+});
+
+describe("content review: reading", () => {
+  it("groups by topic ref", () => {
+    expect(topicOf("KM-02-KT01-KT0101")).toBe("KM-02-KT01");
+    expect(topicOf("KM-02-KT11-IAC1101")).toBe("KM-02-KT11");
+    expect(topicOf("PM-02-PS07")).toBe("PM-02-PS07");
+  });
+
+  it("is for assessors, moderators and SDP admins only", async () => {
+    const ctx = makeCtx(t.db);
+    await expect(reviewOverview(ctx, facilitator)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(reviewSection(ctx, facilitator, s1)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(reviewOverview(ctx, admin)).resolves.toBeDefined();
+  });
+
+  it("overview: lessons with their checks, bank questions by topic, then the brief; all waiting for the assessor", async () => {
+    const mods = await reviewOverview(makeCtx(t.db), assessor);
+    const kmod = mods.find((m) => m.id === km)!;
+    expect(kmod.groups.map((g) => [g.kind, g.ref])).toEqual([
+      ["section", "KM-01-S01"],
+      ["section", "KM-01-S02"],
+      ["topic", "KM-01-KT01"],
+    ]);
+    // Section one: 1 text + 3 checks; bank questions (which also name a lesson) are not in it.
+    expect(kmod.groups[0]!.counts).toMatchObject({ total: 4, waitingAssessor: 4, approved: 0 });
+    expect(kmod.groups[2]!.counts).toMatchObject({ total: 2, waitingAssessor: 2 });
+    const pm = mods.find((m) => m.groups.some((g) => g.kind === "brief"))!;
+    expect(pm.groups.find((g) => g.kind === "brief")!.ref).toBe("PM-01-PS01-BRIEF");
+  });
+
+  it("lesson page: text with its reviewer notes, check questions with the key", async () => {
+    const page = await reviewSection(makeCtx(t.db), moderator, s1);
+    expect(page.items.map((i) => i.type)).toEqual(["content_item", "question_version", "question_version", "question_version"]);
+    const text = page.items[0]!;
+    expect(text.flags.length).toBeGreaterThan(0);
+    expect(text.content.kind === "text" && text.content.body).not.toMatch(/<!--|ADDED/);
+    const q = page.items[1]!.content;
+    expect(q.kind === "question" && q.options.filter((o) => o.correct)).toHaveLength(1);
+    expect(q.kind === "question" && q.ref).toBe("KM-01-S01-Q01");
+  });
+
+  it("topic page lists only bank questions; unknown ids are not found", async () => {
+    const page = await reviewTopic(makeCtx(t.db), assessor, km, "KM-01-KT01");
+    expect(page.items.map((i) => i.content.kind === "question" && i.content.ref)).toEqual(["KM-01-B001", "KM-01-B002"]);
+    await expect(reviewTopic(makeCtx(t.db), assessor, km, "KM-01-KT99")).rejects.toBeInstanceOf(ReviewError);
+    await expect(reviewSection(makeCtx(t.db), assessor, "not-a-uuid")).rejects.toBeInstanceOf(ReviewError);
+  });
+});
+
+describe("content review: approving", () => {
+  it("Approve all leaves out items with unchecked notes, and refuses them if sent anyway", async () => {
+    const ctx = makeCtx(t.db);
+    const page = await reviewSection(ctx, assessor, s1);
+    const approvable = approvableAll(page.items, "assessor", assessor.userId);
+    expect(approvable.map((i) => i.type)).toEqual(["question_version", "question_version", "question_version"]);
+    // Sending the text too: refused as a whole, nothing recorded.
+    await expect(approveAll(ctx, assessor, "assessor", page.items.map((i) => ({ type: i.type, targetId: i.id })))).rejects.toMatchObject({ code: "flags" });
+    const recorded = await t.db.select().from(contentApprovals).where(eq(contentApprovals.reviewerId, assessor.userId));
+    expect(recorded).toHaveLength(0);
+  });
+
+  it("assessor approves the page after ticking the notes; the same person can't approve as moderator; another moderator publishes", async () => {
+    const ctx = makeCtx(t.db);
+    let page = await reviewSection(ctx, both, s1);
+    for (const f of page.items[0]!.flags) await resolveReviewFlag(ctx, both, f.id);
+    page = await reviewSection(ctx, both, s1);
+    const all = approvableAll(page.items, "assessor", both.userId);
+    expect(all).toHaveLength(4);
+    expect((await approveAll(ctx, both, "assessor", all.map((i) => ({ type: i.type, targetId: i.id })))).approved).toBe(4);
+
+    page = await reviewSection(ctx, both, s1);
+    expect(page.items.every((i) => i.status.waitingFor === "moderator")).toBe(true);
+    expect(page.items[0]!.status.assessor?.reviewerId).toBe(both.userId);
+    // Own assessor approvals are not offered to the same person as moderator, and are refused.
+    expect(approvableAll(page.items, "moderator", both.userId)).toHaveLength(0);
+    await expect(approveAll(ctx, both, "moderator", page.items.map((i) => ({ type: i.type, targetId: i.id })))).rejects.toMatchObject({ code: "same_person" });
+
+    const mine = approvableAll(page.items, "moderator", moderator.userId);
+    expect(mine).toHaveLength(4);
+    await approveAll(ctx, moderator, "moderator", mine.map((i) => ({ type: i.type, targetId: i.id })));
+    page = await reviewSection(ctx, moderator, s1);
+    expect(page.items.every((i) => i.status.waitingFor === null)).toBe(true);
+    const [text] = await t.db.select().from(contentItems).where(eq(contentItems.id, page.items[0]!.id));
+    expect(text!.status).toBe("published");
+    const [q] = await t.db.select().from(questions).where(eq(questions.externalRef, "KM-01-S01-Q01"));
+    expect(q!.status).toBe("active");
+  });
+
+  it("a send-back shows as sent back for the assessor, and is decided on its own", async () => {
+    const ctx = makeCtx(t.db);
+    const page = await reviewSection(ctx, assessor, s2);
+    const q = page.items.find((i) => i.type === "question_version")!;
+    await recordReview(ctx, assessor, { type: q.type, targetId: q.id, stage: "assessor", outcome: "changes_requested", note: "Two answers could be right." });
+    const after = await reviewSection(ctx, assessor, s2);
+    const again = after.items.find((i) => i.id === q.id)!;
+    expect(again.status).toMatchObject({ waitingFor: "assessor", sentBack: true });
+    expect(again.status.assessor?.note).toBe("Two answers could be right.");
+    expect(approvableAll(after.items, "assessor", assessor.userId).some((i) => i.id === q.id)).toBe(false);
+  });
+});
+
+describe("lesson-text editor and re-import", () => {
+  it("is for assessors; saves a new draft version marked as an LMS edit; refuses stale or unsafe edits", async () => {
+    const ctx = makeCtx(t.db);
+    const page = await reviewSection(ctx, assessor, s1);
+    const v1 = page.items[0]!;
+    await expect(getTextForEdit(ctx, moderator, v1.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(saveSectionText(ctx, assessor, v1.id, { title: "Fake section one", body: "![](https://example.invalid/x.png)" })).rejects.toBeInstanceOf(ReviewError);
+
+    const body = (v1.content.kind === "text" ? v1.content.body : "") + "\n\nAn assessor's clarification.";
+    const saved = await saveSectionText(ctx, assessor, v1.id, { title: "Fake section one", body });
+    expect(saved.version).toBe(v1.version + 1);
+    const [row] = await t.db.select().from(contentItems).where(eq(contentItems.id, saved.itemId));
+    expect(row).toMatchObject({ status: "draft", editedInLms: true });
+    // Editing the old version again is stale.
+    await expect(saveSectionText(ctx, assessor, v1.id, { title: "x", body: "y" })).rejects.toMatchObject({ code: "stale" });
+
+    // The approved version keeps serving; the review page shows the new one with the change against the old.
+    const now = await reviewSection(ctx, moderator, s1);
+    const text = now.items[0]!;
+    expect(text.id).toBe(saved.itemId);
+    expect(text.status.waitingFor).toBe("assessor");
+    expect(text.content.kind === "text" && text.content.previous?.version).toBe(v1.version);
+  });
+
+  it("a re-import leaves the LMS edit alone and reports it; a package change is reported as a conflict", async () => {
+    const same = await runImport(syntheticPackage());
+    expect(same.counts.keptLmsEdits).toBe(1);
+    expect(same.counts.conflicts).toBe(0);
+    expect(same.findings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "lms_edit", where: "KM-01-S01" })]));
+
+    const f = syntheticPackage();
+    f.set("modules/01-fake/sections/01-one.md", section1.replace("More text.", "More text, from the package."));
+    const changed = await runImport(f);
+    expect(changed.counts.conflicts).toBe(1);
+    expect(changed.findings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "lms_conflict", where: "KM-01-S01", level: "warning" })]));
+    const [newest] = await t.db
+      .select()
+      .from(contentItems)
+      .where(and(eq(contentItems.sectionId, s1), eq(contentItems.kind, "text")))
+      .orderBy(desc(contentItems.version))
+      .limit(1);
+    expect(newest!.editedInLms).toBe(true);
+    expect(newest!.body).toContain("An assessor's clarification.");
+  });
+
+  it("question edits are marked and kept on re-import", async () => {
+    const ctx = makeCtx(t.db);
+    const [q] = await t.db.select().from(questions).where(eq(questions.externalRef, "KM-01-S02-Q02"));
+    await createQuestionVersion(ctx, assessor, q!.id, {
+      stem: "Fake check stem five, clearer?",
+      feedback: "Fake explanation.",
+      options: [
+        { label: "Right answer", correct: true, pinned: null },
+        { label: "Wrong answer", correct: false, pinned: null },
+        { label: "Another wrong answer", correct: false, pinned: null },
+      ],
+      criteria: [],
+    });
+    const [v] = await t.db.select().from(questionVersions).where(eq(questionVersions.questionId, q!.id)).orderBy(desc(questionVersions.versionNo)).limit(1);
+    expect(v!.editedInLms).toBe(true);
+
+    const rows = checkRows();
+    rows[4]!.stem = "Fake check stem five, from the package?";
+    const f = syntheticPackage();
+    f.set("question-bank/section-checks.csv", questionCsv(rows));
+    const r = await runImport(f);
+    expect(r.findings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "lms_conflict", where: "KM-01-S02-Q02" })]));
+    const [still] = await t.db.select().from(questionVersions).where(eq(questionVersions.questionId, q!.id)).orderBy(desc(questionVersions.versionNo)).limit(1);
+    expect(still!.stem).toBe("Fake check stem five, clearer?");
+  });
+
+  it("brief edits in the LMS are kept on re-import", async () => {
+    const ctx = makeCtx(t.db);
+    const [b] = await t.db.select().from(practicalBriefs).where(eq(practicalBriefs.externalRef, "PM-01-PS01-BRIEF"));
+    expect(b!.importHash).toBeTruthy();
+    await addVariant(ctx, admin, b!.id, "C", "Fake bakery instructions.");
+    const [edited] = await t.db.select().from(practicalBriefs).where(eq(practicalBriefs.id, b!.id));
+    expect(edited!.editedInLmsAt).not.toBeNull();
+
+    const r = await runImport(syntheticPackage());
+    expect(r.findings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "lms_edit", where: "PM-01-PS01-BRIEF" })]));
+    const page = await reviewBrief(ctx, assessor, b!.id);
+    const c = page.items[0]!.content;
+    expect(c.kind === "brief" && c.variants.map((v) => v.label)).toEqual(["A", "B", "C"]);
+    expect(page.items[0]!.editedInLms).toBe(true);
+  });
+});

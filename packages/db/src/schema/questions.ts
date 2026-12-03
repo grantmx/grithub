@@ -96,6 +96,9 @@ export const questionVersions = pgTable(
     cognitiveLevel: text(),
     sourceRef: text(),
     firstServedAt: timestamp({ withTimezone: true }),
+    // Written in the LMS question editor, not by the content importer. A
+    // re-import leaves the question alone and reports it (design.md §14, 2026-12-03).
+    editedInLms: boolean().notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [

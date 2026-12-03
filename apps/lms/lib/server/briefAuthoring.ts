@@ -151,6 +151,7 @@ export async function addCriterion(ctx: Ctx, actor: AccessContext | null, briefI
     .returning({ id: briefCriteria.id });
   if (inserted.length === 0) throw new PracticalError("invalid", "That criterion code is already used.");
   await syncCriteriaSummary(ctx, briefId);
+  await markEditedInLms(ctx, briefId);
 }
 
 export async function removeCriterion(ctx: Ctx, actor: AccessContext | null, briefId: string, criterionId: string) {
@@ -158,6 +159,18 @@ export async function removeCriterion(ctx: Ctx, actor: AccessContext | null, bri
   await assertDraft(ctx, briefId);
   await ctx.db.delete(briefCriteria).where(and(eq(briefCriteria.id, criterionId), eq(briefCriteria.briefId, briefId)));
   await syncCriteriaSummary(ctx, briefId);
+  await markEditedInLms(ctx, briefId);
+}
+
+/**
+ * An imported brief changed here wins over the package: later imports leave
+ * it alone and report it (design.md §14, 2026-12-03).
+ */
+async function markEditedInLms(ctx: Ctx, briefId: string) {
+  await ctx.db
+    .update(practicalBriefs)
+    .set({ editedInLmsAt: ctx.now() })
+    .where(and(eq(practicalBriefs.id, briefId), sql`${practicalBriefs.externalRef} IS NOT NULL`));
 }
 
 /** Keep the plain-text summary in step with the structured rubric (while draft). */
@@ -183,12 +196,14 @@ export async function addVariant(ctx: Ctx, actor: AccessContext | null, briefId:
     .onConflictDoNothing()
     .returning({ id: briefVariants.id });
   if (inserted.length === 0) throw new PracticalError("invalid", "That variant label is already used.");
+  await markEditedInLms(ctx, briefId);
 }
 
 export async function removeVariant(ctx: Ctx, actor: AccessContext | null, briefId: string, variantId: string) {
   await authorize(ctx, actor, ADMIN, "briefs.removeVariant");
   await assertDraft(ctx, briefId);
   await ctx.db.delete(briefVariants).where(and(eq(briefVariants.id, variantId), eq(briefVariants.briefId, briefId)));
+  await markEditedInLms(ctx, briefId);
 }
 
 export async function publishBrief(ctx: Ctx, actor: AccessContext | null, briefId: string) {

@@ -1,0 +1,256 @@
+/* Content review screens (design.md §14, 2026-12-03). */
+
+.item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-6);
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.itemTitle {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  margin: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.badgeWait {
+  composes: badge;
+  border-color: var(--color-accent);
+}
+
+.badgeBack {
+  composes: badge;
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.badgeOk {
+  composes: badge;
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.box {
+  border-left: 4px solid var(--color-accent);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-input);
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.boxWarn {
+  composes: box;
+  border-left-color: var(--color-warning);
+}
+
+.boxTitle {
+  font-weight: var(--weight-semibold);
+  margin: 0;
+}
+
+.flagList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
+.flagText {
+  flex: 1 1 20rem;
+  margin: 0;
+}
+
+.flagDone {
+  color: var(--color-text-muted);
+}
+
+.preview {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-input);
+  padding: var(--space-4);
+  background: var(--color-bg);
+}
+
+.previewLabel {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-2);
+}
+
+.diff {
+  white-space: pre-wrap;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  max-height: 28rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-bg);
+}
+
+/* Not colour alone: removed text is struck through, added text underlined. */
+.diff del,
+.del {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  background: color-mix(in srgb, var(--color-danger) 16%, transparent);
+}
+
+.diff ins,
+.ins {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  background: color-mix(in srgb, var(--color-success) 20%, transparent);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.sendBack {
+  flex: 1 1 18rem;
+}
+
+.sendBack > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* At the end of the page, not sticky: reached only after every item has been shown. */
+.approveAll {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--float-lift);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.progress {
+  display: flex;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+}
+
+.progressOk {
+  background: var(--color-success);
+}
+
+.progressMod {
+  background: var(--color-accent);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.groupTable td:last-child,
+.groupTable th:last-child {
+  text-align: right;
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 64rem) {
+  .editor {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.source {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  min-height: 32rem;
+  resize: vertical;
+}
+
+.stickyPreview {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - var(--space-8));
+  overflow: auto;
+}

@@ -1,0 +1,166 @@
+import type { Metadata } from "next";
+import { resolveFlagAction } from "@/app/staff/content-review/actions";
+import { Icon } from "@/components/Icon";
+import { StageSwitch, viewerFor, withAs } from "@/components/review/ReviewPageView";
+import styles from "@/components/review/review.module.css";
+import ui from "@/components/ui.module.css";
+import { type Counts, type GroupKind, reviewOverview } from "@/lib/server/contentReview";
+import { requirePage } from "@/lib/server/page";
+
+export const metadata: Metadata = { title: "Content review" };
+
+const KIND: Record<GroupKind, string> = { section: "Lesson", topic: "Assessment questions", brief: "Practical brief" };
+
+function Progress({ c }: { c: Counts }) {
+  const pct = (n: number) => `${c.total ? (n / c.total) * 100 : 0}%`;
+  return (
+    <div className={styles.progress} aria-hidden="true">
+      <div className={styles.progressOk} style={{ width: pct(c.approved) }} />
+      <div className={styles.progressMod} style={{ width: pct(c.waitingModerator) }} />
+    </div>
+  );
+}
+
+/**
+ * Content review overview (design.md §14, 2026-12-03): per module, progress per
+ * stage and module-wide reviewer notes, then every lesson, topic and brief.
+ * Assessors and moderators see what waits for them; SDP admins read only.
+ */
+export default async function ContentReviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ as?: string; show?: string; error?: string }>;
+}) {
+  const sp = await searchParams;
+  const path = "/staff/content-review";
+  const { ctx, actor } = await requirePage(path);
+  const viewer = viewerFor(actor, sp.as);
+  const mods = await reviewOverview(ctx, actor);
+  const showAll = sp.show === "all" || viewer.stage === null;
+  const mineOf = (c: Counts) => (viewer.stage === "assessor" ? c.waitingAssessor : viewer.stage === "moderator" ? c.waitingModerator : 0);
+  const base = withAs(path, actor, sp.as);
+  const toggle = `${base}${base.includes("?") ? "&" : "?"}show=all`;
+
+  return (
+    <div className={ui.stack} style={{ maxWidth: "64rem" }}>
+      <h1 className={ui.h1} style={{ margin: 0 }}>
+        Content review
+      </h1>
+      <p className={ui.muted} style={{ margin: 0 }}>
+        Every lesson text, question and practical brief is approved by an assessor and then by a different moderator before
+        learners see it.
+        {viewer.stage ? ` You are reviewing as ${viewer.stage}.` : " Read-only."}
+      </p>
+      <StageSwitch actor={actor} as={sp.as} path={path} />
+      {sp.error ? (
+        <p role="alert" className={ui.bannerError}>
+          {sp.error}
+        </p>
+      ) : null}
+      {viewer.stage ? (
+        <nav aria-label="Filter" className={ui.chips}>
+          <a href={base} className={showAll ? ui.chip : ui.chipActive} aria-current={showAll ? undefined : "page"}>
+            Waiting for you
+          </a>
+          <a href={toggle} className={showAll ? ui.chipActive : ui.chip} aria-current={showAll ? "page" : undefined}>
+            Everything
+          </a>
+        </nav>
+      ) : null}
+      {mods.length === 0 ? <p className={ui.muted}>Nothing to review yet. Content appears here once it is imported or written.</p> : null}
+
+      {mods.map((m) => {
+        const groups = showAll ? m.groups : m.groups.filter((g) => mineOf(g.counts) > 0);
+        const openFlags = m.flags.filter((f) => f.status === "open");
+        return (
+          <section key={m.id} className={styles.module} aria-labelledby={`m-${m.id}`}>
+            <h2 id={`m-${m.id}`} className={ui.h} style={{ margin: 0 }}>
+              {m.code} {m.title}
+            </h2>
+            <Progress c={m.counts} />
+            <p className={styles.counts}>
+              <span>
+                <strong>
+                  {m.counts.approved} of {m.counts.total}
+                </strong>{" "}
+                approved
+              </span>
+              <span>{m.counts.waitingModerator} waiting for the moderator</span>
+              <span>{m.counts.waitingAssessor} waiting for the assessor</span>
+              {m.counts.sentBack ? <span className={ui.statusWarn}>{m.counts.sentBack} sent back</span> : null}
+            </p>
+
+            {m.flags.length ? (
+              <div className={openFlags.length ? styles.boxWarn : styles.box}>
+                <p className={styles.boxTitle}>
+                  Notes for the whole module{openFlags.length ? `: ${openFlags.length} to check` : ": all checked"}
+                </p>
+                <ul className={styles.flagList}>
+                  {m.flags.map((f) => (
+                    <li key={f.id} className={styles.flag}>
+                      <p className={`${styles.flagText} ${f.status === "resolved" ? styles.flagDone : ""}`}>
+                        {f.status === "resolved" ? (
+                          <>
+                            <Icon name="correct" size={16} /> <span className={ui.srOnly}>Checked: </span>
+                          </>
+                        ) : null}
+                        {f.note}
+                        {f.sourceRef ? <span className={ui.hint}> ({f.sourceRef})</span> : null}
+                      </p>
+                      {f.status === "open" && viewer.stage ? (
+                        <form action={resolveFlagAction}>
+                          <input type="hidden" name="flagId" value={f.id} />
+                          <input type="hidden" name="back" value={base} />
+                          <button type="submit" className={ui.secondary}>
+                            Checked
+                          </button>
+                        </form>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {groups.length ? (
+              <div className={ui.tableWrap}>
+                <table className={`${ui.table} ${styles.groupTable}`}>
+                  <caption className={ui.srOnly}>
+                    {m.code}: lessons, assessment questions and briefs
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Review</th>
+                      <th scope="col">Kind</th>
+                      <th scope="col">Approved</th>
+                      <th scope="col">Sent back</th>
+                      {viewer.stage ? <th scope="col">Waiting for you</th> : null}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {groups.map((g) => (
+                      <tr key={g.href}>
+                        <td>
+                          <a href={withAs(g.href, actor, sp.as)}>{g.kind === "topic" ? g.ref : g.title}</a>
+                          {g.kind === "section" ? <div className={ui.hint}>{g.ref}</div> : null}
+                        </td>
+                        <td>{KIND[g.kind]}</td>
+                        <td>
+                          {g.counts.approved} of {g.counts.total}
+                        </td>
+                        <td>{g.counts.sentBack || ""}</td>
+                        {viewer.stage ? <td>{mineOf(g.counts) ? <strong>{mineOf(g.counts)}</strong> : "–"}</td> : null}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className={ui.muted}>Nothing in this module is waiting for you.</p>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

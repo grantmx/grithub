@@ -52,6 +52,7 @@ export default async function StaffLayout({
       label: "Assessor",
       items: [
         { href: "/staff/marking", label: "Marking queue" },
+        { href: "/staff/content-review", label: "Content review" },
         ...(isFacilitator ? [] : [{ href: "/staff/messages", label: "Messages", badge: unreadMessages || undefined }]),
         { href: "/staff/moderation-feedback", label: "Moderation feedback", badge: unseen || undefined },
         { href: "/staff/assessment-days", label: "Assessment days" },
@@ -64,6 +65,7 @@ export default async function StaffLayout({
       label: "Moderator",
       items: [
         { href: "/staff/moderation", label: "Moderation sample" },
+        { href: "/staff/content-review?as=moderator", label: "Content review" },
         { href: "/staff/materials", label: "Assessment materials" },
         { href: "/staff/appeals", label: "Appeals" },
         { href: "/staff/analytics", label: "Question analytics" },
@@ -82,7 +84,11 @@ export default async function StaffLayout({
   if (actor.roles.has("sdp_admin"))
     groups.push({
       label: "Admin",
-      items: [{ href: "/admin/people", label: "People" }],
+      items: [
+        { href: "/admin/people", label: "People" },
+        // Read-only overview; reviewers already have it in their own menu.
+        ...(actor.roles.has("assessor") || actor.roles.has("moderator") ? [] : [{ href: "/staff/content-review", label: "Content review" }]),
+      ],
     });
   return <StaffShell groups={groups}>{children}</StaffShell>;
 }

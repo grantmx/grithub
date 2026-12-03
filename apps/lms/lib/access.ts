@@ -89,6 +89,14 @@ export function requirementFor(pathname: string): Requirement {
   if (under("/staff/questions")) {
     return { kind: "roles", anyOf: ["assessor"], stepUp: true };
   }
+  // Content review (design.md §14, 2026-12-03): the lesson-text editor is for
+  // assessors; the review pages for assessors, moderators and SDP admins (read-only).
+  if (under("/staff/content-review/text")) {
+    return { kind: "roles", anyOf: ["assessor"], stepUp: true };
+  }
+  if (under("/staff/content-review")) {
+    return { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin"], stepUp: true };
+  }
   // Moderation outcomes on my decisions; Actions done.
   if (under("/staff/moderation-feedback")) {
     return { kind: "roles", anyOf: ["assessor"], stepUp: true };

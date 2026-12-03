@@ -567,7 +567,8 @@ export function parsePackage(files: PackageFiles): { pkg: ParsedPackage | null; 
           add("warning", "rubric", rubricPath, `total_marks ${totalMarks} differs from ${criteria.length} criteria × ${maxLevel} marks.`);
         }
         if (maxLevel > 1) {
-          add("warning", "rubric_model", rubricPath, `The rubric scores each criterion 0 to ${maxLevel}; the LMS records Met / Not yet met per criterion. The descriptors are imported as criterion guidance; the marking model needs a decision before this brief is used.`);
+          // Decided 2026-12-03 (design.md §14): keep Met / Not yet met; the levels are guidance only.
+          add("info", "rubric_model", rubricPath, `The rubric scores each criterion 0 to ${maxLevel}. Every level is kept as criterion guidance; the assessor records Met / Not yet met per criterion and Competent means every criterion is Met, so total_marks and pass_mark are not used.`);
         }
         const codes = new Set<string>();
         for (const c of criteria) {

@@ -363,7 +363,13 @@ export async function getQuestionForEdit(ctx: Ctx, actor: AccessContext | null, 
   await authorize(ctx, actor, QUESTION_EDITOR, "questions.view");
   const [q] = await ctx.db.select().from(questions).where(eq(questions.id, questionId));
   if (!q?.currentVersionId) throw new AssessmentError("not_found", "Question not found.");
-  const [v] = await ctx.db.select().from(questionVersions).where(eq(questionVersions.id, q.currentVersionId));
+  // Start from the newest version: one waiting for approval may be newer than the one served.
+  const [v] = await ctx.db
+    .select()
+    .from(questionVersions)
+    .where(eq(questionVersions.questionId, questionId))
+    .orderBy(desc(questionVersions.versionNo))
+    .limit(1);
   const options = await ctx.db
     .select()
     .from(answerOptions)
@@ -447,6 +453,11 @@ export async function createQuestionVersion(
         stem: input.stem.trim(),
         type,
         feedback: input.feedback.trim() || null,
+        // Keep the package's metadata; mark the edit so a re-import leaves it alone.
+        difficulty: current.version.difficulty,
+        cognitiveLevel: current.version.cognitiveLevel,
+        sourceRef: current.version.sourceRef,
+        editedInLms: true,
         maxMarks: type === "short_answer" ? criteria.reduce((s, c) => s + c.maxMarks, 0) : 1,
       })
       .returning({ id: questionVersions.id });

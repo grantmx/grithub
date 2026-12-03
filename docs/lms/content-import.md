@@ -34,7 +34,20 @@ The real import refuses to run while the dry run shows errors. It runs in one tr
 
 ## After importing
 
-Everything is **draft**. Each section text, question version and brief needs assessor approval, then approval by a different moderator (`lib/server/contentApproval.ts`). If a package changes something already approved, the importer creates a new version that waits for approval, and the approved version stays in use. Approved briefs are never changed by an import.
+Everything is **draft**. Each section text, question version and brief needs assessor approval, then approval by a different moderator (`lib/server/contentApproval.ts`). Reviewers do this in **Staff → Content review** (`/staff/content-review`, design.md §14, 2026-12-03): lessons (text and section checks together), then assessment-bank questions by curriculum topic, then practical briefs. Every reviewer note (`<!-- ADDED -->` comments and added-content-log rows) on an item must be ticked **Checked** before the item can be approved. If a package changes something already approved, the importer creates a new version that waits for approval, and the approved version stays in use. Approved briefs are never changed by an import.
+
+### Edits made in the LMS win
+
+Assessors can fix lesson text (Markdown editor) and questions (question editor) in the LMS, and the SDP admin can change a draft brief's criteria and variants. Each such edit is marked (`edited_in_lms` / `edited_in_lms_at`), and a later import **leaves the item alone**:
+
+- `[lms_edit]` (note): the item was edited in the LMS and the package hasn't changed it since the last import. Update the package to match the LMS.
+- `[lms_conflict]` (warning): the item was edited in the LMS **and** the package changed it too. The LMS version was kept; compare the two and update one of them.
+
+The import report counts these as `keptLmsEdits` and `conflicts`.
+
+### Rubrics scored 0 to 4
+
+Package rubrics that score each criterion 0 to 4 are imported with every level as criterion guidance. The LMS keeps **Met / Not yet met** per criterion, and Competent means every criterion is Met, so the rubric's `total_marks` and `pass_mark` are not used (design.md §14, 2026-12-03).
 
 ### Section narration (audio scripts)
 
@@ -52,4 +65,4 @@ A script-only change (text unchanged, so no new approval) is picked up the next 
 
 ## Validation
 
-Errors block the import: unknown component ids, a correct answer that isn't a filled option, fewer than 3 or more than 5 options, duplicate ids, missing pinned options, sections listed without a file (or files not listed), missing front matter fields, raw HTML outside code blocks (allowlist: `br`, `kbd`, `sub`, `sup`), images without alt text or with embedded data, unsafe links, and anything that looks like an email address, phone number or ID number. Warnings and notes cover thin assessment banks (fewer than 3 questions per component), components with none, modules not built yet, CSV rows with unquoted commas and the rubric marking model.
+Errors block the import: unknown component ids, a correct answer that isn't a filled option, fewer than 3 or more than 5 options, duplicate ids, missing pinned options, sections listed without a file (or files not listed), missing front matter fields, raw HTML outside code blocks (allowlist: `br`, `kbd`, `sub`, `sup`), images without alt text or with embedded data, unsafe links, and anything that looks like an email address, phone number or ID number. Warnings and notes cover thin assessment banks (fewer than 3 questions per component), components with none, modules not built yet, CSV rows with unquoted commas, rubrics scored in levels (a note: see above) and items edited in the LMS.

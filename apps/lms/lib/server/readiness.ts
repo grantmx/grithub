@@ -183,6 +183,8 @@ export async function readiness(ctx: Ctx, actor: AccessContext | null, qualifica
   const guideLink: EvidenceLink[] = guide ? [{ label: "Learner guide (PDF)", href: `${evidence}/guide/${qualificationId}` }] : [];
   const commsLog: EvidenceLink = { label: "Communication log", href: "/staff/evidence/communication" };
   const pack: EvidenceLink = { label: "Evidence pack", href: `${evidence}/pack?qualification=${qualificationId}` };
+  // Assessor then moderator approval progress (design.md §14, 2026-12-03).
+  const contentReview: EvidenceLink = { label: "Content review", href: "/staff/content-review", adminOnly: true };
 
   const build = (code: string): Omit<ReadinessItem, "code" | "section" | "title"> => {
     const st = (problems: string[]): ItemStatus => (problems.length ? "attention" : "ready");
@@ -218,7 +220,7 @@ export async function readiness(ctx: Ctx, actor: AccessContext | null, qualifica
           status: st(p),
           facts: [`${n(f.km, "knowledge module")}, ${n(f.km_sections, "section")}; each section: text, optional audio/video, one check question`],
           problems: p,
-          links: [{ label: "Programme structure", href: "/admin/assessments/coverage", adminOnly: true }],
+          links: [{ label: "Programme structure", href: "/admin/assessments/coverage", adminOnly: true }, contentReview],
         };
       }
       case "4.2.2":
@@ -240,7 +242,7 @@ export async function readiness(ctx: Ctx, actor: AccessContext | null, qualifica
           status: st(p),
           facts: [`${n(f.formative_published, "published formative")}, ${n(f.summative_published, "published summative")}`, `${n(f.briefs_published, "practical brief")}`, "Workplace: not applicable (4.4)"],
           problems: p,
-          links: [{ label: "Blueprints", href: "/admin/assessments", adminOnly: true }, { label: "Practical briefs", href: "/admin/practical", adminOnly: true }],
+          links: [{ label: "Blueprints", href: "/admin/assessments", adminOnly: true }, { label: "Practical briefs", href: "/admin/practical", adminOnly: true }, contentReview],
         };
       }
       case "4.2.4": {

@@ -22,7 +22,7 @@ import type { ServerCtx } from "./context";
  * gives the same rules friendly errors and does the follow-on step when a
  * moderator approves (activate the question version or publish the text).
  *
- * No screens yet: approval screens go through the design gate (CLAUDE.md).
+ * Screens: /staff/content-review (lib/server/contentReview.ts, design.md §14, 2026-12-03).
  */
 
 export type ApprovalTargetType = "question_version" | "content_item" | "practical_brief";
@@ -31,7 +31,7 @@ export type ApprovalOutcome = "approved" | "changes_requested";
 
 export class ApprovalError extends Error {
   constructor(
-    public readonly code: "not_found" | "order" | "same_person" | "already",
+    public readonly code: "not_found" | "order" | "same_person" | "already" | "flags",
     message: string,
   ) {
     super(message);
@@ -92,17 +92,27 @@ export async function isApproved(ctx: DbCtx, type: ApprovalTargetType, id: strin
   return (await reviewState(ctx, type, id, version)).approved;
 }
 
-/**
- * Record an assessor or moderator review. A moderator approval of a question
- * version makes it the version served (the question becomes active); of a
- * content item, it publishes that text and unpublishes the version it replaces.
- */
-export async function recordReview(
-  ctx: Ctx,
-  actor: AccessContext | null,
-  input: { type: ApprovalTargetType; targetId: string; stage: ApprovalStage; outcome: ApprovalOutcome; note?: string },
-): Promise<{ approved: boolean }> {
-  const a = await authorize(ctx, actor, STAGE_ROLE[input.stage], `content.review.${input.stage}`);
+/** The item review flags hang off: the question, the section, or the brief itself. */
+export async function flagOwner(
+  ctx: DbCtx,
+  type: ApprovalTargetType,
+  id: string,
+): Promise<{ type: "question" | "section" | "practical_brief"; id: string } | null> {
+  if (type === "question_version") {
+    const [v] = await ctx.db.select({ q: questionVersions.questionId }).from(questionVersions).where(eq(questionVersions.id, id));
+    return v ? { type: "question", id: v.q } : null;
+  }
+  if (type === "content_item") {
+    const [c] = await ctx.db.select({ s: contentItems.sectionId }).from(contentItems).where(eq(contentItems.id, id));
+    return c ? { type: "section", id: c.s } : null;
+  }
+  return { type: "practical_brief", id };
+}
+
+export type ReviewInput = { type: ApprovalTargetType; targetId: string; stage: ApprovalStage; outcome: ApprovalOutcome; note?: string };
+
+/** Check one review against the workflow rules; returns the version it applies to. */
+async function checkReview(ctx: Ctx, userId: string, input: ReviewInput): Promise<number> {
   const version = await targetVersion(ctx, input.type, input.targetId);
   if (version === null) throw new ApprovalError("not_found", "That item no longer exists.");
   const state = await reviewState(ctx, input.type, input.targetId, version);
@@ -110,10 +120,57 @@ export async function recordReview(
   if (mine?.outcome === "approved") throw new ApprovalError("already", "This version is already approved at this stage.");
   if (input.stage === "moderator" && input.outcome === "approved") {
     if (state.assessor?.outcome !== "approved") throw new ApprovalError("order", "An assessor must approve this version first.");
-    if (state.assessor.reviewerId === a.userId) {
+    if (state.assessor.reviewerId === userId) {
       throw new ApprovalError("same_person", "You approved this as the assessor; a different moderator must approve it.");
     }
   }
+  if (input.outcome === "approved") {
+    // Every reviewer note on the item must be ticked Checked first (design.md §14, 2026-12-03).
+    const owner = await flagOwner(ctx, input.type, input.targetId);
+    if (owner) {
+      const [open] = await ctx.db
+        .select({ id: reviewFlags.id })
+        .from(reviewFlags)
+        .where(and(eq(reviewFlags.targetType, owner.type), eq(reviewFlags.targetId, owner.id), eq(reviewFlags.status, "open")))
+        .limit(1);
+      if (open) throw new ApprovalError("flags", "Tick every reviewer note as checked before approving.");
+    }
+  }
+  return version;
+}
+
+/**
+ * Record an assessor or moderator review. A moderator approval of a question
+ * version makes it the version served (the question becomes active); of a
+ * content item, it publishes that text and unpublishes the version it replaces.
+ */
+export async function recordReview(ctx: Ctx, actor: AccessContext | null, input: ReviewInput): Promise<{ approved: boolean }> {
+  const a = await authorize(ctx, actor, STAGE_ROLE[input.stage], `content.review.${input.stage}`);
+  const version = await checkReview(ctx, a.userId, input);
+  return applyReview(ctx, a.userId, input, version);
+}
+
+/**
+ * Approve every item shown on one review page (design.md §14, 2026-12-03:
+ * "Approve all"). All items are checked first, so nothing is recorded when any
+ * one of them can't be approved; each approval is still its own record.
+ */
+export async function approveAll(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  stage: ApprovalStage,
+  items: { type: ApprovalTargetType; targetId: string }[],
+): Promise<{ approved: number }> {
+  const a = await authorize(ctx, actor, STAGE_ROLE[stage], `content.review.${stage}`);
+  const inputs: ReviewInput[] = items.map((i) => ({ ...i, stage, outcome: "approved" }));
+  const versions: number[] = [];
+  for (const input of inputs) versions.push(await checkReview(ctx, a.userId, input));
+  for (const [i, input] of inputs.entries()) await applyReview(ctx, a.userId, input, versions[i]!);
+  return { approved: inputs.length };
+}
+
+async function applyReview(ctx: Ctx, userId: string, input: ReviewInput, version: number): Promise<{ approved: boolean }> {
+  const a = { userId };
   const note = input.note?.trim().slice(0, 2000) || null;
 
   await ctx.db.transaction(async (tx) => {
