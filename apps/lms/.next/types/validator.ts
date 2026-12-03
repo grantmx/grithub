@@ -893,6 +893,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/api/cron/section-audio/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/section-audio">> = Specific
+  const handler = {} as typeof import("../../app/api/cron/section-audio/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/api/cron/weekly-digest/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/weekly-digest">> = Specific

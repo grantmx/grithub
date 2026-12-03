@@ -579,4 +579,9 @@ describe("Form 5 readiness and QCTO panel routes per role", () => {
   it("the nightly backup cron endpoint is reachable without a session (CRON_SECRET checked in the handler)", () => {
     expect(decide(requirementFor("/api/cron/nightly-backup"), null).result).toBe("allow");
   });
+
+  it("the section narration cron endpoint is reachable without a session (CRON_SECRET checked in the handler)", () => {
+    expect(decide(requirementFor("/api/cron/section-audio"), null).result).toBe("allow");
+    expect(decide(requirementFor("/api/cron/section-audio/extra"), null).result).toBe("signin");
+  });
 });

@@ -37,6 +37,7 @@ import {
   diffTraceability,
 } from "@/lib/contentImport/parse";
 import { type Finding, sha256 } from "@/lib/contentImport/text";
+import { DEFAULT_AUDIO_LANGUAGE as PACKAGE_LANGUAGE } from "@/lib/audioLanguages";
 import { writeAudit } from "./audit";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
@@ -322,14 +323,14 @@ export async function importPackage(
       }
 
       for (const [kind, script] of [["audio", s.audioScript], ["video", s.videoOutline]] as const) {
-        const [mx] = await tx.select().from(sectionMediaScripts).where(and(eq(sectionMediaScripts.sectionId, sid), eq(sectionMediaScripts.kind, kind)));
+        const [mx] = await tx.select().from(sectionMediaScripts).where(and(eq(sectionMediaScripts.sectionId, sid), eq(sectionMediaScripts.kind, kind), eq(sectionMediaScripts.language, PACKAGE_LANGUAGE)));
         if (!script) {
           if (mx) {
             await tx.delete(sectionMediaScripts).where(eq(sectionMediaScripts.id, mx.id));
             counts.mediaScripts.removed += 1;
           }
         } else if (!mx) {
-          await tx.insert(sectionMediaScripts).values({ sectionId: sid, kind, script, tenantId: tenant });
+          await tx.insert(sectionMediaScripts).values({ sectionId: sid, kind, script, language: PACKAGE_LANGUAGE, tenantId: tenant });
           bump(counts.mediaScripts, "created");
         } else if (mx.script !== script) {
           await tx.update(sectionMediaScripts).set({ script }).where(eq(sectionMediaScripts.id, mx.id));

@@ -190,6 +190,13 @@
       "when": 1794738686858,
       "tag": "0026_content_approval_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796292766607,
+      "tag": "0027_section_audio",
+      "breakpoints": true
     }
   ]
 }

@@ -73,6 +73,8 @@ export type AuditAction =
   | "content.review.recorded"
   | "content.flag.resolved"
   | "content.import.completed"
+  | "content.audio.generated"
+  | "content.audio.failed"
   | "practical.submission.started"
   | "practical.evidence.added"
   | "practical.evidence.removed"

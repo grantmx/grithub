@@ -12,6 +12,10 @@
     {
       "path": "/api/cron/nightly-backup",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/section-audio",
+      "schedule": "30 1 * * *"
     }
   ]
 }

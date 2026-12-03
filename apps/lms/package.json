@@ -15,9 +15,11 @@
     "load:sessions": "tsx scripts/load-test-sessions.ts",
     "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
     "email:template": "tsx scripts/build-email-template.ts",
-    "content:import": "tsx scripts/import-content.ts"
+    "content:import": "tsx scripts/import-content.ts",
+    "content:audio": "tsx scripts/generate-audio.ts"
   },
   "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.81.0",
     "@mux/mux-player-react": "^3.13.4",
     "@simplewebauthn/browser": "14.0.0",
     "@simplewebauthn/server": "14.0.3",

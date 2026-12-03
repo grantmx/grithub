@@ -50,7 +50,7 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/forbidden$/,
   /^\/api\/health$/,
   // Vercel Cron: authenticated by CRON_SECRET inside each handler.
-  /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup)$/,
+  /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup|section-audio)$/,
 ];
 
 export function requirementFor(pathname: string): Requirement {

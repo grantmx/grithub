@@ -9,13 +9,20 @@ import {
   libraryResources,
   modules,
   qualifications,
+  sectionAudio,
   sectionProgress,
   sectionQuestionPools,
   sections,
   users,
 } from "db";
 import type { AccessContext } from "@/lib/access";
+import {
+  type AudioLanguage,
+  DEFAULT_AUDIO_LANGUAGE,
+  isAudioLanguage,
+} from "@/lib/audioLanguages";
 import type { ServerCtx } from "./context";
+import { type SectionNarration, narrationForSection } from "./sectionAudio";
 
 /**
  * Learner-facing reads and progress writes. Every function checks that the
@@ -299,6 +306,8 @@ export type SectionPage = {
   /** Markdown of the section's published text items, in order. */
   texts: { id: string; body: string }[];
   media: SectionMedia[];
+  /** Generated narration of the section's audio script, when ready (sectionAudio.ts). */
+  narration: SectionNarration | null;
   outline: OutlineModule[];
   position: { index: number; total: number };
   prevId: string | null;
@@ -358,6 +367,11 @@ export async function getSectionPage(
     .select({ id: sectionQuestionPools.id })
     .from(sectionQuestionPools)
     .where(eq(sectionQuestionPools.sectionId, sectionId));
+  const narration = await narrationForSection(
+    ctx,
+    sectionId,
+    learnerAudioLanguage(),
+  );
 
   return {
     enrolmentId,
@@ -383,6 +397,7 @@ export async function getSectionPage(
         transcriptIsSectionText: i.transcriptIsSectionText,
         captionsLanguage: i.captionsLanguage,
       })),
+    narration,
     outline,
     position: {
       index: moduleSections.findIndex((s) => s.id === sectionId) + 1,
@@ -520,6 +535,53 @@ export async function getMediaForLearner(
   if (!item) throw new LearningError("not_found", "Media not found.");
   await enrolmentForSection(ctx, actor, item.sectionId);
   return item;
+}
+
+/**
+ * The language a learner hears narration in. English for everyone today
+ * (design decision 2026-12-03); a learner preference can replace this later.
+ */
+export function learnerAudioLanguage(): AudioLanguage {
+  return DEFAULT_AUDIO_LANGUAGE;
+}
+
+/** Stored narration file for an enrolled learner (playback link issued by the caller). */
+export async function getNarrationForLearner(
+  ctx: Pick<ServerCtx, "db">,
+  actor: AccessContext,
+  narrationId: string,
+): Promise<{ pathname: string }> {
+  const [row] = await ctx.db
+    .select({
+      sectionId: sectionAudio.sectionId,
+      language: sectionAudio.language,
+    })
+    .from(sectionAudio)
+    .where(and(eq(sectionAudio.id, narrationId), eq(sectionAudio.status, "ready")));
+  if (!row || !isAudioLanguage(row.language))
+    throw new LearningError("not_found", "Audio not found.");
+  await enrolmentForSection(ctx, actor, row.sectionId);
+  // Re-check through the same rule the page uses (current script, published section).
+  const [published] = await ctx.db
+    .select({ id: contentItems.id })
+    .from(contentItems)
+    .where(
+      and(
+        eq(contentItems.sectionId, row.sectionId),
+        eq(contentItems.kind, "text"),
+        eq(contentItems.status, "published"),
+      ),
+    )
+    .limit(1);
+  const current = await narrationForSection(ctx, row.sectionId, row.language);
+  if (!published || current?.id !== narrationId)
+    throw new LearningError("not_found", "Audio not found.");
+  const [file] = await ctx.db
+    .select({ pathname: sectionAudio.blobPathname })
+    .from(sectionAudio)
+    .where(eq(sectionAudio.id, narrationId));
+  if (!file?.pathname) throw new LearningError("not_found", "Audio not found.");
+  return { pathname: file.pathname };
 }
 
 /** Digital library: published resources for each programme the learner is in. */

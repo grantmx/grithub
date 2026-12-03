@@ -13,7 +13,8 @@
  *   hls.js runs in a blob: worker.
  * - Vercel Blob: browsers upload evidence and learner guides straight to
  *   vercel.com/api/blob; evidence images load from signed links on
- *   *.blob.vercel-storage.com (via /evidence/:id redirects).
+ *   *.blob.vercel-storage.com (via /evidence/:id redirects); section
+ *   narration MP3s play from signed links there too (media-src).
  * - img-src allows any https: image because staff-authored Markdown may
  *   reference images by https URL (lib/markdown.tsx only allows https or /).
  */
@@ -31,7 +32,12 @@ export function contentSecurityPolicy(opts: { dev: boolean }): string {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "font-src": ["'self'", "data:"],
-    "media-src": ["'self'", "blob:", "https://*.mux.com"],
+    "media-src": [
+      "'self'",
+      "blob:",
+      "https://*.mux.com",
+      "https://*.blob.vercel-storage.com",
+    ],
     "connect-src": [
       "'self'",
       "https://*.mux.com",

@@ -261,6 +261,7 @@ describe("tenancy readiness", () => {
       "glossary_terms",
       "section_glossary_terms",
       "section_media_scripts",
+      "section_audio",
       "review_flags",
       "content_approvals",
     ]) {

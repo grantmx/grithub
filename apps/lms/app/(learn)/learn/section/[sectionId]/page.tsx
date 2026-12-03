@@ -90,6 +90,7 @@ export default async function SectionPage({
           media={page.media}
           texts={page.texts}
           posterUrls={posters}
+          narration={page.narration}
         />
 
         <FacilitatorNotes notes={notes} />

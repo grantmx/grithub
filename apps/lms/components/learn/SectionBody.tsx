@@ -1,19 +1,24 @@
 import { Markdown } from "@/lib/markdown";
 import type { SectionMedia } from "@/lib/server/learning";
+import type { SectionNarration } from "@/lib/server/sectionAudio";
 import { formatDuration, formatSize } from "@/lib/server/mux";
+import { AudioBar } from "./AudioBar";
 import { MediaBlock } from "./MediaBlock";
 import styles from "./learn.module.css";
 
 /**
  * Section content: optional featured media first (each with its transcript),
- * then the text, which is the lesson. With no media the page is just text.
+ * then the section narration (with its script as the transcript), then the
+ * text, which is the lesson. With no media the page is just text.
  */
 export function SectionBody({
   media,
   texts,
   posterUrls = {},
+  narration = null,
 }: {
   media: SectionMedia[];
+  narration?: SectionNarration | null;
   texts: { id: string; body: string }[];
   posterUrls?: Record<string, string | null>;
 }) {
@@ -49,6 +54,20 @@ export function SectionBody({
           ) : null}
         </div>
       ))}
+      {narration ? (
+        <div>
+          <AudioBar
+            narrationId={narration.id}
+            durationLabel={formatDuration(narration.durationSeconds)}
+            sizeLabel={formatSize(narration.sizeBytes)}
+            durationSeconds={narration.durationSeconds}
+          />
+          <details className={styles.transcript}>
+            <summary>Transcript</summary>
+            <div className={styles.transcriptBody}>{narration.transcript}</div>
+          </details>
+        </div>
+      ) : null}
       {texts.map((t) => (
         <Markdown key={t.id} source={t.body} />
       ))}

@@ -6,6 +6,7 @@ import {
   integer,
   pgTable,
   primaryKey,
+  bigint,
   smallint,
   text,
   timestamp,
@@ -19,6 +20,7 @@ import {
   approvalTarget,
   lifecycleStatus,
   mediaScriptKind,
+  sectionAudioStatus,
   reviewFlagSource,
   reviewFlagStatus,
   reviewFlagTarget,
@@ -149,16 +151,68 @@ export const sectionMediaScripts = pgTable(
       .notNull()
       .references(() => sections.id, { onDelete: "cascade" }),
     kind: mediaScriptKind().notNull(),
+    // BCP 47 language of the script ("en" today; one row per language later).
+    language: text().notNull().default("en"),
     script: text().notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
-    uniqueIndex("section_media_scripts_section_kind_uq").on(
+    uniqueIndex("section_media_scripts_section_kind_lang_uq").on(
       tenantKey(t.tenantId),
       t.sectionId,
       t.kind,
+      t.language,
     ),
+  ],
+);
+
+/**
+ * Narration generated from a section's audio script, one per section and
+ * language (lib/server/sectionAudio.ts). Made only once the section text is
+ * approved, and remade when the script, voice or model changes (script_hash).
+ * The MP3 is private (Vercel Blob) and reaches learners only through a
+ * short-lived signed link issued after an enrolment check.
+ */
+export const sectionAudio = pgTable(
+  "section_audio",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    sectionId: uuid()
+      .notNull()
+      .references(() => sections.id, { onDelete: "cascade" }),
+    language: text().notNull().default("en"),
+    status: sectionAudioStatus().notNull().default("pending"),
+    // sha256 of script + voice + model + format: what the stored audio was (or is to be) made from.
+    scriptHash: text().notNull(),
+    // Hash of the audio that is currently stored, if any (kept while a new version is pending).
+    readyHash: text(),
+    blobPathname: text(),
+    sizeBytes: bigint({ mode: "number" }),
+    durationSeconds: integer(),
+    characters: integer(),
+    voiceId: text(),
+    modelId: text(),
+    attempts: integer().notNull().default(0),
+    // Short error code only (e.g. "http_429"); never script text or personal data.
+    lastError: text(),
+    generatedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("section_audio_section_lang_uq").on(
+      tenantKey(t.tenantId),
+      t.sectionId,
+      t.language,
+    ),
+    index("section_audio_status_idx").on(t.status),
+    check(
+      "section_audio_ready_has_file",
+      sql`${t.readyHash} IS NULL OR (${t.blobPathname} IS NOT NULL AND ${t.sizeBytes} > 0)`,
+    ),
+    check("section_audio_attempts_nonneg", sql`${t.attempts} >= 0`),
   ],
 );
 

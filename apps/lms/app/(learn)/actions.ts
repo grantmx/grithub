@@ -7,7 +7,9 @@ import {
   LearningError,
   completeSection,
   getMediaForLearner,
+  getNarrationForLearner,
 } from "@/lib/server/learning";
+import { evidenceStore } from "@/lib/server/evidenceStore";
 import {
   playbackGrant,
   readMuxConfig,
@@ -108,6 +110,31 @@ export async function completeSectionAction(form: FormData): Promise<void> {
     throw e;
   }
   redirect(sectionUrl(sectionId, "?completed=1#complete"));
+}
+
+/** How long a narration link works: long enough to listen, pause and come back. */
+const NARRATION_LINK_TTL_MS = 2 * 60 * 60 * 1000;
+
+export type NarrationGrant = { available: true; url: string } | { available: false };
+
+/**
+ * Called only when the learner presses Listen on a section's narration:
+ * checks enrolment, then returns a short-lived signed link to the private MP3.
+ */
+export async function getNarrationAction(
+  narrationId: string,
+): Promise<NarrationGrant> {
+  const { ctx, actor } = await requireActor();
+  await enforceRateLimit(ctx, RATE_LIMITS.mediaPlayback, actor.userId);
+  try {
+    const { pathname } = await getNarrationForLearner(ctx, actor, checkId(narrationId));
+    const store = evidenceStore();
+    if (store.kind === "none") return { available: false };
+    return { available: true, url: await store.signedGetUrl(pathname, NARRATION_LINK_TTL_MS) };
+  } catch (e) {
+    if (e instanceof LearningError || e instanceof InputError) return { available: false };
+    throw e;
+  }
 }
 
 /**

@@ -182,6 +182,13 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - The rubric's expected results and assessor notes go to `practical_briefs.marking_guide` (staff only); criteria descriptors become criterion guidance.
 - **Consequences:** nothing new reaches learners until approval screens exist (they need the design gate); until then reviews can only be recorded by server code or tests. Package rubrics that score 0 to 4 don't fit the Met / Not yet met practical marking model yet and need a decision before use.
 
+## ADR-020: Section narration with ElevenLabs
+
+- **Status:** Accepted (2026-12-03). Design-gate answers in design.md §14.
+- **Context:** Content packages carry an `audio_script` per section. Learners on mixed connections benefit from hearing the section, and more languages are planned.
+- **Decision:** Narrate each section's audio script with ElevenLabs text-to-speech (`eleven_v4`, one voice, MP3 64 kbps) once the section text is approved. `section_audio` (one row per section and language, tenant-ready) records a hash of script + voice + model + format, so only changes are regenerated; files live in the private Blob store and are opened through a signed link issued after an enrolment check. Generation runs from a daily cron and an SDP-admin CLI (`content:audio`), never from a learner request. Audit entries hold section ids, language and counts only.
+- **Consequences:** ElevenLabs credits are spent per approved script version (~1 credit per character; the JavaScript Programmer package is ~54,000 characters). Narration appears the day after approval unless the CLI is run. Audio is hidden whenever the stored file no longer matches the current script. Adding a language needs its own scripts (no machine translation yet).
+
 ## Open questions
 
 ### Compliance and governance

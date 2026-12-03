@@ -36,7 +36,8 @@
         "BACKUP_BLOB_READ_WRITE_TOKEN",
         "BACKUP_STORE",
         "RESTORE_DATABASE_URL",
-        "LMS_DEV_LOGIN_EMAIL"
+        "LMS_DEV_LOGIN_EMAIL",
+        "ELEVENLABS_API_KEY"
       ]
     },
     "test": {

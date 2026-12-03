@@ -221,3 +221,10 @@ export const reviewFlagStatus = pgEnum("review_flag_status", ["open", "resolved"
 
 // Optional scripts for audio and video production; never the learner's text.
 export const mediaScriptKind = pgEnum("media_script_kind", ["audio", "video"]);
+
+// Narration generated from a section's audio script (ElevenLabs text-to-speech).
+export const sectionAudioStatus = pgEnum("section_audio_status", [
+  "pending",
+  "ready",
+  "failed",
+]);
