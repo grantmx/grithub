@@ -569,6 +569,51 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/staff/content-review/brief/[briefId]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/staff/content-review/brief/[briefId]">> = Specific
+  const handler = {} as typeof import("../../app/staff/content-review/brief/[briefId]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/staff/content-review/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/staff/content-review">> = Specific
+  const handler = {} as typeof import("../../app/staff/content-review/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/staff/content-review/section/[sectionId]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/staff/content-review/section/[sectionId]">> = Specific
+  const handler = {} as typeof import("../../app/staff/content-review/section/[sectionId]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/staff/content-review/text/[itemId]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/staff/content-review/text/[itemId]">> = Specific
+  const handler = {} as typeof import("../../app/staff/content-review/text/[itemId]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/staff/content-review/topic/[moduleId]/[topicRef]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/staff/content-review/topic/[moduleId]/[topicRef]">> = Specific
+  const handler = {} as typeof import("../../app/staff/content-review/topic/[moduleId]/[topicRef]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/staff/discussions/board/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/staff/discussions/board">> = Specific

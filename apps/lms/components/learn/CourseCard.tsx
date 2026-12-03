@@ -9,13 +9,21 @@ import styles from "./learn.module.css";
  * title, NQF level, short description and "I'm interested" (interest only,
  * never an enrolment). Plain form posts, so it works without JavaScript.
  */
-export function CourseCard({ c }: { c: CatalogueCourse }) {
+export function CourseCard({
+  c,
+  headingLevel = 4,
+}: {
+  c: CatalogueCourse;
+  /** 3 on Home's Featured row (under an h2); 4 under Learn's topic headings. */
+  headingLevel?: 3 | 4;
+}) {
   const titleId = `course-${c.id}`;
+  const Heading = headingLevel === 3 ? "h3" : "h4";
   return (
     <article className={styles.card} aria-labelledby={titleId}>
-      <h4 id={titleId} className={styles.cardTitle}>
+      <Heading id={titleId} className={styles.cardTitle}>
         {c.title}
-      </h4>
+      </Heading>
       <p className={styles.muted}>NQF level {c.nqfLevel}</p>
       {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
       <form action={courseInterestAction} className={styles.interest}>

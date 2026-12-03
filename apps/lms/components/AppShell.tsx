@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { savePreferencesAction } from "@/app/(learn)/actions";
 import { signOut } from "@/app/account/actions";
 import type { Preferences } from "@/lib/server/preferences";
+import { HeaderMenu } from "./HeaderMenu";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons.generated";
 import { NavDrawer } from "./NavDrawer";
@@ -12,7 +13,7 @@ type NavItem = { href: string; label: string; icon: IconName };
 
 /** Main destinations (design.md §3, §14 2026-11-14). */
 export const LEARNER_NAV: NavItem[] = [
-  { href: "/", label: "Dashboard Home", icon: "home" },
+  { href: "/", label: "Dashboard", icon: "home" },
   { href: "/learn", label: "Learn", icon: "learn" },
   { href: "/library", label: "Library", icon: "library" },
   { href: "/messages", label: "Messages", icon: "messages" },
@@ -31,22 +32,18 @@ const SIZES: { value: Preferences["textSize"]; label: string; name: string }[] =
     { value: "xl", label: "XL", name: "Extra large" },
   ];
 
-// White by default (design.md §14, 2026-11-11): the stored "system" value
-// means light, and the phone/laptop setting is not followed.
-const THEMES: { value: Preferences["theme"]; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
-
 /**
- * Learner shell (design.md §3, §14 2026-11-14): a full-width header (menu
- * button, logo, search slot for later, notifications bell) above a left
- * sidebar. Laptops (900px and up): the icon button left of the logo collapses
- * the sidebar to icons instantly (CSS only), remembered in a cookie.
+ * Learner shell (design.md §3, §14 2026-11-14 and 2026-12-03): a full-width
+ * header (phone ☰, logo, search slot for later, notifications bell, Display
+ * popover with text size, avatar popover with Profile, a Dark mode switch and
+ * Sign out) above a left sidebar. The header is the same on every screen size.
+ * Theme is white by default (2026-11-11): the stored "system" value means light.
+ * Laptops (900px and up): "Collapse" at the foot of the sidebar shrinks it to
+ * icons instantly (CSS only), remembered in a cookie.
  * Below 900px: ☰ opens the same sidebar as a drawer.
- * Sidebar: Home · Learn · Library · Messages, then Help, Display
- * (text size and theme) and Sign out. Plain forms, so everything except the
- * drawer animation works without JavaScript.
+ * Sidebar: Home · Learn · Library · Messages, then Help. Plain forms and
+ * <details>, so everything except the drawer animation works without
+ * JavaScript.
  */
 export function AppShell({
   prefs,
@@ -99,85 +96,77 @@ export function AppShell({
         </span>
         <span className={styles.srOnly}>{unreadLabel}</span>
       </a>
-      <NavLink href="/profile" className={styles.iconButton}>
-        <Icon name="profile" size={24} />
-        <span className={styles.srOnly}>Profile</span>
-      </NavLink>
+      <HeaderMenu label="Display" summary={<Icon name="textSize" size={24} />}>
+        <form action={savePreferencesAction}>
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Text size</legend>
+            <div className={styles.segmented}>
+              {SIZES.map((s) => (
+                <button
+                  key={s.value}
+                  type="submit"
+                  name="textSize"
+                  value={s.value}
+                  className={styles.segment}
+                  aria-pressed={prefs.textSize === s.value}
+                  aria-label={`${s.name} text`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </form>
+      </HeaderMenu>
+      <HeaderMenu
+        label="Account menu"
+        summary={<Icon name="profile" size={24} />}
+      >
+        <ul className={styles.menuList}>
+          <li>
+            <NavLink href="/profile" className={styles.menuItem}>
+              <Icon name="profile" size={20} />
+              Profile
+            </NavLink>
+          </li>
+          <li>
+            {/* A plain form post, so the switch works without JavaScript. */}
+            <form action={savePreferencesAction}>
+              <button
+                type="submit"
+                name="theme"
+                value={dark ? "light" : "dark"}
+                role="switch"
+                aria-checked={dark}
+                className={styles.menuItem}
+              >
+                Dark mode
+                <span className={styles.switch} aria-hidden="true" />
+              </button>
+            </form>
+          </li>
+          <li className={styles.menuDivider}>
+            <form action={signOut}>
+              <button type="submit" className={styles.menuItem}>
+                <Icon name="logout" size={20} />
+                Sign out
+              </button>
+            </form>
+          </li>
+        </ul>
+      </HeaderMenu>
     </>
   );
 
   const sidebar = (
-    <>
-      <nav aria-label="Main" className={styles.sideNav}>
-        <ul className={styles.navList}>
-          {LEARNER_NAV.map((item) => link(item))}
-        </ul>
-        <ul className={styles.navList}>
-          {LEARNER_ACCOUNT_NAV.map((item) => link(item))}
-        </ul>
-      </nav>
-
-      <div className={styles.sideFoot}>
-        <details className={styles.display}>
-          <summary className={styles.navLink}>
-            <span className={styles.iconWrap}>
-              <Icon name="textSize" size={24} />
-            </span>
-            <span className={styles.label}>Display</span>
-          </summary>
-          <div className={styles.displayPanel}>
-            <form action={savePreferencesAction}>
-              <fieldset className={styles.fieldset}>
-                <legend className={styles.legend}>Text size</legend>
-                <div className={styles.segmented}>
-                  {SIZES.map((s) => (
-                    <button
-                      key={s.value}
-                      type="submit"
-                      name="textSize"
-                      value={s.value}
-                      className={styles.segment}
-                      aria-pressed={prefs.textSize === s.value}
-                      aria-label={`${s.name} text`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            </form>
-            <form action={savePreferencesAction}>
-              <fieldset className={styles.fieldset}>
-                <legend className={styles.legend}>Theme</legend>
-                <div className={styles.segmented}>
-                  {THEMES.map((t) => (
-                    <button
-                      key={t.value}
-                      type="submit"
-                      name="theme"
-                      value={t.value}
-                      className={styles.segment}
-                      aria-pressed={(dark ? "dark" : "light") === t.value}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            </form>
-          </div>
-        </details>
-
-        <form action={signOut}>
-          <button type="submit" className={styles.navLink}>
-            <span className={styles.iconWrap}>
-              <Icon name="logout" size={24} />
-            </span>
-            <span className={styles.label}>Sign out</span>
-          </button>
-        </form>
-      </div>
-    </>
+    <nav aria-label="Main" className={styles.sideNav}>
+      <ul className={styles.navList}>
+        {LEARNER_NAV.map((item) => link(item))}
+      </ul>
+      <ul className={styles.navList}>
+        {LEARNER_ACCOUNT_NAV.map((item) => link(item))}
+      </ul>
+    </nav>
   );
 
   return (

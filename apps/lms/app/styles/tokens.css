@@ -61,8 +61,10 @@
   --radius-card: 10px;
   --radius-pill: 999px;
 
-  /* Elevation: borders first; one shadow level for overlays only */
+  /* Elevation: overlays, plus a soft lift for cards and panels on the grey
+     learner page (design.md §14, 2026-12-03). */
   --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.12);
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.08);
 
   /* Focus */
   --focus-ring-width: 2px;
@@ -70,20 +72,25 @@
 
   /* Colour — light (contrast vs bg noted in design.md) */
   --color-bg: #ffffff;
+  /* Learner main area behind cards (2026-12-03). Muted, link, success and
+     danger were darkened the same day so they pass 4.5:1 on it too. */
+  --color-page: #f4f5f7;
   --color-surface: #ffffff;
   --color-surface-sunken: #f0f0f0; /* apps/web --dove */
+  --color-card-border: transparent; /* light cards: shadow, no border */
+  --color-tile: #fdecee; /* row tiles: GRIT red tint behind a red icon */
   --color-text: #2e303b;
-  --color-text-muted: #6c757d; /* apps/web --gray-600 */
+  --color-text-muted: #5f666d; /* 5.3:1 on --color-page */
   --color-border: #cccccc; /* apps/web border grey */
   --color-accent: #2e303b; /* charcoal: secondary buttons, selected, focus */
   --color-focus: #1565c0; /* field focus border + label (5.8:1) */
   --color-on-accent: #ffffff;
-  --color-link: #4c7b9a; /* apps/web --ocean, links only */
+  --color-link: #436d89; /* apps/web --ocean, darkened: 5.1:1 on page */
   --color-brand: #e92938; /* logo/accents and large text only */
   --color-primary: #e92938; /* primary buttons: large bold text only (4.34:1) */
   --color-on-primary: #ffffff;
-  --color-success: #198754; /* apps/web --green */
-  --color-danger: #dc3545; /* apps/web --red */
+  --color-success: #157347; /* 5.4:1 on page */
+  --color-danger: #b02a37; /* 6.0:1 on page */
   --color-warning: #8a5a00;
 
   color-scheme: light;
@@ -100,8 +107,12 @@
 
 :root[data-theme="dark"] {
   --color-bg: #15161b;
+  --color-page: #15161b;
   --color-surface: #1e2028;
   --color-surface-sunken: #121318;
+  --color-card-border: #2e313c; /* dark cards: thin border, no shadow */
+  --color-tile: #3a1f24;
+  --shadow-card: none;
   --color-text: #e8e9ee;
   --color-text-muted: #a6a9b6;
   --color-border: #6b6f7d;
@@ -121,20 +132,24 @@
 /* Element-level light override (staff screens are light-only in the MVP). */
 [data-theme="light"]:not(:root) {
   --color-bg: #ffffff;
+  --color-page: #f4f5f7;
   --color-surface: #ffffff;
   --color-surface-sunken: #f0f0f0; /* apps/web --dove */
+  --color-card-border: transparent;
+  --color-tile: #fdecee;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.08);
   --color-text: #2e303b;
-  --color-text-muted: #6c757d; /* apps/web --gray-600 */
+  --color-text-muted: #5f666d;
   --color-border: #cccccc; /* apps/web border grey */
   --color-accent: #2e303b; /* charcoal: secondary buttons, selected, focus */
   --color-focus: #1565c0; /* field focus border + label (5.8:1) */
   --color-on-accent: #ffffff;
-  --color-link: #4c7b9a; /* apps/web --ocean, links only */
+  --color-link: #436d89;
   --color-brand: #e92938;
   --color-primary: #e92938; /* primary buttons: large bold text only (4.34:1) */
   --color-on-primary: #ffffff;
-  --color-success: #198754; /* apps/web --green */
-  --color-danger: #dc3545; /* apps/web --red */
+  --color-success: #157347;
+  --color-danger: #b02a37;
   --color-warning: #8a5a00;
   color-scheme: light;
   background: var(--color-bg);
@@ -144,8 +159,12 @@
 /* Element-level dark override (learner Display menu: Dark). */
 [data-theme="dark"]:not(:root) {
   --color-bg: #15161b;
+  --color-page: #15161b;
   --color-surface: #1e2028;
   --color-surface-sunken: #121318;
+  --color-card-border: #2e313c; /* dark cards: thin border, no shadow */
+  --color-tile: #3a1f24;
+  --shadow-card: none;
   --color-text: #e8e9ee;
   --color-text-muted: #a6a9b6;
   --color-border: #6b6f7d;

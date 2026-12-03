@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { safeNext } from "@/lib/access";
@@ -51,6 +52,10 @@ export async function savePreferencesAction(form: FormData): Promise<void> {
     textSize: optionalText(form, "textSize", 100),
     theme: optionalText(form, "theme", 100),
   });
+  // The preferences render in the shared learner layout. Redirecting back to
+  // the same URL alone reuses the client's cached layout, so the theme and
+  // text size would not change until a full reload.
+  revalidatePath("/", "layout");
   redirect(await backTo("/"));
 }
 
@@ -66,7 +71,9 @@ export async function courseInterestAction(form: FormData): Promise<void> {
       redirect("/learn?interest=error#browse");
     throw e;
   }
-  redirect(`/learn#course-${qualificationId}`);
+  // Back to where the button was (Learn with its filters, or Home's Featured
+  // row / Interested tab), at the course.
+  redirect(`${await backTo("/learn")}#course-${qualificationId}`);
 }
 
 const sectionUrl = (sectionId: string, hash = "") =>

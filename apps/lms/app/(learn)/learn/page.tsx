@@ -3,28 +3,51 @@ import { CourseCard } from "@/components/learn/CourseCard";
 import { ProgrammeCard } from "@/components/learn/ProgrammeCard";
 import styles from "@/components/learn/learn.module.css";
 import ui from "@/components/ui.module.css";
-import { listCatalogue } from "@/lib/server/catalogue";
+import {
+  catalogueTopics,
+  filterCatalogue,
+  listCatalogue,
+} from "@/lib/server/catalogue";
 import { listProgrammes } from "@/lib/server/learning";
 import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Learn" };
 
+/** Learn URL keeping the search, for the topic chips. */
+function learnHref(q: string, topic: string): string {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (topic) params.set("topic", topic);
+  const qs = params.toString();
+  return `/learn${qs ? `?${qs}` : ""}#browse`;
+}
+
 /**
- * Learn (design.md §14, 2026-11-14): "Your programmes" first (only when the
- * learner has any; Home shows the same cards), then every published course
- * grouped under topic headings, with "I'm interested". Interest only.
+ * Learn (design.md §14, 2026-11-14 and 2026-12-03): "Your programmes" first
+ * (only when the learner has any), then every published course grouped under
+ * topic headings, with "I'm interested" (interest only). Topic chips ("All"
+ * first, one at a time) and Home's search (?q=) filter the list; chips are
+ * plain links, so it works without JavaScript.
  */
 export default async function LearnPage({
   searchParams,
 }: {
-  searchParams: Promise<{ interest?: string }>;
+  searchParams: Promise<{ interest?: string; q?: string; topic?: string }>;
 }) {
   const { ctx, actor } = await requirePage("/learn");
-  const [programmes, catalogue, { interest }] = await Promise.all([
+  const [programmes, catalogue, params] = await Promise.all([
     listProgrammes(ctx, actor),
     listCatalogue(ctx, actor),
     searchParams,
   ]);
+  const { interest } = params;
+  const q = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
+  const topics = catalogueTopics(catalogue);
+  // Unknown or stale topic ids fall back to "All".
+  const topic = topics.some((t) => t.value === params.topic)
+    ? (params.topic as string)
+    : "";
+  const shown = filterCatalogue(catalogue, { q, topic });
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
   return (
@@ -60,10 +83,39 @@ export default async function LearnPage({
             again.
           </p>
         ) : null}
+        {topics.length > 1 ? (
+          <nav aria-label="Topics">
+            <ul className={styles.chips}>
+              {[{ value: "", name: "All" }, ...topics].map((t) => (
+                <li key={t.value || "all"}>
+                  <a
+                    href={learnHref(q, t.value)}
+                    className={t.value === topic ? styles.chipActive : styles.chip}
+                    aria-current={t.value === topic ? "true" : undefined}
+                  >
+                    {t.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+        {q ? (
+          <p className={styles.muted}>
+            Courses matching &ldquo;{q}&rdquo; ·{" "}
+            <a href={learnHref("", topic)} className={styles.textLink}>
+              Clear search
+            </a>
+          </p>
+        ) : null}
         {catalogue.length === 0 ? (
           <p className={styles.muted}>No other courses are open right now.</p>
+        ) : shown.length === 0 ? (
+          <p className={styles.muted}>
+            No courses match. Try another word or topic.
+          </p>
         ) : (
-          catalogue.map((g) => {
+          shown.map((g) => {
             const headingId = `topic-${g.topic?.id ?? "other"}`;
             return (
               <section key={headingId} aria-labelledby={headingId}>

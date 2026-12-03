@@ -9,7 +9,8 @@ import styles from "./AppShell.module.css";
 const SIDEBAR_ID = "sidebar";
 
 /**
- * Header + phone drawer for the learner sidebar (design.md §14, 2026-11-14). Below
+ * Header + phone drawer for the learner sidebar (design.md §14, 2026-11-14;
+ * collapse button at the sidebar's foot since 2026-12-03). Below
  * 900px the sidebar slides in from the left when ☰ is pressed. Without
  * JavaScript the ☰ and close controls are plain links to #sidebar / #main and
  * CSS (:target) opens and closes the drawer.
@@ -22,7 +23,7 @@ export function NavDrawer({
 }: {
   /** Laptop sidebar starts as icons only (from the cookie). */
   initialCollapsed: boolean;
-  /** Header content after the phone ☰ button (laptop ☰, logo, bell). */
+  /** Header content after the phone ☰ button (logo, bell, Display, avatar menu). */
   bar: ReactNode;
   sidebar: ReactNode;
   children: ReactNode;
@@ -100,18 +101,6 @@ export function NavDrawer({
           <Icon name="menu" size={24} />
           <span className={styles.srOnly}>Menu</span>
         </a>
-        <button
-          ref={collapseRef}
-          type="button"
-          className={`${styles.iconButton} ${styles.collapseToggle}`}
-          aria-controls={SIDEBAR_ID}
-          aria-pressed={collapsed}
-          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-          title={collapsed ? "Expand menu" : "Collapse menu"}
-          onClick={toggleCollapsed}
-        >
-          <Icon name={collapsed ? "expand" : "collapse"} size={24} />
-        </button>
         {bar}
       </header>
 
@@ -134,6 +123,24 @@ export function NavDrawer({
           <span className={styles.srOnly}>Close menu</span>
         </a>
         {sidebar}
+        {/* Laptops only: collapse to the icon rail (design.md §14, 2026-12-03). */}
+        <div className={`${styles.sideFoot} ${styles.collapseFoot}`}>
+          <button
+            ref={collapseRef}
+            type="button"
+            className={styles.navLink}
+            aria-controls={SIDEBAR_ID}
+            aria-pressed={collapsed}
+            onClick={toggleCollapsed}
+          >
+            <span className={styles.iconWrap}>
+              <Icon name={collapsed ? "expand" : "collapse"} size={24} />
+            </span>
+            <span className={styles.label}>
+              {collapsed ? "Expand" : "Collapse"}
+            </span>
+          </button>
+        </div>
       </aside>
 
       {open ? (

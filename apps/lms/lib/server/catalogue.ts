@@ -53,6 +53,8 @@ export type CatalogueCourse = {
   nqfLevel: number;
   summary: string | null;
   interested: boolean;
+  /** When the course was added; "Featured" on Home shows the newest. */
+  createdAt: Date;
 };
 
 export type CatalogueGroup = {
@@ -75,6 +77,7 @@ export async function listCatalogue(
       title: qualifications.title,
       nqfLevel: qualifications.nqfLevel,
       summary: qualifications.summary,
+      createdAt: qualifications.createdAt,
       topicId: topics.id,
       topicName: topics.name,
       interested: sql<boolean>`exists(
@@ -123,9 +126,72 @@ export async function listCatalogue(
       nqfLevel: r.nqfLevel,
       summary: r.summary,
       interested: Boolean(r.interested),
+      createdAt: r.createdAt,
     });
   }
   return groups;
+}
+
+/** Topic filter value for courses with no topic ("Other courses"). */
+export const OTHER_TOPIC = "other";
+
+export type CatalogueFilter = {
+  /** Words to find in a course's title or description (any case). */
+  q?: string | null;
+  /** A topic id, OTHER_TOPIC, or empty for every topic. */
+  topic?: string | null;
+};
+
+/** The topic chips / picker for a catalogue: one per group, in order. */
+export function catalogueTopics(
+  groups: CatalogueGroup[],
+): { value: string; name: string }[] {
+  return groups.map((g) => ({
+    value: g.topic?.id ?? OTHER_TOPIC,
+    name: g.topic?.name ?? "Other courses",
+  }));
+}
+
+/**
+ * Learn page filtering (design.md §14, 2026-12-03): one topic at a time, and
+ * a search that must match every word somewhere in the title or description.
+ * Groups left with no courses are dropped.
+ */
+export function filterCatalogue(
+  groups: CatalogueGroup[],
+  { q, topic }: CatalogueFilter,
+): CatalogueGroup[] {
+  const words = (q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  return groups
+    .filter((g) => !topic || (g.topic?.id ?? OTHER_TOPIC) === topic)
+    .map((g) => ({
+      ...g,
+      courses: g.courses.filter((c) => {
+        const text = `${c.title} ${c.summary ?? ""}`.toLowerCase();
+        return words.every((w) => text.includes(w));
+      }),
+    }))
+    .filter((g) => g.courses.length > 0);
+}
+
+/** Home's "Featured courses": the newest listed courses (design.md §14, 2026-12-03). */
+export function newestCourses(
+  groups: CatalogueGroup[],
+  limit: number,
+): CatalogueCourse[] {
+  return groups
+    .flatMap((g) => g.courses)
+    .sort(
+      (a, b) =>
+        b.createdAt.getTime() - a.createdAt.getTime() ||
+        a.title.localeCompare(b.title),
+    )
+    .slice(0, limit);
+}
+
+/** Courses the learner has said they're interested in (Home's Interested tab). */
+export function interestedCourses(groups: CatalogueGroup[]): CatalogueCourse[] {
+  return groups.flatMap((g) => g.courses).filter((c) => c.interested);
 }
 
 /**
