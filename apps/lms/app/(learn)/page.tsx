@@ -23,6 +23,7 @@ import {
 } from "@/lib/server/learning";
 import { nextSessions } from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
+import hero from "public/assets/group-students-watching-online-webinar.png";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", {
   weekday: "short",
@@ -156,7 +157,9 @@ export default async function HomePage({
             Pick up where you left off, or find your next course.
           </p>
         </div>
-        <BrandMark className={home.heroMark} />
+
+        <img src={hero.src} alt="" width="650" />
+
       </section>
 
       {actor.activePasskeys === 0 ? (

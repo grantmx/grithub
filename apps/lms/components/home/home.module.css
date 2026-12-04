@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
-  padding: var(--space-8) var(--space-6);
+  padding: 0 var(--space-6);
   overflow: hidden;
 }
 
@@ -57,7 +57,7 @@
 
 @media (min-width: 900px) {
   .hero {
-    padding: var(--space-12) var(--space-12);
+    padding: 0 0 0 var(--space-12);
   }
 
   .heroMark {
