@@ -1,0 +1,172 @@
+/*
+ * Loading skeletons (design.md §14, 2026-12-04): grey blocks shaped like the
+ * page, with a gentle pulse that stops for "reduce motion". Tokens only.
+ */
+
+.block {
+  display: block;
+  flex-shrink: 0;
+  max-width: 100%;
+  border-radius: var(--radius-input);
+  background: var(--color-surface-sunken);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .block {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.round {
+  border-radius: 50%;
+}
+
+.pill {
+  border-radius: var(--radius-pill);
+}
+
+/* Sized to the type tokens so the skeleton doesn't jump when text arrives. */
+.text {
+  height: 1em;
+  margin-block: calc((var(--leading-ui) - 1em) / 2);
+}
+
+.title {
+  height: var(--text-display);
+  margin-block: calc(var(--text-display) * 0.1);
+}
+
+.heading {
+  height: var(--text-lg);
+  margin-block: calc((var(--leading-lg) - var(--text-lg)) / 2);
+}
+
+.lead {
+  height: var(--text-lg);
+  margin-block: calc((var(--leading-lg) - var(--text-lg)) / 2);
+}
+
+.small {
+  height: var(--text-sm);
+  margin-block: calc((var(--leading-sm) - var(--text-sm)) / 2);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* ---- List rows ---------------------------------------------------------- */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-surface-sunken);
+}
+
+.listRow:first-child {
+  border-top: 0;
+}
+
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ---- Cards -------------------------------------------------------------- */
+
+.grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* ---- Chips, forms, tables ----------------------------------------------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+}
+
+.tableRow {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-surface-sunken);
+}
+
+.tableHead {
+  border-top: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* ---- Hero art placeholder (matches .heroArt in page.module.css) --------- */
+
+.art {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .art {
+    display: block;
+    width: 40rem;
+    height: 40rem;
+    border-radius: var(--radius-card);
+  }
+}

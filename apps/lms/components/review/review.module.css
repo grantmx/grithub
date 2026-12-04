@@ -92,7 +92,7 @@
 }
 
 .flagText {
-  flex: 1 1 20rem;
+  flex: 1 1 32rem;
   margin: 0;
 }
 
@@ -119,7 +119,7 @@
   white-space: pre-wrap;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
-  max-height: 28rem;
+  max-height: 44.8rem;
   overflow: auto;
   margin: 0;
   padding: var(--space-3);
@@ -168,7 +168,7 @@
 }
 
 .sendBack {
-  flex: 1 1 18rem;
+  flex: 1 1 28.8rem;
 }
 
 .sendBack > summary {
@@ -244,7 +244,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--text-sm);
   line-height: 1.5;
-  min-height: 32rem;
+  min-height: 51.2rem;
   resize: vertical;
 }
 

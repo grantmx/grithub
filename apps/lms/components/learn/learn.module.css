@@ -1,7 +1,7 @@
 /* Learner experience. Tokens only (design.md §9). */
 
 .pageTitle {
-  font-size: var(--text-title);
+  font-size: var(--text-display);
   line-height: var(--leading-title);
   margin: 0;
 }
@@ -25,7 +25,7 @@
 
 @media (min-width: 600px) {
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(32rem, 1fr));
   }
 }
 
@@ -133,7 +133,7 @@
 
 @media (min-width: 900px) {
   .sectionLayout {
-    grid-template-columns: 16rem minmax(0, 1fr);
+    grid-template-columns: 25.6rem minmax(0, 1fr);
     align-items: start;
   }
 }
@@ -661,7 +661,7 @@
 .answerText {
   font: inherit;
   width: 100%;
-  min-height: 10rem;
+  min-height: 16rem;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-input);

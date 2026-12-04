@@ -84,7 +84,7 @@ export default async function CoursesPage() {
       <h2 className={ui.h2}>Topic and description</h2>
       <ul className={ui.stack} style={{ listStyle: "none", padding: 0 }}>
         {courses.map((c) => (
-          <li key={c.id} style={{ maxWidth: "40rem" }}>
+          <li key={c.id} style={{ maxWidth: "64rem" }}>
             <h3 className={ui.h2}>{c.title}</h3>
             <CourseListingForm course={c} topics={topics} />
           </li>

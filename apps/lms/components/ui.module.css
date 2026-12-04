@@ -9,7 +9,7 @@
 
 .narrow {
   width: 100%;
-  max-width: 28rem;
+  max-width: 44.8rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -105,7 +105,7 @@
 
 .field {
   /* Room above the box for the raised (floated) label. */
-  --float-lift: 0.75rem;
+  --float-lift: 1.2rem;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -133,9 +133,9 @@
   position: absolute;
   z-index: 1;
   top: var(--float-lift);
-  left: calc(var(--space-3) - 0.25rem);
+  left: calc(var(--space-3) - 0.4rem);
   max-width: calc(100% - 2 * var(--space-3));
-  padding: 0 0.25rem;
+  padding: 0 0.4rem;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -220,12 +220,12 @@
 
 /* A multi-line box in the body font (use with .input on a <textarea>). */
 .input.multiline {
-  min-height: 7rem;
+  min-height: 11.2rem;
   resize: vertical;
 }
 
 .textarea {
-  min-height: 10rem;
+  min-height: 16rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--text-sm);
 }
@@ -342,7 +342,7 @@
 }
 
 .notice {
-  max-height: 22rem;
+  max-height: 35.2rem;
   overflow-y: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -436,7 +436,7 @@
   position: absolute;
   right: 0;
   z-index: 5;
-  min-width: 15rem;
+  min-width: 24rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

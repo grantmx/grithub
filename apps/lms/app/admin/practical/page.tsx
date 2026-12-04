@@ -71,7 +71,7 @@ export default async function PracticalAdminPage({
       <form
         action={createBriefAction}
         className={ui.stack}
-        style={{ maxWidth: "36rem" }}
+        style={{ maxWidth: "57.6rem" }}
       >
         <div className={ui.field}>
           <label htmlFor="moduleId" className={ui.label}>

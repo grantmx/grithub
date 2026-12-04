@@ -6,6 +6,8 @@ import styles from "@/components/comms/learner.module.css";
 import { ExternalLink } from "@/components/comms/learner/ExternalLink";
 import { fmtRange } from "@/components/comms/learner/format";
 import learn from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { getSessionForViewer } from "@/lib/server/liveSessions";
 import { markReadByLink } from "@/lib/server/notify";
@@ -42,46 +44,56 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
   const past = s.endsAt < ctx.now();
 
   return (
-    <div className={learn.stack}>
-      <p className={learn.crumb}>
-        <a href={`/learn/${v.qualificationId}`} className={learn.textLink}>
-          Programme
-        </a>{" "}
-        › Live session
-      </p>
-      <h1 className={learn.pageTitle}>{s.title}</h1>
-      {cancelled ? (
-        <p role="status" className={ui.bannerError}>
-          This session was cancelled.
-        </p>
-      ) : null}
-      <p className={styles.sessionTitle}>
-        <Icon name="session" /> {fmtRange(s.startsAt, s.endsAt)} (South African time) · Zoom
-      </p>
-      <p className={styles.itemMeta}>
-        {v.cohortName}
-        {v.module ? ` · ${v.module.code}: ${v.module.title}` : ""}
-      </p>
-      {s.details ? <p className={styles.postText}>{s.details}</p> : null}
+    <div className={page.page}>
+      <PageHero
+        art="messages"
+        crumb={
+          <>
+            <a href={`/learn/${v.qualificationId}`} className={learn.textLink}>
+              Programme
+            </a>{" "}
+            › Live session
+          </>
+        }
+        title={s.title}
+        byline={
+          <>
+            <Icon name="session" /> {fmtRange(s.startsAt, s.endsAt)} (South African time) · Zoom
+          </>
+        }
+        actions={
+          !cancelled && !past ? (
+            <>
+              <ExternalLink href={s.joinUrl} className={learn.button}>
+                Join on Zoom
+              </ExternalLink>
+              <a href={`${path}/ics`} className={learn.secondary} download>
+                <Icon name="calendar" /> Add to calendar
+              </a>
+            </>
+          ) : null
+        }
+      />
 
-      {!cancelled ? (
-        <div className={styles.actions}>
-          {!past ? (
-            <ExternalLink href={s.joinUrl} className={learn.button}>
-              Join on Zoom
-            </ExternalLink>
-          ) : null}
-          {!past ? (
-            <a href={`${path}/ics`} className={learn.secondary} download>
-              <Icon name="calendar" /> Add to calendar
-            </a>
-          ) : null}
-        </div>
-      ) : null}
+      <section aria-labelledby="details" className={page.panel}>
+        <h2 id="details" className={page.panelTitle}>
+          Details
+        </h2>
+        {cancelled ? (
+          <p role="status" className={ui.bannerError}>
+            This session was cancelled.
+          </p>
+        ) : null}
+        <p className={styles.itemMeta}>
+          {v.cohortName}
+          {v.module ? ` · ${v.module.code}: ${v.module.title}` : ""}
+        </p>
+        {s.details ? <p className={styles.postText}>{s.details}</p> : null}
+      </section>
 
       {past && !cancelled ? (
-        <section aria-labelledby="after" className={styles.section}>
-          <h2 id="after" className={styles.sectionTitle}>
+        <section aria-labelledby="after" className={page.panel}>
+          <h2 id="after" className={page.panelTitle}>
             After the session
           </h2>
           {v.attendance ? (

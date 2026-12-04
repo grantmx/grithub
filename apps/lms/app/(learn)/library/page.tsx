@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { listLibrary } from "@/lib/server/learning";
 import { requirePage } from "@/lib/server/page";
 
@@ -11,18 +13,21 @@ export default async function LibraryPage() {
   const { ctx, actor } = await requirePage("/library");
   const programmes = await listLibrary(ctx, actor);
   return (
-    <div className={styles.stack}>
-      <h1 className={styles.pageTitle}>Library</h1>
-      <p className={styles.muted}>
-        Extra reading and resources for your programmes. Optional, but useful.
-      </p>
+    <div className={page.page}>
+      <PageHero
+        art="library"
+        title="Library"
+        byline="Extra reading and resources for your programmes. Optional, but useful."
+      />
       {programmes.length === 0 ? (
-        <p className={styles.muted}>Nothing here yet.</p>
+        <section className={page.panel} aria-label="Resources">
+          <p className={styles.muted}>Nothing here yet.</p>
+        </section>
       ) : null}
       {programmes.map((p) => (
         <section
           key={p.id}
-          className={styles.card}
+          className={page.panel}
           aria-labelledby={`lib-${p.id}`}
         >
           <h2 id={`lib-${p.id}`} className={styles.cardTitle}>

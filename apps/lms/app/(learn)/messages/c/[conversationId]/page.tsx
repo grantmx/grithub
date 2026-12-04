@@ -7,6 +7,8 @@ import { Notice } from "@/components/comms/learner/Notice";
 import { PostTools } from "@/components/comms/learner/PostTools";
 import { fmtDateTime } from "@/components/comms/learner/format";
 import learn from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { getConversation } from "@/lib/server/messages";
 import { requirePage } from "@/lib/server/page";
@@ -38,19 +40,26 @@ export default async function ConversationPage({
   }
 
   return (
-    <div className={learn.stack}>
-      <p className={learn.crumb}>
-        <a href="/messages" className={learn.textLink}>
-          Messages
-        </a>{" "}
-        › Conversation
-      </p>
-      <h1 className={learn.pageTitle}>
-        {c.other.name} <span className={styles.itemMeta}>({c.other.role})</span>
-      </h1>
-      <p className={styles.hint}>
-        {c.cohortName} · Private: only you and {c.other.name} can read this.
-      </p>
+    <div className={page.page}>
+      <PageHero
+        art="messages"
+        crumb={
+          <>
+            <a href="/messages" className={learn.textLink}>
+              Messages
+            </a>{" "}
+            › Conversation
+          </>
+        }
+        title={
+          <>
+            {c.other.name} <span className={styles.itemMeta}>({c.other.role})</span>
+          </>
+        }
+        byline={`${c.cohortName} · Private: only you and ${c.other.name} can read this.`}
+      />
+
+      <section className={page.panel} aria-label="Conversation">
       <Notice done={sp.done} error={sp.error} />
 
       <ol className={styles.thread} aria-label="Messages">
@@ -104,6 +113,7 @@ export default async function ConversationPage({
           </button>
         </div>
       </form>
+      </section>
     </div>
   );
 }

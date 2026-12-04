@@ -9,6 +9,8 @@ import styles from "@/components/comms/learner.module.css";
 import { Notice } from "@/components/comms/learner/Notice";
 import { fmtDateTime } from "@/components/comms/learner/format";
 import learn from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 import { CATEGORY_LABEL, STATUS_LABEL, getTicket } from "@/lib/server/tickets";
@@ -41,25 +43,34 @@ export default async function TicketPage({
   const finished = tk.status === "resolved" || tk.status === "closed";
 
   return (
-    <div className={learn.stack}>
-      <p className={learn.crumb}>
-        <a href="/messages" className={learn.textLink}>
-          Messages
-        </a>{" "}
-        › Help
-      </p>
-      <h1 className={learn.pageTitle}>{tk.subject}</h1>
-      <p className={styles.itemMeta}>
-        <span className={finished ? styles.ok : undefined}>
-          <Icon name={finished ? "done" : "inProgress"} size={18} />{" "}
-          {STATUS_LABEL[tk.status]}
-        </span>{" "}
-        · {CATEGORY_LABEL[tk.category]}
-        {tk.cohortName ? ` · ${tk.cohortName}` : ""}
-        {!tk.firstRespondedAt && !finished
-          ? ` · reply due ${fmtDateTime(tk.firstResponseDueAt)}`
-          : ""}
-      </p>
+    <div className={page.page}>
+      <PageHero
+        art="messages"
+        crumb={
+          <>
+            <a href="/messages" className={learn.textLink}>
+              Messages
+            </a>{" "}
+            › Help
+          </>
+        }
+        title={tk.subject}
+        byline={
+          <span className={styles.itemMeta}>
+            <span className={finished ? styles.ok : undefined}>
+              <Icon name={finished ? "done" : "inProgress"} size={18} />{" "}
+              {STATUS_LABEL[tk.status]}
+            </span>{" "}
+            · {CATEGORY_LABEL[tk.category]}
+            {tk.cohortName ? ` · ${tk.cohortName}` : ""}
+            {!tk.firstRespondedAt && !finished
+              ? ` · reply due ${fmtDateTime(tk.firstResponseDueAt)}`
+              : ""}
+          </span>
+        }
+      />
+
+      <section className={page.panel} aria-label="Ticket">
       <Notice done={sp.done} error={sp.error} />
 
       {tk.status === "resolved" ? (
@@ -137,6 +148,7 @@ export default async function TicketPage({
           </div>
         </form>
       )}
+      </section>
     </div>
   );
 }

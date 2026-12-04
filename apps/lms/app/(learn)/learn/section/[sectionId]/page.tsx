@@ -8,6 +8,8 @@ import { Outline } from "@/components/learn/Outline";
 import { ScrollMemory } from "@/components/learn/ScrollMemory";
 import { SectionBody } from "@/components/learn/SectionBody";
 import styles from "@/components/learn/learn.module.css";
+import sheet from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { LearningError, getSectionPage } from "@/lib/server/learning";
 import { posterUrl, readMuxConfig } from "@/lib/server/mux";
 import { requirePage } from "@/lib/server/page";
@@ -70,71 +72,85 @@ export default async function SectionPage({
           sectionId={sectionId}
           resumePercent={sp.resume ? page.scrollPercent : null}
         />
-        <p className={styles.crumb}>
-          <a
-            href={`/learn/${page.qualification.id}`}
-            className={styles.textLink}
-          >
-            {page.module.title}
-          </a>{" "}
-          › Section {page.position.index} of {page.position.total} ·{" "}
-          <a href={`/learn/discuss/${page.module.id}`} className={styles.textLink}>
-            Discuss this module <span aria-hidden="true">›</span>
-          </a>
-        </p>
-        <h1 id="section-title" className={styles.sectionTitle}>
-          {page.section.title}
-        </h1>
-
-        <SectionBody
-          media={page.media}
-          texts={page.texts}
-          posterUrls={posters}
-          narration={page.narration}
+        <PageHero
+          art="learn"
+          titleId="section-title"
+          crumb={
+            <>
+              <a
+                href={`/learn/${page.qualification.id}`}
+                className={styles.textLink}
+              >
+                {page.module.title}
+              </a>{" "}
+              › Section {page.position.index} of {page.position.total}
+            </>
+          }
+          title={page.section.title}
+          actions={
+            <a
+              href={`/learn/discuss/${page.module.id}`}
+              className={styles.textLink}
+            >
+              Discuss this module <span aria-hidden="true">›</span>
+            </a>
+          }
         />
 
-        <FacilitatorNotes notes={notes} />
+        <div className={sheet.panel}>
+          <SectionBody
+            media={page.media}
+            texts={page.texts}
+            posterUrls={posters}
+            narration={page.narration}
+          />
 
-        <CheckCard sectionId={sectionId} view={check} notice={sp.check} />
+          <FacilitatorNotes notes={notes} />
 
-        <div id="complete" className={styles.completeBar}>
-          {page.completedAt ? (
-            <p
-              className={`${styles.status} ${styles.statusDone}`}
-              role={sp.completed ? "status" : undefined}
-            >
-              <Icon name="done" /> Section complete
-            </p>
-          ) : (
-            <form action={completeSectionAction}>
-              <input type="hidden" name="sectionId" value={sectionId} />
-              <button
-                type="submit"
-                className={styles.secondary}
-                disabled={!canComplete}
-                aria-describedby={!canComplete ? "complete-hint" : undefined}
+          <CheckCard sectionId={sectionId} view={check} notice={sp.check} />
+
+          <div id="complete" className={styles.completeBar}>
+            {page.completedAt ? (
+              <p
+                className={`${styles.status} ${styles.statusDone}`}
+                role={sp.completed ? "status" : undefined}
               >
-                <Icon name="done" /> Mark as completed
-              </button>
-              {!canComplete ? (
-                <p id="complete-hint" className={styles.hint}>
-                  Answer the check question first.
-                </p>
-              ) : null}
-            </form>
-          )}
-          {page.nextId ? (
-            <a className={styles.button} href={`/learn/section/${page.nextId}`}>
-              Go to next item <Icon name="next" />
-            </a>
-          ) : (
-            <a
-              className={styles.button}
-              href={`/learn/${page.qualification.id}`}
-            >
-              Back to programme
-            </a>
-          )}
+                <Icon name="done" /> Section complete
+              </p>
+            ) : (
+              <form action={completeSectionAction}>
+                <input type="hidden" name="sectionId" value={sectionId} />
+                <button
+                  type="submit"
+                  className={styles.secondary}
+                  disabled={!canComplete}
+                  aria-describedby={!canComplete ? "complete-hint" : undefined}
+                >
+                  <Icon name="done" /> Mark as completed
+                </button>
+                {!canComplete ? (
+                  <p id="complete-hint" className={styles.hint}>
+                    Answer the check question first.
+                  </p>
+                ) : null}
+              </form>
+            )}
+            {page.nextId ? (
+              <a
+                className={styles.button}
+                href={`/learn/section/${page.nextId}`}
+              >
+                Go to next item <Icon name="next" />
+              </a>
+            ) : (
+              <a
+                className={styles.button}
+                href={`/learn/${page.qualification.id}`}
+              >
+                Back to programme
+              </a>
+            )}
+          </div>
         </div>
       </article>
     </div>

@@ -28,7 +28,7 @@ export default async function CommunicationLogPage() {
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Communication log
       </h1>
-      <p className={ui.muted} style={{ maxWidth: "48rem" }}>
+      <p className={ui.muted} style={{ maxWidth: "76.8rem" }}>
         Everything facilitators and learners exchanged in one cohort: announcements, discussion posts, private messages, support tickets
         and replies, live sessions with attendance, and section notes. It includes hidden posts and the earlier text of edited ones. Every
         export, with its checksum, is recorded in the audit log.

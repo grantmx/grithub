@@ -4,6 +4,8 @@ import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/learner.module.css";
 import { Notice } from "@/components/comms/learner/Notice";
 import learn from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { messageRecipients } from "@/lib/server/messages";
 import { requirePage } from "@/lib/server/page";
 
@@ -27,14 +29,22 @@ export default async function NewMessagePage({
   ];
 
   return (
-    <div className={learn.stack}>
-      <p className={learn.crumb}>
-        <a href="/messages" className={learn.textLink}>
-          Messages
-        </a>{" "}
-        › New message
-      </p>
-      <h1 className={learn.pageTitle}>New message</h1>
+    <div className={page.page}>
+      <PageHero
+        art="messages"
+        crumb={
+          <>
+            <a href="/messages" className={learn.textLink}>
+              Messages
+            </a>{" "}
+            › New message
+          </>
+        }
+        title="New message"
+        // TODO(copy)
+        byline="Write privately to your facilitator or assessor."
+      />
+      <section className={page.panel} aria-label="Your message">
       <Notice error={sp.error} />
       {people.length === 0 ? (
         <p className={styles.empty}>
@@ -98,6 +108,7 @@ export default async function NewMessagePage({
           </div>
         </form>
       )}
+      </section>
     </div>
   );
 }

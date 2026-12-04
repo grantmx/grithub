@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { appealAction } from "@/app/(learn)/assess-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import ui from "@/components/ui.module.css";
 import { AssessmentError, getAttemptResult } from "@/lib/server/assessments";
 import { requirePage } from "@/lib/server/page";
@@ -50,23 +52,35 @@ export default async function ResultPage({
   if (!r) redirect(`/learn/attempt/${attemptId}`);
 
   return (
-    <div className={styles.attemptShell}>
-      <p className={styles.crumb}>
-        <a href={`/learn/${r.qualificationId}`} className={styles.textLink}>
-          Programme
-        </a>{" "}
-        › Assessments
-      </p>
-      <h1 className={styles.pageTitle}>{r.title}</h1>
-      <p className={styles.hint}>
-        Submitted {r.submittedAt ? dateFmt.format(r.submittedAt) : ""}
-        {r.autoSubmitted ? " · submitted automatically when time ran out" : ""}
-      </p>
+    <div className={page.page}>
+      <PageHero
+        art="programme"
+        crumb={
+          <>
+            <a href={`/learn/${r.qualificationId}`} className={styles.textLink}>
+              Programme
+            </a>{" "}
+            › Assessments
+          </>
+        }
+        title={r.title}
+        byline={
+          <>
+            Submitted {r.submittedAt ? dateFmt.format(r.submittedAt) : ""}
+            {r.autoSubmitted
+              ? " · submitted automatically when time ran out"
+              : ""}
+          </>
+        }
+      />
 
       {r.kind === "formative" ? (
         <>
           {r.score ? (
-            <>
+            <section className={page.panel} aria-labelledby="score-title">
+              <h2 id="score-title" className={page.panelTitle}>
+                Your score
+              </h2>
               <p className={styles.score}>
                 {r.score.raw} / {r.score.max}
               </p>
@@ -75,72 +89,79 @@ export default async function ResultPage({
                 mark {r.passMarkPercent}%. Practice assessments don&apos;t count
                 towards competence.
               </p>
-            </>
+            </section>
           ) : null}
           {r.items ? (
-            <ol className={styles.list} aria-label="Your answers">
-              {r.items.map((it) => (
-                <li key={it.position} className={styles.check}>
-                  <p
-                    className={
-                      it.isCorrect ? styles.verdictOk : styles.verdictBad
-                    }
-                  >
-                    <Icon name={it.isCorrect ? "correct" : "wrong"} />
-                    Question {it.position}:{" "}
-                    {it.isCorrect ? "Correct" : "Not quite"}
-                  </p>
-                  <p className={styles.stem}>{it.stem}</p>
-                  <div className={styles.fieldset}>
-                    {it.options.map((o, i) => (
-                      <div
-                        key={i}
-                        className={`${styles.optionResult} ${o.correct ? styles.optionCorrect : o.chosen ? styles.optionWrong : ""}`}
-                      >
-                        <span aria-hidden="true">
-                          {o.correct ? (
-                            <Icon name="correct" />
-                          ) : o.chosen ? (
-                            <Icon name="wrong" />
-                          ) : null}
-                        </span>
-                        <span>{o.label}</span>
-                        {o.correct || o.chosen ? (
-                          <span className={styles.resultTag}>
-                            {o.correct && o.chosen
-                              ? "Your answer · correct"
-                              : o.correct
-                                ? "Correct answer"
-                                : "Your answer"}
+            <section className={page.panel} aria-labelledby="answers-title">
+              <h2 id="answers-title" className={page.panelTitle}>
+                Your answers
+              </h2>
+              <ol className={styles.list}>
+                {r.items.map((it) => (
+                  <li key={it.position} className={styles.check}>
+                    <p
+                      className={
+                        it.isCorrect ? styles.verdictOk : styles.verdictBad
+                      }
+                    >
+                      <Icon name={it.isCorrect ? "correct" : "wrong"} />
+                      Question {it.position}:{" "}
+                      {it.isCorrect ? "Correct" : "Not quite"}
+                    </p>
+                    <p className={styles.stem}>{it.stem}</p>
+                    <div className={styles.fieldset}>
+                      {it.options.map((o, i) => (
+                        <div
+                          key={i}
+                          className={`${styles.optionResult} ${o.correct ? styles.optionCorrect : o.chosen ? styles.optionWrong : ""}`}
+                        >
+                          <span aria-hidden="true">
+                            {o.correct ? (
+                              <Icon name="correct" />
+                            ) : o.chosen ? (
+                              <Icon name="wrong" />
+                            ) : null}
                           </span>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
-                  {it.explanation ? <p>{it.explanation}</p> : null}
-                </li>
-              ))}
-            </ol>
+                          <span>{o.label}</span>
+                          {o.correct || o.chosen ? (
+                            <span className={styles.resultTag}>
+                              {o.correct && o.chosen
+                                ? "Your answer · correct"
+                                : o.correct
+                                  ? "Correct answer"
+                                  : "Your answer"}
+                            </span>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                    {it.explanation ? <p>{it.explanation}</p> : null}
+                  </li>
+                ))}
+              </ol>
+            </section>
           ) : null}
         </>
       ) : r.released ? (
         <>
-          <p
-            className={
-              r.released.outcome === "competent"
-                ? styles.verdictOk
-                : styles.verdictBad
-            }
-          >
-            <Icon
-              name={r.released.outcome === "competent" ? "done" : "note"}
-              size={24}
-            />
-            {r.released.outcome === "competent"
-              ? "Competent"
-              : "Not yet competent"}
-          </p>
-          <section className={styles.card} aria-labelledby="feedback-title">
+          <section className={page.panel} aria-label="Result">
+            <p
+              className={
+                r.released.outcome === "competent"
+                  ? styles.verdictOk
+                  : styles.verdictBad
+              }
+            >
+              <Icon
+                name={r.released.outcome === "competent" ? "done" : "note"}
+                size={24}
+              />
+              {r.released.outcome === "competent"
+                ? "Competent"
+                : "Not yet competent"}
+            </p>
+          </section>
+          <section className={page.panel} aria-labelledby="feedback-title">
             <h2 id="feedback-title" className={styles.cardTitle}>
               Feedback from your assessor
             </h2>
@@ -151,7 +172,7 @@ export default async function ResultPage({
           </section>
           <section
             id="appeal"
-            className={styles.card}
+            className={page.panel}
             aria-labelledby="appeal-title"
           >
             <h2 id="appeal-title" className={styles.cardTitle}>
@@ -211,9 +232,12 @@ export default async function ResultPage({
           </section>
         </>
       ) : (
-        <p role="status" className={styles.verdictOk}>
-          <Icon name="done" /> Submitted. Your results appear after moderation.
-        </p>
+        <section className={page.panel} aria-label="Result">
+          <p role="status" className={styles.verdictOk}>
+            <Icon name="done" /> Submitted. Your results appear after
+            moderation.
+          </p>
+        </section>
       )}
     </div>
   );

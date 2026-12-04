@@ -21,7 +21,7 @@ export const LEARNER_NAV: NavItem[] = [
 
 /** Support links, shown under the main ones. Profile is in the header. */
 export const LEARNER_ACCOUNT_NAV: NavItem[] = [
-  { href: "/signin/help", label: "Help", icon: "help" },
+  { href: "/messages/help/new", label: "Help", icon: "help" },
 ];
 
 const SIZES: { value: Preferences["textSize"]; label: string; name: string }[] =
@@ -85,7 +85,7 @@ export function AppShell({
     <>
       <a href="/" aria-label="GRIT Hub Learning home" className={styles.barLogo}>
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-        <img className={styles.logo} src={logo} alt="" width={250} /> <span>LMS</span>
+        <img className={styles.logo} src={logo} alt="" width={250} /> <span>Learn</span>
       </a>
       {/* Search goes here later (design.md §14, 2026-11-14). */}
       <div className={styles.barCenter} />

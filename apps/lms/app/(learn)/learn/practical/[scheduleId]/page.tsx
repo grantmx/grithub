@@ -8,6 +8,8 @@ import {
 } from "@/app/(learn)/practical-actions";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import ui from "@/components/ui.module.css";
 import { EvidenceUploader } from "@/components/practical/EvidenceUploader";
 import { PRACTICAL_STATUS } from "@/components/practical/PracticalBlock";
@@ -67,43 +69,57 @@ export default async function BriefPage({
   const hasLinks = b.draft?.evidence.some((e) => e.kind === "link") ?? false;
 
   return (
-    <div className={styles.attemptShell}>
-      <p className={styles.crumb}>
-        <a href={`/learn/${b.qualificationId}`} className={styles.textLink}>
-          Programme
-        </a>{" "}
-        › {b.moduleCode}
-      </p>
-      <h1 className={styles.pageTitle}>{b.title}</h1>
-      <p
-        className={b.status === "competent" ? styles.verdictOk : styles.status}
-      >
-        Status: {PRACTICAL_STATUS[b.status]}
-        {b.mode === "observed"
-          ? ` · ${dateFmt.format(b.opensAt)}`
-          : b.draft
-            ? ` · due ${dateFmt.format(b.closesAt)}`
-            : ""}
-      </p>
-      {sp.submitted ? (
-        <p role="status" className={styles.verdictOk}>
-          <Icon name="done" /> Submitted. Your assessor will review it; results
-          appear after moderation.
-        </p>
-      ) : null}
-      {sp.appealed ? (
-        <p role="status" className={styles.verdictOk}>
-          <Icon name="done" /> Your appeal was sent. A moderator will review it.
-        </p>
-      ) : null}
-      {sp.error ? (
-        <p role="alert" className={styles.alert}>
-          {sp.error}
-        </p>
+    <div className={page.page}>
+      <PageHero
+        art="practical"
+        crumb={
+          <>
+            <a href={`/learn/${b.qualificationId}`} className={styles.textLink}>
+              Programme
+            </a>{" "}
+            › {b.moduleCode}
+          </>
+        }
+        title={b.title}
+        byline={
+          <span
+            className={
+              b.status === "competent" ? styles.verdictOk : styles.status
+            }
+          >
+            Status: {PRACTICAL_STATUS[b.status]}
+            {b.mode === "observed"
+              ? ` · ${dateFmt.format(b.opensAt)}`
+              : b.draft
+                ? ` · due ${dateFmt.format(b.closesAt)}`
+                : ""}
+          </span>
+        }
+      />
+      {sp.submitted || sp.appealed || sp.error ? (
+        <section className={page.panel} aria-label="Notices">
+          {sp.submitted ? (
+            <p role="status" className={styles.verdictOk}>
+              <Icon name="done" /> Submitted. Your assessor will review it;
+              results appear after moderation.
+            </p>
+          ) : null}
+          {sp.appealed ? (
+            <p role="status" className={styles.verdictOk}>
+              <Icon name="done" /> Your appeal was sent. A moderator will review
+              it.
+            </p>
+          ) : null}
+          {sp.error ? (
+            <p role="alert" className={styles.alert}>
+              {sp.error}
+            </p>
+          ) : null}
+        </section>
       ) : null}
 
       {b.variant ? (
-        <section className={styles.card} aria-labelledby="task-title">
+        <section className={page.panel} aria-labelledby="task-title">
           <h2 id="task-title" className={styles.cardTitle}>
             Your task: Variant {b.variant.label}
           </h2>
@@ -116,7 +132,10 @@ export default async function BriefPage({
           </details>
         </section>
       ) : (
-        <section className={styles.card}>
+        <section className={page.panel} aria-labelledby="task-title">
+          <h2 id="task-title" className={page.panelTitle}>
+            Your task
+          </h2>
           <p style={{ whiteSpace: "pre-line", margin: 0 }}>{b.instructions}</p>
           {b.mode === "observed" ? (
             <p className={styles.hint}>
@@ -127,7 +146,7 @@ export default async function BriefPage({
         </section>
       )}
 
-      <section className={styles.card} aria-labelledby="criteria-title">
+      <section className={page.panel} aria-labelledby="criteria-title">
         <h2 id="criteria-title" className={styles.cardTitle}>
           What the assessor checks
         </h2>
@@ -143,7 +162,7 @@ export default async function BriefPage({
       {b.draft ? (
         <section
           id="evidence"
-          className={styles.card}
+          className={page.panel}
           aria-labelledby="evidence-title"
         >
           <h2 id="evidence-title" className={styles.cardTitle}>
@@ -259,13 +278,15 @@ export default async function BriefPage({
           </form>
         </section>
       ) : b.reason && REASONS[b.reason] ? (
-        <p className={styles.hint}>{REASONS[b.reason]}</p>
+        <section className={page.panel} aria-label="Evidence">
+          <p className={styles.hint}>{REASONS[b.reason]}</p>
+        </section>
       ) : null}
 
       {b.history.length ? (
         <section
           id="history"
-          className={styles.card}
+          className={page.panel}
           aria-labelledby="history-title"
         >
           <h2 id="history-title" className={styles.cardTitle}>

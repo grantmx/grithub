@@ -5,6 +5,8 @@ import { LiveSessionsBlock } from "@/components/comms/learner/LiveSessionsBlock"
 import { PracticalBlock } from "@/components/practical/PracticalBlock";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { listAssessments } from "@/lib/server/assessments";
 import { learnerBoardSummaries } from "@/lib/server/discussions";
 import { learnerSessions } from "@/lib/server/liveSessions";
@@ -44,22 +46,31 @@ export default async function ProgrammePage({
   ]);
 
   return (
-    <div className={styles.stack}>
-      <p className={styles.crumb}>
-        <a href="/learn" className={styles.textLink}>
-          Learn
-        </a>{" "}
-        › {qualification.title}
-      </p>
-      <h1 className={styles.pageTitle}>{qualification.title}</h1>
-      {continueTo ? (
-        <a
-          className={styles.button}
-          href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
-        >
-          Continue <Icon name="next" />
-        </a>
-      ) : null}
+    <div className={page.page}>
+      <PageHero
+        art="programme"
+        crumb={
+          <>
+            <a href="/learn" className={styles.textLink}>
+              Learn
+            </a>{" "}
+            › {qualification.title}
+          </>
+        }
+        title={qualification.title}
+        // TODO(copy): byline to be supplied by GRIT Hub (design.md §13).
+        byline="Work through each module, then your assessments and practical tasks."
+        actions={
+          continueTo ? (
+            <a
+              className={styles.button}
+              href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
+            >
+              Continue <Icon name="next" />
+            </a>
+          ) : null
+        }
+      />
 
       <AssessmentsBlock items={assessments} />
       <PracticalBlock items={practicalTasks} />
@@ -72,7 +83,7 @@ export default async function ProgrammePage({
         return (
           <section
             key={m.id}
-            className={styles.card}
+            className={page.panel}
             aria-labelledby={`mod-${m.id}`}
           >
             <h2 id={`mod-${m.id}`} className={styles.cardTitle}>

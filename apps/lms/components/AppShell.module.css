@@ -4,8 +4,8 @@
  */
 .shell {
   --header-height: 70px;
-  --sidebar-width: 15rem;
-  --rail-width: 4.5rem;
+  --sidebar-width: 30rem;
+  --rail-width: 7.2rem;
   min-height: 100dvh;
 }
 
@@ -44,7 +44,7 @@
     gap: var(--space-2);
     
     color: #999;
-    font-size: 1.75rem;
+    font-size: 2.8rem;
     font-weight: lighter;
     border-left: 1px solid var(--color-surface-sunken);
     padding-left: var(--space-4);
@@ -75,7 +75,7 @@
     gap: var(--space-2);
 
     span {
-      font-size: 1.25rem;
+      font-size: 2rem;
       padding-left: var(--space-2);
     }
   }
@@ -107,7 +107,7 @@
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 40;
-  width: min(var(--sidebar-width) + 2rem, 85vw);
+  width: min(var(--sidebar-width) + 3.2rem, 85vw);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -195,6 +195,28 @@
   box-shadow: inset 3px 0 0 var(--color-brand);
 }
 
+/*
+ * Sidebar links are pills, 90% of the sidebar's width (design.md §14,
+ * 2026-12-04). The current page gets a pale brand tint, a brand icon and
+ * semibold text (text stays --color-text: brand red at this size fails 4.5:1).
+ * The Collapse button keeps the plain row style.
+ */
+.navList .navLink {
+  width: 90%;
+  margin-inline: auto;
+  border-radius: var(--radius-pill);
+  padding-inline: var(--space-4);
+}
+
+.navList .navLink[aria-current="page"] {
+  background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface));
+  box-shadow: none;
+}
+
+.navList .navLink[aria-current="page"] .iconWrap {
+  color: var(--color-brand);
+}
+
 .iconWrap {
   position: relative;
   display: inline-flex;
@@ -254,7 +276,7 @@
   right: 0;
   top: calc(100% + var(--space-1));
   z-index: 50;
-  width: min(16rem, calc(100vw - 2 * var(--space-2)));
+  width: min(25.6rem, calc(100vw - 2 * var(--space-2)));
   padding: var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -305,8 +327,8 @@
   position: relative;
   flex-shrink: 0;
   margin-left: auto;
-  width: 2.5rem;
-  height: 1.5rem;
+  width: 4rem;
+  height: 2.4rem;
   border-radius: var(--radius-pill);
   background: var(--color-border);
 }
@@ -314,10 +336,10 @@
 .switch::after {
   content: "";
   position: absolute;
-  top: 0.1875rem;
-  left: 0.1875rem;
-  width: 1.125rem;
-  height: 1.125rem;
+  top: 0.3rem;
+  left: 0.3rem;
+  width: 1.8rem;
+  height: 1.8rem;
   border-radius: 50%;
   background: var(--color-surface);
 }
@@ -328,7 +350,7 @@
 
 [aria-checked="true"] > .switch::after {
   left: auto;
-  right: 0.1875rem;
+  right: 0.3rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -447,6 +469,13 @@
   .shell[data-collapsed] .navLink {
     justify-content: center;
     padding-inline: 0;
+  }
+
+  /* Icon rail: each link is a 44px circle. */
+  .shell[data-collapsed] .navList .navLink {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
   }
 
   .shell[data-collapsed] .label {

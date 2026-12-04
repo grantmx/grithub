@@ -42,7 +42,7 @@ export default async function ContentReviewPage({
   const toggle = `${base}${base.includes("?") ? "&" : "?"}show=all`;
 
   return (
-    <div className={ui.stack} style={{ maxWidth: "64rem" }}>
+    <div className={ui.stack} style={{ maxWidth: "102.4rem" }}>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Content review
       </h1>

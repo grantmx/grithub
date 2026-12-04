@@ -59,7 +59,7 @@ export function ModerationNote({
         <form
           action={completeActionsAction}
           className={ui.stack}
-          style={{ marginTop: "0.5rem" }}
+          style={{ marginTop: "0.8rem" }}
         >
           <input type="hidden" name="moderationRecordId" value={m.id} />
           <input

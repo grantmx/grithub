@@ -4,6 +4,8 @@ import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/learner.module.css";
 import { Notice } from "@/components/comms/learner/Notice";
 import learn from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { learnerCohorts } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 import { CATEGORY_LABEL, TICKET_CATEGORIES } from "@/lib/server/tickets";
@@ -23,17 +25,21 @@ export default async function NewTicketPage({
   const sp = await searchParams;
   const cohorts = await learnerCohorts(ctx, actor.userId);
   return (
-    <div className={learn.stack}>
-      <p className={learn.crumb}>
-        <a href="/messages" className={learn.textLink}>
-          Messages
-        </a>{" "}
-        › Ask for help
-      </p>
-      <h1 className={learn.pageTitle}>Ask for help</h1>
-      <p className={learn.muted}>
-        We reply within 1 working day (Monday to Friday, 08:00–17:00).
-      </p>
+    <div className={page.page}>
+      <PageHero
+        art="help"
+        crumb={
+          <>
+            <a href="/messages" className={learn.textLink}>
+              Messages
+            </a>{" "}
+            › Ask for help
+          </>
+        }
+        title="Ask for help"
+        byline="We reply within 1 working day (Monday to Friday, 08:00–17:00)."
+      />
+      <section className={page.panel} aria-label="Your question">
       <Notice error={sp.error} />
       <form action={raiseTicketAction} className={styles.form}>
         <input type="hidden" name="back" value="/messages/help/new" />
@@ -98,6 +104,7 @@ export default async function NewTicketPage({
           </button>
         </div>
       </form>
+      </section>
     </div>
   );
 }

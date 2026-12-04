@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { CourseCard } from "@/components/learn/CourseCard";
 import { ProgrammeCard } from "@/components/learn/ProgrammeCard";
 import styles from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import ui from "@/components/ui.module.css";
 import {
   catalogueTopics,
@@ -51,12 +53,16 @@ export default async function LearnPage({
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
   return (
-    <div className={styles.stack}>
-      <h1 className={`${styles.pageTitle} ${ui.display}`}>Learn</h1>
+    <div className={page.page}>
+      <PageHero
+        art="learn"
+        title="Learn"
+        byline="Your programmes, and every course on offer."
+      />
 
       {programmes.length > 0 ? (
-        <section aria-labelledby="your-programmes" className={styles.stack}>
-          <h2 id="your-programmes" className={styles.cardTitle}>
+        <section aria-labelledby="your-programmes" className={page.panel}>
+          <h2 id="your-programmes" className={page.panelTitle}>
             Your programmes
           </h2>
           <div className={styles.grid}>
@@ -67,9 +73,9 @@ export default async function LearnPage({
         </section>
       ) : null}
 
-      <section aria-labelledby="browse" className={styles.stack}>
+      <section aria-labelledby="browse" className={page.panel}>
         <div>
-          <h2 id="browse" className={styles.cardTitle}>
+          <h2 id="browse" className={page.panelTitle}>
             Browse courses
           </h2>
           <p className={styles.muted}>
@@ -90,7 +96,9 @@ export default async function LearnPage({
                 <li key={t.value || "all"}>
                   <a
                     href={learnHref(q, t.value)}
-                    className={t.value === topic ? styles.chipActive : styles.chip}
+                    className={
+                      t.value === topic ? styles.chipActive : styles.chip
+                    }
                     aria-current={t.value === topic ? "true" : undefined}
                   >
                     {t.name}

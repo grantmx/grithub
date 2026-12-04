@@ -6,7 +6,13 @@
   box-sizing: border-box;
 }
 
+/*
+ * 62.5% of the browser's default (16px) makes 1rem = 10px, so rem values read
+ * as pixels (1.6rem = 16px). A percentage still follows the learner's browser
+ * font-size setting. Media queries ignore this and stay on 16px rems.
+ */
 html {
+  font-size: 62.5%;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

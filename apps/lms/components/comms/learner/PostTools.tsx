@@ -99,7 +99,7 @@ export function PostTools({
                 placeholder=" "
                 className={styles.textarea}
                 maxLength={500}
-                style={{ minHeight: "4rem" }}
+                style={{ minHeight: "6.4rem" }}
               />
             </label>
             {/* TODO(copy) */}

@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons.generated";
-import { BrandMark } from "@/components/home/BrandMark";
 import { CourseSearch } from "@/components/home/CourseSearch";
 import home from "@/components/home/home.module.css";
+import page from "@/components/page.module.css";
 import { CourseCard } from "@/components/learn/CourseCard";
 import styles from "@/components/learn/learn.module.css";
 import ui from "@/components/ui.module.css";
@@ -146,7 +146,7 @@ export default async function HomePage({
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
   return (
-    <div className={styles.stack}>
+    <div className={page.page}>
       <section className={home.hero} aria-labelledby="home-title">
         <div className={home.heroText}>
           <h1 id="home-title" className={home.heroTitle}>
@@ -158,8 +158,7 @@ export default async function HomePage({
           </p>
         </div>
 
-        <img src={hero.src} alt="" width="650" />
-
+        <img src={hero.src} alt="" width="700" />
       </section>
 
       {actor.activePasskeys === 0 ? (
@@ -327,7 +326,9 @@ export default async function HomePage({
                           className={`${styles.status} ${a.outcome === "competent" ? styles.statusDone : ""}`}
                         >
                           <Icon
-                            name={a.outcome === "competent" ? "done" : "warning"}
+                            name={
+                              a.outcome === "competent" ? "done" : "warning"
+                            }
                           />
                           {a.outcome === "competent"
                             ? "Competent"
@@ -424,9 +425,9 @@ export default async function HomePage({
       </section>
 
       {featured.length > 0 ? (
-        <section aria-labelledby="featured" className={styles.stack}>
-          <div className={home.sectionHead}>
-            <h2 id="featured" className={styles.cardTitle}>
+        <section aria-labelledby="featured" className={page.panel}>
+          <div className={page.panelHead}>
+            <h2 id="featured" className={page.panelTitle}>
               Featured courses
             </h2>
             <a href="/learn#browse" className={styles.textLink}>

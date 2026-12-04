@@ -75,7 +75,7 @@ export default async function AssessmentsAdminPage({
       <form
         action={createBlueprintAction}
         className={ui.stack}
-        style={{ maxWidth: "36rem" }}
+        style={{ maxWidth: "57.6rem" }}
       >
         <div className={ui.field}>
           <label htmlFor="moduleId" className={ui.label}>

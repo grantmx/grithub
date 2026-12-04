@@ -37,7 +37,7 @@ export default async function QuestionVersionPage({
   const warnings = sp.done?.startsWith("versioned:") ? sp.done.slice(10) : null;
 
   return (
-    <div className={ui.stack} style={{ maxWidth: "48rem" }}>
+    <div className={ui.stack} style={{ maxWidth: "76.8rem" }}>
       <p className={ui.hint}>
         <a href={back}>Back</a>
       </p>

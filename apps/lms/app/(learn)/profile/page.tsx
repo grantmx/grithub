@@ -6,7 +6,8 @@ import { revokePasskey } from "@/app/account/actions";
 import { PasskeyRegister } from "@/components/PasskeyRegister";
 import comms from "@/components/comms/learner.module.css";
 import { Notice } from "@/components/comms/learner/Notice";
-import styles from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { ProfileSummary } from "@/components/profile/ProfileSummary";
 import ui from "@/components/ui.module.css";
 import { listPasskeys } from "@/lib/server/auth";
@@ -76,10 +77,15 @@ export default async function ProfilePage({
     : null;
 
   return (
-    <div className={styles.stack}>
-      <h1 className={styles.pageTitle}>Profile</h1>
+    <div className={page.page}>
+      {/* TODO(copy) */}
+      <PageHero
+        art="profile"
+        title="Profile"
+        byline="Your details, the emails we send you, and how you sign in."
+      />
 
-      <section id="details" aria-labelledby="details-h" className={ui.stack}>
+      <section id="details" aria-labelledby="details-h" className={page.panel}>
         <h2 id="details-h" className={ui.h2}>
           Your details
         </h2>
@@ -118,13 +124,15 @@ export default async function ProfilePage({
         )}
       </section>
 
-      <section id="email" aria-labelledby="email-h" className={ui.stack}>
+      <section id="email" aria-labelledby="email-h" className={page.panel}>
         <h2 id="email-h" className={ui.h2}>
           Email notifications
         </h2>
         <Notice
           done={sp.done}
-          error={sp.error && !PASSKEY_ERRORS.has(sp.error) ? sp.error : undefined}
+          error={
+            sp.error && !PASSKEY_ERRORS.has(sp.error) ? sp.error : undefined
+          }
         />
         <p className={ui.hint}>
           Choose when we email you. Everything still shows under Notifications
@@ -162,7 +170,11 @@ export default async function ProfilePage({
         </div>
       </section>
 
-      <section id="passkeys" aria-labelledby="passkeys-h" className={ui.stack}>
+      <section
+        id="passkeys"
+        aria-labelledby="passkeys-h"
+        className={page.panel}
+      >
         <h2 id="passkeys-h" className={ui.h2}>
           Passkeys
         </h2>

@@ -9,7 +9,7 @@
 /* Tablet landscape and up: side by side (design-gate decision 2026-11-07). */
 @media (min-width: 900px) {
   .split {
-    grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
+    grid-template-columns: minmax(0, 3fr) minmax(32rem, 2fr);
     align-items: start;
   }
   .side {
@@ -248,7 +248,7 @@
 
 .bar {
   display: grid;
-  grid-template-columns: minmax(8rem, 1fr) 3rem minmax(6rem, 2fr);
+  grid-template-columns: minmax(12.8rem, 1fr) 4.8rem minmax(9.6rem, 2fr);
   gap: var(--space-2);
   align-items: center;
 }
@@ -349,7 +349,7 @@
 
 .smallInput {
   font: inherit;
-  width: 5rem;
+  width: 8rem;
   min-height: 44px;
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);

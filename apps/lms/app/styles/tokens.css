@@ -18,43 +18,43 @@
   --weight-bold: 700;
   --measure-reading: 68ch;
 
-  --text-xs: 0.8125rem; /* 13 */
-  --leading-xs: 1.125rem; /* 18 */
-  --text-sm: 0.9375rem; /* 15 */
-  --leading-sm: 1.375rem; /* 22 */
-  --text-ui: 1rem; /* 16 */
-  --leading-ui: 1.5rem; /* 24 */
-  --text-base: 1.125rem; /* 18: learner reading text (Display menu M) */
+  --text-xs: 1.3rem; /* 13 */
+  --leading-xs: 1.8rem; /* 18 */
+  --text-sm: 1.5rem; /* 15 */
+  --leading-sm: 2.2rem; /* 22 */
+  --text-ui: 1.6rem; /* 16 */
+  --leading-ui: 2.4rem; /* 24 */
+  --text-base: 1.8rem; /* 18: learner reading text (Display menu M) */
   --leading-base: 1.6;
-  --text-lg: 1.25rem; /* 20 */
-  --leading-lg: 1.875rem; /* 30 */
-  --text-xl: 1.5rem; /* 24 */
-  --leading-xl: 2rem; /* 32 */
-  --text-2xl: 1.875rem; /* 30 */
-  --leading-2xl: 2.375rem; /* 38 */
-  --text-3xl: 2.25rem; /* 36 */
-  --leading-3xl: 2.75rem; /* 44 */
-  --text-button-primary: 1.1875rem; /* 19px bold = WCAG large text, needed on GRIT red */
+  --text-lg: 2rem; /* 20 */
+  --leading-lg: 3rem; /* 30 */
+  --text-xl: 2.4rem; /* 24 */
+  --leading-xl: 3.2rem; /* 32 */
+  --text-2xl: 3rem; /* 30 */
+  --leading-2xl: 3.8rem; /* 38 */
+  --text-3xl: 3.6rem; /* 36 */
+  --leading-3xl: 4.4rem; /* 44 */
+  --text-button-primary: 1.9rem; /* 19px bold = WCAG large text, needed on GRIT red */
 
   /* Serif headline scale (phone values; laptop values in the media query below) */
-  --text-display: 2.5rem; /* 40: Home greeting, sign-in/setup, holding pages */
+  --text-display: 4rem; /* 40: Home greeting, sign-in/setup, holding pages */
   --leading-display: 1.1;
-  --text-title: 2rem; /* 32: page titles (h1) */
+  --text-title: 3.2rem; /* 32: page titles (h1) */
   --leading-title: 1.2;
-  --text-heading: 1.625rem; /* 26: section headings (h2) */
+  --text-heading: 2.6rem; /* 26: section headings (h2) */
   --leading-heading: 1.25;
-  --text-lead: 1.375rem; /* 22: Inter Light intro paragraph */
+  --text-lead: 2.2rem; /* 22: Inter Light intro paragraph */
   --leading-lead: 1.45;
 
   /* Spacing (4-pt scale) */
-  --space-1: 0.25rem; /* 4 */
-  --space-2: 0.5rem; /* 8 */
-  --space-3: 0.75rem; /* 12 */
-  --space-4: 1rem; /* 16 */
-  --space-6: 1.5rem; /* 24 */
-  --space-8: 2rem; /* 32 */
-  --space-12: 3rem; /* 48 */
-  --space-16: 4rem; /* 64 */
+  --space-1: 0.4rem; /* 4 */
+  --space-2: 0.8rem; /* 8 */
+  --space-3: 1.2rem; /* 12 */
+  --space-4: 1.6rem; /* 16 */
+  --space-6: 2.4rem; /* 24 */
+  --space-8: 3.2rem; /* 32 */
+  --space-12: 4.8rem; /* 48 */
+  --space-16: 6.4rem; /* 64 */
 
   /* Radius */
   --radius-input: 6px;
@@ -98,10 +98,10 @@
 
 @media (min-width: 900px) {
   :root {
-    --text-display: 4rem; /* 64 */
-    --text-title: 2.625rem; /* 42 */
-    --text-heading: 1.875rem; /* 30 */
-    --text-lead: 1.75rem; /* 28 */
+    --text-display: 6.4rem; /* 64 */
+    --text-title: 4.2rem; /* 42 */
+    --text-heading: 3rem; /* 30 */
+    --text-lead: 2.8rem; /* 28 */
   }
 }
 
@@ -185,14 +185,14 @@
 
 /* Reading text size (Display menu S / M / L / XL = 16 / 18 / 20 / 22 px). */
 [data-text-size="s"] {
-  --text-base: 1rem;
+  --text-base: 1.6rem;
 }
 [data-text-size="m"] {
-  --text-base: 1.125rem;
+  --text-base: 1.8rem;
 }
 [data-text-size="l"] {
-  --text-base: 1.25rem;
+  --text-base: 2rem;
 }
 [data-text-size="xl"] {
-  --text-base: 1.375rem;
+  --text-base: 2.2rem;
 }

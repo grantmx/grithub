@@ -39,7 +39,7 @@ export function CreateCohortForm({
 }) {
   const [state, action, pending] = useActionState(createCohortAction, {});
   return (
-    <form action={action} className={ui.stack} style={{ maxWidth: "36rem" }}>
+    <form action={action} className={ui.stack} style={{ maxWidth: "57.6rem" }}>
       <Status state={state} />
       <div className={ui.field}>
         <label className={ui.label} htmlFor="qualificationId">
@@ -133,7 +133,7 @@ export function ModerationRateForm({
         step={1}
         defaultValue={percent}
         className={ui.input}
-        style={{ width: "5rem" }}
+        style={{ width: "8rem" }}
         required
       />
       <span aria-hidden="true">%</span>
@@ -156,7 +156,7 @@ export function ModerationRateForm({
 export function InviteLearnerForm({ cohortId }: { cohortId: string }) {
   const [state, action, pending] = useActionState(inviteLearnerAction, {});
   return (
-    <form action={action} className={ui.stack} style={{ maxWidth: "36rem" }}>
+    <form action={action} className={ui.stack} style={{ maxWidth: "57.6rem" }}>
       <Status state={state} />
       <input type="hidden" name="cohortId" value={cohortId} />
       <div className={ui.field}>
@@ -282,7 +282,7 @@ export function ImportLearners({
   }
 
   return (
-    <div className={ui.stack} style={{ maxWidth: "48rem" }}>
+    <div className={ui.stack} style={{ maxWidth: "76.8rem" }}>
       {state.error ? (
         <p role="alert" className={ui.bannerError}>
           {state.error}
@@ -369,7 +369,7 @@ export function RecoveryForm({
   const [state, action, pending] = useActionState(startRecoveryAction, {});
   if (state.success) return <Status state={state} />;
   return (
-    <form action={action} className={ui.stack} style={{ maxWidth: "36rem" }}>
+    <form action={action} className={ui.stack} style={{ maxWidth: "57.6rem" }}>
       <Status state={state} />
       <input type="hidden" name="userId" value={userId} />
       <fieldset

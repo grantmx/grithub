@@ -7,6 +7,8 @@ import { Notice } from "@/components/comms/learner/Notice";
 import { PostTools } from "@/components/comms/learner/PostTools";
 import { fmtDateTime } from "@/components/comms/learner/format";
 import learn from "@/components/learn/learn.module.css";
+import sheet from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { type ThreadPost, getThread } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
@@ -118,77 +120,92 @@ export default async function ThreadPage({
   const total = posts.reduce((n, p) => n + 1 + p.replies.length, 0);
 
   return (
-    <div className={learn.stack}>
-      <p className={learn.crumb}>
-        <a href={`/learn/${thread.qualificationId}`} className={learn.textLink}>
-          Programme
-        </a>{" "}
-        ›{" "}
-        <a
-          href={`/learn/discuss/${thread.moduleId}`}
-          className={learn.textLink}
-        >
-          {thread.moduleCode} discussion
-        </a>
-      </p>
-      <h1 className={learn.pageTitle}>{thread.title}</h1>
-      <Notice done={sp.done} error={sp.error} />
-      <article className={styles.post} aria-label="Opening post">
-        <p className={styles.postHead}>
-          <span className={styles.author}>{thread.author}</span>
-          <span className={styles.tag}>Facilitator</span>
-          {thread.pinnedAt ? (
-            <span className={styles.tag}>
-              <Icon name="pin" size={14} /> Pinned
-            </span>
-          ) : null}
-          <span className={styles.time}>{fmtDateTime(thread.createdAt)}</span>
-        </p>
-        <p className={styles.postText}>{thread.body}</p>
-      </article>
+    <div className={sheet.page}>
+      <PageHero
+        art="learn"
+        crumb={
+          <>
+            <a
+              href={`/learn/${thread.qualificationId}`}
+              className={learn.textLink}
+            >
+              Programme
+            </a>{" "}
+            ›{" "}
+            <a
+              href={`/learn/discuss/${thread.moduleId}`}
+              className={learn.textLink}
+            >
+              {thread.moduleCode} discussion
+            </a>
+          </>
+        }
+        title={thread.title}
+        byline={`Started by ${thread.author} · ${fmtDateTime(thread.createdAt)}`}
+      />
+      <section className={sheet.panel} aria-label="Topic">
+        <Notice done={sp.done} error={sp.error} />
+        <article className={styles.post} aria-label="Opening post">
+          <p className={styles.postHead}>
+            <span className={styles.author}>{thread.author}</span>
+            <span className={styles.tag}>Facilitator</span>
+            {thread.pinnedAt ? (
+              <span className={styles.tag}>
+                <Icon name="pin" size={14} /> Pinned
+              </span>
+            ) : null}
+            <span className={styles.time}>{fmtDateTime(thread.createdAt)}</span>
+          </p>
+          <p className={styles.postText}>{thread.body}</p>
+        </article>
+      </section>
 
-      <h2 className={styles.sectionTitle}>
-        {total === 0
-          ? "No replies yet"
-          : `${total} ${total === 1 ? "reply" : "replies"}`}
-      </h2>
-      {posts.length > 0 ? (
-        <ol className={styles.thread}>
-          {posts.map((p) => (
-            <Post
-              key={p.id}
-              p={p}
-              back={path}
-              threadId={threadId}
-              nested={false}
+      <section className={sheet.panel} aria-labelledby="replies-title">
+        <h2 id="replies-title" className={styles.sectionTitle}>
+          {total === 0
+            ? "No replies yet"
+            : `${total} ${total === 1 ? "reply" : "replies"}`}
+        </h2>
+        {posts.length > 0 ? (
+          <ol className={styles.thread}>
+            {posts.map((p) => (
+              <Post
+                key={p.id}
+                p={p}
+                back={path}
+                threadId={threadId}
+                nested={false}
+              />
+            ))}
+          </ol>
+        ) : null}
+      </section>
+
+      <section className={sheet.panel} aria-label="Reply">
+        <form action={replyAction} className={styles.form} id="reply">
+          <input type="hidden" name="threadId" value={threadId} />
+          <input type="hidden" name="back" value={path} />
+          <label className={styles.field}>
+            <span className={styles.label}>Add a reply</span>
+            <textarea
+              name="body"
+              placeholder=" "
+              className={styles.textarea}
+              required
+              maxLength={5000}
             />
-          ))}
-        </ol>
-      ) : null}
-
-      <form action={replyAction} className={styles.form} id="reply">
-        <input type="hidden" name="threadId" value={threadId} />
-        <input type="hidden" name="back" value={path} />
-        <label className={styles.field}>
-          <span className={styles.label}>Add a reply</span>
-          <textarea
-            name="body"
-            placeholder=" "
-            className={styles.textarea}
-            required
-            maxLength={5000}
-          />
-          <span className={styles.hint}>
-            Everyone in your cohort can read this. Be kind, and don&apos;t share
-            personal details.
-          </span>
-        </label>
-        <div className={styles.actions}>
-          <button type="submit" className={learn.button}>
-            Post reply
-          </button>
-        </div>
-      </form>
+            <span className={styles.hint}>
+              Everyone in your cohort can read this. Be kind, and don&apos;t
+              share personal details.
+            </span>
+          </label>
+          <div className={styles.actions}>
+            <button type="submit" className={learn.button}>
+              Post reply
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

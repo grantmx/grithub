@@ -4,6 +4,8 @@ import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/learner.module.css";
 import { fmtWhen } from "@/components/comms/learner/format";
 import learn from "@/components/learn/learn.module.css";
+import page from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
 import { Markdown } from "@/lib/markdown";
 import { getLearnerAnnouncement } from "@/lib/server/announcements";
 import { CommsError } from "@/lib/server/comms";
@@ -23,31 +25,39 @@ export default async function AnnouncementPage({ params }: { params: Promise<{ a
     throw e;
   }
   return (
-    <article className={learn.stack} aria-labelledby="ann-title">
-      <p className={learn.crumb}>
-        <a href="/messages" className={learn.textLink}>
-          Messages
-        </a>{" "}
-        ›{" "}
-        <a href="/messages/announcements" className={learn.textLink}>
-          Announcements
-        </a>
-      </p>
-      <h1 id="ann-title" className={learn.pageTitle}>
-        {a.title}
-      </h1>
-      <p className={styles.itemMeta}>
-        {a.pinnedAt ? (
+    <article className={page.page} aria-labelledby="ann-title">
+      <PageHero
+        art="messages"
+        crumb={
           <>
-            <span className={styles.tag}>
-              <Icon name="pin" size={14} /> Pinned
-            </span>{" "}
+            <a href="/messages" className={learn.textLink}>
+              Messages
+            </a>{" "}
+            ›{" "}
+            <a href="/messages/announcements" className={learn.textLink}>
+              Announcements
+            </a>
           </>
-        ) : null}
-        {a.author} · {a.cohortName} · {a.publishedAt ? fmtWhen(a.publishedAt) : ""}
-      </p>
-      <div style={{ maxWidth: "var(--measure-reading)" }}>
-        <Markdown source={a.body} />
+        }
+        title={a.title}
+        titleId="ann-title"
+        byline={
+          <span className={styles.itemMeta}>
+            {a.pinnedAt ? (
+              <>
+                <span className={styles.tag}>
+                  <Icon name="pin" size={14} /> Pinned
+                </span>{" "}
+              </>
+            ) : null}
+            {a.author} · {a.cohortName} · {a.publishedAt ? fmtWhen(a.publishedAt) : ""}
+          </span>
+        }
+      />
+      <div className={page.panel}>
+        <div style={{ maxWidth: "var(--measure-reading)" }}>
+          <Markdown source={a.body} />
+        </div>
       </div>
     </article>
   );

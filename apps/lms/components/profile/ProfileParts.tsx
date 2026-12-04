@@ -217,7 +217,7 @@ export function ContactFields({
         inputMode="numeric"
         autoComplete="postal-code"
         maxLength={4}
-        style={{ maxWidth: "8rem" }}
+        style={{ maxWidth: "12.8rem" }}
       />
       <label className={ui.checkbox}>
         <input
@@ -262,7 +262,7 @@ export function ContactFields({
             error={errors["postalAddress.postalCode"]}
             inputMode="numeric"
             maxLength={4}
-            style={{ maxWidth: "8rem" }}
+            style={{ maxWidth: "12.8rem" }}
           />
         </>
       )}
