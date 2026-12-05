@@ -60,7 +60,7 @@ flowchart TD
   - Always sent, cannot be turned off: invites and sign-in help, results released, assessment-day changes, deadlines.
   - Optional, on by default: announcements, discussion replies, support ticket updates. Each can be set to _instant_, _weekly digest_ or _off_.
 
-**Staff navigation:** a left sidebar (laptop-first), grouped by role.
+**Staff navigation:** the same shell as learners (§14, 2026-12-05): top bar labelled "Staff", icon + label sidebar links grouped by role (small group headings), collapsible to the icon rail, phone drawer.
 
 - Facilitator: Learner progress (at-risk badge), Announcements, Discussions, Messages, Support tickets, Reports, Live sessions, Section notes, Assessment days (§14, 2026-11-08).
 - Assessor: Marking queue, Content review, Import a course (§14, 2026-12-03), Moderation feedback (with a count badge for new outcomes), Assessment days.
@@ -395,7 +395,7 @@ Follows apps/web (newsroom article, About, Terms), 2026-11-14:
 | `warning`                                            | #8A5A00 · 5.9:1                      | #E0B04A · 9.0:1           |                                                                                                                            |
 | `focus-ring`                                         | 2 px `accent` + 2 px offset          | same                      |                                                                                                                            |
 
-Themes: **white (Light) by default for everyone**, Dark only when chosen in the Display menu (2026-11-11); the device setting is not followed and the stored `system` value means Light. Stored per user. **MVP: learner screens only.** Staff screens are light-only at first; they use the same tokens so dark mode can follow later. Tokens are CSS custom properties; components never use raw hex.
+Themes: **white (Light) by default for everyone**, Dark only when chosen in the Display menu (2026-11-11); the device setting is not followed and the stored `system` value means Light. Stored per user. Since 2026-12-05 (§14) the theme and text size apply on learner, staff and admin screens alike (one setting per person). Tokens are CSS custom properties; components never use raw hex.
 
 ## 10. Accessibility rules (WCAG 2.2 AA)
 
@@ -694,3 +694,11 @@ Nothing is undecided in the design itself. One input is still pending:
 | 2026-12-03 | Course import    | Re-import                          | A package matching an existing course reads "Updates: <course> (status)" with the change summary before anything is saved |
 | 2026-12-05 | Learner shell    | Way into staff screens             | Staff only: the avatar menu lists "Staff area" (`/staff`; facilitators, assessors, moderators, SDP admins) and, for SDP admins, "Admin" (`/admin`), under Profile. External evaluators get "Evidence" (`/staff/evidence`). Learners see no change |
 | 2026-12-05 | Staff shell      | Link back                          | "Learner view" (to `/`) at the bottom of the Staff and Admin sidebars, under Account & passkeys |
+| 2026-12-05 | Staff shell      | Look                               | Staff and admin screens use the learner shell: the same top bar, sidebar (pill links, collapse to icon rail, phone drawer), grey content area and card shadows. Each staff or admin page's content sits on one white panel (the learner cards' border, radius and shadow). The old separate StaffShell is gone |
+| 2026-12-05 | Staff shell      | Sidebar links                      | Every staff and admin link has a Material icon; role groups (Facilitator, Assessor, Moderator, Evidence, Admin) keep small headings, hidden on the rail. Counts show as a pill, and as a dot on the rail. Long staff rails scroll and use the browser tooltip for names |
+| 2026-12-05 | Staff shell      | Theme                              | Text size and dark mode apply on staff and admin screens too (replaces "staff screens light only", 2026-11-07) |
+| 2026-12-05 | Staff shell      | Top bar                            | Same bar labelled "Staff" (instead of "Learn") on staff and admin screens, with the bell, Display and avatar menu. The avatar menu offers Learner view and Staff area / Admin (as allowed). Passkeys are managed on the Profile page, not in the menu (2026-12-05) |
+| 2026-12-05 | Staff shell      | Admin sidebar                      | Kept separate: /admin pages show only the Admin links (plus Learner view); /staff pages show the role groups |
+| 2026-12-05 | Course import    | Progress                           | While Check or Import runs, the page shows a step list (Reading the package, Course and modules, Curriculum components, Sections and lesson text, Glossary, Questions, Practical briefs, Review notes, Finishing): a tick for finished steps, a spinner and "n of total" for the current one, waiting steps muted. Updates live from the server |
+| 2026-12-05 | Course import    | Button wording                     | On the check report: **Save as draft** (**Save update as draft** for a re-import) saves the package; **Discard and import again** drops it unsaved. "Publish course" stays the admin step that lists the course on Learn. While saving, the step list reads "Saving <course>…" |
+| 2026-12-05 | Course import    | Package help                       | Below the upload box, two closed `<details>`: "Prompt: check a package before importing" (the prompt in a monospace box with Copy prompt) and "Example package structure" (Download example package (.zip), the folder tree with a note per file, and the package spec for an LLM with Copy spec; the .zip includes the spec as PACKAGE-SPEC.md). Hidden while a check runs and on the report screen |

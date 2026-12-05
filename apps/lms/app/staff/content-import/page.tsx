@@ -21,8 +21,8 @@ export default async function ContentImportPage() {
       <h1 className={ui.h1}>Import a course</h1>
       <p className={ui.hint}>
         The package is checked first and nothing is saved until you press
-        Import. Imported lessons, questions and briefs are drafts until they
-        are approved in Content review.
+        Save as draft. Saved lessons, questions and briefs stay drafts until
+        they are approved in Content review.
       </p>
       <ImportCourse canPublish={canPublish} topics={topics} />
     </>

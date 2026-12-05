@@ -64,6 +64,10 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/api/compliance/guide-upload") {
     return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
   }
+  // Import a course: the streaming check/import endpoint (design.md §14, 2026-12-05).
+  if (pathname === "/api/content-import") {
+    return { kind: "roles", anyOf: ["assessor", "sdp_admin"], stepUp: true };
+  }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
   }

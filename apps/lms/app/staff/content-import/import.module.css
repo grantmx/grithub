@@ -1,0 +1,113 @@
+/* Import a course: live step list (design.md §14, 2026-12-05). */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text);
+}
+
+.step[data-state="waiting"] {
+  color: var(--color-text-muted);
+}
+
+.step[data-state="running"] {
+  font-weight: var(--weight-semibold);
+}
+
+.stepMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+
+.step[data-state="done"] .stepMark {
+  border-color: var(--color-success, var(--color-accent));
+  background: var(--color-success, var(--color-accent));
+  color: var(--color-on-accent);
+}
+
+.step[data-state="running"] .stepMark {
+  border-color: var(--color-brand);
+  border-top-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step[data-state="running"] .stepMark {
+    animation: spin 0.9s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Help sections under the upload box (design.md §14, 2026-12-05). */
+.help {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3) var(--space-4);
+
+  & *{
+    margin-top: var(--space-3);
+  }
+}
+
+.help > summary {
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-top: 0;
+  font-size: var(--text-lg);
+}
+
+.help[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.copyBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.code {
+  margin: 0;
+  max-height: 24rem;
+  overflow: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* The folder tree keeps its columns: scroll sideways instead of wrapping. */
+.tree {
+  white-space: pre;
+  word-break: normal;
+}

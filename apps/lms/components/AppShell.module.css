@@ -162,9 +162,45 @@
   gap: var(--space-1);
 }
 
-.navList + .navList {
+.navGroup + .navGroup {
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-surface-sunken);
+}
+
+/* Staff role groups (Facilitator, Assessor…): a small heading above the links. */
+.groupLabel {
+  margin: 0 0 var(--space-1);
+  padding-inline: calc(5% + var(--space-4));
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* New-item count on a sidebar link (e.g. unseen moderation feedback). */
+.badge {
+  margin-left: auto;
+  min-width: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+/* On the icon rail the count becomes a dot on the icon. */
+.railDot {
+  display: none;
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  border: 2px solid var(--color-surface);
 }
 
 .navLink {
@@ -415,6 +451,27 @@
   padding: var(--space-6) var(--space-4) var(--space-12);
 }
 
+/* Staff and admin pages: one white panel with the learner cards' border,
+   radius and shadow (design.md §14, 2026-12-05). The pages are written as a
+   list of blocks (headings, forms, tables), so the panel spaces them. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 900px) {
+  .panel {
+    padding: var(--space-8);
+  }
+}
+
 /* ---- Laptops: fixed sidebar --------------------------------------------- */
 
 @media (min-width: 900px) {
@@ -497,6 +554,30 @@
   .shell[data-collapsed] .navLink:hover .label,
   .shell[data-collapsed] .navLink:focus-visible .label {
     clip-path: none;
+  }
+
+  .shell[data-collapsed] .groupLabel,
+  .shell[data-collapsed] .badge {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .shell[data-collapsed] .railDot {
+    display: block;
+  }
+
+  /* Long (staff) sidebars keep scrolling on the rail; names show as a native
+     tooltip (title) because pop-out labels would be clipped. */
+  .shell[data-collapsed][data-long-nav] .sidebar {
+    overflow-y: auto;
+  }
+
+  .shell[data-collapsed][data-long-nav] .navLink:hover .label,
+  .shell[data-collapsed][data-long-nav] .navLink:focus-visible .label {
+    clip-path: inset(50%);
   }
 }
 

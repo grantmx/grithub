@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import {
   type Database,
   answerOptions,
@@ -36,6 +37,7 @@ import {
   computeTraceability,
   diffTraceability,
 } from "@/lib/contentImport/parse";
+import type { ImportProgress } from "@/lib/contentImport/steps";
 import { type Finding, sha256 } from "@/lib/contentImport/text";
 import { DEFAULT_AUDIO_LANGUAGE as PACKAGE_LANGUAGE } from "@/lib/audioLanguages";
 import { writeAudit } from "./audit";
@@ -134,13 +136,29 @@ function differs<T extends Record<string, unknown>>(a: T, b: Partial<T>): boolea
   return Object.entries(b).some(([k, v]) => JSON.stringify(a[k] ?? null) !== JSON.stringify(v ?? null));
 }
 
-async function hasApproval(tx: Tx, type: "question_version" | "content_item" | "practical_brief", id: string, version: number) {
-  const [row] = await tx
-    .select({ id: contentApprovals.id })
+/** Rows per INSERT (Postgres allows 65,535 parameters per statement). */
+const CHUNK = 500;
+
+async function insertAll<T extends PgTable>(tx: Tx, table: T, rows: T["$inferInsert"][]): Promise<void> {
+  for (let i = 0; i < rows.length; i += CHUNK) await tx.insert(table).values(rows.slice(i, i + CHUNK));
+}
+
+/** Run collected writes one after another (one connection per transaction). */
+async function runAll(writes: (() => Promise<unknown>)[]): Promise<void> {
+  for (const w of writes) await w();
+}
+
+/** `col IN (...)`, false for an empty list. */
+const inList = (col: AnyPgColumn, values: string[]): SQL => (values.length ? inArray(col, values) : sql`false`);
+
+/** Approved "id|version" pairs for the given targets, in one query. */
+async function approvedSet(tx: Tx, type: "question_version" | "content_item" | "practical_brief", ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await tx
+    .select({ id: contentApprovals.targetId, version: contentApprovals.targetVersion })
     .from(contentApprovals)
-    .where(and(eq(contentApprovals.targetType, type), eq(contentApprovals.targetId, id), eq(contentApprovals.targetVersion, version), eq(contentApprovals.outcome, "approved")))
-    .limit(1);
-  return Boolean(row);
+    .where(and(eq(contentApprovals.targetType, type), inArray(contentApprovals.targetId, ids), eq(contentApprovals.outcome, "approved")));
+  return new Set(rows.map((r) => `${r.id}|${r.version}`));
 }
 
 /**
@@ -185,8 +203,13 @@ export async function importPackage(
   actor: AccessContext | null,
   pkg: ParsedPackage,
   validation: Finding[],
-  options: { dryRun?: boolean } = {},
+  options: {
+    dryRun?: boolean;
+    /** Step-by-step progress for the Import a course page (design.md §14, 2026-12-05). */
+    onProgress?: (p: ImportProgress) => void;
+  } = {},
 ): Promise<ImportResult> {
+  const progress = (p: ImportProgress) => options.onProgress?.(p);
   const a = await authorize(ctx, actor, IMPORTER, "content.import");
   if (validation.some((f) => f.level === "error")) {
     throw new ImportError("invalid", "The package has errors. Check it, fix the errors listed, then import.");
@@ -240,6 +263,7 @@ export async function importPackage(
   };
   const bump = (c: EntityCount, kind: keyof EntityCount) => (c[kind] += 1);
 
+  progress({ step: "course", status: "running" });
   const run = ctx.db.transaction(async (tx) => {
     // ---- Qualification --------------------------------------------------------
     const q = pkg.qualification;
@@ -282,30 +306,43 @@ export async function importPackage(
       } else bump(counts.qualification, "unchanged");
     }
 
+    // Batched (2026-12-05): every table's existing rows are read once, the same
+    // per-item decisions are made in memory, and writes go out in bulk (ids are
+    // made here so inserts need no round trip each). Inserts run before the
+    // updates that may point at them.
     // ---- Modules -------------------------------------------------------------------
     const moduleIds = new Map<string, string>();
     const existingModules = await tx.select().from(modules).where(eq(modules.qualificationId, qid));
+    const newModules: (typeof modules.$inferInsert)[] = [];
+    const moduleUpdates: (() => Promise<unknown>)[] = [];
     for (const m of q.modules) {
       const fields = { externalRef: m.ref, type: m.type, title: m.title, credits: m.credits, sortOrder: m.sortOrder };
       const ex = existingModules.find((x) => x.code === m.code || x.externalRef === m.ref);
       if (!ex) {
-        const [row] = await tx.insert(modules).values({ ...fields, code: m.code, qualificationId: qid, tenantId: tenant }).returning({ id: modules.id });
-        moduleIds.set(m.ref, row!.id);
+        const id = randomUUID();
+        newModules.push({ id, ...fields, code: m.code, qualificationId: qid, tenantId: tenant });
+        moduleIds.set(m.ref, id);
         bump(counts.modules, "created");
       } else {
         moduleIds.set(m.ref, ex.id);
         if (differs(ex, fields)) {
-          await tx.update(modules).set(fields).where(eq(modules.id, ex.id));
+          moduleUpdates.push(() => tx.update(modules).set(fields).where(eq(modules.id, ex.id)));
           bump(counts.modules, "updated");
         } else bump(counts.modules, "unchanged");
       }
     }
+    await insertAll(tx, modules, newModules);
+    await runAll(moduleUpdates);
+    progress({ step: "course", status: "done", done: q.modules.length, total: q.modules.length });
 
     // ---- Curriculum components -------------------------------------------------
+    progress({ step: "components", status: "running", done: 0, total: pkg.components.length });
     const existingComps = new Map(
       (await tx.select().from(curriculumComponents).where(and(eq(curriculumComponents.qualificationId, qid), tenantIs(curriculumComponents.tenantId, tenant)))).map((c) => [c.componentRef, c]),
     );
-    const toInsert: (typeof curriculumComponents.$inferInsert)[] = [];
+    const componentIds = new Map<string, string>();
+    const newComps: (typeof curriculumComponents.$inferInsert)[] = [];
+    const compUpdates: (() => Promise<unknown>)[] = [];
     for (const c of pkg.components) {
       const fields = {
         moduleRef: c.moduleRef,
@@ -319,20 +356,35 @@ export async function importPackage(
       };
       const ex = existingComps.get(c.ref);
       if (!ex) {
-        toInsert.push({ ...fields, componentRef: c.ref, qualificationId: qid, tenantId: tenant });
+        const id = randomUUID();
+        newComps.push({ id, ...fields, componentRef: c.ref, qualificationId: qid, tenantId: tenant });
+        componentIds.set(c.ref, id);
         bump(counts.components, "created");
-      } else if (differs(ex, fields)) {
-        await tx.update(curriculumComponents).set(fields).where(eq(curriculumComponents.id, ex.id));
-        bump(counts.components, "updated");
-      } else bump(counts.components, "unchanged");
+      } else {
+        componentIds.set(c.ref, ex.id);
+        if (differs(ex, fields)) {
+          compUpdates.push(() => tx.update(curriculumComponents).set(fields).where(eq(curriculumComponents.id, ex.id)));
+          bump(counts.components, "updated");
+        } else bump(counts.components, "unchanged");
+      }
     }
-    for (let i = 0; i < toInsert.length; i += 200) await tx.insert(curriculumComponents).values(toInsert.slice(i, i + 200));
-    const componentIds = new Map(
-      (await tx.select({ id: curriculumComponents.id, ref: curriculumComponents.componentRef }).from(curriculumComponents).where(eq(curriculumComponents.qualificationId, qid))).map((c) => [c.ref, c.id]),
-    );
+    await insertAll(tx, curriculumComponents, newComps);
+    await runAll(compUpdates);
+    // Components already in the LMS that the package no longer lists still resolve.
+    for (const [ref, c] of existingComps) if (!componentIds.has(ref)) componentIds.set(ref, c.id);
+    progress({ step: "components", status: "done", done: pkg.components.length, total: pkg.components.length });
 
     // ---- Sections, section text, components, media scripts ---------------------------
+    progress({ step: "sections", status: "running", done: 0, total: pkg.sections.length });
+    const existingSections = new Map(
+      (await tx
+        .select()
+        .from(sections)
+        .where(and(inList(sections.moduleId, [...moduleIds.values()]), tenantIs(sections.tenantId, tenant)))).map((s) => [`${s.moduleId}|${s.externalRef}`, s]),
+    );
     const sectionIds = new Map<string, string>();
+    const newSections: (typeof sections.$inferInsert)[] = [];
+    const sectionUpdates: (() => Promise<unknown>)[] = [];
     for (const s of pkg.sections) {
       const moduleId = moduleIds.get(s.moduleRef)!;
       const fields = {
@@ -343,116 +395,165 @@ export async function importPackage(
         sourceRefs: s.sourceRefs,
         sortOrder: s.sortOrder,
       };
-      const [ex] = await tx.select().from(sections).where(and(eq(sections.moduleId, moduleId), eq(sections.externalRef, s.ref), tenantIs(sections.tenantId, tenant)));
-      let sid: string;
+      const ex = existingSections.get(`${moduleId}|${s.ref}`);
       if (!ex) {
-        const [row] = await tx.insert(sections).values({ ...fields, moduleId, externalRef: s.ref, tenantId: tenant }).returning({ id: sections.id });
-        sid = row!.id;
+        const id = randomUUID();
+        newSections.push({ id, ...fields, moduleId, externalRef: s.ref, tenantId: tenant });
+        sectionIds.set(s.ref, id);
         bump(counts.sections, "created");
       } else {
-        sid = ex.id;
+        sectionIds.set(s.ref, ex.id);
         if (differs(ex, fields)) {
-          await tx.update(sections).set(fields).where(eq(sections.id, sid));
+          sectionUpdates.push(() => tx.update(sections).set(fields).where(eq(sections.id, ex.id)));
           bump(counts.sections, "updated");
         } else bump(counts.sections, "unchanged");
       }
-      sectionIds.set(s.ref, sid);
+    }
+    await insertAll(tx, sections, newSections);
+    await runAll(sectionUpdates);
+    const allSectionIds = [...sectionIds.values()];
+    const oldSectionIds = pkg.sections.map((s) => sectionIds.get(s.ref)!).filter((id) => !newSections.some((n) => n.id === id));
 
-      await tx.delete(sectionComponents).where(eq(sectionComponents.sectionId, sid));
-      const links = s.components.map((ref, i) => ({ sectionId: sid, componentId: componentIds.get(ref)!, sortOrder: i, tenantId: tenant }));
-      if (links.length) await tx.insert(sectionComponents).values(links);
+    // Section ↔ component links are replaced as a whole.
+    await tx.delete(sectionComponents).where(inList(sectionComponents.sectionId, allSectionIds));
+    await insertAll(
+      tx,
+      sectionComponents,
+      pkg.sections.flatMap((s) => s.components.map((ref, i) => ({ sectionId: sectionIds.get(s.ref)!, componentId: componentIds.get(ref)!, sortOrder: i, tenantId: tenant }))),
+    );
 
-      // Learner text: the newest text item at position 1.
-      const [latest] = await tx
-        .select()
-        .from(contentItems)
-        .where(and(eq(contentItems.sectionId, sid), eq(contentItems.kind, "text"), eq(contentItems.sortOrder, 1)))
-        .orderBy(desc(contentItems.version))
-        .limit(1);
+    // Learner text: the newest text item at position 1, per section.
+    const textRows = await tx
+      .select()
+      .from(contentItems)
+      .where(and(inList(contentItems.sectionId, oldSectionIds), eq(contentItems.kind, "text"), eq(contentItems.sortOrder, 1)))
+      .orderBy(desc(contentItems.version));
+    const latestText = new Map<string, (typeof textRows)[number]>();
+    const baseText = new Map<string, (typeof textRows)[number]>();
+    for (const r of textRows) {
+      if (!latestText.has(r.sectionId)) latestText.set(r.sectionId, r);
+      if (!r.editedInLms && !baseText.has(r.sectionId)) baseText.set(r.sectionId, r);
+    }
+    const textApproved = await approvedSet(tx, "content_item", [...latestText.values()].map((r) => r.id));
+    const newTexts: (typeof contentItems.$inferInsert)[] = [];
+    const textUpdates: (() => Promise<unknown>)[] = [];
+    for (const s of pkg.sections) {
+      const sid = sectionIds.get(s.ref)!;
+      const latest = latestText.get(sid);
       if (!latest) {
-        await tx.insert(contentItems).values({ sectionId: sid, kind: "text", title: s.title, body: s.body, sortOrder: 1, status: "draft" });
+        newTexts.push({ sectionId: sid, kind: "text", title: s.title, body: s.body, sortOrder: 1, status: "draft" });
         bump(counts.sectionTexts, "created");
       } else if (latest.body === s.body && latest.title === s.title) {
         bump(counts.sectionTexts, "unchanged");
       } else if (latest.editedInLms) {
-        const [base] = await tx
-          .select({ title: contentItems.title, body: contentItems.body })
-          .from(contentItems)
-          .where(and(eq(contentItems.sectionId, sid), eq(contentItems.kind, "text"), eq(contentItems.sortOrder, 1), eq(contentItems.editedInLms, false)))
-          .orderBy(desc(contentItems.version))
-          .limit(1);
+        const base = baseText.get(sid);
         keepLmsEdit(s.ref, "section text", base ? base.body !== s.body || base.title !== s.title : null);
         bump(counts.sectionTexts, "unchanged");
-      } else if (latest.status === "draft" && !(await hasApproval(tx, "content_item", latest.id, latest.version))) {
-        await tx.update(contentItems).set({ title: s.title, body: s.body }).where(eq(contentItems.id, latest.id));
+      } else if (latest.status === "draft" && !textApproved.has(`${latest.id}|${latest.version}`)) {
+        textUpdates.push(() => tx.update(contentItems).set({ title: s.title, body: s.body }).where(eq(contentItems.id, latest.id)));
         bump(counts.sectionTexts, "updated");
       } else {
-        await tx.insert(contentItems).values({ sectionId: sid, kind: "text", title: s.title, body: s.body, sortOrder: 1, status: "draft", version: latest.version + 1 });
+        newTexts.push({ sectionId: sid, kind: "text", title: s.title, body: s.body, sortOrder: 1, status: "draft", version: latest.version + 1 });
         counts.sectionTexts.newVersions += 1;
         note("info", "new_version", s.ref, `Section text changed since it was approved: version ${latest.version + 1} was created and waits for approval; version ${latest.version} stays as it is.`);
       }
+    }
+    await insertAll(tx, contentItems, newTexts);
+    await runAll(textUpdates);
 
+    // Audio scripts and video outlines.
+    const existingScripts = new Map(
+      (await tx
+        .select()
+        .from(sectionMediaScripts)
+        .where(and(inList(sectionMediaScripts.sectionId, oldSectionIds), eq(sectionMediaScripts.language, PACKAGE_LANGUAGE)))).map((m) => [`${m.sectionId}|${m.kind}`, m]),
+    );
+    const newScripts: (typeof sectionMediaScripts.$inferInsert)[] = [];
+    const scriptUpdates: (() => Promise<unknown>)[] = [];
+    const scriptDeletes: string[] = [];
+    for (const s of pkg.sections) {
+      const sid = sectionIds.get(s.ref)!;
       for (const [kind, script] of [["audio", s.audioScript], ["video", s.videoOutline]] as const) {
-        const [mx] = await tx.select().from(sectionMediaScripts).where(and(eq(sectionMediaScripts.sectionId, sid), eq(sectionMediaScripts.kind, kind), eq(sectionMediaScripts.language, PACKAGE_LANGUAGE)));
+        const mx = existingScripts.get(`${sid}|${kind}`);
         if (!script) {
           if (mx) {
-            await tx.delete(sectionMediaScripts).where(eq(sectionMediaScripts.id, mx.id));
+            scriptDeletes.push(mx.id);
             counts.mediaScripts.removed += 1;
           }
         } else if (!mx) {
-          await tx.insert(sectionMediaScripts).values({ sectionId: sid, kind, script, language: PACKAGE_LANGUAGE, tenantId: tenant });
+          newScripts.push({ sectionId: sid, kind, script, language: PACKAGE_LANGUAGE, tenantId: tenant });
           bump(counts.mediaScripts, "created");
         } else if (mx.script !== script) {
-          await tx.update(sectionMediaScripts).set({ script }).where(eq(sectionMediaScripts.id, mx.id));
+          scriptUpdates.push(() => tx.update(sectionMediaScripts).set({ script }).where(eq(sectionMediaScripts.id, mx.id)));
           bump(counts.mediaScripts, "updated");
         } else bump(counts.mediaScripts, "unchanged");
       }
     }
+    if (scriptDeletes.length) await tx.delete(sectionMediaScripts).where(inList(sectionMediaScripts.id, scriptDeletes));
+    await insertAll(tx, sectionMediaScripts, newScripts);
+    await runAll(scriptUpdates);
+    progress({ step: "sections", status: "done", done: pkg.sections.length, total: pkg.sections.length });
 
     // ---- Glossary ------------------------------------------------------------------------
+    progress({ step: "glossary", status: "running", done: 0, total: pkg.glossary.length });
     const existingTerms = new Map(
       (await tx.select().from(glossaryTerms).where(and(eq(glossaryTerms.qualificationId, qid), tenantIs(glossaryTerms.tenantId, tenant)))).map((g) => [g.term.toLowerCase(), g]),
     );
     const termIds = new Map<string, string>();
+    const newTerms: (typeof glossaryTerms.$inferInsert)[] = [];
+    const termUpdates: (() => Promise<unknown>)[] = [];
     for (const g of pkg.glossary) {
       const fields = { term: g.term, definition: g.definition, firstSectionId: (g.firstSectionRef && sectionIds.get(g.firstSectionRef)) || null };
       const ex = existingTerms.get(g.term.toLowerCase());
       if (!ex) {
-        const [row] = await tx.insert(glossaryTerms).values({ ...fields, qualificationId: qid, tenantId: tenant, status: "draft" }).returning({ id: glossaryTerms.id });
-        termIds.set(g.term.toLowerCase(), row!.id);
+        const id = randomUUID();
+        newTerms.push({ id, ...fields, qualificationId: qid, tenantId: tenant, status: "draft" });
+        termIds.set(g.term.toLowerCase(), id);
         bump(counts.glossaryTerms, "created");
       } else {
         termIds.set(g.term.toLowerCase(), ex.id);
         if (differs(ex, fields)) {
-          await tx.update(glossaryTerms).set(fields).where(eq(glossaryTerms.id, ex.id));
+          termUpdates.push(() => tx.update(glossaryTerms).set(fields).where(eq(glossaryTerms.id, ex.id)));
           bump(counts.glossaryTerms, "updated");
         } else bump(counts.glossaryTerms, "unchanged");
       }
     }
-    for (const s of pkg.sections) {
+    await insertAll(tx, glossaryTerms, newTerms);
+    await runAll(termUpdates);
+    await tx.delete(sectionGlossaryTerms).where(inList(sectionGlossaryTerms.sectionId, allSectionIds));
+    const glossaryLinks = pkg.sections.flatMap((s) => {
       const sid = sectionIds.get(s.ref)!;
-      await tx.delete(sectionGlossaryTerms).where(eq(sectionGlossaryTerms.sectionId, sid));
-      const rows = [...new Set(s.glossaryTerms.map((t) => termIds.get(t.toLowerCase())).filter((x): x is string => Boolean(x)))].map((termId) => ({ sectionId: sid, termId, tenantId: tenant }));
-      if (rows.length) await tx.insert(sectionGlossaryTerms).values(rows);
-      counts.glossaryLinks += rows.length;
-    }
+      return [...new Set(s.glossaryTerms.map((t) => termIds.get(t.toLowerCase())).filter((x): x is string => Boolean(x)))].map((termId) => ({ sectionId: sid, termId, tenantId: tenant }));
+    });
+    await insertAll(tx, sectionGlossaryTerms, glossaryLinks);
+    counts.glossaryLinks += glossaryLinks.length;
+    progress({ step: "glossary", status: "done", done: pkg.glossary.length, total: pkg.glossary.length });
 
     // ---- Question banks and pools ------------------------------------------------------
+    progress({ step: "questions", status: "running", done: 0, total: pkg.questions.length });
+    const existingBanks = new Map(
+      (await tx
+        .select()
+        .from(questionBanks)
+        .where(and(inList(questionBanks.moduleId, [...moduleIds.values()]), tenantIs(questionBanks.tenantId, tenant)))).map((b) => [`${b.moduleId}|${b.externalRef}`, b]),
+    );
     const bankIds = new Map<string, string>();
-    const ensureBank = async (moduleId: string, externalRef: string, componentRef: string, title: string) => {
+    const newBanks: (typeof questionBanks.$inferInsert)[] = [];
+    const bankUpdates: (() => Promise<unknown>)[] = [];
+    const ensureBank = (moduleId: string, externalRef: string, componentRef: string, title: string) => {
       const key = `${moduleId}|${externalRef}`;
       const known = bankIds.get(key);
       if (known) return known;
-      const [ex] = await tx.select().from(questionBanks).where(and(eq(questionBanks.moduleId, moduleId), eq(questionBanks.externalRef, externalRef), tenantIs(questionBanks.tenantId, tenant)));
+      const ex = existingBanks.get(key);
       let id: string;
       if (!ex) {
-        const [row] = await tx.insert(questionBanks).values({ moduleId, externalRef, curriculumComponentRef: componentRef, title, tenantId: tenant }).returning({ id: questionBanks.id });
-        id = row!.id;
+        id = randomUUID();
+        newBanks.push({ id, moduleId, externalRef, curriculumComponentRef: componentRef, title, tenantId: tenant });
         bump(counts.questionBanks, "created");
       } else {
         id = ex.id;
         if (differs(ex, { curriculumComponentRef: componentRef, title })) {
-          await tx.update(questionBanks).set({ curriculumComponentRef: componentRef, title }).where(eq(questionBanks.id, id));
+          bankUpdates.push(() => tx.update(questionBanks).set({ curriculumComponentRef: componentRef, title }).where(eq(questionBanks.id, ex.id)));
           bump(counts.questionBanks, "updated");
         } else bump(counts.questionBanks, "unchanged");
       }
@@ -461,12 +562,15 @@ export async function importPackage(
     };
     const componentModule = new Map(pkg.components.map((c) => [c.ref, c.moduleRef]));
     const sectionByRef = new Map(pkg.sections.map((s) => [s.ref, s]));
-    const poolIds = new Map<string, string>();
-    const ensurePool = async (sectionId: string) => {
+    const poolIds = new Map(
+      (await tx.select({ id: sectionQuestionPools.id, sectionId: sectionQuestionPools.sectionId }).from(sectionQuestionPools).where(inList(sectionQuestionPools.sectionId, oldSectionIds))).map((p) => [p.sectionId, p.id]),
+    );
+    const newPools: (typeof sectionQuestionPools.$inferInsert)[] = [];
+    const ensurePool = (sectionId: string) => {
       const known = poolIds.get(sectionId);
       if (known) return known;
-      const [ex] = await tx.select({ id: sectionQuestionPools.id }).from(sectionQuestionPools).where(eq(sectionQuestionPools.sectionId, sectionId));
-      const id = ex?.id ?? (await tx.insert(sectionQuestionPools).values({ sectionId, minPoolSize: 3 }).returning({ id: sectionQuestionPools.id }))[0]!.id;
+      const id = randomUUID();
+      newPools.push({ id, sectionId, minPoolSize: 3 });
       poolIds.set(sectionId, id);
       return id;
     };
@@ -479,30 +583,60 @@ export async function importPackage(
       cognitiveLevel: x.cognitiveLevel,
       sourceRef: x.sourceRef,
     });
-    const insertOptions = async (versionId: string, x: QuestionData) => {
-      await tx.insert(answerOptions).values(
-        x.options.map((o, i) => ({ questionVersionId: versionId, label: o.label, isCorrect: o.correct, pinnedPosition: o.pinned, authorOrder: i + 1 })),
-      );
-    };
+    const optionRows = (versionId: string, x: QuestionData) =>
+      x.options.map((o, i) => ({ questionVersionId: versionId, label: o.label, isCorrect: o.correct, pinnedPosition: o.pinned, authorOrder: i + 1 }));
+
+    const existingQuestions = new Map(
+      (await tx
+        .select()
+        .from(questions)
+        .where(and(tenantIs(questions.tenantId, tenant), inList(questions.externalRef, pkg.questions.map((x) => x.ref))))).map((r) => [r.externalRef!, r]),
+    );
+    const versionRows = await tx
+      .select()
+      .from(questionVersions)
+      .where(inList(questionVersions.questionId, [...existingQuestions.values()].map((r) => r.id)))
+      .orderBy(desc(questionVersions.versionNo));
+    const latestVersion = new Map<string, (typeof versionRows)[number]>();
+    const baseVersion = new Map<string, (typeof versionRows)[number]>();
+    for (const v of versionRows) {
+      if (!latestVersion.has(v.questionId)) latestVersion.set(v.questionId, v);
+      if (!v.editedInLms && !baseVersion.has(v.questionId)) baseVersion.set(v.questionId, v);
+    }
+    const optionVersionIds = [...new Set([...latestVersion.values(), ...baseVersion.values()].map((v) => v.id))];
+    const optionsByVersion = new Map<string, (typeof answerOptions.$inferSelect)[]>();
+    for (const o of await tx.select().from(answerOptions).where(inList(answerOptions.questionVersionId, optionVersionIds)).orderBy(asc(answerOptions.authorOrder))) {
+      optionsByVersion.set(o.questionVersionId, [...(optionsByVersion.get(o.questionVersionId) ?? []), o]);
+    }
+    const versionApproved = await approvedSet(tx, "question_version", [...latestVersion.values()].map((v) => v.id));
+
+    const newQuestions: (typeof questions.$inferInsert)[] = [];
+    const newVersions: (typeof questionVersions.$inferInsert)[] = [];
+    const newOptions: (typeof answerOptions.$inferInsert)[] = [];
+    const questionUpdates: (() => Promise<unknown>)[] = [];
+    const versionUpdates: (() => Promise<unknown>)[] = [];
+    const replacedOptionVersions: string[] = [];
+    const currentVersion: [questionId: string, versionId: string][] = [];
+    const poolLinks: { poolId: string; questionId: string }[] = [];
+    const questionIdsByRef = new Map<string, string>();
+
     for (const x of pkg.questions) {
       const section = sectionByRef.get(x.sectionRef);
       const sectionId = section ? sectionIds.get(section.ref)! : null;
-      let bankId: string;
-      if (x.kind === "check") {
-        bankId = await ensureBank(moduleIds.get(section!.moduleRef)!, `checks:${section!.ref}`, section!.components[0] ?? x.componentRef, `Section check: ${section!.ref}`);
-      } else {
-        const mref = componentModule.get(x.componentRef)!;
-        bankId = await ensureBank(moduleIds.get(mref)!, `bank:${x.componentRef}`, x.componentRef, `Question bank: ${x.componentRef}`);
-      }
+      const bankId =
+        x.kind === "check"
+          ? ensureBank(moduleIds.get(section!.moduleRef)!, `checks:${section!.ref}`, section!.components[0] ?? x.componentRef, `Section check: ${section!.ref}`)
+          : ensureBank(moduleIds.get(componentModule.get(x.componentRef)!)!, `bank:${x.componentRef}`, x.componentRef, `Question bank: ${x.componentRef}`);
       const meta = { bankId, curriculumComponentRef: x.componentRef, sectionId };
-      const [ex] = await tx.select().from(questions).where(and(eq(questions.externalRef, x.ref), tenantIs(questions.tenantId, tenant)));
+      const ex = existingQuestions.get(x.ref);
       let questionId: string;
       if (!ex) {
-        const [row] = await tx.insert(questions).values({ ...meta, externalRef: x.ref, status: "draft", tenantId: tenant }).returning({ id: questions.id });
-        questionId = row!.id;
-        const [v] = await tx.insert(questionVersions).values({ questionId, versionNo: 1, type: "single", maxMarks: 1, ...versionContent(x) }).returning({ id: questionVersions.id });
-        await insertOptions(v!.id, x);
-        await tx.update(questions).set({ currentVersionId: v!.id }).where(eq(questions.id, questionId));
+        questionId = randomUUID();
+        const versionId = randomUUID();
+        newQuestions.push({ id: questionId, ...meta, externalRef: x.ref, status: "draft", tenantId: tenant });
+        newVersions.push({ id: versionId, questionId, versionNo: 1, type: "single", maxMarks: 1, ...versionContent(x) });
+        newOptions.push(...optionRows(versionId, x));
+        currentVersion.push([questionId, versionId]);
         bump(counts.questions, "created");
       } else {
         questionId = ex.id;
@@ -511,9 +645,9 @@ export async function importPackage(
           bump(counts.questions, "unchanged");
         } else {
           const metaChanged = differs(ex, meta);
-          if (metaChanged) await tx.update(questions).set(meta).where(eq(questions.id, questionId));
-          const [latest] = await tx.select().from(questionVersions).where(eq(questionVersions.questionId, questionId)).orderBy(desc(questionVersions.versionNo)).limit(1);
-          const opts = latest ? await tx.select().from(answerOptions).where(eq(answerOptions.questionVersionId, latest.id)).orderBy(asc(answerOptions.authorOrder)) : [];
+          if (metaChanged) questionUpdates.push(() => tx.update(questions).set(meta).where(eq(questions.id, ex.id)));
+          const latest = latestVersion.get(questionId);
+          const opts = latest ? (optionsByVersion.get(latest.id) ?? []) : [];
           const same =
             latest &&
             !differs(latest, versionContent(x)) &&
@@ -521,43 +655,72 @@ export async function importPackage(
           if (same) {
             bump(counts.questions, metaChanged ? "updated" : "unchanged");
           } else if (latest?.editedInLms) {
-            const [base] = await tx
-              .select()
-              .from(questionVersions)
-              .where(and(eq(questionVersions.questionId, questionId), eq(questionVersions.editedInLms, false)))
-              .orderBy(desc(questionVersions.versionNo))
-              .limit(1);
-            let changed: boolean | null = null;
-            if (base) {
-              const baseOpts = await tx.select().from(answerOptions).where(eq(answerOptions.questionVersionId, base.id)).orderBy(asc(answerOptions.authorOrder));
-              changed = differs(base, versionContent(x)) || baseOpts.map(optionKey).join("\n") !== x.options.map(optionKey).join("\n");
-            }
+            const base = baseVersion.get(questionId);
+            const changed = base
+              ? differs(base, versionContent(x)) || (optionsByVersion.get(base.id) ?? []).map(optionKey).join("\n") !== x.options.map(optionKey).join("\n")
+              : null;
             keepLmsEdit(x.ref, "question", changed);
             bump(counts.questions, metaChanged ? "updated" : "unchanged");
-          } else if (latest && !latest.firstServedAt && !(await hasApproval(tx, "question_version", latest.id, latest.versionNo))) {
-            await tx.update(questionVersions).set(versionContent(x)).where(eq(questionVersions.id, latest.id));
-            await tx.delete(answerOptions).where(eq(answerOptions.questionVersionId, latest.id));
-            await insertOptions(latest.id, x);
+          } else if (latest && !latest.firstServedAt && !versionApproved.has(`${latest.id}|${latest.versionNo}`)) {
+            versionUpdates.push(() => tx.update(questionVersions).set(versionContent(x)).where(eq(questionVersions.id, latest.id)));
+            replacedOptionVersions.push(latest.id);
+            newOptions.push(...optionRows(latest.id, x));
             bump(counts.questions, "updated");
           } else {
             const versionNo = (latest?.versionNo ?? 0) + 1;
-            const [v] = await tx.insert(questionVersions).values({ questionId, versionNo, type: "single", maxMarks: 1, ...versionContent(x) }).returning({ id: questionVersions.id });
-            await insertOptions(v!.id, x);
+            const versionId = randomUUID();
+            newVersions.push({ id: versionId, questionId, versionNo, type: "single", maxMarks: 1, ...versionContent(x) });
+            newOptions.push(...optionRows(versionId, x));
             // A draft question shows its newest version; an active one keeps its approved version until this is approved.
-            if (ex.status === "draft") await tx.update(questions).set({ currentVersionId: v!.id }).where(eq(questions.id, questionId));
+            if (ex.status === "draft") currentVersion.push([questionId, versionId]);
             counts.questions.newVersions += 1;
             note("info", "new_version", x.ref, `Changed since it was approved or served: version ${versionNo} was created and waits for approval.`);
           }
         }
       }
-      if (x.kind === "check" && sectionId) {
-        const poolId = await ensurePool(sectionId);
-        const added = await tx.insert(sectionPoolQuestions).values({ poolId, questionId }).onConflictDoNothing().returning({ q: sectionPoolQuestions.questionId });
-        counts.poolLinks += added.length;
-      }
+      questionIdsByRef.set(x.ref, questionId);
+      if (x.kind === "check" && sectionId) poolLinks.push({ poolId: ensurePool(sectionId), questionId });
     }
 
+    // Parents first: banks and pools, then questions, versions, options.
+    await insertAll(tx, questionBanks, newBanks);
+    await runAll(bankUpdates);
+    await insertAll(tx, sectionQuestionPools, newPools);
+    await insertAll(tx, questions, newQuestions);
+    await runAll(questionUpdates);
+    await runAll(versionUpdates);
+    if (replacedOptionVersions.length) await tx.delete(answerOptions).where(inList(answerOptions.questionVersionId, replacedOptionVersions));
+    await insertAll(tx, questionVersions, newVersions);
+    progress({ step: "questions", status: "running", done: Math.round(pkg.questions.length / 2), total: pkg.questions.length });
+    await insertAll(tx, answerOptions, newOptions);
+    for (let i = 0; i < currentVersion.length; i += CHUNK) {
+      const rows = currentVersion.slice(i, i + CHUNK).map(([q2, v]) => sql`(${q2}::uuid, ${v}::uuid)`);
+      await tx.execute(sql`UPDATE questions SET current_version_id = v.vid FROM (VALUES ${sql.join(rows, sql`, `)}) AS v(id, vid) WHERE questions.id = v.id`);
+    }
+    for (let i = 0; i < poolLinks.length; i += CHUNK) {
+      const added = await tx.insert(sectionPoolQuestions).values(poolLinks.slice(i, i + CHUNK)).onConflictDoNothing().returning({ q: sectionPoolQuestions.questionId });
+      counts.poolLinks += added.length;
+    }
+    progress({ step: "questions", status: "done", done: pkg.questions.length, total: pkg.questions.length });
+
     // ---- Practical briefs and rubrics --------------------------------------------------
+    progress({ step: "briefs", status: "running", done: 0, total: pkg.briefs.length });
+    const existingBriefs = new Map(
+      (await tx
+        .select()
+        .from(practicalBriefs)
+        .where(and(tenantIs(practicalBriefs.tenantId, tenant), inList(practicalBriefs.externalRef, pkg.briefs.map((b) => b.ref))))).map((b) => [b.externalRef!, b]),
+    );
+    const oldBriefIds = [...existingBriefs.values()].map((b) => b.id);
+    const criteriaByBrief = new Map<string, (typeof briefCriteria.$inferSelect)[]>();
+    for (const c of await tx.select().from(briefCriteria).where(inList(briefCriteria.briefId, oldBriefIds)).orderBy(asc(briefCriteria.sortOrder))) {
+      criteriaByBrief.set(c.briefId, [...(criteriaByBrief.get(c.briefId) ?? []), c]);
+    }
+    const variantsByBrief = new Map<string, (typeof briefVariants.$inferSelect)[]>();
+    for (const v of await tx.select().from(briefVariants).where(inList(briefVariants.briefId, oldBriefIds)).orderBy(asc(briefVariants.label))) {
+      variantsByBrief.set(v.briefId, [...(variantsByBrief.get(v.briefId) ?? []), v]);
+    }
+    const briefApproved = await approvedSet(tx, "practical_brief", oldBriefIds);
     const briefIds = new Map<string, string>();
     for (const b of pkg.briefs) {
       const moduleId = moduleIds.get(b.moduleRef)!;
@@ -572,7 +735,7 @@ export async function importPackage(
       const wantVariants = b.variants.map((v) => ({ label: v.label, variantInstructions: v.title ? `${v.title}\n\n${v.instructions}` : v.instructions }));
       const wantCriteria = b.criteria.map((c, i) => ({ code: c.code, label: c.label, guidance: c.guidance || null, sortOrder: i + 1 }));
       const importHash = sha256(JSON.stringify([fields, wantVariants, wantCriteria]));
-      const [ex] = await tx.select().from(practicalBriefs).where(and(eq(practicalBriefs.externalRef, b.ref), tenantIs(practicalBriefs.tenantId, tenant)));
+      const ex = existingBriefs.get(b.ref);
       let bid: string;
       if (!ex) {
         const [row] = await tx.insert(practicalBriefs).values({ ...fields, externalRef: b.ref, tenantId: tenant, status: "draft", importHash }).returning({ id: practicalBriefs.id });
@@ -584,8 +747,8 @@ export async function importPackage(
         bump(counts.briefs, "created");
       } else {
         bid = ex.id;
-        const haveCriteria = await tx.select().from(briefCriteria).where(eq(briefCriteria.briefId, bid)).orderBy(asc(briefCriteria.sortOrder));
-        const haveVariants = await tx.select().from(briefVariants).where(eq(briefVariants.briefId, bid)).orderBy(asc(briefVariants.label));
+        const haveCriteria = criteriaByBrief.get(bid) ?? [];
+        const haveVariants = variantsByBrief.get(bid) ?? [];
         const criteriaSame = JSON.stringify(haveCriteria.map((c) => [c.code, c.label, c.guidance, c.sortOrder])) === JSON.stringify(wantCriteria.map((c) => [c.code, c.label, c.guidance, c.sortOrder]));
         const variantsSame = JSON.stringify(haveVariants.map((v) => [v.label, v.variantInstructions])) === JSON.stringify([...wantVariants].sort((x, y) => x.label.localeCompare(y.label)).map((v) => [v.label, v.variantInstructions]));
         const fieldsSame = !differs(ex, fields);
@@ -595,7 +758,7 @@ export async function importPackage(
         } else if (ex.editedInLmsAt) {
           keepLmsEdit(b.ref, "practical brief", ex.importHash ? ex.importHash !== importHash : null);
           bump(counts.briefs, "unchanged");
-        } else if (ex.status === "published" || (await hasApproval(tx, "practical_brief", bid, 1))) {
+        } else if (ex.status === "published" || briefApproved.has(`${bid}|1`)) {
           note("warning", "brief_frozen", b.ref, "The brief is approved or published in the LMS and differs from the package. It was not changed: approved briefs are frozen. Create a new brief for the changed version.");
           bump(counts.briefs, "unchanged");
         } else {
@@ -615,11 +778,10 @@ export async function importPackage(
       }
       briefIds.set(b.ref, bid);
     }
+    progress({ step: "briefs", status: "done", done: pkg.briefs.length, total: pkg.briefs.length });
 
     // ---- Review flags ----------------------------------------------------------------------
-    const questionIdsByRef = new Map(
-      (await tx.select({ id: questions.id, ref: questions.externalRef }).from(questions).where(and(tenantIs(questions.tenantId, tenant), inArray(questions.externalRef, pkg.questions.map((x) => x.ref).concat(["__none__"]))))).map((r) => [r.ref!, r.id]),
-    );
+    progress({ step: "flags", status: "running", done: 0, total: pkg.flags.length });
     const resolveTarget = (type: string, ref: string): string | undefined => {
       if (type === "section") return sectionIds.get(ref);
       if (type === "question") return questionIdsByRef.get(ref);
@@ -628,6 +790,7 @@ export async function importPackage(
       if (type === "qualification") return qid;
       return undefined;
     };
+    const flagRows: (typeof reviewFlags.$inferInsert)[] = [];
     for (const f of pkg.flags) {
       const targetId = resolveTarget(f.targetType, f.targetRef);
       if (!targetId) {
@@ -635,14 +798,17 @@ export async function importPackage(
         continue;
       }
       const fingerprint = sha256([tenant, f.targetType, f.targetRef, f.source, f.note].join("|"));
-      const inserted = await tx
-        .insert(reviewFlags)
-        .values({ tenantId: tenant, targetType: f.targetType, targetId, source: f.source, sourceRef: f.sourceRef, note: f.note, fingerprint })
-        .onConflictDoNothing()
-        .returning({ id: reviewFlags.id });
-      if (inserted.length) counts.flagsCreated += 1;
-      else counts.flagsExisting += 1;
+      flagRows.push({ tenantId: tenant, targetType: f.targetType, targetId, source: f.source, sourceRef: f.sourceRef, note: f.note, fingerprint });
     }
+    for (let i = 0; i < flagRows.length; i += CHUNK) {
+      const chunk = flagRows.slice(i, i + CHUNK);
+      const inserted = await tx.insert(reviewFlags).values(chunk).onConflictDoNothing().returning({ id: reviewFlags.id });
+      counts.flagsCreated += inserted.length;
+      counts.flagsExisting += chunk.length - inserted.length;
+    }
+    progress({ step: "flags", status: "done", done: pkg.flags.length, total: pkg.flags.length });
+    progress({ step: "finish", status: "running" });
+
     if (dryRun) {
       // Measure what the import would do, then undo all of it.
       const trace = pkg.matrix ? diffTraceability(await traceabilityFromDb(tx, qid, pkg), pkg.matrix) : [];
@@ -656,6 +822,7 @@ export async function importPackage(
     qualificationId = await run;
   } catch (e) {
     if (!(e instanceof DryRunRollback)) throw e;
+    progress({ step: "finish", status: "done" });
     // A new course has no id yet: the rolled-back one is never shown or used.
     return {
       qualificationId: existing?.qualificationId ?? "",
@@ -686,6 +853,7 @@ export async function importPackage(
       traceabilityDifferences: traceability.length,
     },
   });
+  progress({ step: "finish", status: "done" });
   return { qualificationId, dryRun: false, existing, counts, findings, traceability };
 }
 

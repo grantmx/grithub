@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { type NavGroup, StaffShell } from "@/components/StaffShell";
+import { AppShell, type NavGroup } from "@/components/AppShell";
+import type { IconName } from "@/components/icons.generated";
+import { LEARNER_VIEW_GROUP, areaLinks } from "@/lib/shellLinks";
+import { shellState } from "@/lib/server/shell";
 import { atRiskCount } from "@/lib/server/atRisk";
 import { openReportCount } from "@/lib/server/contentReports";
 import { unreadStaffConversations } from "@/lib/server/messages";
@@ -11,7 +14,35 @@ import { getActor, getServerCtx } from "@/lib/server/request";
 
 export const metadata: Metadata = { title: "Staff" };
 
+/** Sidebar icon per destination (design.md §14, 2026-12-05). */
+const ICONS: Record<string, IconName> = {
+  "/staff/progress": "progress",
+  "/staff/announcements": "announcements",
+  "/staff/discussions": "discussions",
+  "/staff/messages": "messages",
+  "/staff/tickets": "tickets",
+  "/staff/reports": "report",
+  "/staff/sessions": "session",
+  "/staff/section-notes": "sectionNotes",
+  "/staff/assessment-days": "calendar",
+  "/staff/marking": "marking",
+  "/staff/content-review": "contentReview",
+  "/staff/content-import": "upload",
+  "/staff/moderation-feedback": "feedback",
+  "/staff/analytics": "analytics",
+  "/staff/moderation": "moderation",
+  "/staff/materials": "materials",
+  "/staff/appeals": "appeals",
+  "/staff/evidence": "evidence",
+  "/staff/evidence/communication": "history",
+  "/staff/evidence/form5": "checklist",
+  "/admin/people": "people",
+};
+
+type Draft = { label: string; items: { href: string; label: string; badge?: number }[] };
+
 // Staff area: /staff/… (roles enforced per route in proxy.ts / lib/access.ts).
+// Same shell as learners (design.md §14, 2026-12-05).
 export default async function StaffLayout({
   children,
 }: {
@@ -20,7 +51,7 @@ export default async function StaffLayout({
   const ctx = await getServerCtx();
   const actor = await getActor(ctx);
   if (!actor) redirect("/signin");
-  const groups: NavGroup[] = [];
+  const groups: Draft[] = [];
   const isFacilitator = actor.roles.has("facilitator");
   // Direct messages: facilitators and assessors only (design.md §14, 2026-11-08).
   const unreadMessages =
@@ -92,5 +123,17 @@ export default async function StaffLayout({
         ...(actor.roles.has("assessor") ? [] : [{ href: "/staff/content-import", label: "Import a course" }]),
       ],
     });
-  return <StaffShell groups={groups}>{children}</StaffShell>;
+  const nav: NavGroup[] = [
+    ...groups.map((g) => ({
+      label: g.label,
+      items: g.items.map((i) => ({ ...i, icon: ICONS[i.href.split("?")[0] ?? i.href] ?? "more" })),
+    })),
+    LEARNER_VIEW_GROUP,
+  ];
+  const state = await shellState(ctx, actor);
+  return (
+    <AppShell {...state} area="staff" nav={nav} menuLinks={areaLinks(actor.roles, "staff")}>
+      {children}
+    </AppShell>
+  );
 }

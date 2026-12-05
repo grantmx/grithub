@@ -46,6 +46,7 @@
   "/admin/practical/page": "app/admin/practical/page.js",
   "/admin/qcto/page": "app/admin/qcto/page.js",
   "/api/compliance/guide-upload/route": "app/api/compliance/guide-upload/route.js",
+  "/api/content-import/route": "app/api/content-import/route.js",
   "/api/cron/nightly-backup/route": "app/api/cron/nightly-backup/route.js",
   "/api/cron/overdue-tickets/route": "app/api/cron/overdue-tickets/route.js",
   "/api/cron/section-audio/route": "app/api/cron/section-audio/route.js",

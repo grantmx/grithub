@@ -12,8 +12,13 @@ Loads a course content package (for example `apps/lms/content/SP-220373-js-progr
 
 1. **Choose folder** (the package folder, e.g. `SP-220373-js-programmer/`) or **Choose .zip**. Hidden files are skipped; a single top folder and `__MACOSX/` in a zip are ignored. Limits: 3.5 MB zipped, 500 files, 15 MB unpacked.
 2. **Check package**: the report shows "New course" or "Updates: <course>", what an import would create, change or leave unchanged (measured by a dry run that is rolled back), items edited in the LMS that will be kept, errors and warnings. Nothing is saved.
-3. **Import** (disabled while there are errors). Everything new or changed is a draft until approved in Staff → Content review.
+   While it runs, the page lists the steps (reading, course and modules, curriculum components, sections, glossary, questions, briefs, review notes, finishing) with a tick for each finished one and a count for the current one. The page posts to `/api/content-import`, which streams one line per step.
+3. **Save as draft** ("Save update as draft" for a re-import; disabled while there are errors), or **Discard and import again** to drop the checked package without saving. Everything new or changed is a draft until approved in Staff → Content review.
 4. **Publish** (SDP admin only): pick the course's Learn topic, write its card description, and publish. Publishing lists the course on Learn; each lesson opens to learners only once it is approved. Admin → Courses has **Unpublish** to take it off Learn again (enrolments and content are untouched).
+
+The importer reads each table's existing rows once and writes in bulk (2026-12-05), so a check or import of JavaScript Programmer is about 45 database round trips: seconds from a laptop to a distant database, under a second next to it.
+
+Under the upload box, two closed sections help prepare a package: **Prompt: check a package before importing** (copy it into Claude with the package) and **Example package structure** (folder tree, a package spec written for an LLM, and **Download example package** with a made-up course plus `PACKAGE-SPEC.md`). Both come from `lib/contentImport/examplePackage.ts`; a test keeps the example passing the check with no errors or warnings, so update it together with `parse.ts`.
 
 The package never touches the repository, so there is no need to copy it into `apps/lms/content/`.
 

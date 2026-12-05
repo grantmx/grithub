@@ -9,7 +9,20 @@ import { NavDrawer } from "./NavDrawer";
 import { NavLink } from "./NavLink";
 import styles from "./AppShell.module.css";
 
-type NavItem = { href: string; label: string; icon: IconName };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  /** A count of new items (e.g. unseen moderation feedback). */
+  badge?: number;
+};
+/** A sidebar group; `label` shows as a small heading (staff role groups). */
+export type NavGroup = { label?: string; items: NavItem[] };
+/** Extra links in the avatar menu (ways between learner, staff and admin). */
+export type MenuLink = { href: string; label: string; icon: IconName };
+
+/** Which part of the LMS the shell is showing (design.md §14, 2026-12-05). */
+export type ShellArea = "learner" | "staff" | "admin";
 
 /** Main destinations (design.md §3, §14 2026-11-14). */
 export const LEARNER_NAV: NavItem[] = [
@@ -32,7 +45,17 @@ const SIZES: { value: Preferences["textSize"]; label: string; name: string }[] =
     { value: "xl", label: "XL", name: "Extra large" },
   ];
 
+/** The learner sidebar: main destinations, then support. */
+export const LEARNER_GROUPS: NavGroup[] = [
+  { items: LEARNER_NAV },
+  { items: LEARNER_ACCOUNT_NAV },
+];
+
 /**
+ * The one shell for learner, staff and admin screens (design.md §14,
+ * 2026-12-05: same top bar, sidebar, colours and shadows everywhere; staff
+ * and admin keep their own sidebar links, and the bar reads "Staff").
+ *
  * Learner shell (design.md §3, §14 2026-11-14 and 2026-12-03): a full-width
  * header (phone ☰, logo, search slot for later, notifications bell, Display
  * popover with text size, avatar popover with Profile, a Dark mode switch and
@@ -49,15 +72,20 @@ export function AppShell({
   prefs,
   navCollapsed = false,
   unread = 0,
-  staffLinks = [],
+  area = "learner",
+  nav = LEARNER_GROUPS,
+  menuLinks = [],
   children,
 }: {
   prefs: Preferences;
+  area?: ShellArea;
+  nav?: NavGroup[];
   /**
-   * Staff-only links in the avatar menu (design.md §14, 2026-12-05): "Staff
-   * area" and, for SDP admins, "Admin". Empty for learners.
+   * Avatar-menu links under Profile (design.md §14, 2026-12-05): e.g. "Staff
+   * area" and "Admin" for staff on learner screens, "Learner view" on staff
+   * screens. Empty for learners.
    */
-  staffLinks?: { href: string; label: string }[];
+  menuLinks?: MenuLink[];
   /** Laptop sidebar shown as icons only (from the NAV_COLLAPSED_COOKIE cookie). */
   navCollapsed?: boolean;
   /** Unread in-app notifications (the bell's dot). */
@@ -72,26 +100,46 @@ export function AppShell({
   const dot =
     unread > 0 ? <span className={styles.dot} aria-hidden="true" /> : null;
 
+  const home = area === "learner" ? "/" : area === "admin" ? "/admin" : "/staff";
+  const barLabel = area === "learner" ? "Learn" : "Staff";
+  // Staff sidebars are long: on the icon rail they scroll, and names show as
+  // a native tooltip instead of the learner rail's pop-out label.
+  const longNav = nav.reduce((n, g) => n + g.items.length, 0) > 8;
+
   const link = (item: NavItem) => (
     <li key={item.href}>
       <NavLink
         href={item.href}
         className={styles.navLink}
-        exact={item.href === "/"}
+        exact={item.href === "/" || item.href === home}
+        title={longNav ? item.label : undefined}
       >
         <span className={styles.iconWrap}>
           <Icon name={item.icon} size={24} />
+          {item.badge ? (
+            <span className={styles.railDot} aria-hidden="true" />
+          ) : null}
         </span>
         <span className={styles.label}>{item.label}</span>
+        {item.badge ? (
+          <span className={styles.badge}>
+            {item.badge}
+            <span className={styles.srOnly}> new</span>
+          </span>
+        ) : null}
       </NavLink>
     </li>
   );
 
   const bar = (
     <>
-      <a href="/" aria-label="GRIT Hub Learning home" className={styles.barLogo}>
+      <a
+        href={home}
+        aria-label={area === "learner" ? "GRIT Hub Learning home" : "GRIT Hub Learning staff home"}
+        className={styles.barLogo}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-        <img className={styles.logo} src={logo} alt="" width={250} /> <span>Learn</span>
+        <img className={styles.logo} src={logo} alt="" width={250} /> <span>{barLabel}</span>
       </a>
       {/* Search goes here later (design.md §14, 2026-11-14). */}
       <div className={styles.barCenter} />
@@ -135,10 +183,10 @@ export function AppShell({
               Profile
             </NavLink>
           </li>
-          {staffLinks.map((l) => (
+          {menuLinks.map((l) => (
             <li key={l.href}>
               <a href={l.href} className={styles.menuItem}>
-                <Icon name="account" size={20} />
+                <Icon name={l.icon} size={20} />
                 {l.label}
               </a>
             </li>
@@ -173,13 +221,16 @@ export function AppShell({
   );
 
   const sidebar = (
-    <nav aria-label="Main" className={styles.sideNav}>
-      <ul className={styles.navList}>
-        {LEARNER_NAV.map((item) => link(item))}
-      </ul>
-      <ul className={styles.navList}>
-        {LEARNER_ACCOUNT_NAV.map((item) => link(item))}
-      </ul>
+    <nav
+      aria-label={area === "learner" ? "Main" : "Staff navigation"}
+      className={styles.sideNav}
+    >
+      {nav.map((g, i) => (
+        <div key={g.label ?? i} className={styles.navGroup}>
+          {g.label ? <p className={styles.groupLabel}>{g.label}</p> : null}
+          <ul className={styles.navList}>{g.items.map((item) => link(item))}</ul>
+        </div>
+      ))}
     </nav>
   );
 
@@ -190,9 +241,17 @@ export function AppShell({
       data-theme={dark ? "dark" : "light"}
       data-text-size={prefs.textSize}
       data-collapsed={navCollapsed || undefined}
+      data-long-nav={longNav || undefined}
+      data-area={area}
     >
       <NavDrawer bar={bar} sidebar={sidebar} initialCollapsed={navCollapsed}>
-        {children}
+        {area === "learner" ? (
+          children
+        ) : (
+          // Staff and admin pages sit on one white panel, like the learner
+          // cards (design.md §14, 2026-12-05).
+          <div className={styles.panel}>{children}</div>
+        )}
       </NavDrawer>
     </div>
   );

@@ -640,6 +640,12 @@
       "namedRegex": "^/api/compliance/guide\\-upload(?:/)?$"
     },
     {
+      "page": "/api/content-import",
+      "regex": "^/api/content\\-import(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/content\\-import(?:/)?$"
+    },
+    {
       "page": "/api/cron/nightly-backup",
       "regex": "^/api/cron/nightly\\-backup(?:/)?$",
       "routeKeys": {},

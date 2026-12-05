@@ -15,12 +15,15 @@ import {
 import type { AccessContext } from "@/lib/access";
 import { computeTraceability, diffTraceability, type PackageFiles, parsePackage, traceInputFromPackage } from "@/lib/contentImport/parse";
 import { zipSync } from "fflate";
+import { EXAMPLE_FOLDER, EXAMPLE_PACKAGE } from "@/lib/contentImport/examplePackage";
 import { MAX_ZIP_ENTRIES, readPackageZip } from "@/lib/contentImport/files";
 import { formatReport } from "@/lib/contentImport/report";
 import { sanitiseBody } from "@/lib/contentImport/text";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { ApprovalError, pendingReviews, recordReview, resolveReviewFlag, reviewFlagsFor } from "@/lib/server/contentApproval";
 import { ImportError, actorContextForCli, importPackage } from "@/lib/server/contentImport";
+import { runPackageImport } from "@/lib/server/contentImportRun";
+import { IMPORT_STEPS, type ImportProgress } from "@/lib/contentImport/steps";
 import { getSectionPage } from "@/lib/server/learning";
 import { getCheckView } from "@/lib/server/sectionCheck";
 import { bankRows, checkRows, questionCsv, section1, syntheticPackage } from "./contentImportFixture";
@@ -37,6 +40,21 @@ const codes = (files: PackageFiles) => errorsOf(files).map((f) => f.code);
 const enc = new TextEncoder();
 const zipOf = (files: Record<string, string>) =>
   zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, enc.encode(v)])));
+
+describe("example package on the Import a course page", () => {
+  it("passes the importer's check with no errors, warnings or traceability differences", () => {
+    const zipped: Record<string, string> = {};
+    for (const [k, v] of Object.entries(EXAMPLE_PACKAGE)) zipped[`${EXAMPLE_FOLDER}/${k}`] = v;
+    zipped[`${EXAMPLE_FOLDER}/PACKAGE-SPEC.md`] = "# spec";
+    const read = readPackageZip(zipOf(zipped));
+    const { pkg, findings } = parsePackage(read.files);
+    const problems = [...read.findings, ...findings].filter((f) => f.level !== "info");
+    expect(problems).toEqual([]);
+    expect(pkg!.sections).toHaveLength(2);
+    expect(pkg!.briefs[0]!.variants.map((v) => v.label)).toEqual(["A", "B"]);
+    expect(diffTraceability(computeTraceability(traceInputFromPackage(pkg!)), pkg!.matrix!)).toEqual([]);
+  });
+});
 
 describe("content package zip upload", () => {
   it("reads a zipped folder exactly like the folder itself, dropping the top folder, __MACOSX and hidden files", () => {
@@ -250,6 +268,25 @@ describe("content import", () => {
     await expect(runImport(syntheticPackage(), { ...assessor, activePasskeys: 0 }, { dryRun: true })).rejects.toBeInstanceOf(AccessDeniedError);
     // Allowed: a dry run, so the import tests below still start from an empty database.
     await expect(runImport(syntheticPackage(), assessor, { dryRun: true })).resolves.toMatchObject({ dryRun: true });
+  });
+
+  it("the Import a course runner reports every step in order and returns the check report", async () => {
+    const zipped: Record<string, string> = {};
+    for (const [k, v] of syntheticPackage()) zipped[`SP-000001-fake/${k}`] = v;
+    const events: ImportProgress[] = [];
+    const state = await runPackageImport(makeCtx(t.db), admin, zipOf(zipped), "check", (p) => events.push(p));
+    expect(state).toMatchObject({ stage: "checked", existing: null, summary: { ref: "SP-000001" } });
+    const finished = events.filter((e) => e.status === "done").map((e) => e.step);
+    expect(finished).toEqual(IMPORT_STEPS.map((s) => s.id));
+    expect(events.find((e) => e.step === "questions" && e.status === "done")).toMatchObject({ done: 8, total: 8 });
+    // A broken package stops after reading: no database work.
+    const broken = { ...zipped };
+    delete broken["SP-000001-fake/qualification.yaml"];
+    const steps: string[] = [];
+    const bad = await runPackageImport(makeCtx(t.db), admin, zipOf(broken), "check", (p) => steps.push(p.step));
+    expect(bad.stage).toBe("checked");
+    expect(new Set(steps)).toEqual(new Set(["read"]));
+    await expect(runPackageImport(makeCtx(t.db), admin, zipOf(broken), "import", () => {})).resolves.toMatchObject({ stage: "upload" });
   });
 
   it("dry run: reports what a new import would do and writes nothing", async () => {

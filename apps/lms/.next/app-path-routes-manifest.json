@@ -46,6 +46,7 @@
   "/admin/practical/page": "/admin/practical",
   "/admin/qcto/page": "/admin/qcto",
   "/api/compliance/guide-upload/route": "/api/compliance/guide-upload",
+  "/api/content-import/route": "/api/content-import",
   "/api/cron/nightly-backup/route": "/api/cron/nightly-backup",
   "/api/cron/overdue-tickets/route": "/api/cron/overdue-tickets",
   "/api/cron/section-audio/route": "/api/cron/section-audio",

@@ -58,6 +58,27 @@ const ICONS = {
   collapse: "left_panel_close",
   expand: "left_panel_open",
   profile: "person",
+  // Staff and admin navigation (design.md §14, 2026-12-05).
+  progress: "monitoring",
+  announcements: "campaign",
+  discussions: "forum",
+  tickets: "support_agent",
+  sectionNotes: "sticky_note_2",
+  marking: "rule",
+  contentReview: "fact_check",
+  feedback: "feedback",
+  analytics: "analytics",
+  moderation: "verified",
+  materials: "inventory_2",
+  appeals: "gavel",
+  evidence: "folder_open",
+  history: "history",
+  checklist: "checklist",
+  people: "group",
+  cohorts: "groups",
+  courses: "menu_book",
+  qcto: "account_balance",
+  switchArea: "swap_horiz",
 };
 
 const require = createRequire(import.meta.url);

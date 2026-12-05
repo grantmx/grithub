@@ -595,6 +595,7 @@ const CONTENT_REVIEW_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   ["/staff/content-review/text/c1", [F, F, A, F, F, F]],
   // Import a course: assessors and SDP admins (2026-12-03).
   ["/staff/content-import", [F, F, A, F, A, F]],
+  ["/api/content-import", [F, F, A, F, A, F]],
 ];
 
 describe("content review routes per role", () => {
@@ -613,6 +614,7 @@ describe("content review routes per role", () => {
     ["assessor", "/staff/content-review/text/c1"],
     ["assessor", "/staff/content-import"],
     ["sdp_admin", "/staff/content-import"],
+    ["assessor", "/api/content-import"],
   ] as const)("%s without a passkey → stepup on %s", (role, route) => {
     expect(decide(requirementFor(route), ctx([role], { activePasskeys: 0 })).result).toBe("stepup");
   });

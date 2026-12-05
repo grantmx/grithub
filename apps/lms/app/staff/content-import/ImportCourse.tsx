@@ -1,18 +1,76 @@
 "use client";
 
-import { type ChangeEvent, useRef, useState, useTransition } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { zipSync } from "fflate";
 import { PublishCourseForm } from "@/app/admin/courses/CourseForms";
 import ui from "@/components/ui.module.css";
+import styles from "./import.module.css";
+import { PackageHelp } from "./PackageHelp";
+import {
+  IMPORT_STEPS,
+  type ImportProgress,
+  type ImportStep,
+} from "@/lib/contentImport/steps";
 import type { Finding } from "@/lib/contentImport/text";
 import type { EntityCount } from "@/lib/server/contentImport";
-import {
-  type ImportState,
-  checkPackageAction,
-  importPackageAction,
-} from "./actions";
+import type { ImportState } from "@/lib/server/contentImportRun";
+
+type Mode = "check" | "import";
+type StepState = Partial<Record<ImportStep, ImportProgress>>;
+
+/**
+ * Live step list while a check or import runs (design.md §14, 2026-12-05):
+ * a tick for finished steps, a running count for the current one.
+ */
+function Progress({
+  mode,
+  title,
+  steps,
+}: {
+  mode: Mode;
+  title: string;
+  steps: StepState;
+}) {
+  return (
+    <div className={ui.stack} role="status" aria-live="polite">
+      <p>
+        <strong>
+          {mode === "check" ? "Checking" : "Saving"} {title}…
+        </strong>
+      </p>
+      <ol className={styles.steps}>
+        {IMPORT_STEPS.map((s) => {
+          const p = steps[s.id];
+          const state = p?.status === "done" ? "done" : p ? "running" : "waiting";
+          return (
+            <li key={s.id} className={styles.step} data-state={state}>
+              <span className={styles.stepMark} aria-hidden="true">
+                {state === "done" ? "✓" : ""}
+              </span>
+              <span>
+                {s.label}
+                {p?.total !== undefined && p.total > 0
+                  ? state === "done"
+                    ? ` (${p.total})`
+                    : ` ${p.done ?? 0} of ${p.total}`
+                  : ""}
+                <span className={ui.srOnly}>
+                  {state === "done" ? ", done" : state === "running" ? ", in progress" : ", waiting"}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
 
 type Picked = { name: string; files: number; zip: Blob };
+type StreamLine =
+  | ({ type: "progress" } & ImportProgress)
+  | { type: "result"; state: ImportState }
+  | { type: "redirect"; to: string };
 
 /** Zip a folder chosen in the browser; hidden files (.DS_Store, .git) are left out. */
 async function zipFolder(list: FileList): Promise<Picked | null> {
@@ -153,7 +211,9 @@ export function ImportCourse({
 }) {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [state, setState] = useState<ImportState>({ stage: "upload" });
-  const [pending, start] = useTransition();
+  const [running, setRunning] = useState<Mode | null>(null);
+  const [steps, setSteps] = useState<StepState>({});
+  const pending = running !== null;
   const folderRef = useRef<HTMLInputElement>(null);
   const zipRef = useRef<HTMLInputElement>(null);
 
@@ -183,12 +243,64 @@ export function ImportCourse({
     setPicked({ name: f.name, files: 0, zip: f });
   };
 
-  const send = (action: typeof checkPackageAction) => {
-    if (!picked) return;
+  /** POST to /api/content-import and follow its step-by-step stream. */
+  const send = async (mode: Mode) => {
+    if (!picked || running) return;
     const form = new FormData();
     form.set("package", picked.zip, "package.zip");
-    start(async () => setState(await action(form)));
+    form.set("mode", mode);
+    setSteps({});
+    setRunning(mode);
+    try {
+      const res = await fetch("/api/content-import", { method: "POST", body: form });
+      if (!res.body || (!res.ok && res.status !== 400)) {
+        setState({ stage: "upload", error: res.status === 401 ? "Sign in again." : "Something went wrong. Nothing was saved. Please try again." });
+        return;
+      }
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (value) buffer += value;
+        let nl: number;
+        while ((nl = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, nl).trim();
+          buffer = buffer.slice(nl + 1);
+          if (line) handle(JSON.parse(line) as StreamLine);
+        }
+        if (done) break;
+      }
+      if (buffer.trim()) handle(JSON.parse(buffer) as StreamLine);
+    } catch {
+      setState({ stage: "upload", error: "The connection was lost. Check whether the import finished before trying again." });
+    } finally {
+      setRunning(null);
+    }
   };
+
+  const handle = (line: StreamLine) => {
+    if (line.type === "progress") {
+      const p: ImportProgress = { step: line.step, status: line.status, done: line.done, total: line.total };
+      setSteps((prev) => {
+        const next = { ...prev, [p.step]: p };
+        // Every step before the current one is finished.
+        for (const s of IMPORT_STEPS) {
+          if (s.id === p.step) break;
+          const before = next[s.id];
+          if (!before || before.status !== "done") next[s.id] = { ...(before ?? { step: s.id }), status: "done" };
+        }
+        return next;
+      });
+    } else if (line.type === "redirect") {
+      window.location.assign(line.to);
+    } else setState(line.state);
+  };
+
+  if (running) {
+    const title =
+      state.stage !== "upload" && state.summary ? state.summary.title : (picked?.name ?? "the package");
+    return <Progress mode={running} title={title} steps={steps} />;
+  }
 
   if (state.stage === "done") {
     const { summary, existing, counts } = state;
@@ -196,8 +308,9 @@ export function ImportCourse({
     return (
       <div className={ui.stack}>
         <p className={ui.bannerSuccess} role="status">
-          {existing ? "Updated" : "Imported"} {summary.title}. Everything new or
-          changed is a draft until an assessor and a moderator approve it.
+          Saved {summary.title}
+          {existing ? " (update)" : ""} as a draft. Everything new or changed
+          stays a draft until an assessor and a moderator approve it.
           {counts.keptLmsEdits > 0
             ? ` ${counts.keptLmsEdits} item(s) edited in the LMS were kept.`
             : ""}
@@ -279,9 +392,9 @@ export function ImportCourse({
             type="button"
             className={ui.button}
             disabled={blocked || pending}
-            onClick={() => send(importPackageAction)}
+            onClick={() => send("import")}
           >
-            {pending ? "Importing…" : existing ? "Import update" : "Import"}
+            {pending ? "Saving…" : existing ? "Save update as draft" : "Save as draft"}
           </button>
           <button
             type="button"
@@ -289,7 +402,7 @@ export function ImportCourse({
             onClick={reset}
             disabled={pending}
           >
-            Choose another package
+            Discard and import again
           </button>
         </div>
       </div>
@@ -341,11 +454,12 @@ export function ImportCourse({
           type="button"
           className={ui.button}
           disabled={!picked || pending}
-          onClick={() => send(checkPackageAction)}
+          onClick={() => send("check")}
         >
           {pending ? "Checking…" : "Check package"}
         </button>
       </div>
+      <PackageHelp />
     </div>
   );
 }

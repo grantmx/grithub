@@ -14,11 +14,10 @@ const nextConfig: NextConfig = {
   // can't change how workspace packages resolve.
   turbopack: { root: path.join(__dirname, "..", "..") },
   // Server actions: same-origin only (Next's default Origin check) and a
-  // 4 MB body cap, stated explicitly. The largest payload is a zipped course
-  // package on Staff → Import a course (~200 KB today, capped at 3.5 MB in
-  // app/staff/content-import/actions.ts); Vercel caps requests at 4.5 MB.
+  // 1 MB body cap, stated explicitly (CSV imports are the largest payload).
+  // Course packages upload to /api/content-import instead (3.5 MB cap there).
   experimental: {
-    serverActions: { bodySizeLimit: "4mb" },
+    serverActions: { bodySizeLimit: "1mb" },
   },
   async headers() {
     // Assessment papers, results, replays, staff/admin views and evidence are

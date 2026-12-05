@@ -209,7 +209,7 @@ self.__SERVER_FILES_MANIFEST={
       "turbopackFileSystemCacheForBuild": false,
       "turbopackInferModuleSideEffects": false,
       "serverActions": {
-        "bodySizeLimit": "4mb"
+        "bodySizeLimit": "1mb"
       },
       "optimizePackageImports": [
         "lucide-react",
