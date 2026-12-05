@@ -67,7 +67,7 @@ Notes:
 - **Decisions:** assessors (own cohorts); a reassessment ordered on appeal is decided by the cohort's assessor and is always moderated.
 - **Moderation, release and appeals:** moderators (own cohorts), never on their own decisions. Moderators pick the sample (at least the cohort's rate, set by the SDP admin) and record Agree / Agree with actions / Disagree; they only read learner work, marks, decisions and question versions. Assessors mark required actions done on their own decisions.
 - **Blueprints, schedules, coverage report:** SDP admins. Retire / new question version: assessors only (moderators read banks, versions and keys in Assessment materials).
-- **Content approval (ADR-019):** an assessor approves a question version, section text or practical brief first, then a different moderator approves it; only then can it reach learners. Moderators approve but never edit. Review flags are visible to assessors, moderators and SDP admins only. Content import: SDP admins (`content:import`).
+- **Content approval (ADR-019):** an assessor approves a question version, section text or practical brief first, then a different moderator approves it; only then can it reach learners. Moderators approve but never edit. Review flags are visible to assessors, moderators and SDP admins only. Content import: SDP admins and assessors (Staff → Import a course, or `content:import`); only SDP admins publish a course to Learn or unpublish it (2026-12-05).
 
 ### Practical assessments (2026-11-08)
 

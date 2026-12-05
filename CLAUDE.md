@@ -69,7 +69,7 @@ Planning docs live in `docs/lms/` (start at `docs/lms/README.md`). Conventions f
 
 - **Strict TypeScript.** `strict: true`, no `any` without a justifying comment, no `.js` source files.
 - **No secrets in the repo.** This repo is public. No keys, tokens, credentials, real learner data or personal data in code, fixtures, seeds, docs or commit messages. Register every new LMS env var by name in `apps/lms/turbo.json` (`tasks.build.env`) and `apps/lms/.env.example`; values live only in Vercel and untracked `.env.local`.
-- **Every schema change needs a migration.** Commit the generated SQL migration with the schema change; never rely on `push` against shared databases.
+- **Every schema change needs a migration.** Commit the generated SQL migration with the schema change; never rely on `push` against shared databases. Migrations run automatically in the LMS Vercel build (`db:migrate:deploy`, ADR-021): preview builds dry-run them on a temporary Neon copy of production, production builds apply them before `next build` while the previous version is still live, so every migration must be backwards compatible (expand, then contract in a later deploy).
 - **Every feature needs tests.** This overrides the repo-wide "no test runner" note for `apps/lms` and `packages/db` only (Vitest is set up; Playwright comes with the first end-to-end flow, see `docs/lms/decisions.md` ADR-009).
 - **Every feature updates `docs/lms/compliance/form5-mapping.md`.** Move the affected rows' status forward and link the evidence.
 - Programmes have only Knowledge and Practical modules: no Workplace module, logbook or mentor role.
