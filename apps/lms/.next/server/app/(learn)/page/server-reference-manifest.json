@@ -1,24 +1,9 @@
 {
   "node": {
-    "40666d54ff378d3337091f9730f81d44f065942aec": {
+    "402eba59a41008093853be3fb84de2ed83e23c4a62": {
       "workers": {
         "app/(learn)/page": {
-          "moduleId": 31623,
-          "async": false,
-          "exportedName": "completeSectionAction",
-          "filename": "apps/lms/app/(learn)/actions.ts"
-        }
-      },
-      "layer": {
-        "app/(learn)/page": "rsc"
-      },
-      "exportedName": "completeSectionAction",
-      "filename": "apps/lms/app/(learn)/actions.ts"
-    },
-    "407339dec03a61c4607ffdcfb7bd6a9caee26676fe": {
-      "workers": {
-        "app/(learn)/page": {
-          "moduleId": 31623,
+          "moduleId": 947228,
           "async": false,
           "exportedName": "retryCheckAction",
           "filename": "apps/lms/app/(learn)/actions.ts"
@@ -30,25 +15,25 @@
       "exportedName": "retryCheckAction",
       "filename": "apps/lms/app/(learn)/actions.ts"
     },
-    "40978c2846cf8135f00f76eb3e2f21ca84f795216a": {
+    "4030788c0fcd2d556d38f542b5c4b8cf19ec60fcb3": {
       "workers": {
         "app/(learn)/page": {
-          "moduleId": 31623,
+          "moduleId": 947228,
           "async": false,
-          "exportedName": "getPlaybackAction",
+          "exportedName": "submitCheckAction",
           "filename": "apps/lms/app/(learn)/actions.ts"
         }
       },
       "layer": {
         "app/(learn)/page": "rsc"
       },
-      "exportedName": "getPlaybackAction",
+      "exportedName": "submitCheckAction",
       "filename": "apps/lms/app/(learn)/actions.ts"
     },
-    "4099c8382dabf0158c569521898c0b53f9546f08fa": {
+    "404d6019b2e1a292c6d8433e749ef7b66f9d047e95": {
       "workers": {
         "app/(learn)/page": {
-          "moduleId": 31623,
+          "moduleId": 947228,
           "async": false,
           "exportedName": "savePreferencesAction",
           "filename": "apps/lms/app/(learn)/actions.ts"
@@ -60,20 +45,125 @@
       "exportedName": "savePreferencesAction",
       "filename": "apps/lms/app/(learn)/actions.ts"
     },
-    "40a25efe4067b90986805f22005a32c1830e5d855f": {
+    "405edc42f0369ad1c0cb3413c8a26987e1c066a7e3": {
       "workers": {
         "app/(learn)/page": {
-          "moduleId": 31623,
+          "moduleId": 947228,
           "async": false,
-          "exportedName": "submitCheckAction",
+          "exportedName": "getNarrationAction",
           "filename": "apps/lms/app/(learn)/actions.ts"
         }
       },
       "layer": {
         "app/(learn)/page": "rsc"
       },
-      "exportedName": "submitCheckAction",
+      "exportedName": "getNarrationAction",
       "filename": "apps/lms/app/(learn)/actions.ts"
+    },
+    "40b34048fbbdf4df69d0a9e41df57e1ddc48eba2ce": {
+      "workers": {
+        "app/(learn)/page": {
+          "moduleId": 947228,
+          "async": false,
+          "exportedName": "completeSectionAction",
+          "filename": "apps/lms/app/(learn)/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(learn)/page": "rsc"
+      },
+      "exportedName": "completeSectionAction",
+      "filename": "apps/lms/app/(learn)/actions.ts"
+    },
+    "40c28c69b2abe013e6d420ac5476999d13ebdf561c": {
+      "workers": {
+        "app/(learn)/page": {
+          "moduleId": 947228,
+          "async": false,
+          "exportedName": "courseInterestAction",
+          "filename": "apps/lms/app/(learn)/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(learn)/page": "rsc"
+      },
+      "exportedName": "courseInterestAction",
+      "filename": "apps/lms/app/(learn)/actions.ts"
+    },
+    "40e9b3b7453e34886278596f79d3429b5ea21df1fd": {
+      "workers": {
+        "app/(learn)/page": {
+          "moduleId": 947228,
+          "async": false,
+          "exportedName": "getPlaybackAction",
+          "filename": "apps/lms/app/(learn)/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(learn)/page": "rsc"
+      },
+      "exportedName": "getPlaybackAction",
+      "filename": "apps/lms/app/(learn)/actions.ts"
+    },
+    "00076555a7bb2a40dc5afcaf108236484a719d69df": {
+      "workers": {
+        "app/(learn)/page": {
+          "moduleId": 947228,
+          "async": false,
+          "exportedName": "getPasskeyRegistrationOptions",
+          "filename": "apps/lms/app/account/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(learn)/page": "rsc"
+      },
+      "exportedName": "getPasskeyRegistrationOptions",
+      "filename": "apps/lms/app/account/actions.ts"
+    },
+    "008e3b65f6e2eba9437d90fbf1a0bd74ea583ba668": {
+      "workers": {
+        "app/(learn)/page": {
+          "moduleId": 947228,
+          "async": false,
+          "exportedName": "signOut",
+          "filename": "apps/lms/app/account/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(learn)/page": "rsc"
+      },
+      "exportedName": "signOut",
+      "filename": "apps/lms/app/account/actions.ts"
+    },
+    "40745effd97426f9b77298c1eed618c68cafe3a7f9": {
+      "workers": {
+        "app/(learn)/page": {
+          "moduleId": 947228,
+          "async": false,
+          "exportedName": "revokePasskey",
+          "filename": "apps/lms/app/account/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(learn)/page": "rsc"
+      },
+      "exportedName": "revokePasskey",
+      "filename": "apps/lms/app/account/actions.ts"
+    },
+    "6006c2857ecd3a34ee02ea713fa210a81b409ed0ca": {
+      "workers": {
+        "app/(learn)/page": {
+          "moduleId": 947228,
+          "async": false,
+          "exportedName": "completePasskeyRegistration",
+          "filename": "apps/lms/app/account/actions.ts"
+        }
+      },
+      "layer": {
+        "app/(learn)/page": "rsc"
+      },
+      "exportedName": "completePasskeyRegistration",
+      "filename": "apps/lms/app/account/actions.ts"
     }
   },
   "edge": {}

@@ -49,9 +49,15 @@ export function AppShell({
   prefs,
   navCollapsed = false,
   unread = 0,
+  staffLinks = [],
   children,
 }: {
   prefs: Preferences;
+  /**
+   * Staff-only links in the avatar menu (design.md §14, 2026-12-05): "Staff
+   * area" and, for SDP admins, "Admin". Empty for learners.
+   */
+  staffLinks?: { href: string; label: string }[];
   /** Laptop sidebar shown as icons only (from the NAV_COLLAPSED_COOKIE cookie). */
   navCollapsed?: boolean;
   /** Unread in-app notifications (the bell's dot). */
@@ -129,6 +135,14 @@ export function AppShell({
               Profile
             </NavLink>
           </li>
+          {staffLinks.map((l) => (
+            <li key={l.href}>
+              <a href={l.href} className={styles.menuItem}>
+                <Icon name="account" size={20} />
+                {l.label}
+              </a>
+            </li>
+          ))}
           <li>
             {/* A plain form post, so the switch works without JavaScript. */}
             <form action={savePreferencesAction}>

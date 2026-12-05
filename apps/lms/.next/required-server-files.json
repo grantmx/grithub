@@ -208,6 +208,9 @@
       "turbopackFileSystemCacheForDev": true,
       "turbopackFileSystemCacheForBuild": false,
       "turbopackInferModuleSideEffects": false,
+      "serverActions": {
+        "bodySizeLimit": "4mb"
+      },
       "optimizePackageImports": [
         "lucide-react",
         "date-fns",
@@ -292,7 +295,6 @@
     "bundlePagesRouterDependencies": false,
     "configFileName": "next.config.ts",
     "transpilePackages": [
-      "ui",
       "db"
     ],
     "turbopack": {

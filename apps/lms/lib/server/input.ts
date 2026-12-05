@@ -92,6 +92,19 @@ export function optionalText(form: FormData, key: string, max: number = MAX_TEXT
   return v === null ? undefined : entryText(v, max);
 }
 
+/**
+ * Uploaded file field (a server-action upload). Missing, empty or over
+ * `maxBytes` raises an InputError whose message is safe to show.
+ */
+export function file(form: FormData, key: string, maxBytes: number): File {
+  const v = form.get(key);
+  if (!(v instanceof File) || v.size === 0) throw new InputError("Choose a file first.");
+  if (v.size > maxBytes) {
+    throw new InputError(`That file is too large (over ${Math.round(maxBytes / 100_000) / 10} MB).`);
+  }
+  return v;
+}
+
 /** Required UUID field. */
 export function id(form: FormData, key: string): string {
   return checkId(form.get(key));

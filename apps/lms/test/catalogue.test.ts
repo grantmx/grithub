@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  auditLog,
   cohorts,
   courseInterests,
   qualifications,
@@ -17,6 +18,7 @@ import {
   listTopics,
   saveTopic,
   setCourseListing,
+  setCoursePublished,
   setInterest,
 } from "@/lib/server/catalogue";
 import {
@@ -316,5 +318,59 @@ describe("Admin → Courses", () => {
     expect(await auditActions(t.db, user.id)).toContain(
       "admin.course.listing_updated",
     );
+  });
+});
+
+describe("Publish and unpublish (design.md §14, 2026-12-03)", () => {
+  it("publishing lists the course on Learn with its topic and description; unpublishing hides it", async () => {
+    const { ctx, actor, user } = await admin();
+    const topicId = await saveTopic(ctx, actor, { name: "Publish P1", sortOrder: 0 });
+    const course = await makeCourse({ title: "P1 Course", status: "draft" });
+    const viewer = await learner();
+    expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual([]);
+
+    await setCoursePublished(ctx, actor, {
+      qualificationId: course.id,
+      published: true,
+      topicId,
+      summary: "  Build   web apps. ",
+    });
+    expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual([
+      { topic: "Publish P1", courses: ["P1 Course"] },
+    ]);
+    const [row] = await t.db.select().from(qualifications).where(eq(qualifications.id, course.id));
+    expect(row).toMatchObject({ status: "active", topicId, summary: "Build web apps." });
+
+    await setCoursePublished(ctx, actor, { qualificationId: course.id, published: false });
+    expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual([]);
+
+    const audits = await t.db.select().from(auditLog).where(eq(auditLog.entityId, course.id));
+    expect(audits.map((a) => a.action)).toEqual(
+      expect.arrayContaining(["admin.course.published", "admin.course.unpublished"]),
+    );
+    // Ids and flags only: never the description text.
+    expect(JSON.stringify(audits.map((a) => a.after))).not.toContain("web apps");
+    expect(await auditActions(t.db, user.id)).toContain("admin.course.published");
+  });
+
+  it("only the SDP admin publishes; archived courses and long descriptions are refused", async () => {
+    const course = await makeCourse({ title: "P2 Course", status: "draft" });
+    const assessorUser = await makeUser(t.db, { roles: ["assessor"], passkeys: 1 });
+    const c = makeCtx(t.db);
+    const assessor = (await actorFor(c, assessorUser.id)).actor;
+    await expect(
+      setCoursePublished(c, assessor, { qualificationId: course.id, published: true, topicId: null, summary: "" }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+
+    const { ctx, actor } = await admin();
+    await expect(
+      setCoursePublished(ctx, actor, { qualificationId: course.id, published: true, topicId: null, summary: "x".repeat(301) }),
+    ).rejects.toBeInstanceOf(CatalogueError);
+    const archived = await makeCourse({ title: "P2 Archived", status: "draft", archived: true });
+    await expect(
+      setCoursePublished(ctx, actor, { qualificationId: archived.id, published: true, topicId: null, summary: "" }),
+    ).rejects.toThrow("archived");
+    const [still] = await t.db.select().from(qualifications).where(eq(qualifications.id, course.id));
+    expect(still!.status).toBe("draft");
   });
 });

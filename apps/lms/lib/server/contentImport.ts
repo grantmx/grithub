@@ -57,7 +57,18 @@ import type { ServerCtx } from "./context";
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Ctx = Pick<ServerCtx, "db" | "ipHash" | "now">;
 
-const IMPORTER: Requirement = { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
+// SDP admins and assessors (design.md §14, 2026-12-03); publishing stays with the admin.
+const IMPORTER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "assessor"], stepUp: true };
+
+/** Thrown inside the transaction to roll a dry run back. Never escapes importPackage. */
+class DryRunRollback extends Error {
+  constructor(
+    public readonly qualificationId: string,
+    public readonly traceability: TraceDiff[],
+  ) {
+    super("dry run");
+  }
+}
 
 export class ImportError extends Error {
   constructor(
@@ -77,8 +88,19 @@ export function currentTenantId(): string {
 export type EntityCount = { created: number; updated: number; unchanged: number };
 const zero = (): EntityCount => ({ created: 0, updated: 0, unchanged: 0 });
 
+/** The course the package matched before the import, if any (re-import = update). */
+export type ExistingCourse = {
+  qualificationId: string;
+  title: string;
+  status: "draft" | "active" | "archived";
+  archived: boolean;
+};
+
 export type ImportResult = {
   qualificationId: string;
+  /** True when nothing was saved (the check step). */
+  dryRun: boolean;
+  existing: ExistingCourse | null;
   counts: {
     qualification: EntityCount;
     modules: EntityCount;
@@ -163,11 +185,15 @@ export async function importPackage(
   actor: AccessContext | null,
   pkg: ParsedPackage,
   validation: Finding[],
+  options: { dryRun?: boolean } = {},
 ): Promise<ImportResult> {
   const a = await authorize(ctx, actor, IMPORTER, "content.import");
   if (validation.some((f) => f.level === "error")) {
-    throw new ImportError("invalid", "The package has validation errors. Run with --dry-run to see them, fix the package, then import.");
+    throw new ImportError("invalid", "The package has errors. Check it, fix the errors listed, then import.");
   }
+  const dryRun = options.dryRun === true;
+  // Set inside the transaction callback (a cast keeps TS from narrowing it to null).
+  let existing = null as ExistingCourse | null;
   const tenant = currentTenantId();
   const findings: Finding[] = [];
   const note = (level: Finding["level"], code: string, where: string, message: string) => findings.push({ level, code, where, message });
@@ -214,7 +240,7 @@ export async function importPackage(
   };
   const bump = (c: EntityCount, kind: keyof EntityCount) => (c[kind] += 1);
 
-  const qualificationId = await ctx.db.transaction(async (tx) => {
+  const run = ctx.db.transaction(async (tx) => {
     // ---- Qualification --------------------------------------------------------
     const q = pkg.qualification;
     const qFields = {
@@ -235,6 +261,14 @@ export async function importPackage(
       .where(and(tenantIs(qualifications.tenantId, tenant), or(eq(qualifications.externalRef, q.externalRef), eq(qualifications.curriculumCode, q.curriculumCode))))
       .orderBy(sql`${qualifications.externalRef} IS NULL`)
       .limit(1);
+    if (existingQ) {
+      existing = {
+        qualificationId: existingQ.id,
+        title: existingQ.title,
+        status: existingQ.status,
+        archived: existingQ.archivedAt !== null,
+      };
+    }
     let qid: string;
     if (!existingQ) {
       const [row] = await tx.insert(qualifications).values({ ...qFields, tenantId: tenant, status: "draft" }).returning({ id: qualifications.id });
@@ -609,8 +643,29 @@ export async function importPackage(
       if (inserted.length) counts.flagsCreated += 1;
       else counts.flagsExisting += 1;
     }
+    if (dryRun) {
+      // Measure what the import would do, then undo all of it.
+      const trace = pkg.matrix ? diffTraceability(await traceabilityFromDb(tx, qid, pkg), pkg.matrix) : [];
+      throw new DryRunRollback(qid, trace);
+    }
     return qid;
   });
+
+  let qualificationId: string;
+  try {
+    qualificationId = await run;
+  } catch (e) {
+    if (!(e instanceof DryRunRollback)) throw e;
+    // A new course has no id yet: the rolled-back one is never shown or used.
+    return {
+      qualificationId: existing?.qualificationId ?? "",
+      dryRun: true,
+      existing,
+      counts,
+      findings,
+      traceability: e.traceability,
+    };
+  }
 
   // ---- Traceability from what is now in the database ---------------------------------------
   const traceability = pkg.matrix ? diffTraceability(await traceabilityFromDb(ctx.db, qualificationId, pkg), pkg.matrix) : [];
@@ -631,7 +686,7 @@ export async function importPackage(
       traceabilityDifferences: traceability.length,
     },
   });
-  return { qualificationId, counts, findings, traceability };
+  return { qualificationId, dryRun: false, existing, counts, findings, traceability };
 }
 
 /**
@@ -640,7 +695,7 @@ export async function importPackage(
  * are "checks:*"), briefs through their skill and the components the package
  * lists for them (the LMS stores a brief's skill only).
  */
-export async function traceabilityFromDb(db: Database, qualificationId: string, pkg: Pick<ParsedPackage, "briefs">): Promise<Traceability> {
+export async function traceabilityFromDb(db: Database | Tx, qualificationId: string, pkg: Pick<ParsedPackage, "briefs">): Promise<Traceability> {
   const comps = await db
     .select({ ref: curriculumComponents.componentRef, parentRef: curriculumComponents.parentRef })
     .from(curriculumComponents)

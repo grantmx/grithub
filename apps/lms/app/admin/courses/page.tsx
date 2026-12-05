@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { listCoursesForAdmin, listTopics } from "@/lib/server/catalogue";
 import { requirePage } from "@/lib/server/page";
-import { CourseListingForm, DeleteTopicForm, TopicForm } from "./CourseForms";
+import {
+  CourseListingForm,
+  DeleteTopicForm,
+  PublishCourseForm,
+  TopicForm,
+  UnpublishCourseForm,
+} from "./CourseForms";
 
 export const metadata: Metadata = { title: "Courses" };
 
@@ -13,8 +19,9 @@ const STATUS = {
 } as const;
 
 /**
- * Admin → Courses (design.md §14, 2026-11-14): topics for the Learn page's
- * browse list, each course's topic and description, and interest counts.
+ * Admin → Courses (design.md §14, 2026-11-14 and 2026-12-03): import, publish
+ * and unpublish, topics for the Learn page's browse list, each course's topic
+ * and description, and interest counts.
  */
 export default async function CoursesPage() {
   const { ctx } = await requirePage("/admin/courses");
@@ -29,6 +36,11 @@ export default async function CoursesPage() {
         Learners see every listed (published) course on the Learn page, grouped
         by topic. &ldquo;I&apos;m interested&rdquo; only records interest; it
         never enrols anyone.
+      </p>
+      <p>
+        <a href="/staff/content-import" className={ui.button}>
+          Import a course
+        </a>
       </p>
 
       <h2 className={ui.h2}>Topics</h2>
@@ -64,6 +76,9 @@ export default async function CoursesPage() {
               <th scope="col">NQF</th>
               <th scope="col">Status</th>
               <th scope="col">Interested</th>
+              <th scope="col">
+                <span className={ui.srOnly}>Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -75,6 +90,13 @@ export default async function CoursesPage() {
                 <td>
                   <a href={`/admin/courses/${c.id}`}>{c.interested}</a>
                 </td>
+                <td>
+                  {c.archived ? null : c.status === "active" ? (
+                    <UnpublishCourseForm courseId={c.id} title={c.title} />
+                  ) : (
+                    <a href={`#course-${c.id}`}>Publish…</a>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -84,9 +106,13 @@ export default async function CoursesPage() {
       <h2 className={ui.h2}>Topic and description</h2>
       <ul className={ui.stack} style={{ listStyle: "none", padding: 0 }}>
         {courses.map((c) => (
-          <li key={c.id} style={{ maxWidth: "64rem" }}>
+          <li key={c.id} id={`course-${c.id}`} style={{ maxWidth: "64rem" }}>
             <h3 className={ui.h2}>{c.title}</h3>
-            <CourseListingForm course={c} topics={topics} />
+            {!c.archived && c.status !== "active" ? (
+              <PublishCourseForm course={c} topics={topics} />
+            ) : (
+              <CourseListingForm course={c} topics={topics} />
+            )}
           </li>
         ))}
       </ul>

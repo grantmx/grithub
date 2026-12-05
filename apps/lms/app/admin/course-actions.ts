@@ -8,6 +8,7 @@ import {
   deleteTopic,
   saveTopic,
   setCourseListing,
+  setCoursePublished,
 } from "@/lib/server/catalogue";
 import {
   InputError,
@@ -44,6 +45,8 @@ async function run(
     throw e;
   }
   revalidatePath("/admin/courses");
+  revalidatePath("/learn");
+  revalidatePath("/");
   return null;
 }
 
@@ -93,5 +96,37 @@ export async function setCourseListingAction(
         summary: optionalText(form, "summary", 2000) ?? "",
       }),
     )) ?? { success: "Saved." }
+  );
+}
+
+/** Publish: list on Learn with the card's topic and description (design.md §14, 2026-12-03). */
+export async function publishCourseAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run(async (ctx) =>
+      setCoursePublished(ctx, await getActor(ctx), {
+        qualificationId: id(form, "qualificationId"),
+        published: true,
+        topicId: optionalId(form, "topicId") ?? null,
+        summary: optionalText(form, "summary", 2000) ?? "",
+      }),
+    )) ?? { success: "Published. Learners can now find it on Learn." }
+  );
+}
+
+/** Unpublish: hide from Learn. Enrolments and content are untouched. */
+export async function unpublishCourseAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run(async (ctx) =>
+      setCoursePublished(ctx, await getActor(ctx), {
+        qualificationId: id(form, "qualificationId"),
+        published: false,
+      }),
+    )) ?? { success: "Unpublished. It no longer shows on Learn." }
   );
 }

@@ -37,7 +37,13 @@
         "BACKUP_STORE",
         "RESTORE_DATABASE_URL",
         "LMS_DEV_LOGIN_EMAIL",
-        "ELEVENLABS_API_KEY"
+        "ELEVENLABS_API_KEY",
+        "MIGRATION_DATABASE_URL",
+        "NEON_API_KEY",
+        "NEON_PROJECT_ID",
+        "NEON_DATABASE_NAME",
+        "VERCEL_ENV",
+        "VERCEL_GIT_COMMIT_SHA"
       ]
     },
     "test": {

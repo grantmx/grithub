@@ -32,6 +32,8 @@ export type AuditAction =
   | "admin.topic.updated"
   | "admin.topic.deleted"
   | "admin.course.listing_updated"
+  | "admin.course.published"
+  | "admin.course.unpublished"
   | "learn.course_interest.registered"
   | "learn.course_interest.withdrawn"
   | "admin.invite.sent"

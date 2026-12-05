@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import ui from "@/components/ui.module.css";
+import { listTopics } from "@/lib/server/catalogue";
+import { requirePage } from "@/lib/server/page";
+import { ImportCourse } from "./ImportCourse";
+
+export const metadata: Metadata = { title: "Import a course" };
+
+/**
+ * Staff → Import a course (design.md §14, 2026-12-03; docs/lms/content-import.md).
+ * SDP admins and assessors import; only SDP admins publish.
+ */
+export default async function ContentImportPage() {
+  const { ctx, actor } = await requirePage("/staff/content-import");
+  const canPublish = actor.roles.has("sdp_admin");
+  const topics = canPublish
+    ? (await listTopics(ctx)).map((t) => ({ id: t.id, name: t.name }))
+    : [];
+  return (
+    <>
+      <h1 className={ui.h1}>Import a course</h1>
+      <p className={ui.hint}>
+        The package is checked first and nothing is saved until you press
+        Import. Imported lessons, questions and briefs are drafts until they
+        are approved in Content review.
+      </p>
+      <ImportCourse canPublish={canPublish} topics={topics} />
+    </>
+  );
+}

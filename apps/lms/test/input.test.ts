@@ -12,6 +12,7 @@ import {
   checkNumber,
   checkText,
   checkTexts,
+  file as fileField,
   has,
   id,
   ids,
@@ -181,6 +182,20 @@ describe("FormData helpers", () => {
     expect(() => checkForm(fd([["a", "x\0"]]))).toThrow(InputError);
     expect(() => checkForm(fd([["a", "abcdef"]]), 5)).toThrow(InputError);
     expect(() => checkForm(fd([["a", "1"], ["b", "2"]]), 100, 1)).toThrow(InputError);
+  });
+});
+
+describe("file()", () => {
+  it("returns an uploaded file and refuses missing, empty, text and oversized ones", () => {
+    const form = new FormData();
+    form.set("package", new File([new Uint8Array(10)], "p.zip"));
+    form.set("empty", new File([], "e.zip"));
+    form.set("text", "not a file");
+    expect(fileField(form, "package", 100).size).toBe(10);
+    expect(() => fileField(form, "missing", 100)).toThrow(InputError);
+    expect(() => fileField(form, "empty", 100)).toThrow(InputError);
+    expect(() => fileField(form, "text", 100)).toThrow(InputError);
+    expect(() => fileField(form, "package", 5)).toThrow("too large");
   });
 });
 

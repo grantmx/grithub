@@ -50,6 +50,10 @@ export function StaffShell({
           <a href="/account/passkeys" className={styles.link}>
             Account &amp; passkeys
           </a>
+          {/* Back to the learner screens (design.md §14, 2026-12-05). */}
+          <a href="/" className={styles.link}>
+            Learner view
+          </a>
         </div>
       </nav>
       <main id="main" className={styles.main}>

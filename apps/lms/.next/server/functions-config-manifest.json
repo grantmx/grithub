@@ -13,6 +13,9 @@
     "/api/cron/nightly-backup": {
       "maxDuration": 300
     },
+    "/api/cron/section-audio": {
+      "maxDuration": 300
+    },
     "/staff/evidence/form5/pack": {
       "maxDuration": 120
     }

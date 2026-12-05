@@ -50,6 +50,54 @@
         "x-next-revalidate-tag-token"
       ]
     },
+    "/account/notifications": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/account/notifications",
+      "dataRoute": "/account/notifications.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
+    "/account/profile": {
+      "experimentalBypassFor": [
+        {
+          "type": "header",
+          "key": "next-action"
+        },
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": "multipart/form-data;.*"
+        }
+      ],
+      "initialRevalidateSeconds": false,
+      "srcRoute": "/account/profile",
+      "dataRoute": "/account/profile.rsc",
+      "allowHeader": [
+        "host",
+        "x-matched-path",
+        "x-prerender-revalidate",
+        "x-prerender-revalidate-if-generated",
+        "x-next-revalidated-tags",
+        "x-next-revalidate-tag-token"
+      ]
+    },
     "/forbidden": {
       "experimentalBypassFor": [
         {
@@ -155,8 +203,8 @@
   "dynamicRoutes": {},
   "notFoundRoutes": [],
   "preview": {
-    "previewModeId": "7ef45fe122f42d771e0efb24e75b1047",
-    "previewModeSigningKey": "f7d56beed68a4025d4adfed0671dbe0ed31cf002211f7a89e3e67391b91a3ad0",
-    "previewModeEncryptionKey": "0d4db5dab47a680ce92b33a132e63f1f3fbeae617a34d06a44049b54ab1157a8"
+    "previewModeId": "0d949b7adb94dc363c7522678d5f1f10",
+    "previewModeSigningKey": "5eac7d02dd6d52324e3c46a3bda725f86d5a617853160019c9494ffc79b2b924",
+    "previewModeEncryptionKey": "9701c5e02822733d01c979e19a297be82aea9f81415f163c836831ad04666ac9"
   }
 }

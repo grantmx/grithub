@@ -20,7 +20,22 @@ export async function runMigrations(
 }
 
 const isMain = process.argv[1] === fileURLToPath(import.meta.url);
-if (isMain) {
+if (isMain && process.argv.includes("--dry-run")) {
+  // List what would run, change nothing.
+  import("./deployMigrate")
+    .then(({ pendingMigrations }) => pendingMigrations(readDbConfig()))
+    .then((pending) => {
+      console.log(
+        pending.length
+          ? `${pending.length} pending migration(s):\n${pending.map((m) => `  - ${m.tag}`).join("\n")}`
+          : "No pending migrations.",
+      );
+    })
+    .catch((error: unknown) => {
+      console.error("Dry run failed:", error instanceof Error ? error.message : error);
+      process.exit(1);
+    });
+} else if (isMain) {
   runMigrations()
     .then(() => {
       console.log("Migrations applied.");

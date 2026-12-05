@@ -63,9 +63,9 @@ flowchart TD
 **Staff navigation:** a left sidebar (laptop-first), grouped by role.
 
 - Facilitator: Learner progress (at-risk badge), Announcements, Discussions, Messages, Support tickets, Reports, Live sessions, Section notes, Assessment days (§14, 2026-11-08).
-- Assessor: Marking queue, Moderation feedback (with a count badge for new outcomes), Assessment days.
+- Assessor: Marking queue, Content review, Import a course (§14, 2026-12-03), Moderation feedback (with a count badge for new outcomes), Assessment days.
 - Moderator: Moderation sample, Assessment materials (read-only banks, formatives, section checks), Appeals.
-- Admin: People, Courses (topics, browse-list description, interested learners; §14, 2026-11-14), Qualifications, Question banks, Blueprints, Exports, Sync status, Audit log.
+- Admin: People, Courses (topics, browse-list description, interested learners; §14, 2026-11-14; Import a course, Publish / Unpublish; §14, 2026-12-03), Qualifications, Question banks, Blueprints, Exports, Sync status, Audit log.
 - External evaluator: a read-only "Evidence" area only.
 
 ## 4. Screen inventory
@@ -685,3 +685,12 @@ Nothing is undecided in the design itself. One input is still pending:
 | 2026-12-04 | Learner shell    | Sidebar Help link                  | Opens **Ask for help** (`/messages/help/new`, a help ticket) instead of the sign-in help page, which signed-in learners don't need. The "Help signing in" line under the Messages page's Help panel is removed; sign-in help stays on the sign-in page |
 | 2026-12-04 | Learner shell    | Sidebar link pills                 | Sidebar links are rounded pills, 90% of the sidebar's width and centred. Hover: grey. Current page: pale brand tint (10% brand on white), brand-red icon, semibold text in the normal text colour (brand red text at this size fails 4.5:1); the left brand bar is gone. Icon rail: each link is a 44px circle with the same colours. The Collapse button keeps its plain row style |
 | 2026-12-04 | Look             | Loading skeletons                  | Every page (learner, staff, admin, account) has its own `loading.tsx` that shows a grey skeleton of that page's layout while it streams (hero, panels, rows, cards, tables, forms), built from `components/skeleton/Skeleton.tsx`. Gentle pulse, still when 'reduce motion' is on. The hero illustration is a grey placeholder block (nothing downloads until the page arrives). Screen readers hear one "Loading…" status |
+| 2026-12-03 | Course import    | Upload                             | Staff → Import a course takes the package folder (picked in the browser and zipped there) or a .zip of it; hidden files are skipped |
+| 2026-12-03 | Course import    | Steps                              | Check first, then Import: a report (New course / Updates: <course>, new · changed · unchanged counts, kept LMS edits, errors, warnings and notes collapsed) and nothing saved until Import; Import is disabled while there are errors |
+| 2026-12-03 | Course import    | Who                                | SDP admins and assessors import (passkey). Only the SDP admin publishes; assessors see "Waiting for an admin to publish" |
+| 2026-12-03 | Course import    | Where                              | `/staff/content-import`, in the Staff sidebar for assessors and SDP admins, and an "Import a course" button on Admin → Courses |
+| 2026-12-03 | Course import    | Publish                            | Lists the course on Learn; lessons still open only once approved by an assessor and a moderator. The Publish step asks for the Learn topic and card description, then Publish |
+| 2026-12-03 | Course import    | Unpublish                          | Admin → Courses has Unpublish per listed course: hides it from Learn; enrolments and content untouched |
+| 2026-12-03 | Course import    | Re-import                          | A package matching an existing course reads "Updates: <course> (status)" with the change summary before anything is saved |
+| 2026-12-05 | Learner shell    | Way into staff screens             | Staff only: the avatar menu lists "Staff area" (`/staff`; facilitators, assessors, moderators, SDP admins) and, for SDP admins, "Admin" (`/admin`), under Profile. External evaluators get "Evidence" (`/staff/evidence`). Learners see no change |
+| 2026-12-05 | Staff shell      | Link back                          | "Learner view" (to `/`) at the bottom of the Staff and Admin sidebars, under Account & passkeys |

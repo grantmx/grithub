@@ -19,6 +19,14 @@
       "source": "/:path*",
       "headers": [
         {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: https://*.mux.com https://*.blob.vercel-storage.com; connect-src 'self' https://*.mux.com https://*.litix.io https://vercel.com/api/blob/ https://*.blob.vercel-storage.com; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
         },
@@ -31,8 +39,20 @@
           "value": "DENY"
         },
         {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "X-DNS-Prefetch-Control",
+          "value": "off"
+        },
+        {
           "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=(), fullscreen=(self), publickey-credentials-get=(self), publickey-credentials-create=(self)"
         }
       ],
       "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
@@ -66,6 +86,46 @@
         }
       ],
       "regex": "^/staff(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ],
+      "regex": "^/admin(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/account/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ],
+      "regex": "^/account(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/evidence/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ],
+      "regex": "^/evidence(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/setup/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ],
+      "regex": "^/setup(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
     }
   ],
   "rewrites": {
@@ -81,6 +141,14 @@
         "nxtPblueprintId": "nxtPblueprintId"
       },
       "namedRegex": "^/admin/assessments/(?<nxtPblueprintId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/admin/courses/[qualificationId]",
+      "regex": "^/admin/courses/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPqualificationId": "nxtPqualificationId"
+      },
+      "namedRegex": "^/admin/courses/(?<nxtPqualificationId>[^/]+?)(?:/)?$"
     },
     {
       "page": "/admin/people/[userId]/profile",
@@ -291,6 +359,39 @@
       "namedRegex": "^/staff/attempts/(?<nxtPattemptId>[^/]+?)/pdf(?:/)?$"
     },
     {
+      "page": "/staff/content-review/brief/[briefId]",
+      "regex": "^/staff/content\\-review/brief/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPbriefId": "nxtPbriefId"
+      },
+      "namedRegex": "^/staff/content\\-review/brief/(?<nxtPbriefId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/staff/content-review/section/[sectionId]",
+      "regex": "^/staff/content\\-review/section/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPsectionId": "nxtPsectionId"
+      },
+      "namedRegex": "^/staff/content\\-review/section/(?<nxtPsectionId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/staff/content-review/text/[itemId]",
+      "regex": "^/staff/content\\-review/text/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPitemId": "nxtPitemId"
+      },
+      "namedRegex": "^/staff/content\\-review/text/(?<nxtPitemId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/staff/content-review/topic/[moduleId]/[topicRef]",
+      "regex": "^/staff/content\\-review/topic/([^/]+?)/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPmoduleId": "nxtPmoduleId",
+        "nxtPtopicRef": "nxtPtopicRef"
+      },
+      "namedRegex": "^/staff/content\\-review/topic/(?<nxtPmoduleId>[^/]+?)/(?<nxtPtopicRef>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/staff/discussions/thread/[threadId]",
       "regex": "^/staff/discussions/thread/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -491,6 +592,12 @@
       "namedRegex": "^/admin/cohorts(?:/)?$"
     },
     {
+      "page": "/admin/courses",
+      "regex": "^/admin/courses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/courses(?:/)?$"
+    },
+    {
       "page": "/admin/form5",
       "regex": "^/admin/form5(?:/)?$",
       "routeKeys": {},
@@ -545,6 +652,12 @@
       "namedRegex": "^/api/cron/overdue\\-tickets(?:/)?$"
     },
     {
+      "page": "/api/cron/section-audio",
+      "regex": "^/api/cron/section\\-audio(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/cron/section\\-audio(?:/)?$"
+    },
+    {
       "page": "/api/cron/weekly-digest",
       "regex": "^/api/cron/weekly\\-digest(?:/)?$",
       "routeKeys": {},
@@ -573,6 +686,12 @@
       "regex": "^/api/qcto/areas(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/qcto/areas(?:/)?$"
+    },
+    {
+      "page": "/auth/confirm",
+      "regex": "^/auth/confirm(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/confirm(?:/)?$"
     },
     {
       "page": "/forbidden",
@@ -635,6 +754,12 @@
       "namedRegex": "^/notifications(?:/)?$"
     },
     {
+      "page": "/profile",
+      "regex": "^/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/profile(?:/)?$"
+    },
+    {
       "page": "/setup",
       "regex": "^/setup(?:/)?$",
       "routeKeys": {},
@@ -687,6 +812,18 @@
       "regex": "^/staff/assessment\\-days(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/staff/assessment\\-days(?:/)?$"
+    },
+    {
+      "page": "/staff/content-import",
+      "regex": "^/staff/content\\-import(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/staff/content\\-import(?:/)?$"
+    },
+    {
+      "page": "/staff/content-review",
+      "regex": "^/staff/content\\-review(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/staff/content\\-review(?:/)?$"
     },
     {
       "page": "/staff/discussions",

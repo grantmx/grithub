@@ -77,6 +77,20 @@ yarn db:generate:custom --name <short_name>
 
 Review the generated SQL, commit it with the schema change, and never edit a migration that has already been applied anywhere shared. `yarn db:generate` must report "No schema changes" on a clean tree. That's a quick drift check.
 
+### Migrations on deploy (ADR-021)
+
+The LMS build runs `yarn workspace db db:migrate:deploy` before `next build`:
+
+| Vercel build | What happens |
+| --- | --- |
+| **Preview** (any branch or PR) | Dry run: creates a temporary Neon branch copied from production, applies the pending migrations and grants, lists them in the build log, deletes the branch. A failure fails the preview. Needs `NEON_API_KEY` (project-scoped) and `NEON_PROJECT_ID` in the Preview environment; without them the dry run is skipped with a warning. |
+| **Production** (merge to main = approval) | Applies the pending migrations to production under an advisory lock, then re-applies `sql/least-privilege.sql`. Needs `MIGRATION_DATABASE_URL` (the table owner, not `lms_app`) in the Production environment only. A failure stops the deploy. |
+| Local / development | Nothing. |
+
+**Expand, then contract.** Migrations run while the previous version is still serving, so every migration must keep the running code working: add a nullable column or a new table first, ship the code that uses it, and drop or tighten things in a later deploy.
+
+By hand: `DATABASE_URL=<owner URL> yarn db:migrate --dry-run` lists what is pending; `yarn db:migrate` applies it.
+
 | File                                   | Contents                                                                                                                                                                                                                                                                                                   |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0000_init.sql`                        | Tables, enums, foreign keys, unique and CHECK constraints (generated)                                                                                                                                                                                                                                      |

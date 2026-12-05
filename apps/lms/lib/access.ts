@@ -94,6 +94,10 @@ export function requirementFor(pathname: string): Requirement {
   if (under("/staff/content-review/text")) {
     return { kind: "roles", anyOf: ["assessor"], stepUp: true };
   }
+  // Import a course (design.md §14, 2026-12-03): SDP admins and assessors.
+  if (under("/staff/content-import")) {
+    return { kind: "roles", anyOf: ["assessor", "sdp_admin"], stepUp: true };
+  }
   if (under("/staff/content-review")) {
     return { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin"], stepUp: true };
   }

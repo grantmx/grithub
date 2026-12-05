@@ -14,6 +14,8 @@ import {
 } from "db";
 import type { AccessContext } from "@/lib/access";
 import { computeTraceability, diffTraceability, type PackageFiles, parsePackage, traceInputFromPackage } from "@/lib/contentImport/parse";
+import { zipSync } from "fflate";
+import { MAX_ZIP_ENTRIES, readPackageZip } from "@/lib/contentImport/files";
 import { formatReport } from "@/lib/contentImport/report";
 import { sanitiseBody } from "@/lib/contentImport/text";
 import { AccessDeniedError } from "@/lib/server/auth";
@@ -27,6 +29,45 @@ import { actorFor, createTestDb, makeCtx, makeUser, type TestDb } from "./helper
 const parse = (files: PackageFiles) => parsePackage(files);
 const errorsOf = (files: PackageFiles) => parse(files).findings.filter((f) => f.level === "error");
 const codes = (files: PackageFiles) => errorsOf(files).map((f) => f.code);
+
+// ---------------------------------------------------------------------------
+// Upload from the LMS: zip reader (pure)
+// ---------------------------------------------------------------------------
+
+const enc = new TextEncoder();
+const zipOf = (files: Record<string, string>) =>
+  zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, enc.encode(v)])));
+
+describe("content package zip upload", () => {
+  it("reads a zipped folder exactly like the folder itself, dropping the top folder, __MACOSX and hidden files", () => {
+    const pkg = syntheticPackage();
+    const zipped: Record<string, string> = {};
+    for (const [k, v] of pkg) zipped[`SP-000001-fake/${k}`] = v;
+    zipped["SP-000001-fake/.DS_Store"] = "x";
+    const withMac = { ...zipped, "__MACOSX/SP-000001-fake/._qualification.yaml": "x" };
+    const read = readPackageZip(zipOf(withMac));
+    expect([...read.files.keys()].sort()).toEqual([...pkg.keys()].sort());
+    for (const [k, v] of pkg) expect(read.files.get(k)).toBe(v);
+    expect(read.findings.filter((f) => f.level === "error")).toEqual([]);
+    expect(parsePackage(read.files).findings.filter((f) => f.level === "error")).toEqual([]);
+  });
+
+  it("reads a zip whose files sit at the top level", () => {
+    const pkg = syntheticPackage();
+    const read = readPackageZip(zipOf(Object.fromEntries(pkg)));
+    expect(read.files.size).toBe(pkg.size);
+  });
+
+  it("refuses paths outside the package, too many entries and files that aren't zips", () => {
+    expect(readPackageZip(zipOf({ "../evil.md": "x" })).findings[0]?.code).toBe("unsafe_path");
+    expect(readPackageZip(zipOf({ "a/../../evil.md": "x" })).findings[0]?.code).toBe("unsafe_path");
+    const many: Record<string, string> = {};
+    for (let i = 0; i <= MAX_ZIP_ENTRIES; i++) many[`p/f${i}.md`] = "x";
+    expect(readPackageZip(zipOf(many)).findings[0]?.code).toBe("zip_too_many");
+    expect(readPackageZip(enc.encode("not a zip")).findings[0]?.code).toBe("bad_zip");
+    expect(readPackageZip(zipOf({})).findings[0]?.code).toBe("empty_zip");
+  });
+});
 
 // ---------------------------------------------------------------------------
 // Validation (pure)
@@ -178,9 +219,9 @@ async function staff(role: "sdp_admin" | "assessor" | "moderator"): Promise<Acce
   return (await actorFor(ctx, u.id)).actor;
 }
 
-async function runImport(files: PackageFiles, actor: AccessContext) {
+async function runImport(files: PackageFiles, actor: AccessContext, options?: { dryRun?: boolean }) {
   const { pkg, findings } = parsePackage(files);
-  return importPackage(makeCtx(t.db), actor, pkg!, findings);
+  return importPackage(makeCtx(t.db), actor, pkg!, findings, options);
 }
 
 describe("content import", () => {
@@ -199,9 +240,29 @@ describe("content import", () => {
     await expect(actorContextForCli(t.db, "not an email")).rejects.toBeInstanceOf(ImportError);
   });
 
-  it("only lets an SDP admin import", async () => {
+  it("lets SDP admins and assessors import, nobody else, and only with a passkey", async () => {
+    const moderator = await staff("moderator");
+    await expect(runImport(syntheticPackage(), moderator)).rejects.toBeInstanceOf(AccessDeniedError);
+    const learner = await makeUser(t.db, { roles: [], passkeys: 1 });
+    const learnerActor = (await actorFor(makeCtx(t.db), learner.id)).actor;
+    await expect(runImport(syntheticPackage(), learnerActor)).rejects.toBeInstanceOf(AccessDeniedError);
     const assessor = await staff("assessor");
-    await expect(runImport(syntheticPackage(), assessor)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(runImport(syntheticPackage(), { ...assessor, activePasskeys: 0 }, { dryRun: true })).rejects.toBeInstanceOf(AccessDeniedError);
+    // Allowed: a dry run, so the import tests below still start from an empty database.
+    await expect(runImport(syntheticPackage(), assessor, { dryRun: true })).resolves.toMatchObject({ dryRun: true });
+  });
+
+  it("dry run: reports what a new import would do and writes nothing", async () => {
+    const count = async () =>
+      t.sql`SELECT (SELECT count(*) FROM qualifications) q, (SELECT count(*) FROM questions) qs, (SELECT count(*) FROM content_items) c, (SELECT count(*) FROM review_flags) f, (SELECT count(*) FROM audit_log WHERE action = 'content.import.completed') a`;
+    const before = await count();
+    const dry = await runImport(syntheticPackage(), admin, { dryRun: true });
+    expect(await count()).toEqual(before);
+    expect(dry.dryRun).toBe(true);
+    expect(dry.existing).toBeNull();
+    expect(dry.counts.sections.created).toBe(2);
+    expect(dry.counts.questions.created).toBe(8);
+    expect(dry.counts.flagsCreated).toBe(3);
   });
 
   it("refuses a package with validation errors and writes nothing", async () => {
@@ -242,6 +303,14 @@ describe("content import", () => {
     expect(audit!.actorId).toBe(admin.userId);
     expect(audit!.after).toMatchObject({ packageHash: expect.stringMatching(/^[0-9a-f]{64}$/) });
     expect(JSON.stringify(audit!.after)).not.toMatch(/Fake check stem|Right answer|SECRET/);
+  });
+
+  it("dry run on a re-import names the existing course and counts it as unchanged", async () => {
+    const dry = await runImport(syntheticPackage(), admin, { dryRun: true });
+    expect(dry.existing).toMatchObject({ status: "draft", archived: false });
+    expect(dry.qualificationId).toBe(dry.existing!.qualificationId);
+    expect(dry.counts.qualification).toMatchObject({ created: 0, unchanged: 1 });
+    expect(dry.counts.questions).toMatchObject({ created: 0, updated: 0, newVersions: 0 });
   });
 
   it("is idempotent: a second run changes nothing and duplicates nothing", async () => {

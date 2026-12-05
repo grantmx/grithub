@@ -6,7 +6,18 @@ Loads a course content package (for example `apps/lms/content/SP-220373-js-progr
 >
 > Packages contain assessment questions with their answers, and this repository is public. `apps/lms/content/` is git-ignored: never commit a package.
 
-## Run it
+## From the LMS (recommended)
+
+**Staff → Import a course** (`/staff/content-import`), also linked from Admin → Courses. SDP admins and assessors can use it (with a passkey). Design: design.md §14, 2026-12-03.
+
+1. **Choose folder** (the package folder, e.g. `SP-220373-js-programmer/`) or **Choose .zip**. Hidden files are skipped; a single top folder and `__MACOSX/` in a zip are ignored. Limits: 3.5 MB zipped, 500 files, 15 MB unpacked.
+2. **Check package**: the report shows "New course" or "Updates: <course>", what an import would create, change or leave unchanged (measured by a dry run that is rolled back), items edited in the LMS that will be kept, errors and warnings. Nothing is saved.
+3. **Import** (disabled while there are errors). Everything new or changed is a draft until approved in Staff → Content review.
+4. **Publish** (SDP admin only): pick the course's Learn topic, write its card description, and publish. Publishing lists the course on Learn; each lesson opens to learners only once it is approved. Admin → Courses has **Unpublish** to take it off Learn again (enrolments and content are untouched).
+
+The package never touches the repository, so there is no need to copy it into `apps/lms/content/`.
+
+## Run it from the terminal
 
 ```bash
 # 1. Dry run: validate and print the report. Reads the package only; no database needed.

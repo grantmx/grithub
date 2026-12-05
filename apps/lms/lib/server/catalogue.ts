@@ -415,12 +415,11 @@ export async function listCoursesForAdmin(
   }));
 }
 
-export async function setCourseListing(
-  ctx: ServerCtx,
-  actor: AccessContext | null,
-  input: { qualificationId: string; topicId: string | null; summary: string },
-): Promise<void> {
-  const admin = await authorize(ctx, actor, ADMIN, "admin.setCourseListing");
+/** Trimmed description and checked topic for a course card (shared by listing and publish). */
+async function checkListing(
+  ctx: Pick<ServerCtx, "db">,
+  input: { topicId: string | null; summary: string },
+): Promise<string> {
   const summary = input.summary.trim().replace(/\s+/g, " ");
   if (summary.length > SUMMARY_MAX)
     throw new CatalogueError(
@@ -433,6 +432,16 @@ export async function setCourseListing(
       .where(eq(topics.id, input.topicId));
     if (!t) throw new CatalogueError("Topic not found.");
   }
+  return summary;
+}
+
+export async function setCourseListing(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  input: { qualificationId: string; topicId: string | null; summary: string },
+): Promise<void> {
+  const admin = await authorize(ctx, actor, ADMIN, "admin.setCourseListing");
+  const summary = await checkListing(ctx, input);
   const [row] = await ctx.db
     .update(qualifications)
     .set({ topicId: input.topicId, summary: summary || null })
@@ -446,6 +455,74 @@ export async function setCourseListing(
     entityId: row.id,
     after: { topicId: input.topicId, hasSummary: summary.length > 0 },
   });
+}
+
+/**
+ * Publish (list on Learn) or unpublish a course (design.md §14, 2026-12-03).
+ * SDP admin only. Publishing saves the card's topic and description too.
+ * Only the listing changes: lessons still open to learners one by one as
+ * they are approved (ADR-019), and enrolments are never touched.
+ */
+export async function setCoursePublished(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  input:
+    | {
+        qualificationId: string;
+        published: true;
+        topicId: string | null;
+        summary: string;
+      }
+    | { qualificationId: string; published: false },
+): Promise<void> {
+  const admin = await authorize(ctx, actor, ADMIN, "admin.setCoursePublished");
+  const [course] = await ctx.db
+    .select({
+      id: qualifications.id,
+      status: qualifications.status,
+      archivedAt: qualifications.archivedAt,
+    })
+    .from(qualifications)
+    .where(eq(qualifications.id, input.qualificationId));
+  if (!course) throw new CatalogueError("Course not found.");
+  if (course.archivedAt || course.status === "archived")
+    throw new CatalogueError("This course is archived and can't be listed.");
+
+  if (input.published) {
+    const summary = await checkListing(ctx, input);
+    await ctx.db
+      .update(qualifications)
+      .set({
+        status: "active",
+        topicId: input.topicId,
+        summary: summary || null,
+      })
+      .where(eq(qualifications.id, course.id));
+    await writeAudit(ctx, {
+      action: "admin.course.published",
+      actorId: admin.userId,
+      entityType: "qualification",
+      entityId: course.id,
+      after: {
+        previousStatus: course.status,
+        status: "active",
+        topicId: input.topicId,
+        hasSummary: summary.length > 0,
+      },
+    });
+  } else {
+    await ctx.db
+      .update(qualifications)
+      .set({ status: "draft" })
+      .where(eq(qualifications.id, course.id));
+    await writeAudit(ctx, {
+      action: "admin.course.unpublished",
+      actorId: admin.userId,
+      entityType: "qualification",
+      entityId: course.id,
+      after: { previousStatus: course.status, status: "draft" },
+    });
+  }
 }
 
 export type InterestedLearner = {
