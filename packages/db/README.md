@@ -178,6 +178,18 @@ DATABASE_URL=<owner / migration URL> yarn workspace db db:grants   # runs sql/le
 
 Then set the password interactively (`\password lms_app` in psql, or the host's dashboard) and use the `lms_app` connection string as `DATABASE_URL` in Vercel. `lms_app` can read and write rows only: no DDL, TRUNCATE or triggers, and no UPDATE or DELETE on append-only evidence tables (audit log, consent records, moderation records and completions, message revisions, register sign-offs, paper unlocks). Re-run `db:grants` after a migration that adds an append-only table (and add it to the script). Tested in `test/privileges.test.ts`.
 
+### Super admin (owner only)
+
+The `super_admin` role (course publishing only; docs/lms/roles.md) can only be granted, changed or removed by the database owner: a trigger refuses it from `lms_app` (migration 0029). Use the owner URL:
+
+```bash
+MIGRATION_DATABASE_URL=<owner URL> yarn workspace db db:super-admin grant <email>
+MIGRATION_DATABASE_URL=<owner URL> yarn workspace db db:super-admin revoke <email>
+MIGRATION_DATABASE_URL=<owner URL> yarn workspace db db:super-admin list
+```
+
+The account must be active (signed up). Output and the audit entry hold the user id only. Tested in `test/superAdmin.test.ts`.
+
 ## Demo seed
 
 `yarn db:seed` creates **obviously fake** data for local work and previews:

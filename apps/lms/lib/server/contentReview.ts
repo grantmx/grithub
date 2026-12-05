@@ -37,9 +37,9 @@ import type { ServerCtx } from "./context";
 
 type Ctx = ServerCtx;
 
-const REVIEWERS: Requirement = { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin"], stepUp: true };
+const REVIEWERS: Requirement = { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin", "super_admin"], stepUp: true };
 /** Lesson text is edited by assessors (design.md §14, 2026-12-03). */
-const TEXT_EDITOR: Requirement = { kind: "roles", anyOf: ["assessor"], stepUp: true };
+const TEXT_EDITOR: Requirement = { kind: "roles", anyOf: ["assessor", "super_admin"], stepUp: true };
 
 export class ReviewError extends Error {
   constructor(
@@ -596,13 +596,14 @@ export async function reviewBrief(ctx: Ctx, actor: AccessContext | null, briefId
  * their stage, not sent back (those are decided one at a time), no open notes,
  * and for moderators not one they approved as the assessor.
  */
-export function approvableAll(items: ReviewItem[], stage: ApprovalStage, userId: string): ReviewItem[] {
+export function approvableAll(items: ReviewItem[], stage: ApprovalStage, userId: string, superAdmin = false): ReviewItem[] {
   return items.filter(
     (i) =>
       i.status.waitingFor === stage &&
       !i.status.sentBack &&
       !i.flags.some((f) => f.status === "open") &&
-      !(stage === "moderator" && i.status.assessor?.reviewerId === userId),
+      // Super admins may approve both stages (design.md §14, 2026-12-05).
+      !(stage === "moderator" && !superAdmin && i.status.assessor?.reviewerId === userId),
   );
 }
 

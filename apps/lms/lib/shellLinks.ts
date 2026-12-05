@@ -7,6 +7,7 @@ const STAFF_AREA_ROLES: readonly StaffRole[] = [
   "assessor",
   "moderator",
   "sdp_admin",
+  "super_admin",
 ];
 
 /**
@@ -28,6 +29,8 @@ export function areaLinks(
   }
   if (area !== "admin" && roles.has("sdp_admin"))
     links.push({ href: "/admin", label: "Admin", icon: "switchArea" });
+  else if (area !== "admin" && roles.has("super_admin"))
+    links.push({ href: "/admin/courses", label: "Admin", icon: "switchArea" });
   return links;
 }
 

@@ -9,13 +9,18 @@ export type StaffRole =
   | "assessor"
   | "moderator"
   | "sdp_admin"
-  | "external_evaluator";
+  | "external_evaluator"
+  // Course publishing only (design.md §14, 2026-12-05): import, edit lesson
+  // text and questions, review notes, both approval stages, publish. Never
+  // learner marking, moderation or evidence. Granted by the database owner only.
+  | "super_admin";
 
 /** Roles that must have at least one active passkey to reach their screens. */
 export const STEP_UP_ROLES: readonly StaffRole[] = [
   "assessor",
   "moderator",
   "sdp_admin",
+  "super_admin",
 ];
 
 export type AccessContext = {
@@ -66,7 +71,12 @@ export function requirementFor(pathname: string): Requirement {
   }
   // Import a course: the streaming check/import endpoint (design.md §14, 2026-12-05).
   if (pathname === "/api/content-import") {
-    return { kind: "roles", anyOf: ["assessor", "sdp_admin"], stepUp: true };
+    return { kind: "roles", anyOf: ["assessor", "sdp_admin", "super_admin"], stepUp: true };
+  }
+  // Admin → Courses list (publish, unpublish, topics): SDP admins and super
+  // admins. A course's interested-learner list stays SDP admin only.
+  if (pathname === "/admin/courses") {
+    return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
   }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
@@ -88,22 +98,22 @@ export function requirementFor(pathname: string): Requirement {
   if (under("/staff/analytics")) {
     return { kind: "roles", anyOf: ["assessor", "moderator"], stepUp: true };
   }
-  // Retiring and versioning questions: assessors only. Moderators never edit
-  // question versions (design.md §14, 2026-11-08).
+  // Retiring and versioning questions: assessors (and super admins, 2026-12-05).
+  // Moderators never edit question versions (design.md §14, 2026-11-08).
   if (under("/staff/questions")) {
-    return { kind: "roles", anyOf: ["assessor"], stepUp: true };
+    return { kind: "roles", anyOf: ["assessor", "super_admin"], stepUp: true };
   }
   // Content review (design.md §14, 2026-12-03): the lesson-text editor is for
   // assessors; the review pages for assessors, moderators and SDP admins (read-only).
   if (under("/staff/content-review/text")) {
-    return { kind: "roles", anyOf: ["assessor"], stepUp: true };
+    return { kind: "roles", anyOf: ["assessor", "super_admin"], stepUp: true };
   }
   // Import a course (design.md §14, 2026-12-03): SDP admins and assessors.
   if (under("/staff/content-import")) {
-    return { kind: "roles", anyOf: ["assessor", "sdp_admin"], stepUp: true };
+    return { kind: "roles", anyOf: ["assessor", "sdp_admin", "super_admin"], stepUp: true };
   }
   if (under("/staff/content-review")) {
-    return { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin"], stepUp: true };
+    return { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin", "super_admin"], stepUp: true };
   }
   // Moderation outcomes on my decisions; Actions done.
   if (under("/staff/moderation-feedback")) {
@@ -170,7 +180,7 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/staff" || pathname.startsWith("/staff/")) {
     return {
       kind: "roles",
-      anyOf: ["facilitator", "assessor", "moderator", "sdp_admin"],
+      anyOf: ["facilitator", "assessor", "moderator", "sdp_admin", "super_admin"],
       stepUp: false,
     };
   }

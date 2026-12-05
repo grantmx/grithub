@@ -21,6 +21,7 @@
     "db:migrate": "tsx src/migrate.ts",
     "db:migrate:deploy": "tsx src/deployMigrate.ts",
     "db:grants": "tsx src/grants.ts",
+    "db:super-admin": "tsx src/superAdmin.ts",
     "db:seed": "tsx src/seed.ts",
     "db:studio": "drizzle-kit studio",
     "lint": "eslint .",

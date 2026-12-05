@@ -342,6 +342,16 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
   },
 };
 
+// Super admin (design.md §14, 2026-12-05): course publishing only. Same as a
+// learner everywhere except the Staff area home, question editing and Admin →
+// Courses; never marking, moderation, evidence or other admin screens.
+MATRIX.super_admin = {
+  ...MATRIX.learner!,
+  "/staff": "allow",
+  "/staff/questions/q1": "allow",
+  "/admin/courses": "allow",
+};
+
 describe("route access per role", () => {
   for (const [role, expected] of Object.entries(MATRIX)) {
     for (const route of ROUTES) {
@@ -607,6 +617,34 @@ describe("content review routes per role", () => {
       });
     });
   }
+  it.each([
+    "/staff/content-review",
+    "/staff/content-review/section/s1",
+    "/staff/content-review/text/c1",
+    "/staff/content-import",
+    "/api/content-import",
+    "/staff/questions/q1",
+    "/admin/courses",
+  ])("super admin → %s: allow, and stepup without a passkey", (route) => {
+    expect(decide(requirementFor(route), ctx(["super_admin"])).result).toBe("allow");
+    expect(decide(requirementFor(route), ctx(["super_admin"], { activePasskeys: 0 })).result).toBe("stepup");
+  });
+  it.each([
+    "/staff/marking",
+    "/staff/moderation",
+    "/staff/attempts/a1",
+    "/staff/submissions/x1",
+    "/staff/analytics",
+    "/staff/materials",
+    "/staff/appeals",
+    "/staff/progress",
+    "/staff/evidence",
+    "/admin/people",
+    "/admin/courses/q1",
+    "/admin/form5",
+  ])("super admin → %s: forbidden (learner marking, evidence and other admin screens)", (route) => {
+    expect(decide(requirementFor(route), ctx(["super_admin"])).result).toBe("forbidden");
+  });
   it.each([
     ["assessor", "/staff/content-review"],
     ["moderator", "/staff/content-review/section/s1"],

@@ -373,4 +373,16 @@ describe("Publish and unpublish (design.md §14, 2026-12-03)", () => {
     const [still] = await t.db.select().from(qualifications).where(eq(qualifications.id, course.id));
     expect(still!.status).toBe("draft");
   });
+
+  it("a super admin publishes, unpublishes and manages topics, but can't see interested learners (2026-12-05)", async () => {
+    const course = await makeCourse({ title: "P3 Course", status: "draft" });
+    const u = await makeUser(t.db, { roles: ["super_admin"], passkeys: 1 });
+    const ctx = makeCtx(t.db);
+    const actor = (await actorFor(ctx, u.id)).actor;
+    const topicId = await saveTopic(ctx, actor, { name: "Publish P3", sortOrder: 0 });
+    await setCoursePublished(ctx, actor, { qualificationId: course.id, published: true, topicId, summary: "" });
+    await setCourseListing(ctx, actor, { qualificationId: course.id, topicId, summary: "Short." });
+    await setCoursePublished(ctx, actor, { qualificationId: course.id, published: false });
+    await expect(listInterestedLearners(ctx, actor, course.id)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
 });

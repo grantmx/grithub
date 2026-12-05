@@ -22,6 +22,19 @@ const ADMIN_NAV: NavGroup[] = [
   LEARNER_VIEW_GROUP,
 ];
 
+/** Super admin only (no SDP admin): publishing. */
+const PUBLISHER_NAV: NavGroup[] = [
+  {
+    label: "Publishing",
+    items: [
+      { href: "/admin/courses", label: "Courses", icon: "courses" },
+      { href: "/staff/content-review", label: "Content review", icon: "contentReview" },
+      { href: "/staff/content-import", label: "Import a course", icon: "upload" },
+    ],
+  },
+  LEARNER_VIEW_GROUP,
+];
+
 export const metadata: Metadata = { title: "Admin" };
 
 // Admin area: /admin/… (SDP admin + passkey; enforced in proxy, here, and in every action).
@@ -30,10 +43,13 @@ export default async function AdminLayout({
 }: {
   children: ReactNode;
 }) {
-  const { ctx, actor } = await requirePage("/admin");
+  // Super admins without SDP admin reach only Admin → Courses (design.md §14,
+  // 2026-12-05); each page checks its own route again.
+  const { ctx, actor } = await requirePage("/admin/courses");
+  const nav = actor.roles.has("sdp_admin") ? ADMIN_NAV : PUBLISHER_NAV;
   const state = await shellState(ctx, actor);
   return (
-    <AppShell {...state} area="admin" nav={ADMIN_NAV} menuLinks={areaLinks(actor.roles, "admin")}>
+    <AppShell {...state} area="admin" nav={nav} menuLinks={areaLinks(actor.roles, "admin")}>
       {children}
     </AppShell>
   );

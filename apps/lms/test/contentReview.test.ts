@@ -6,7 +6,7 @@ import { parsePackage, type PackageFiles } from "@/lib/contentImport/parse";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { createQuestionVersion } from "@/lib/server/authoring";
 import { addVariant } from "@/lib/server/briefAuthoring";
-import { approveAll, recordReview, resolveReviewFlag } from "@/lib/server/contentApproval";
+import { approveAll, approveBothStages, recordReview, resolveReviewFlag } from "@/lib/server/contentApproval";
 import { importPackage } from "@/lib/server/contentImport";
 import {
   approvableAll,
@@ -30,6 +30,7 @@ let assessor: AccessContext;
 let moderator: AccessContext;
 let both: AccessContext;
 let facilitator: AccessContext;
+let superAdmin: AccessContext;
 let s1: string;
 let s2: string;
 let km: string;
@@ -51,6 +52,7 @@ beforeAll(async () => {
   moderator = await staff(["moderator"]);
   both = await staff(["assessor", "moderator"]);
   facilitator = await staff(["facilitator"]);
+  superAdmin = await staff(["super_admin"]);
   await runImport(syntheticPackage());
   const [a] = await t.db.select().from(sections).where(eq(sections.externalRef, "KM-01-S01"));
   const [b] = await t.db.select().from(sections).where(eq(sections.externalRef, "KM-01-S02"));
@@ -159,6 +161,36 @@ describe("content review: approving", () => {
     expect(again.status).toMatchObject({ waitingFor: "assessor", sentBack: true });
     expect(again.status.assessor?.note).toBe("Two answers could be right.");
     expect(approvableAll(after.items, "assessor", assessor.userId).some((i) => i.id === q.id)).toBe(false);
+  });
+
+  it("a super admin approves both stages alone, one item or the page at once (design.md §14, 2026-12-05)", async () => {
+    const ctx = makeCtx(t.db);
+    // Only super admins get the one-step "assessor and moderator" approval.
+    await expect(approveBothStages(ctx, both, [])).rejects.toBeInstanceOf(AccessDeniedError);
+
+    let page = await reviewSection(ctx, superAdmin, s2);
+    for (const f of page.items.flatMap((i) => i.flags)) if (f.status === "open") await resolveReviewFlag(ctx, superAdmin, f.id);
+    page = await reviewSection(ctx, superAdmin, s2);
+
+    // The sent-back question: approved as assessor, then as moderator, by the same super admin.
+    const sentBack = page.items.find((i) => i.status.sentBack)!;
+    await recordReview(ctx, superAdmin, { type: sentBack.type, targetId: sentBack.id, stage: "assessor", outcome: "approved" });
+    page = await reviewSection(ctx, superAdmin, s2);
+    const waiting = page.items.find((i) => i.id === sentBack.id)!;
+    expect(approvableAll([waiting], "moderator", superAdmin.userId, true)).toHaveLength(1);
+    await recordReview(ctx, superAdmin, { type: waiting.type, targetId: waiting.id, stage: "moderator", outcome: "approved" });
+
+    // The rest of the page in one step.
+    page = await reviewSection(ctx, superAdmin, s2);
+    const rest = approvableAll(page.items, "assessor", superAdmin.userId, true);
+    expect(rest.length).toBeGreaterThan(0);
+    const { approved } = await approveBothStages(ctx, superAdmin, rest.map((i) => ({ type: i.type, targetId: i.id })));
+    expect(approved).toBe(rest.length);
+    page = await reviewSection(ctx, superAdmin, s2);
+    expect(page.items.every((i) => i.status.waitingFor === null)).toBe(true);
+    const records = await t.db.select().from(contentApprovals).where(eq(contentApprovals.reviewerId, superAdmin.userId));
+    expect(records.filter((r) => r.stage === "assessor")).toHaveLength(rest.length + 1);
+    expect(records.filter((r) => r.stage === "moderator")).toHaveLength(rest.length + 1);
   });
 });
 

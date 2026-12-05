@@ -3,21 +3,26 @@ import type { AccessContext } from "@/lib/access";
 import { type ReviewPage, approvableAll } from "@/lib/server/contentReview";
 import { ApproveAllBar, ReviewItemCard, type Viewer } from "./ReviewItemCard";
 
+/** Super admins review at both stages (design.md §14, 2026-12-05). */
+const reviewsAs = (actor: AccessContext, role: "assessor" | "moderator") =>
+  actor.roles.has(role) || actor.roles.has("super_admin");
+const bothStages = (actor: AccessContext) => reviewsAs(actor, "assessor") && reviewsAs(actor, "moderator");
+
 /** Which stage this person reviews at (both roles: chosen with ?as=moderator). */
 export function viewerFor(actor: AccessContext, as: string | undefined): Viewer {
-  const isAssessor = actor.roles.has("assessor");
-  const isModerator = actor.roles.has("moderator");
+  const isAssessor = reviewsAs(actor, "assessor");
+  const isModerator = reviewsAs(actor, "moderator");
   const stage = isAssessor && isModerator ? (as === "moderator" ? "moderator" : "assessor") : isAssessor ? "assessor" : isModerator ? "moderator" : null;
-  return { userId: actor.userId, stage, isAssessor, isAdmin: actor.roles.has("sdp_admin") };
+  return { userId: actor.userId, stage, isAssessor, isAdmin: actor.roles.has("sdp_admin"), superAdmin: actor.roles.has("super_admin") };
 }
 
-/** Path with ?as= kept, for people who hold both reviewer roles. */
+/** Path with ?as= kept, for people who review at both stages. */
 export function withAs(path: string, actor: AccessContext, as: string | undefined) {
-  return actor.roles.has("assessor") && actor.roles.has("moderator") && as === "moderator" ? `${path}?as=moderator` : path;
+  return bothStages(actor) && as === "moderator" ? `${path}?as=moderator` : path;
 }
 
 export function StageSwitch({ actor, as, path }: { actor: AccessContext; as: string | undefined; path: string }) {
-  if (!(actor.roles.has("assessor") && actor.roles.has("moderator"))) return null;
+  if (!bothStages(actor)) return null;
   const mod = as === "moderator";
   return (
     <nav aria-label="Review as" className={ui.chips}>
@@ -37,6 +42,10 @@ function doneMessage(done: string | undefined): string | null {
   if (done === "approved") return "Approved.";
   if (done === "sent_back") return "Sent back with your note.";
   if (done.startsWith("approved_all:")) return `Approved ${done.slice(13)} items.`;
+  if (done.startsWith("approved_both:")) {
+    const n = Number(done.slice(14));
+    return n === 1 ? "Approved as assessor and moderator." : `Approved ${n} items as assessor and moderator.`;
+  }
   if (done.startsWith("text_saved:")) return `Saved as version ${done.slice(11)}. It needs approval again.`;
   return null;
 }
@@ -60,7 +69,7 @@ export function ReviewPageView({
   const back = withAs(path, actor, as);
   const message = doneMessage(done);
   const waiting = viewer.stage ? page.items.filter((i) => i.status.waitingFor === viewer.stage).length : 0;
-  const approvable = viewer.stage ? approvableAll(page.items, viewer.stage, viewer.userId) : [];
+  const approvable = viewer.stage ? approvableAll(page.items, viewer.stage, viewer.userId, viewer.superAdmin) : [];
   return (
     <div className={ui.stack} style={{ maxWidth: "89.6rem" }}>
       <p className={ui.hint}>
@@ -98,7 +107,7 @@ export function ReviewPageView({
       {page.items.map((item) => (
         <ReviewItemCard key={item.id} item={item} viewer={viewer} back={back} />
       ))}
-      {viewer.stage && waiting > 0 ? <ApproveAllBar stage={viewer.stage} approvable={approvable} waiting={waiting} back={back} /> : null}
+      {viewer.stage && waiting > 0 ? <ApproveAllBar stage={viewer.stage} approvable={approvable} waiting={waiting} back={back} superAdmin={viewer.superAdmin} /> : null}
     </div>
   );
 }

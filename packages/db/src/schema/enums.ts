@@ -11,6 +11,10 @@ export const staffRole = pgEnum("staff_role", [
   "moderator",
   "sdp_admin",
   "external_evaluator",
+  // Course publishing only (design.md §14, 2026-12-05): import, edit, review
+  // notes, both approval stages, publish. Not learner marking or moderation.
+  // Granted only with the database owner (`db:super-admin`), never in the app.
+  "super_admin",
 ]);
 
 export const userStatus = pgEnum("user_status", [

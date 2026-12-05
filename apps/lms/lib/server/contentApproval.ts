@@ -39,12 +39,16 @@ export class ApprovalError extends Error {
   }
 }
 
+/**
+ * Super admins (course publishing only, design.md §14, 2026-12-05) may give
+ * either stage, and both stages of the same version (migration 0029).
+ */
 const STAGE_ROLE: Record<ApprovalStage, Requirement> = {
-  assessor: { kind: "roles", anyOf: ["assessor"], stepUp: true },
-  moderator: { kind: "roles", anyOf: ["moderator"], stepUp: true },
+  assessor: { kind: "roles", anyOf: ["assessor", "super_admin"], stepUp: true },
+  moderator: { kind: "roles", anyOf: ["moderator", "super_admin"], stepUp: true },
 };
 /** Who may see review flags and approval state (never learners or facilitators). */
-const REVIEWERS: Requirement = { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin"], stepUp: true };
+const REVIEWERS: Requirement = { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin", "super_admin"], stepUp: true };
 
 type Ctx = ServerCtx;
 type DbCtx = Pick<ServerCtx, "db">;
@@ -112,7 +116,7 @@ export async function flagOwner(
 export type ReviewInput = { type: ApprovalTargetType; targetId: string; stage: ApprovalStage; outcome: ApprovalOutcome; note?: string };
 
 /** Check one review against the workflow rules; returns the version it applies to. */
-async function checkReview(ctx: Ctx, userId: string, input: ReviewInput): Promise<number> {
+async function checkReview(ctx: Ctx, userId: string, input: ReviewInput, superAdmin = false): Promise<number> {
   const version = await targetVersion(ctx, input.type, input.targetId);
   if (version === null) throw new ApprovalError("not_found", "That item no longer exists.");
   const state = await reviewState(ctx, input.type, input.targetId, version);
@@ -120,7 +124,7 @@ async function checkReview(ctx: Ctx, userId: string, input: ReviewInput): Promis
   if (mine?.outcome === "approved") throw new ApprovalError("already", "This version is already approved at this stage.");
   if (input.stage === "moderator" && input.outcome === "approved") {
     if (state.assessor?.outcome !== "approved") throw new ApprovalError("order", "An assessor must approve this version first.");
-    if (state.assessor.reviewerId === userId) {
+    if (state.assessor.reviewerId === userId && !superAdmin) {
       throw new ApprovalError("same_person", "You approved this as the assessor; a different moderator must approve it.");
     }
   }
@@ -146,8 +150,9 @@ async function checkReview(ctx: Ctx, userId: string, input: ReviewInput): Promis
  */
 export async function recordReview(ctx: Ctx, actor: AccessContext | null, input: ReviewInput): Promise<{ approved: boolean }> {
   const a = await authorize(ctx, actor, STAGE_ROLE[input.stage], `content.review.${input.stage}`);
-  const version = await checkReview(ctx, a.userId, input);
-  return applyReview(ctx, a.userId, input, version);
+  const superAdmin = a.roles.has("super_admin");
+  const version = await checkReview(ctx, a.userId, input, superAdmin);
+  return applyReview(ctx, a.userId, input, version, superAdmin);
 }
 
 /**
@@ -162,14 +167,47 @@ export async function approveAll(
   items: { type: ApprovalTargetType; targetId: string }[],
 ): Promise<{ approved: number }> {
   const a = await authorize(ctx, actor, STAGE_ROLE[stage], `content.review.${stage}`);
+  const superAdmin = a.roles.has("super_admin");
   const inputs: ReviewInput[] = items.map((i) => ({ ...i, stage, outcome: "approved" }));
   const versions: number[] = [];
-  for (const input of inputs) versions.push(await checkReview(ctx, a.userId, input));
-  for (const [i, input] of inputs.entries()) await applyReview(ctx, a.userId, input, versions[i]!);
+  for (const input of inputs) versions.push(await checkReview(ctx, a.userId, input, superAdmin));
+  for (const [i, input] of inputs.entries()) await applyReview(ctx, a.userId, input, versions[i]!, superAdmin);
   return { approved: inputs.length };
 }
 
-async function applyReview(ctx: Ctx, userId: string, input: ReviewInput, version: number): Promise<{ approved: boolean }> {
+/** "Approve as assessor and moderator" (design.md §14, 2026-12-05): super admins only. */
+const SUPER_ADMIN: Requirement = { kind: "roles", anyOf: ["super_admin"], stepUp: true };
+
+/**
+ * A super admin approves items at both stages in one step. Each item still gets
+ * its own assessor record, then its own moderator record (both audited with
+ * asSuperAdmin). Every item is checked first, so nothing is recorded when any
+ * one of them can't be approved.
+ */
+export async function approveBothStages(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  items: { type: ApprovalTargetType; targetId: string }[],
+): Promise<{ approved: number }> {
+  const a = await authorize(ctx, actor, SUPER_ADMIN, "content.review.both");
+  const assessor: ReviewInput[] = items.map((i) => ({ ...i, stage: "assessor", outcome: "approved" }));
+  const versions: number[] = [];
+  for (const input of assessor) versions.push(await checkReview(ctx, a.userId, input, true));
+  for (const [i, input] of assessor.entries()) {
+    await applyReview(ctx, a.userId, input, versions[i]!, true);
+    const moderator: ReviewInput = { ...input, stage: "moderator" };
+    await applyReview(ctx, a.userId, moderator, await checkReview(ctx, a.userId, moderator, true), true);
+  }
+  return { approved: items.length };
+}
+
+async function applyReview(
+  ctx: Ctx,
+  userId: string,
+  input: ReviewInput,
+  version: number,
+  superAdmin: boolean,
+): Promise<{ approved: boolean }> {
   const a = { userId };
   const note = input.note?.trim().slice(0, 2000) || null;
 
@@ -216,7 +254,8 @@ async function applyReview(ctx: Ctx, userId: string, input: ReviewInput, version
     actorId: a.userId,
     entityType: input.type,
     entityId: input.targetId,
-    after: { version, stage: input.stage, outcome: input.outcome },
+    // asSuperAdmin: recorded so a two-stage sign-off by one person is visible.
+    after: { version, stage: input.stage, outcome: input.outcome, ...(superAdmin ? { asSuperAdmin: true } : {}) },
   });
   const approved = input.stage === "moderator" && input.outcome === "approved";
   if (approved && input.type === "content_item") {
@@ -258,7 +297,7 @@ export async function reviewFlagsFor(
 
 /** An assessor or moderator marks a flag as checked. */
 export async function resolveReviewFlag(ctx: Ctx, actor: AccessContext | null, flagId: string): Promise<void> {
-  const a = await authorize(ctx, actor, { kind: "roles", anyOf: ["assessor", "moderator"], stepUp: true }, "content.flags.resolve");
+  const a = await authorize(ctx, actor, { kind: "roles", anyOf: ["assessor", "moderator", "super_admin"], stepUp: true }, "content.flags.resolve");
   const done = await ctx.db
     .update(reviewFlags)
     .set({ status: "resolved", resolvedBy: a.userId, resolvedAt: ctx.now() })

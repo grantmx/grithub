@@ -8,11 +8,11 @@ export const metadata: Metadata = { title: "Import a course" };
 
 /**
  * Staff → Import a course (design.md §14, 2026-12-03; docs/lms/content-import.md).
- * SDP admins and assessors import; only SDP admins publish.
+ * SDP admins, assessors and super admins import; SDP admins and super admins publish.
  */
 export default async function ContentImportPage() {
   const { ctx, actor } = await requirePage("/staff/content-import");
-  const canPublish = actor.roles.has("sdp_admin");
+  const canPublish = actor.roles.has("sdp_admin") || actor.roles.has("super_admin");
   const topics = canPublish
     ? (await listTopics(ctx)).map((t) => ({ id: t.id, name: t.name }))
     : [];

@@ -37,6 +37,7 @@ const ICONS: Record<string, IconName> = {
   "/staff/evidence/communication": "history",
   "/staff/evidence/form5": "checklist",
   "/admin/people": "people",
+  "/admin/courses": "courses",
 };
 
 type Draft = { label: string; items: { href: string; label: string; badge?: number }[] };
@@ -53,6 +54,9 @@ export default async function StaffLayout({
   if (!actor) redirect("/signin");
   const groups: Draft[] = [];
   const isFacilitator = actor.roles.has("facilitator");
+  // Super admins get their publishing links in one Publishing group, so they
+  // are left out of the other groups (design.md §14, 2026-12-05).
+  const publisher = actor.roles.has("super_admin");
   // Direct messages: facilitators and assessors only (design.md §14, 2026-11-08).
   const unreadMessages =
     isFacilitator || actor.roles.has("assessor") ? await unreadStaffConversations(ctx, actor.userId) : 0;
@@ -83,8 +87,12 @@ export default async function StaffLayout({
       label: "Assessor",
       items: [
         { href: "/staff/marking", label: "Marking queue" },
-        { href: "/staff/content-review", label: "Content review" },
-        { href: "/staff/content-import", label: "Import a course" },
+        ...(publisher
+          ? []
+          : [
+              { href: "/staff/content-review", label: "Content review" },
+              { href: "/staff/content-import", label: "Import a course" },
+            ]),
         ...(isFacilitator ? [] : [{ href: "/staff/messages", label: "Messages", badge: unreadMessages || undefined }]),
         { href: "/staff/moderation-feedback", label: "Moderation feedback", badge: unseen || undefined },
         { href: "/staff/assessment-days", label: "Assessment days" },
@@ -97,10 +105,19 @@ export default async function StaffLayout({
       label: "Moderator",
       items: [
         { href: "/staff/moderation", label: "Moderation sample" },
-        { href: "/staff/content-review?as=moderator", label: "Content review" },
+        ...(publisher ? [] : [{ href: "/staff/content-review?as=moderator", label: "Content review" }]),
         { href: "/staff/materials", label: "Assessment materials" },
         { href: "/staff/appeals", label: "Appeals" },
         { href: "/staff/analytics", label: "Question analytics" },
+      ],
+    });
+  if (publisher)
+    groups.push({
+      label: "Publishing",
+      items: [
+        { href: "/staff/content-review", label: "Content review" },
+        { href: "/staff/content-import", label: "Import a course" },
+        { href: "/admin/courses", label: "Courses" },
       ],
     });
   if (actor.roles.has("external_evaluator") || actor.roles.has("sdp_admin")) {
@@ -119,8 +136,8 @@ export default async function StaffLayout({
       items: [
         { href: "/admin/people", label: "People" },
         // Read-only overview; reviewers already have it in their own menu.
-        ...(actor.roles.has("assessor") || actor.roles.has("moderator") ? [] : [{ href: "/staff/content-review", label: "Content review" }]),
-        ...(actor.roles.has("assessor") ? [] : [{ href: "/staff/content-import", label: "Import a course" }]),
+        ...(publisher || actor.roles.has("assessor") || actor.roles.has("moderator") ? [] : [{ href: "/staff/content-review", label: "Content review" }]),
+        ...(publisher || actor.roles.has("assessor") ? [] : [{ href: "/staff/content-import", label: "Import a course" }]),
       ],
     });
   const nav: NavGroup[] = [

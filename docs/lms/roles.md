@@ -22,6 +22,7 @@
 | **Moderator**          | Registered moderator                  | Samples and reviews assessor decisions, and records moderation outcomes (upheld / referred back).                                       |
 | **SDP admin**          | GRIT Hub operations                   | Manages users, cohorts, enrolments, qualifications, content structure, question banks, blueprints, exports and evaluator access.        |
 | **External evaluator** | QCTO / quality-partner representative | Read-only view of content, assessments, POEs, moderation and audit evidence during a visit. Cannot see or change anything else.         |
+| **Super admin**        | Platform owner (granted by the database owner only) | Course publishing only: import, edit lesson text and questions, reviewer notes, approve content at both stages, publish/unpublish and topics. No learner marking, moderation, appeals, evidence or other admin screens (2026-12-05). |
 
 ## Permission matrix
 
@@ -68,6 +69,7 @@ Notes:
 - **Moderation, release and appeals:** moderators (own cohorts), never on their own decisions. Moderators pick the sample (at least the cohort's rate, set by the SDP admin) and record Agree / Agree with actions / Disagree; they only read learner work, marks, decisions and question versions. Assessors mark required actions done on their own decisions.
 - **Blueprints, schedules, coverage report:** SDP admins. Retire / new question version: assessors only (moderators read banks, versions and keys in Assessment materials).
 - **Content approval (ADR-019):** an assessor approves a question version, section text or practical brief first, then a different moderator approves it; only then can it reach learners. Moderators approve but never edit. Review flags are visible to assessors, moderators and SDP admins only. Content import: SDP admins and assessors (Staff → Import a course, or `content:import`); only SDP admins publish a course to Learn or unpublish it (2026-12-05).
+- **Super admin (2026-12-05, ADR-019 update):** a global role for course publishing only. Imports, edits lesson text and questions, ticks reviewer notes, approves content as assessor **and** as moderator (the different-person rule doesn't apply to them; every such approval is audited with `asSuperAdmin`), publishes and unpublishes courses and manages topics (Admin → Courses; not the interested-learner lists). It never covers learner marking, moderation of decisions, appeals or practical evidence. Only the database owner can grant or remove it (`db:super-admin`); the app can't (migration 0029).
 
 ### Practical assessments (2026-11-08)
 

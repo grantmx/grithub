@@ -93,4 +93,18 @@ describe("least-privilege runtime role (lms_app)", () => {
     await fails(() => app`update content_approvals set note = 'x'`, "42501");
     await fails(() => app`delete from content_approvals`, "42501");
   });
+
+  it("can't grant, change or remove super admin (owner only, migration 0029)", async () => {
+    const [u] = await t.sql<{ id: string }[]>`
+      insert into users (display_name, email, status)
+      values ('Fixture Super (fake)', ${`super-${randomBytes(4).toString("hex")}@example.invalid`}, 'active')
+      returning id`;
+    await fails(() => app`insert into role_grants (user_id, role) values (${u!.id}, 'super_admin')`, "42501");
+    await t.sql`insert into role_grants (user_id, role) values (${u!.id}, 'super_admin')`;
+    await fails(() => app`delete from role_grants where user_id = ${u!.id}`, "42501");
+    await fails(() => app`update role_grants set role = 'sdp_admin' where user_id = ${u!.id}`, "42501");
+    // Other roles are still the app's to manage.
+    await app`insert into role_grants (user_id, role) values (${u!.id}, 'sdp_admin')`;
+    await app`delete from role_grants where user_id = ${u!.id} and role = 'sdp_admin'`;
+  });
 });

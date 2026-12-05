@@ -97,10 +97,11 @@ export const roleGrants = pgTable(
       .on(t.userId, t.role, t.cohortId)
       .nullsNotDistinct(),
     index("role_grants_user_idx").on(t.userId),
-    // SDP admin and external evaluator are global roles.
+    // SDP admin, super admin and external evaluator are global roles. (Compared
+    // as text: the migration that adds super_admin can't use the new enum value.)
     check(
       "role_grants_global_roles_have_no_cohort",
-      sql`${t.role} NOT IN ('sdp_admin', 'external_evaluator') OR ${t.cohortId} IS NULL`,
+      sql`${t.role}::text NOT IN ('sdp_admin', 'external_evaluator', 'super_admin') OR ${t.cohortId} IS NULL`,
     ),
     // External evaluator access is always time-boxed.
     check(

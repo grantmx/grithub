@@ -76,8 +76,37 @@
   min-height: 44px;
   display: flex;
   align-items: center;
+  gap: var(--space-3);
   margin-top: 0;
   font-size: var(--text-lg);
+  list-style: none;
+}
+
+.help > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Chevron: points right when closed, down when open. */
+.help > summary::before {
+  content: "";
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline: 0.15em 0.1em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+}
+
+.help[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help > summary::before {
+    transition: none;
+  }
 }
 
 .help[open] {

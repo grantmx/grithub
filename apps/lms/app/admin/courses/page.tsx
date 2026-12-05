@@ -24,7 +24,9 @@ const STATUS = {
  * and description, and interest counts.
  */
 export default async function CoursesPage() {
-  const { ctx } = await requirePage("/admin/courses");
+  const { ctx, actor } = await requirePage("/admin/courses");
+  // Interested learners are personal data: SDP admins only (not super admins).
+  const seesLearners = actor.roles.has("sdp_admin");
   const [topics, courses] = await Promise.all([
     listTopics(ctx),
     listCoursesForAdmin(ctx),
@@ -88,7 +90,7 @@ export default async function CoursesPage() {
                 <td>{c.nqfLevel}</td>
                 <td>{c.archived ? STATUS.archived : STATUS[c.status]}</td>
                 <td>
-                  <a href={`/admin/courses/${c.id}`}>{c.interested}</a>
+                  {seesLearners ? <a href={`/admin/courses/${c.id}`}>{c.interested}</a> : c.interested}
                 </td>
                 <td>
                   {c.archived ? null : c.status === "active" ? (

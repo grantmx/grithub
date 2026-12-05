@@ -13,6 +13,12 @@ import type { ServerCtx } from "./context";
 import { ADMIN } from "./onboarding";
 
 /**
+ * Course publishing (topics, listing, publish/unpublish): SDP admins and super
+ * admins (design.md §14, 2026-12-05).
+ */
+const PUBLISHER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+
+/**
  * Course catalogue: the browse list on the learner's Learn page, the learner's
  * "I'm interested" register, and the SDP admin's topic and listing settings
  * (design.md §14, 2026-11-14).
@@ -323,7 +329,7 @@ export async function saveTopic(
   actor: AccessContext | null,
   input: { id?: string; name: string; sortOrder: number },
 ): Promise<string> {
-  const admin = await authorize(ctx, actor, ADMIN, "admin.saveTopic");
+  const admin = await authorize(ctx, actor, PUBLISHER, "admin.saveTopic");
   const values = topicInput(input.name, input.sortOrder);
   try {
     if (input.id) {
@@ -367,7 +373,7 @@ export async function deleteTopic(
   actor: AccessContext | null,
   topicId: string,
 ): Promise<void> {
-  const admin = await authorize(ctx, actor, ADMIN, "admin.deleteTopic");
+  const admin = await authorize(ctx, actor, PUBLISHER, "admin.deleteTopic");
   const [row] = await ctx.db
     .delete(topics)
     .where(eq(topics.id, topicId))
@@ -440,7 +446,7 @@ export async function setCourseListing(
   actor: AccessContext | null,
   input: { qualificationId: string; topicId: string | null; summary: string },
 ): Promise<void> {
-  const admin = await authorize(ctx, actor, ADMIN, "admin.setCourseListing");
+  const admin = await authorize(ctx, actor, PUBLISHER, "admin.setCourseListing");
   const summary = await checkListing(ctx, input);
   const [row] = await ctx.db
     .update(qualifications)
@@ -459,7 +465,7 @@ export async function setCourseListing(
 
 /**
  * Publish (list on Learn) or unpublish a course (design.md §14, 2026-12-03).
- * SDP admin only. Publishing saves the card's topic and description too.
+ * SDP admins and super admins. Publishing saves the card's topic and description too.
  * Only the listing changes: lessons still open to learners one by one as
  * they are approved (ADR-019), and enrolments are never touched.
  */
@@ -475,7 +481,7 @@ export async function setCoursePublished(
       }
     | { qualificationId: string; published: false },
 ): Promise<void> {
-  const admin = await authorize(ctx, actor, ADMIN, "admin.setCoursePublished");
+  const admin = await authorize(ctx, actor, PUBLISHER, "admin.setCoursePublished");
   const [course] = await ctx.db
     .select({
       id: qualifications.id,

@@ -9,6 +9,7 @@ import {
   type ApprovalStage,
   type ApprovalTargetType,
   approveAll,
+  approveBothStages,
   recordReview,
   resolveReviewFlag,
 } from "@/lib/server/contentApproval";
@@ -91,6 +92,19 @@ export async function approveAllAction(form: FormData) {
     if (items.length === 0) throw new InputError("Nothing to approve.");
     const { approved } = await approveAll(ctx, actor, stage, items);
     return `approved_all:${approved}`;
+  });
+}
+
+/** Super admin: approve one item or every listed item at both stages. */
+export async function approveBothAction(form: FormData) {
+  await run(text(form, "back"), async (ctx, actor) => {
+    const items = texts(form, "item", 500, 100).map((v) => {
+      const [type, targetId] = v.split(":");
+      return { type: oneOf(type ?? "", TYPES), targetId: checkId(targetId) };
+    });
+    if (items.length === 0) throw new InputError("Nothing to approve.");
+    const { approved } = await approveBothStages(ctx, actor, items);
+    return `approved_both:${approved}`;
   });
 }
 
