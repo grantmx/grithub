@@ -134,7 +134,8 @@ export default async function StaffLayout({
     groups.push({
       label: "Admin",
       items: [
-        { href: "/admin/people", label: "People" },
+        // From the staff area, People opens on the Staff tab (invite + listing).
+        { href: "/admin/people?tab=staff", label: "People" },
         // Read-only overview; reviewers already have it in their own menu.
         ...(publisher || actor.roles.has("assessor") || actor.roles.has("moderator") ? [] : [{ href: "/staff/content-review", label: "Content review" }]),
         ...(publisher || actor.roles.has("assessor") ? [] : [{ href: "/staff/content-import", label: "Import a course" }]),

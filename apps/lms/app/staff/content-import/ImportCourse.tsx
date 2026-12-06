@@ -351,7 +351,7 @@ export function ImportCourse({
               course={{
                 id: state.qualificationId,
                 title: summary.title,
-                topicId: null,
+                topicIds: [],
                 summary: null,
               }}
               topics={topics}

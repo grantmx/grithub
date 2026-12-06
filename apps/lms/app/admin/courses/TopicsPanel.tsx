@@ -378,7 +378,7 @@ function DeleteTopicForm({
       <p>
         {topic.courses === 0
           ? "No courses use this topic."
-          : `Its ${plural(topic.courses)} will show under “Other courses” on Learn until you give them another topic.`}
+          : `It comes off its ${plural(topic.courses)}. Any that have no other topic will show under “Other courses” on Learn.`}
       </p>
       <DialogActions>
         <button type="button" className={ui.secondary} onClick={onCancel}>

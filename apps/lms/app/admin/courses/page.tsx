@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: "Courses" };
 /**
  * Admin → Courses (design.md §14, 2026-11-14, 2026-12-03 and 2026-12-06):
  * Topics and Import a course at the top right; then one course table per
- * topic, in the order learners see them on Learn, and "Other courses" (no
- * topic) last. Open a course to edit and publish it; each course's topic,
+ * topic, in the order learners see them on Learn (a course with several
+ * topics is in each of their tables), and "Other courses" (no topic) last. Open a course to edit and publish it; each course's topic,
  * description and course page are edited on /admin/courses/:id/edit.
  */
 export default async function CoursesPage() {
@@ -34,12 +34,12 @@ export default async function CoursesPage() {
     ...topics.map((t) => ({
       id: t.id,
       name: t.name,
-      courses: courses.filter((c) => c.topicId === t.id),
+      courses: courses.filter((c) => c.topicIds.includes(t.id)),
     })),
     {
       id: "other",
       name: "Other courses",
-      courses: courses.filter((c) => !c.topicId || !known.has(c.topicId)),
+      courses: courses.filter((c) => !c.topicIds.some((t) => known.has(t))),
     },
   ].filter((g) => g.courses.length > 0);
 

@@ -6,6 +6,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -69,9 +70,11 @@ export const qualifications = pgTable(
     title: text().notNull(),
     nqfLevel: smallint(),
     status: qualificationStatus().notNull().default("draft"),
-    // Browse list (Learn page): the course's topic heading and a one-to-two
-    // sentence summary written by the SDP admin.
+    // Deprecated (design.md §14, 2026-12-06 "Several topics"): topics now live
+    // in qualification_topics. Kept in step with the course's first topic so
+    // the previous deploy keeps working; drop in a later (contract) migration.
     topicId: uuid().references(() => topics.id, { onDelete: "set null" }),
+    // Browse list (Learn page): a one-to-two sentence summary written by the SDP admin.
     summary: text(),
     // Course page (ADR-023): cover image (private Blob key, served only
     // through /courses/:id/cover), its alt text, and a Markdown overview.
@@ -146,6 +149,32 @@ export const qualifications = pgTable(
       sql`${t.priceCents} IS NULL OR ${t.priceCents} > 0`,
     ),
     index("qualifications_topic_idx").on(t.topicId),
+  ],
+);
+
+/**
+ * A course's topics (design.md §14, 2026-12-06 "Several topics"): a course can
+ * sit under any number of topics on Learn and Admin → Courses; none = "Other
+ * courses". Deleting a topic or course removes its rows.
+ */
+export const qualificationTopics = pgTable(
+  "qualification_topics",
+  {
+    tenantId: tenantId(),
+    qualificationId: uuid()
+      .notNull()
+      .references(() => qualifications.id, { onDelete: "cascade" }),
+    topicId: uuid()
+      .notNull()
+      .references(() => topics.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({
+      name: "qualification_topics_pk",
+      columns: [t.qualificationId, t.topicId],
+    }),
+    index("qualification_topics_topic_idx").on(t.topicId),
   ],
 );
 

@@ -26,12 +26,18 @@ import { SubmitButton } from "@/components/SubmitButton";
 export function CourseCard({
   c,
   headingLevel = 4,
+  idScope,
 }: {
   c: CatalogueCourse;
   /** 3 on Home's Featured row (under an h2); 4 under Learn's topic headings. */
   headingLevel?: 3 | 4;
+  /**
+   * Keeps element ids unique when the same course is shown more than once on
+   * a page (a course with several topics is under each; design.md §14, 2026-12-06).
+   */
+  idScope?: string;
 }) {
-  const titleId = `course-${c.id}`;
+  const titleId = idScope ? `course-${idScope}-${c.id}` : `course-${c.id}`;
   const Heading = headingLevel === 3 ? "h3" : "h4";
   const offer = courseOffer(c);
   const href = coursePath(c.id);

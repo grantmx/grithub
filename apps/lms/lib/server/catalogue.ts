@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   courseInterests,
+  qualificationTopics,
   qualifications,
   syncOutbox,
   topics,
@@ -17,7 +18,11 @@ import { ADMIN } from "./onboarding";
  * Course publishing (topics, listing, publish/unpublish): SDP admins and super
  * admins (design.md §14, 2026-12-05).
  */
-export const PUBLISHER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+export const PUBLISHER: Requirement = {
+  kind: "roles",
+  anyOf: ["sdp_admin", "super_admin"],
+  stepUp: true,
+};
 
 /**
  * Course catalogue: the browse list on the learner's Learn page, the learner's
@@ -78,7 +83,10 @@ const toCover = (key: string | null, alt: string | null): CourseCover | null =>
   key && alt ? { alt, version: coverVersion(key) } : null;
 
 export type CatalogueGroup = {
-  /** null = courses with no topic ("Other courses"), always last. */
+  /**
+   * null = courses with no topic ("Other courses"), always last. A course with
+   * several topics is in each of their groups (design.md §14, 2026-12-06).
+   */
   topic: { id: string; name: string } | null;
   courses: CatalogueCourse[];
 };
@@ -111,7 +119,11 @@ export async function listCatalogue(
            and ci.withdrawn_at is null)`,
     })
     .from(qualifications)
-    .leftJoin(topics, eq(topics.id, qualifications.topicId))
+    .leftJoin(
+      qualificationTopics,
+      eq(qualificationTopics.qualificationId, qualifications.id),
+    )
+    .leftJoin(topics, eq(topics.id, qualificationTopics.topicId))
     .where(
       and(
         listed,
@@ -127,6 +139,7 @@ export async function listCatalogue(
       sql`${topics.id} is null`,
       asc(topics.sortOrder),
       asc(topics.name),
+      asc(topics.id),
       asc(qualifications.title),
     );
 
@@ -201,13 +214,20 @@ export function filterCatalogue(
     .filter((g) => g.courses.length > 0);
 }
 
+/** Every course once (a course with several topics is in several groups). */
+export function uniqueCourses(groups: CatalogueGroup[]): CatalogueCourse[] {
+  const seen = new Set<string>();
+  return groups
+    .flatMap((g) => g.courses)
+    .filter((c) => !seen.has(c.id) && Boolean(seen.add(c.id)));
+}
+
 /** Home's "Featured courses": the newest listed courses (design.md §14, 2026-12-03). */
 export function newestCourses(
   groups: CatalogueGroup[],
   limit: number,
 ): CatalogueCourse[] {
-  return groups
-    .flatMap((g) => g.courses)
+  return uniqueCourses(groups)
     .sort(
       (a, b) =>
         b.createdAt.getTime() - a.createdAt.getTime() ||
@@ -218,7 +238,7 @@ export function newestCourses(
 
 /** Courses the learner has said they're interested in (Home's Interested tab). */
 export function interestedCourses(groups: CatalogueGroup[]): CatalogueCourse[] {
-  return groups.flatMap((g) => g.courses).filter((c) => c.interested);
+  return uniqueCourses(groups).filter((c) => c.interested);
 }
 
 /**
@@ -328,7 +348,7 @@ export async function listTopics(
       name: topics.name,
       sortOrder: topics.sortOrder,
       // Qualified by hand: Drizzle leaves single-table columns unqualified.
-      courses: sql<number>`(select count(*)::int from qualifications q where q.topic_id = "topics"."id")`,
+      courses: sql<number>`(select count(*)::int from qualification_topics qt where qt.topic_id = "topics"."id")`,
     })
     .from(topics)
     .orderBy(asc(topics.sortOrder), asc(topics.name));
@@ -421,10 +441,16 @@ export async function reorderTopics(
   await ctx.db.transaction(async (tx) => {
     const current = await tx.select({ id: topics.id }).from(topics);
     const known = new Set(current.map((r) => r.id));
-    if (current.length !== topicIds.length || topicIds.some((id) => !known.has(id)))
+    if (
+      current.length !== topicIds.length ||
+      topicIds.some((id) => !known.has(id))
+    )
       throw stale;
     for (const [index, id] of topicIds.entries()) {
-      await tx.update(topics).set({ sortOrder: index }).where(eq(topics.id, id));
+      await tx
+        .update(topics)
+        .set({ sortOrder: index })
+        .where(eq(topics.id, id));
     }
   });
   await writeAudit(ctx, {
@@ -435,7 +461,10 @@ export async function reorderTopics(
   });
 }
 
-/** Deleting a topic moves its courses to "Other courses" (FK on delete set null). */
+/**
+ * Deleting a topic takes it off its courses (qualification_topics cascade);
+ * courses with no other topic move to "Other courses".
+ */
 export async function deleteTopic(
   ctx: ServerCtx,
   actor: AccessContext | null,
@@ -463,7 +492,8 @@ export type AdminCourseRow = {
   kind: CourseKind;
   status: "draft" | "active" | "archived";
   archived: boolean;
-  topicId: string | null;
+  /** The course's topics, in topic order; empty = "Other courses". */
+  topicIds: string[];
   summary: string | null;
   interested: number;
   /** Course page fields (ADR-023). */
@@ -484,7 +514,11 @@ export async function listCoursesForAdmin(
       kind: qualifications.kind,
       status: qualifications.status,
       archivedAt: qualifications.archivedAt,
-      topicId: qualifications.topicId,
+      topicIds: sql<
+        string[]
+      >`coalesce((select json_agg(qt.topic_id order by t.sort_order, t.name)
+        from qualification_topics qt join topics t on t.id = qt.topic_id
+        where qt.qualification_id = "qualifications"."id"), '[]'::json)`,
       summary: qualifications.summary,
       overview: qualifications.overview,
       subtitle: qualifications.subtitle,
@@ -503,45 +537,88 @@ export async function listCoursesForAdmin(
   }));
 }
 
-/** Trimmed description and checked topic for a course card (shared by listing and publish). */
+/**
+ * Trimmed description and checked topics for a course card (shared by listing
+ * and publish). Returns the topic ids in topic order, without repeats.
+ */
 async function checkListing(
   ctx: Pick<ServerCtx, "db">,
-  input: { topicId: string | null; summary: string },
-): Promise<string> {
+  input: { topicIds: string[]; summary: string },
+): Promise<{ summary: string; topicIds: string[] }> {
   const summary = input.summary.trim().replace(/\s+/g, " ");
   if (summary.length > SUMMARY_MAX)
     throw new CatalogueError(
       `Keep the description to ${SUMMARY_MAX} characters or fewer.`,
     );
-  if (input.topicId) {
-    const [t] = await ctx.db
-      .select({ id: topics.id })
-      .from(topics)
-      .where(eq(topics.id, input.topicId));
-    if (!t) throw new CatalogueError("Topic not found.");
-  }
-  return summary;
+  const wanted = [...new Set(input.topicIds)];
+  if (wanted.length === 0) return { summary, topicIds: [] };
+  const found = await ctx.db
+    .select({ id: topics.id })
+    .from(topics)
+    .where(inArray(topics.id, wanted))
+    .orderBy(asc(topics.sortOrder), asc(topics.name));
+  if (found.length !== wanted.length)
+    throw new CatalogueError("Topic not found. Reload the page and try again.");
+  return { summary, topicIds: found.map((t) => t.id) };
+}
+
+type Tx = Parameters<Parameters<ServerCtx["db"]["transaction"]>[0]>[0];
+
+/** Replace a course's topics and its card description (inside a transaction). */
+async function saveListing(
+  tx: Tx,
+  qualificationId: string,
+  listing: { summary: string; topicIds: string[] },
+  extra: { status?: "active" } = {},
+): Promise<boolean> {
+  const [row] = await tx
+    .update(qualifications)
+    .set({
+      ...extra,
+      // Deprecated column, kept in step for the previous deploy (see schema).
+      topicId: listing.topicIds[0] ?? null,
+      summary: listing.summary || null,
+    })
+    .where(eq(qualifications.id, qualificationId))
+    .returning({ id: qualifications.id });
+  if (!row) return false;
+  await tx
+    .delete(qualificationTopics)
+    .where(eq(qualificationTopics.qualificationId, qualificationId));
+  if (listing.topicIds.length > 0)
+    await tx
+      .insert(qualificationTopics)
+      .values(
+        listing.topicIds.map((topicId) => ({ qualificationId, topicId })),
+      );
+  return true;
 }
 
 export async function setCourseListing(
   ctx: ServerCtx,
   actor: AccessContext | null,
-  input: { qualificationId: string; topicId: string | null; summary: string },
+  input: { qualificationId: string; topicIds: string[]; summary: string },
 ): Promise<void> {
-  const admin = await authorize(ctx, actor, PUBLISHER, "admin.setCourseListing");
-  const summary = await checkListing(ctx, input);
-  const [row] = await ctx.db
-    .update(qualifications)
-    .set({ topicId: input.topicId, summary: summary || null })
-    .where(eq(qualifications.id, input.qualificationId))
-    .returning({ id: qualifications.id });
-  if (!row) throw new CatalogueError("Course not found.");
+  const admin = await authorize(
+    ctx,
+    actor,
+    PUBLISHER,
+    "admin.setCourseListing",
+  );
+  const listing = await checkListing(ctx, input);
+  const saved = await ctx.db.transaction((tx) =>
+    saveListing(tx, input.qualificationId, listing),
+  );
+  if (!saved) throw new CatalogueError("Course not found.");
   await writeAudit(ctx, {
     action: "admin.course.listing_updated",
     actorId: admin.userId,
     entityType: "qualification",
-    entityId: row.id,
-    after: { topicId: input.topicId, hasSummary: summary.length > 0 },
+    entityId: input.qualificationId,
+    after: {
+      topicIds: listing.topicIds,
+      hasSummary: listing.summary.length > 0,
+    },
   });
 }
 
@@ -558,12 +635,17 @@ export async function setCoursePublished(
     | {
         qualificationId: string;
         published: true;
-        topicId: string | null;
+        topicIds: string[];
         summary: string;
       }
     | { qualificationId: string; published: false },
 ): Promise<void> {
-  const admin = await authorize(ctx, actor, PUBLISHER, "admin.setCoursePublished");
+  const admin = await authorize(
+    ctx,
+    actor,
+    PUBLISHER,
+    "admin.setCoursePublished",
+  );
   const [course] = await ctx.db
     .select({
       id: qualifications.id,
@@ -577,15 +659,10 @@ export async function setCoursePublished(
     throw new CatalogueError("This course is archived and can't be listed.");
 
   if (input.published) {
-    const summary = await checkListing(ctx, input);
-    await ctx.db
-      .update(qualifications)
-      .set({
-        status: "active",
-        topicId: input.topicId,
-        summary: summary || null,
-      })
-      .where(eq(qualifications.id, course.id));
+    const listing = await checkListing(ctx, input);
+    await ctx.db.transaction((tx) =>
+      saveListing(tx, course.id, listing, { status: "active" }),
+    );
     await writeAudit(ctx, {
       action: "admin.course.published",
       actorId: admin.userId,
@@ -594,8 +671,8 @@ export async function setCoursePublished(
       after: {
         previousStatus: course.status,
         status: "active",
-        topicId: input.topicId,
-        hasSummary: summary.length > 0,
+        topicIds: listing.topicIds,
+        hasSummary: listing.summary.length > 0,
       },
     });
   } else {

@@ -14,6 +14,7 @@ import {
 import {
   InputError,
   id,
+  ids,
   isUuid,
   optionalId,
   optionalText,
@@ -75,10 +76,18 @@ export async function saveTopicAction(
 export async function reorderTopicsAction(
   topicIds: string[],
 ): Promise<FormState> {
-  if (!Array.isArray(topicIds) || topicIds.length > 500 || !topicIds.every((v) => typeof v === "string" && isUuid(v)))
-    return { error: "That order couldn't be saved. Reload the page and try again." };
+  if (
+    !Array.isArray(topicIds) ||
+    topicIds.length > 500 ||
+    !topicIds.every((v) => typeof v === "string" && isUuid(v))
+  )
+    return {
+      error: "That order couldn't be saved. Reload the page and try again.",
+    };
   return (
-    (await run(async (ctx) => reorderTopics(ctx, await getActor(ctx), topicIds))) ?? {
+    (await run(async (ctx) =>
+      reorderTopics(ctx, await getActor(ctx), topicIds),
+    )) ?? {
       success: "Order saved.",
     }
   );
@@ -92,7 +101,8 @@ export async function deleteTopicAction(
     (await run(async (ctx) =>
       deleteTopic(ctx, await getActor(ctx), id(form, "topicId")),
     )) ?? {
-      success: "Topic deleted. Its courses moved to Other courses.",
+      success:
+        "Topic deleted. Courses with no other topic moved to Other courses.",
     }
   );
 }
@@ -105,7 +115,7 @@ export async function setCourseListingAction(
     (await run(async (ctx) =>
       setCourseListing(ctx, await getActor(ctx), {
         qualificationId: id(form, "qualificationId"),
-        topicId: optionalId(form, "topicId") ?? null,
+        topicIds: ids(form, "topicId"),
         summary: optionalText(form, "summary", 2000) ?? "",
       }),
     )) ?? { success: "Saved." }
@@ -122,7 +132,7 @@ export async function publishCourseAction(
       setCoursePublished(ctx, await getActor(ctx), {
         qualificationId: id(form, "qualificationId"),
         published: true,
-        topicId: optionalId(form, "topicId") ?? null,
+        topicIds: ids(form, "topicId"),
         summary: optionalText(form, "summary", 2000) ?? "",
       }),
     )) ?? { success: "Published. Learners can now find it on Learn." }

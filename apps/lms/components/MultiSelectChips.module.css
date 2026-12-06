@@ -1,0 +1,193 @@
+/*
+ * Multi-select with removable chips (design.md §14, 2026-12-06 "Several
+ * topics"). Same outlined box and raised label as .select in ui.module.css.
+ */
+.root {
+  --float-lift: 1.2rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--float-lift);
+}
+
+.label {
+  position: absolute;
+  z-index: 1;
+  top: var(--float-lift);
+  left: calc(var(--space-3) - 0.4rem);
+  max-width: calc(100% - 2 * var(--space-3));
+  padding: 0 0.4rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  background: linear-gradient(transparent 50%, var(--color-surface) 50%);
+  transform-origin: left center;
+  transform: translateY(-50%) scale(0.8);
+  pointer-events: none;
+}
+
+.root:has(:focus-visible, .fieldOpen) > .label {
+  color: var(--color-focus);
+}
+
+.anchor {
+  position: relative;
+}
+
+.field {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) calc(var(--space-3) + 24px) var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+
+.fieldOpen {
+  composes: field;
+}
+
+/* Focus: 2px blue border, as on .select. */
+.field:has(.trigger:focus),
+.fieldOpen {
+  border-color: var(--color-focus);
+  box-shadow: inset 0 0 0 1px var(--color-focus);
+}
+
+.chips {
+  display: contents;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+  cursor: default;
+}
+
+/* 24px target inside the 32px chip (WCAG 2.5.8). */
+.chipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.chipRemove:hover {
+  color: var(--color-text);
+  background: var(--color-border);
+}
+
+.chipRemove:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.trigger {
+  flex: 1 1 4rem;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  outline: none;
+}
+
+.placeholder {
+  color: var(--color-text-muted);
+}
+
+.caret {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.fieldOpen .caret {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.list {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  box-shadow: var(--shadow-overlay);
+}
+
+.list[hidden] {
+  display: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+}
+
+.optionActive {
+  composes: option;
+  background: var(--color-surface-sunken);
+}
+
+.option[aria-selected="true"] {
+  font-weight: var(--weight-semibold);
+}
+
+.tick {
+  width: 1.25em;
+  color: var(--color-accent);
+}
+
+.hint {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

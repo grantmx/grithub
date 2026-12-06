@@ -10,6 +10,7 @@ import {
 } from "../course-actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { MultiSelectChips } from "@/components/MultiSelectChips";
 
 const SUMMARY_MAX = 300;
 
@@ -29,6 +30,29 @@ function Status({ state }: { state: FormState }) {
   return null;
 }
 
+/** The course's Learn topics (design.md §14, 2026-12-06 "Several topics"). */
+function TopicsField({
+  id,
+  course,
+  topics,
+}: {
+  id: string;
+  course: { topicIds: string[] };
+  topics: { id: string; name: string }[];
+}) {
+  return (
+    <MultiSelectChips
+      id={id}
+      name="topicId"
+      label="Topics"
+      options={topics.map((t) => ({ value: t.id, label: t.name }))}
+      defaultValue={course.topicIds}
+      emptyText="Other courses (no topic)"
+      hint="The course shows under each topic on Learn. Leave empty to list it under “Other courses”."
+    />
+  );
+}
+
 export function CourseListingForm({
   course,
   topics,
@@ -36,7 +60,7 @@ export function CourseListingForm({
   course: {
     id: string;
     title: string;
-    topicId: string | null;
+    topicIds: string[];
     summary: string | null;
   };
   topics: { id: string; name: string }[];
@@ -46,24 +70,7 @@ export function CourseListingForm({
     <form action={action} className={ui.stack}>
       <Status state={state} />
       <input type="hidden" name="qualificationId" value={course.id} />
-      <div className={ui.field}>
-        <label className={ui.label} htmlFor={`topic-${course.id}`}>
-          Topic
-        </label>
-        <select
-          id={`topic-${course.id}`}
-          name="topicId"
-          className={ui.select}
-          defaultValue={course.topicId ?? ""}
-        >
-          <option value="">Other courses (no topic)</option>
-          {topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <TopicsField id={`topics-${course.id}`} course={course} topics={topics} />
       <div className={ui.field}>
         <label className={ui.label} htmlFor={`summary-${course.id}`}>
           Short description
@@ -90,7 +97,7 @@ export function CourseListingForm({
 }
 
 /**
- * Publish a course: its Learn card's topic and description, then list it
+ * Publish a course: its Learn card's topics and description, then list it
  * (design.md §14, 2026-12-03). Also used on Staff → Import a course.
  */
 export function PublishCourseForm({
@@ -100,7 +107,7 @@ export function PublishCourseForm({
   course: {
     id: string;
     title: string;
-    topicId: string | null;
+    topicIds: string[];
     summary: string | null;
   };
   topics: { id: string; name: string }[];
@@ -112,24 +119,11 @@ export function PublishCourseForm({
     <form action={action} className={ui.stack}>
       <Status state={state} />
       <input type="hidden" name="qualificationId" value={course.id} />
-      <div className={ui.field}>
-        <label className={ui.label} htmlFor={`publish-topic-${course.id}`}>
-          Topic
-        </label>
-        <select
-          id={`publish-topic-${course.id}`}
-          name="topicId"
-          className={ui.select}
-          defaultValue={course.topicId ?? ""}
-        >
-          <option value="">Other courses (no topic)</option>
-          {topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <TopicsField
+        id={`publish-topics-${course.id}`}
+        course={course}
+        topics={topics}
+      />
       <div className={ui.field}>
         <label className={ui.label} htmlFor={`publish-summary-${course.id}`}>
           Short description

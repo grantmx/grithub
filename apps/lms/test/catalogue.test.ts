@@ -4,6 +4,7 @@ import {
   auditLog,
   cohorts,
   courseInterests,
+  qualificationTopics,
   qualifications,
   syncOutbox,
   topics,
@@ -12,15 +13,18 @@ import { AccessDeniedError } from "@/lib/server/auth";
 import {
   CatalogueError,
   deleteTopic,
+  interestedCourses,
   listCatalogue,
   listCoursesForAdmin,
   listInterestedLearners,
   listTopics,
+  newestCourses,
   reorderTopics,
   saveTopic,
   setCourseListing,
   setCoursePublished,
   setInterest,
+  uniqueCourses,
 } from "@/lib/server/catalogue";
 import {
   actorFor,
@@ -44,8 +48,11 @@ async function makeCourse(opts: {
   title: string;
   status?: "draft" | "active" | "archived";
   topicId?: string | null;
+  /** Several topics (design.md §14, 2026-12-06); `topicId` is shorthand for one. */
+  topicIds?: string[];
   archived?: boolean;
 }) {
+  const topicIds = opts.topicIds ?? (opts.topicId ? [opts.topicId] : []);
   const [q] = await t.db
     .insert(qualifications)
     .values({
@@ -53,10 +60,13 @@ async function makeCourse(opts: {
       title: opts.title,
       nqfLevel: 5,
       status: opts.status ?? "active",
-      topicId: opts.topicId ?? null,
       archivedAt: opts.archived ? new Date() : null,
     })
     .returning();
+  if (topicIds.length > 0)
+    await t.db
+      .insert(qualificationTopics)
+      .values(topicIds.map((topicId) => ({ qualificationId: q!.id, topicId })));
   return q!;
 }
 
@@ -133,7 +143,11 @@ describe("Learn page browse list", () => {
     const withCover = await makeCourse({ title: "G2 With cover" });
     await t.db
       .update(qualifications)
-      .set({ coverBlobKey: "course-covers/test.webp", coverAlt: "A microphone", priceCents: 45000 })
+      .set({
+        coverBlobKey: "course-covers/test.webp",
+        coverAlt: "A microphone",
+        priceCents: 45000,
+      })
       .where(eq(qualifications.id, withCover.id));
     const plain = await makeCourse({ title: "G2 Plain" });
     // Alt text left behind without an image is not shown as a cover.
@@ -251,7 +265,7 @@ describe("Admin → Courses", () => {
     await expect(
       setCourseListing(ctx, actor, {
         qualificationId: course.id,
-        topicId: null,
+        topicIds: [],
         summary: "x",
       }),
     ).rejects.toBeInstanceOf(AccessDeniedError);
@@ -298,7 +312,13 @@ describe("Admin → Courses", () => {
       .select()
       .from(qualifications)
       .where(eq(qualifications.id, course.id));
-    expect(after!.topicId).toBeNull();
+    expect(
+      await t.db
+        .select()
+        .from(qualificationTopics)
+        .where(eq(qualificationTopics.qualificationId, course.id)),
+    ).toEqual([]);
+    expect(after).toBeDefined();
   });
 
   it("adds new topics at the end, keeps a renamed topic's place, and saves a dragged order", async () => {
@@ -322,12 +342,18 @@ describe("Admin → Courses", () => {
     expect(await auditActions(t.db)).toContain("admin.topics.reordered");
 
     // Must list every topic exactly once.
-    await expect(reorderTopics(ctx, actor, next.slice(1))).rejects.toBeInstanceOf(CatalogueError);
-    await expect(reorderTopics(ctx, actor, [...next.slice(1), next[1]!])).rejects.toBeInstanceOf(CatalogueError);
+    await expect(
+      reorderTopics(ctx, actor, next.slice(1)),
+    ).rejects.toBeInstanceOf(CatalogueError);
+    await expect(
+      reorderTopics(ctx, actor, [...next.slice(1), next[1]!]),
+    ).rejects.toBeInstanceOf(CatalogueError);
     expect(await ids()).toEqual(next);
 
     const { ctx: lctx, actor: lactor } = await learner();
-    await expect(reorderTopics(lctx, lactor, next)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(reorderTopics(lctx, lactor, next)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
   });
 
   it("sets a course's topic and description, and lists interested learners", async () => {
@@ -341,20 +367,20 @@ describe("Admin → Courses", () => {
     await expect(
       setCourseListing(ctx, actor, {
         qualificationId: course.id,
-        topicId,
+        topicIds: [topicId],
         summary: "x".repeat(301),
       }),
     ).rejects.toBeInstanceOf(CatalogueError);
     await setCourseListing(ctx, actor, {
       qualificationId: course.id,
-      topicId,
+      topicIds: [topicId],
       summary: "  Plan and run   projects. ",
     });
     const row = (await listCoursesForAdmin(ctx)).find(
       (c) => c.id === course.id,
     );
     expect(row).toMatchObject({
-      topicId,
+      topicIds: [topicId],
       summary: "Plan and run projects.",
       interested: 0,
     });
@@ -379,53 +405,109 @@ describe("Admin → Courses", () => {
 describe("Publish and unpublish (design.md §14, 2026-12-03)", () => {
   it("publishing lists the course on Learn with its topic and description; unpublishing hides it", async () => {
     const { ctx, actor, user } = await admin();
-    const topicId = await saveTopic(ctx, actor, { name: "Publish P1", sortOrder: 0 });
+    const topicId = await saveTopic(ctx, actor, {
+      name: "Publish P1",
+      sortOrder: 0,
+    });
     const course = await makeCourse({ title: "P1 Course", status: "draft" });
     const viewer = await learner();
-    expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual([]);
+    expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual(
+      [],
+    );
 
     await setCoursePublished(ctx, actor, {
       qualificationId: course.id,
       published: true,
-      topicId,
+      topicIds: [topicId],
       summary: "  Build   web apps. ",
     });
     expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual([
       { topic: "Publish P1", courses: ["P1 Course"] },
     ]);
-    const [row] = await t.db.select().from(qualifications).where(eq(qualifications.id, course.id));
-    expect(row).toMatchObject({ status: "active", topicId, summary: "Build web apps." });
+    const [row] = await t.db
+      .select()
+      .from(qualifications)
+      .where(eq(qualifications.id, course.id));
+    expect(row).toMatchObject({
+      status: "active",
+      topicId,
+      summary: "Build web apps.",
+    });
+    expect(
+      (await listCoursesForAdmin(ctx)).find((c) => c.id === course.id)
+        ?.topicIds,
+    ).toEqual([topicId]);
 
-    await setCoursePublished(ctx, actor, { qualificationId: course.id, published: false });
-    expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual([]);
+    await setCoursePublished(ctx, actor, {
+      qualificationId: course.id,
+      published: false,
+    });
+    expect(mine(await listCatalogue(viewer.ctx, viewer.actor), "P1 ")).toEqual(
+      [],
+    );
 
-    const audits = await t.db.select().from(auditLog).where(eq(auditLog.entityId, course.id));
+    const audits = await t.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.entityId, course.id));
     expect(audits.map((a) => a.action)).toEqual(
-      expect.arrayContaining(["admin.course.published", "admin.course.unpublished"]),
+      expect.arrayContaining([
+        "admin.course.published",
+        "admin.course.unpublished",
+      ]),
     );
     // Ids and flags only: never the description text.
-    expect(JSON.stringify(audits.map((a) => a.after))).not.toContain("web apps");
-    expect(await auditActions(t.db, user.id)).toContain("admin.course.published");
+    expect(JSON.stringify(audits.map((a) => a.after))).not.toContain(
+      "web apps",
+    );
+    expect(await auditActions(t.db, user.id)).toContain(
+      "admin.course.published",
+    );
   });
 
   it("only the SDP admin publishes; archived courses and long descriptions are refused", async () => {
     const course = await makeCourse({ title: "P2 Course", status: "draft" });
-    const assessorUser = await makeUser(t.db, { roles: ["assessor"], passkeys: 1 });
+    const assessorUser = await makeUser(t.db, {
+      roles: ["assessor"],
+      passkeys: 1,
+    });
     const c = makeCtx(t.db);
     const assessor = (await actorFor(c, assessorUser.id)).actor;
     await expect(
-      setCoursePublished(c, assessor, { qualificationId: course.id, published: true, topicId: null, summary: "" }),
+      setCoursePublished(c, assessor, {
+        qualificationId: course.id,
+        published: true,
+        topicIds: [],
+        summary: "",
+      }),
     ).rejects.toBeInstanceOf(AccessDeniedError);
 
     const { ctx, actor } = await admin();
     await expect(
-      setCoursePublished(ctx, actor, { qualificationId: course.id, published: true, topicId: null, summary: "x".repeat(301) }),
+      setCoursePublished(ctx, actor, {
+        qualificationId: course.id,
+        published: true,
+        topicIds: [],
+        summary: "x".repeat(301),
+      }),
     ).rejects.toBeInstanceOf(CatalogueError);
-    const archived = await makeCourse({ title: "P2 Archived", status: "draft", archived: true });
+    const archived = await makeCourse({
+      title: "P2 Archived",
+      status: "draft",
+      archived: true,
+    });
     await expect(
-      setCoursePublished(ctx, actor, { qualificationId: archived.id, published: true, topicId: null, summary: "" }),
+      setCoursePublished(ctx, actor, {
+        qualificationId: archived.id,
+        published: true,
+        topicIds: [],
+        summary: "",
+      }),
     ).rejects.toThrow("archived");
-    const [still] = await t.db.select().from(qualifications).where(eq(qualifications.id, course.id));
+    const [still] = await t.db
+      .select()
+      .from(qualifications)
+      .where(eq(qualifications.id, course.id));
     expect(still!.status).toBe("draft");
   });
 
@@ -434,10 +516,155 @@ describe("Publish and unpublish (design.md §14, 2026-12-03)", () => {
     const u = await makeUser(t.db, { roles: ["super_admin"], passkeys: 1 });
     const ctx = makeCtx(t.db);
     const actor = (await actorFor(ctx, u.id)).actor;
-    const topicId = await saveTopic(ctx, actor, { name: "Publish P3", sortOrder: 0 });
-    await setCoursePublished(ctx, actor, { qualificationId: course.id, published: true, topicId, summary: "" });
-    await setCourseListing(ctx, actor, { qualificationId: course.id, topicId, summary: "Short." });
-    await setCoursePublished(ctx, actor, { qualificationId: course.id, published: false });
-    await expect(listInterestedLearners(ctx, actor, course.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    const topicId = await saveTopic(ctx, actor, {
+      name: "Publish P3",
+      sortOrder: 0,
+    });
+    await setCoursePublished(ctx, actor, {
+      qualificationId: course.id,
+      published: true,
+      topicIds: [topicId],
+      summary: "",
+    });
+    await setCourseListing(ctx, actor, {
+      qualificationId: course.id,
+      topicIds: [topicId],
+      summary: "Short.",
+    });
+    await setCoursePublished(ctx, actor, {
+      qualificationId: course.id,
+      published: false,
+    });
+    await expect(
+      listInterestedLearners(ctx, actor, course.id),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe("Several topics per course (design.md §14, 2026-12-06)", () => {
+  it("lists a course under every one of its topics on Learn, and once in Featured and Interested", async () => {
+    const [digital] = await t.db
+      .insert(topics)
+      .values({ name: `M1 Digital ${Date.now()}`, sortOrder: 1 })
+      .returning();
+    const [business] = await t.db
+      .insert(topics)
+      .values({ name: `M1 Business ${Date.now()}`, sortOrder: 2 })
+      .returning();
+    const both = await makeCourse({
+      title: "M1 Digital Marketing",
+      topicIds: [business!.id, digital!.id],
+    });
+    await makeCourse({ title: "M1 Bookkeeping", topicIds: [business!.id] });
+    const { ctx, actor } = await learner();
+    await setInterest(ctx, actor, both.id, true);
+
+    const catalogue = await listCatalogue(ctx, actor);
+    expect(mine(catalogue, "M1 ")).toEqual([
+      { topic: digital!.name, courses: ["M1 Digital Marketing"] },
+      {
+        topic: business!.name,
+        courses: ["M1 Bookkeeping", "M1 Digital Marketing"],
+      },
+    ]);
+    const ids = (cs: { id: string }[]) =>
+      cs.map((c) => c.id).filter((id) => id === both.id);
+    expect(ids(uniqueCourses(catalogue))).toEqual([both.id]);
+    expect(ids(newestCourses(catalogue, 1000))).toEqual([both.id]);
+    expect(ids(interestedCourses(catalogue))).toEqual([both.id]);
+  });
+
+  it("saves several topics in topic order, replaces them, and clears them back to Other courses", async () => {
+    const { ctx, actor, user } = await admin();
+    const later = await saveTopic(ctx, actor, {
+      name: "M2 Later",
+      sortOrder: 900,
+    });
+    const first = await saveTopic(ctx, actor, {
+      name: "M2 First",
+      sortOrder: 899,
+    });
+    const third = await saveTopic(ctx, actor, {
+      name: "M2 Third",
+      sortOrder: 901,
+    });
+    const course = await makeCourse({ title: "M2 Course" });
+    const topicsOf = async () =>
+      (await listCoursesForAdmin(ctx)).find((c) => c.id === course.id)
+        ?.topicIds;
+    const legacy = async () =>
+      (
+        await t.db
+          .select()
+          .from(qualifications)
+          .where(eq(qualifications.id, course.id))
+      )[0]?.topicId;
+
+    // Order follows the topic list; repeats are dropped.
+    await setCourseListing(ctx, actor, {
+      qualificationId: course.id,
+      topicIds: [later, first, later],
+      summary: "",
+    });
+    expect(await topicsOf()).toEqual([first, later]);
+    // The old single-topic column follows the first topic (expand/contract).
+    expect(await legacy()).toBe(first);
+    expect((await listTopics(ctx)).find((x) => x.id === first)?.courses).toBe(
+      1,
+    );
+
+    await setCourseListing(ctx, actor, {
+      qualificationId: course.id,
+      topicIds: [third],
+      summary: "",
+    });
+    expect(await topicsOf()).toEqual([third]);
+
+    await setCourseListing(ctx, actor, {
+      qualificationId: course.id,
+      topicIds: [],
+      summary: "",
+    });
+    expect(await topicsOf()).toEqual([]);
+    expect(await legacy()).toBeNull();
+
+    // An unknown topic is refused and nothing changes.
+    await setCourseListing(ctx, actor, {
+      qualificationId: course.id,
+      topicIds: [first],
+      summary: "",
+    });
+    await expect(
+      setCourseListing(ctx, actor, {
+        qualificationId: course.id,
+        topicIds: [first, "00000000-0000-4000-8000-00000000dead"],
+        summary: "",
+      }),
+    ).rejects.toBeInstanceOf(CatalogueError);
+    expect(await topicsOf()).toEqual([first]);
+
+    // Audit holds ids and counts only.
+    const audits = await t.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.entityId, course.id));
+    expect(audits.some((a) => JSON.stringify(a.after).includes(first))).toBe(
+      true,
+    );
+    expect(await auditActions(t.db, user.id)).toContain(
+      "admin.course.listing_updated",
+    );
+  });
+
+  it("deleting one of a course's topics keeps its others", async () => {
+    const { ctx, actor } = await admin();
+    const a = await saveTopic(ctx, actor, { name: "M3 A" });
+    const b = await saveTopic(ctx, actor, { name: "M3 B" });
+    const course = await makeCourse({ title: "M3 Course", topicIds: [a, b] });
+    await deleteTopic(ctx, actor, a);
+    expect(
+      (await listCoursesForAdmin(ctx)).find((c) => c.id === course.id)
+        ?.topicIds,
+    ).toEqual([b]);
   });
 });

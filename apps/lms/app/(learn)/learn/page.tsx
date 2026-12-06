@@ -34,7 +34,12 @@ function learnHref(q: string, topic: string): string {
 export default async function LearnPage({
   searchParams,
 }: {
-  searchParams: Promise<{ interest?: string; enrol?: string; q?: string; topic?: string }>;
+  searchParams: Promise<{
+    interest?: string;
+    enrol?: string;
+    q?: string;
+    topic?: string;
+  }>;
 }) {
   const { ctx, actor } = await requirePage("/learn");
   const [programmes, catalogue, params] = await Promise.all([
@@ -50,6 +55,8 @@ export default async function LearnPage({
     ? (params.topic as string)
     : "";
   const shown = filterCatalogue(catalogue, { q, topic });
+  // Courses already drawn: a course with several topics is under each one.
+  const seen = new Set<string>();
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
   return (
@@ -135,10 +142,17 @@ export default async function LearnPage({
             const headingId = `topic-${g.topic?.id ?? "other"}`;
             return (
               <section key={headingId} aria-labelledby={headingId}>
-               
                 <div className={styles.grid}>
                   {g.courses.map((c) => (
-                    <CourseCard key={c.id} c={c} />
+                    <CourseCard
+                      key={c.id}
+                      c={c}
+                      // First copy keeps id course-<id> (the interest
+                      // button returns to #course-<id>); repeats are scoped.
+                      idScope={
+                        seen.has(c.id) ? headingId : (seen.add(c.id), undefined)
+                      }
+                    />
                   ))}
                 </div>
               </section>
