@@ -5,6 +5,8 @@ import ui from "@/components/ui.module.css";
 import { questionAnalytics } from "@/lib/server/analytics";
 import { requirePage } from "@/lib/server/page";
 import { FLAG_LABELS, FLAG_RULES } from "@/lib/questionStats";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Question analytics" };
 
@@ -41,14 +43,14 @@ export default async function AnalyticsPage({
         weak ones). Retire a question to stop serving it, or create a new version; served versions never change.
       </p>
       {sp.done === "retired" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Question retired. It won&apos;t be drawn for new papers.
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
       <nav className={ui.chips} aria-label="Filter">
         <a href={path} className={sp.flagged ? ui.chip : ui.chipActive} aria-current={sp.flagged ? undefined : "true"}>
@@ -118,9 +120,9 @@ export default async function AnalyticsPage({
                         <form action={retireQuestionAction}>
                           <input type="hidden" name="questionId" value={r.questionId} />
                           <input type="hidden" name="back" value={path} />
-                          <button type="submit" className={ui.textButton}>
+                          <SubmitButton type="submit" className={ui.textButton}>
                             Retire question (stop serving it)
-                          </button>
+                          </SubmitButton>
                         </form>
                       ) : null}
                     </div>

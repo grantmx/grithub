@@ -8,6 +8,7 @@ import { PageHero } from "@/components/PageHero";
 import ui from "@/components/ui.module.css";
 import { AssessmentError, getAttemptResult } from "@/lib/server/assessments";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Result" };
 export const dynamic = "force-dynamic";
@@ -231,9 +232,9 @@ export default async function ResultPage({
                   You can appeal until{" "}
                   {dateFmt.format(r.released.appeal.closesAt)}.
                 </p>
-                <button type="submit" className={styles.secondary}>
+                <SubmitButton type="submit" className={styles.secondary}>
                   Send appeal
-                </button>
+                </SubmitButton>
               </form>
             ) : r.released.appeal.state === "submitted" ? (
               <p>

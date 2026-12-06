@@ -8,6 +8,7 @@ import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { AssessmentError, getAttemptView } from "@/lib/server/assessments";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Review answers" };
 export const dynamic = "force-dynamic";
@@ -97,13 +98,13 @@ export default async function ReviewPage({
               ? " Questions you haven't answered will be marked wrong."
               : ""}
           </p>
-          <button
+          <SubmitButton
             type="submit"
             className={styles.button}
             disabled={view.paused}
           >
             Submit answers <Icon name="next" />
-          </button>
+          </SubmitButton>
         </form>
       </section>
     </div>

@@ -86,7 +86,16 @@ export async function POST(request: Request): Promise<Response> {
       const error = e.decision.result === "stepup" ? "Add a passkey to make changes." : "You can't change this course.";
       return respond({ ok: false, error }, courseId, 403);
     }
-    console.error("course page save failed", e instanceof Error ? e.name : "unknown");
+    // Drizzle's "Failed query" message carries the parameters (the overview
+    // text), so only the database's own message is logged for those.
+    const err = e instanceof Error ? e : new Error(String(e));
+    const detail =
+      err.cause instanceof Error
+        ? err.cause.message
+        : err.message.startsWith("Failed query")
+          ? "query failed"
+          : err.message;
+    console.error(`course page save failed: ${err.constructor.name}: ${detail}`);
     return respond({ ok: false, error: "Something went wrong. Nothing was saved." }, courseId, 500);
   }
 }

@@ -2,6 +2,7 @@ import { retryCheckAction, submitCheckAction } from "@/app/(learn)/actions";
 import type { CheckView } from "@/lib/server/sectionCheck";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
 const NOTICES: Record<string, string> = {
@@ -56,9 +57,9 @@ export function CheckCard({
               </label>
             ))}
           </fieldset>
-          <button type="submit" className={styles.button}>
+          <SubmitButton type="submit" className={styles.button}>
             Check answer
-          </button>
+          </SubmitButton>
         </form>
       ) : (
         <div className={styles.stack} aria-live="polite">
@@ -101,9 +102,9 @@ export function CheckCard({
           {view.canRetry ? (
             <form action={retryCheckAction}>
               <input type="hidden" name="sectionId" value={sectionId} />
-              <button type="submit" className={styles.secondary}>
+              <SubmitButton type="submit" className={styles.secondary}>
                 Try again ({triesLeft} left)
-              </button>
+              </SubmitButton>
             </form>
           ) : null}
         </div>

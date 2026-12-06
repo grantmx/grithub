@@ -1,6 +1,7 @@
 import { completeActionsAction } from "@/app/staff/assess-actions";
 import ui from "@/components/ui.module.css";
 import { VERDICT_LABEL, verdictOf } from "@/lib/moderation";
+import { SubmitButton } from "@/components/SubmitButton";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", {
   dateStyle: "medium",
@@ -80,9 +81,9 @@ export function ModerationNote({
             required
           />
           <div>
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Mark actions done
-            </button>
+            </SubmitButton>
           </div>
         </form>
       ) : verdict === "agree_with_actions" ? (

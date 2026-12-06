@@ -9,6 +9,7 @@ import { AssessmentError, getStartInfo } from "@/lib/server/assessments";
 import { LearningError } from "@/lib/server/learning";
 import { identityFor } from "@/lib/server/learnerIdentity";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Assessment" };
 
@@ -143,9 +144,9 @@ export default async function StartPage({
         {info.canBegin ? (
           <form action={beginAttemptAction}>
             <input type="hidden" name="scheduleId" value={scheduleId} />
-            <button type="submit" className={styles.button}>
+            <SubmitButton type="submit" className={styles.button}>
               Begin <Icon name="next" />
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
       </section>

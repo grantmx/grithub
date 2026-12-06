@@ -41,6 +41,8 @@ export type AuditAction =
   | "admin.invite.sent"
   | "admin.import.completed"
   | "admin.user.deactivated"
+  | "admin.role.granted"
+  | "admin.role.revoked"
   | "report.progress.viewed"
   | "report.progress.exported"
   | "assessment.attempt.started"

@@ -11,6 +11,10 @@ import {
 import { requirePage } from "@/lib/server/page";
 import { type ProfileStatus, profileStatuses } from "@/lib/server/qctoProfile";
 import { deactivateAction, resendInviteAction } from "../actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { InviteStaffDialog } from "./StaffDialogs";
+import { StaffTab } from "./StaffTab";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -41,14 +45,36 @@ const PROFILE: Record<
   confirmed: { label: "✓ Confirmed", className: ui.statusOk },
 };
 
+/** Learners | Staff tabs (design.md §14, 2026-12-06). */
+function PeopleTabs({ tab }: { tab: "learners" | "staff" }) {
+  return (
+    <nav aria-label="People">
+      <ul className={ui.tabList}>
+        <li>
+          <a className={ui.tab} href="/admin/people" aria-current={tab === "learners" ? "page" : undefined}>
+            Learners
+          </a>
+        </li>
+        <li>
+          <a className={ui.tab} href="/admin/people?tab=staff" aria-current={tab === "staff" ? "page" : undefined}>
+            Staff
+          </a>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
 /**
  * People (design-gate decision: one table + status filter chips; row
- * actions in a "⋯" menu; Invite / Import buttons top right).
+ * actions in a "⋯" menu; Invite / Import buttons top right). The Staff tab
+ * lists the team and their roles (design.md S8).
  */
 export default async function PeoplePage({
   searchParams,
 }: {
   searchParams: Promise<{
+    tab?: string;
     cohort?: string;
     filter?: string;
     done?: string;
@@ -58,6 +84,30 @@ export default async function PeoplePage({
   const { ctx, actor } = await requirePage("/admin/people");
   const sp = await searchParams;
   const cohorts = await listCohorts(ctx);
+
+  if (sp.tab === "staff") {
+    const options = cohorts.map((c) => ({ id: c.id, name: c.name }));
+    return (
+      <>
+        <div className={ui.spread}>
+          <h1 className={ui.h1} style={{ margin: 0 }}>
+            People
+          </h1>
+          <InviteStaffDialog cohorts={options} />
+        </div>
+        <PeopleTabs tab="staff" />
+        <StaffTab
+          ctx={ctx}
+          actor={actor}
+          cohorts={options}
+          filter={sp.filter}
+          done={sp.done}
+          error={sp.error}
+        />
+      </>
+    );
+  }
+
   const cohort = cohorts.find((c) => c.id === sp.cohort) ?? cohorts[0];
   const filter = (PERSON_FILTERS as readonly string[]).includes(sp.filter ?? "")
     ? (sp.filter as PersonFilter)
@@ -67,6 +117,7 @@ export default async function PeoplePage({
     return (
       <>
         <h1 className={ui.h1}>People</h1>
+        <PeopleTabs tab="learners" />
         <p className={ui.muted}>
           No cohorts yet. <a href="/admin/cohorts">Create a cohort</a> first.
         </p>
@@ -104,20 +155,22 @@ export default async function PeoplePage({
         </div>
       </div>
 
+      <PeopleTabs tab="learners" />
+
       {sp.done === "resent" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Invitation re-sent.
-        </p>
+        </Alert>
       ) : null}
       {sp.done === "deactivated" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Learner deactivated and signed out everywhere.
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           That action couldn&apos;t be completed.
-        </p>
+        </Alert>
       ) : null}
 
       <div className={ui.spread}>
@@ -152,9 +205,9 @@ export default async function PeoplePage({
             ))}
           </AutoSubmitSelect>
           <noscript>
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Show
-            </button>
+            </SubmitButton>
           </noscript>
         </form>
       </div>
@@ -215,9 +268,12 @@ export default async function PeoplePage({
                                 name="cohortId"
                                 value={cohort.id}
                               />
-                              <button type="submit" className={ui.textButton}>
+                              <SubmitButton
+                                type="submit"
+                                className={ui.textButton}
+                              >
                                 Resend invitation
-                              </button>
+                              </SubmitButton>
                             </form>
                           ) : null}
                           <a
@@ -243,9 +299,12 @@ export default async function PeoplePage({
                               name="cohortId"
                               value={cohort.id}
                             />
-                            <button type="submit" className={ui.textButton}>
+                            <SubmitButton
+                              type="submit"
+                              className={ui.textButton}
+                            >
                               Deactivate (signs them out and blocks access)
-                            </button>
+                            </SubmitButton>
                           </form>
                         </div>
                       </details>

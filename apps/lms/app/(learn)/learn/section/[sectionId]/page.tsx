@@ -15,6 +15,7 @@ import { posterUrl, readMuxConfig } from "@/lib/server/mux";
 import { requirePage } from "@/lib/server/page";
 import { getCheckView } from "@/lib/server/sectionCheck";
 import { notesForSection } from "@/lib/server/sectionNotes";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Section" };
 
@@ -120,14 +121,14 @@ export default async function SectionPage({
             ) : (
               <form action={completeSectionAction}>
                 <input type="hidden" name="sectionId" value={sectionId} />
-                <button
+                <SubmitButton
                   type="submit"
                   className={styles.secondary}
                   disabled={!canComplete}
                   aria-describedby={!canComplete ? "complete-hint" : undefined}
                 >
                   <Icon name="done" /> Mark as completed
-                </button>
+                </SubmitButton>
                 {!canComplete ? (
                   <p id="complete-hint" className={styles.hint}>
                     Answer the check question first.

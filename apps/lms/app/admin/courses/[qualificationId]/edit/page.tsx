@@ -21,10 +21,16 @@ export default async function EditCoursePage({
 }: {
   params: Promise<{ qualificationId: string }>;
   /** Outcome of a course-page save without JavaScript (/api/admin/course-page). */
-  searchParams: Promise<{ pageSaved?: string; pageError?: string; course?: string }>;
+  searchParams: Promise<{
+    pageSaved?: string;
+    pageError?: string;
+    course?: string;
+  }>;
 }) {
   const { qualificationId } = await params;
-  const { ctx, actor } = await requirePage(`/admin/courses/${qualificationId}/edit`);
+  const { ctx, actor } = await requirePage(
+    `/admin/courses/${qualificationId}/edit`,
+  );
   if (!isUuid(qualificationId)) notFound();
   const sp = await searchParams;
   const [topics, courses] = await Promise.all([
@@ -50,10 +56,14 @@ export default async function EditCoursePage({
       <div>
         <h1 className={ui.h1}>{course.title}</h1>
         <p className={ui.hint}>
-          {course.archived ? COURSE_STATUS.archived : COURSE_STATUS[course.status]}
+          {course.archived
+            ? COURSE_STATUS.archived
+            : COURSE_STATUS[course.status]}
           {" · "}
           {seesLearners ? (
-            <a href={`/admin/courses/${course.id}`}>{course.interested} interested</a>
+            <a href={`/admin/courses/${course.id}`}>
+              {course.interested} interested
+            </a>
           ) : (
             `${course.interested} interested`
           )}

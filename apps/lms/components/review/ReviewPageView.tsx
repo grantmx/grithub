@@ -2,6 +2,7 @@ import ui from "@/components/ui.module.css";
 import type { AccessContext } from "@/lib/access";
 import { type ReviewPage, approvableAll } from "@/lib/server/contentReview";
 import { ApproveAllBar, ReviewItemCard, type Viewer } from "./ReviewItemCard";
+import { Alert } from "@/components/Alert";
 
 /** Super admins review at both stages (design.md §14, 2026-12-05). */
 const reviewsAs = (actor: AccessContext, role: "assessor" | "moderator") =>
@@ -85,14 +86,14 @@ export function ReviewPageView({
       </p>
       <StageSwitch actor={actor} as={as} path={path} />
       {message ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           {message}
-        </p>
+        </Alert>
       ) : null}
       {error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
       {page.outcomes.length ? (
         <details>

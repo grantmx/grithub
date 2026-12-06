@@ -7,6 +7,7 @@ import ui from "@/components/ui.module.css";
 import { requirePage } from "@/lib/server/page";
 import { PracticalError } from "@/lib/server/practical";
 import { getSubmissionView } from "@/lib/server/practicalMarking";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Practical evidence" };
 export const dynamic = "force-dynamic";
@@ -28,9 +29,9 @@ export default async function SubmissionPage({ params }: { params: Promise<{ sub
   return (
     <div className={ui.stack}>
       {evaluator ? (
-        <p className={ui.bannerInfo} role="note">
+        <Alert tone="info" role="note">
           Read-only evaluator access.
-        </p>
+        </Alert>
       ) : null}
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {v.learner.name} · {v.brief.title}

@@ -11,6 +11,8 @@ import { PracticalError } from "@/lib/server/practical";
 import { getSubmissionView } from "@/lib/server/practicalMarking";
 import { getAppeal } from "@/lib/server/moderation";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Appeal" };
 
@@ -69,14 +71,14 @@ export default async function AppealPage({
         Appeal: {view.learnerName} · {view.title}
       </h1>
       {sp.done === "appeal_decided" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Outcome recorded. The learner can see it on their result.
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
       <div className={styles.split}>
         <section className={styles.panel} aria-labelledby="paper-title">
@@ -190,9 +192,9 @@ export default async function AppealPage({
                   them one extra attempt.
                 </span>
               </label>
-              <button type="submit" className={ui.button}>
+              <SubmitButton type="submit" className={ui.button}>
                 Record outcome
-              </button>
+              </SubmitButton>
             </form>
           ) : (
             <p className={ui.hint}>

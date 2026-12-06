@@ -14,6 +14,7 @@ import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 import { CATEGORY_LABEL, STATUS_LABEL, getTicket } from "@/lib/server/tickets";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Help ticket" };
 
@@ -82,9 +83,9 @@ export default async function TicketPage({
             we&apos;ll reopen it.
           </p>
           <div className={styles.actions}>
-            <button type="submit" className={learn.secondary}>
+            <SubmitButton type="submit" className={learn.secondary}>
               Still need help
-            </button>
+            </SubmitButton>
           </div>
         </form>
       ) : null}
@@ -142,9 +143,9 @@ export default async function TicketPage({
             ) : null}
           </label>
           <div className={styles.actions}>
-            <button type="submit" className={learn.button}>
+            <SubmitButton type="submit" className={learn.button}>
               <Icon name="send" /> Send
-            </button>
+            </SubmitButton>
           </div>
         </form>
       )}

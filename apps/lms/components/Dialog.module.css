@@ -9,12 +9,64 @@
   box-shadow: var(--shadow-overlay);
 }
 
-.dialog::backdrop {
-  background: color-mix(in srgb, var(--color-text) 40%, transparent);
+/* Opening: the box fades and scales up, the backdrop fades in. Reduced
+   motion: globals.css cuts animations to near zero. */
+.dialog[open] {
+  animation: dialog-in 180ms ease-out;
 }
 
-.dialog > h2 {
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--color-text) 40%, transparent);
+  animation: backdrop-in 180ms ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem) scale(0.97);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Title on the left, × close button at the top right. */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin: 0 0 var(--space-4);
+}
+
+.header > h2 {
+  margin: 0;
+}
+
+.close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-text);
 }
 
 .actions {

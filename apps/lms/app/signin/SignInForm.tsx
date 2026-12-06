@@ -14,6 +14,8 @@ import {
   getPasskeySignInOptions,
   sendMagicLink,
 } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 /**
  * Sign-in (design decision 2026-11-11): email field + primary "Send me a
@@ -94,9 +96,9 @@ export function SignInForm({
   return (
     <div className={ui.stack}>
       {shownError ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {shownError}
-        </p>
+        </Alert>
       ) : null}
 
       <form action={linkAction} className={ui.stack} noValidate>
@@ -116,26 +118,26 @@ export function SignInForm({
           />
         </div>
 
-        <button
+        <SubmitButton
           type="submit"
           className={`${ui.button} ${ui.full}`}
           disabled={linkPending}
         >
           {linkPending ? "Sending…" : "Send me a magic link"}
-        </button>
+        </SubmitButton>
       </form>
 
       {supported ? (
         <>
           <p className={ui.orDivider}>or</p>
-          <button
+          <SubmitButton
             type="button"
             className={`${ui.secondary} ${ui.full}`}
             onClick={onPasskeyClick}
-            disabled={busy}
+            pending={busy}
           >
             {busy ? "Waiting for your passkey…" : "Sign in with passkey"}
-          </button>
+          </SubmitButton>
         </>
       ) : null}
     </div>

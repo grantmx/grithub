@@ -8,6 +8,8 @@ import {
 } from "@simplewebauthn/browser";
 import ui from "@/components/ui.module.css";
 import { completePasskeyConfirm, getPasskeyConfirmOptions } from "../actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 /**
  * Opens the passkey dialog as soon as the page loads (design decision
@@ -57,18 +59,18 @@ export function ConfirmPasskey() {
     <div className={ui.stack}>
       <p>Use your passkey (fingerprint, face or screen lock) to confirm it&apos;s you.</p>
       {error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
-      <button
+      <SubmitButton
         type="button"
         className={`${ui.button} ${ui.full}`}
         onClick={() => void confirm()}
-        disabled={busy}
+        pending={busy}
       >
         {busy ? "Waiting for your passkey…" : "Use my passkey"}
-      </button>
+      </SubmitButton>
       <a href="/" className={ui.textButton}>
         Continue without passkey
       </a>

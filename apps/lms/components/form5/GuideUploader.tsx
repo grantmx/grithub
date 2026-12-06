@@ -6,6 +6,7 @@ import { useState } from "react";
 import { confirmGuideAction } from "@/app/admin/form5-actions";
 import ui from "@/components/ui.module.css";
 import styles from "./form5.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 /**
  * Learner guide upload (design.md §14, 2026-11-09): direct, private upload
@@ -142,13 +143,13 @@ export function GuideUploader({
         />
       </label>
       <div className={styles.inline}>
-        <button
+        <SubmitButton
           type="submit"
           className={ui.button}
-          disabled={state.kind === "uploading"}
+          pending={state.kind === "uploading"}
         >
           {replacing ? "Replace learner guide" : "Upload learner guide"}
-        </button>
+        </SubmitButton>
         <span
           role="status"
           aria-live="polite"

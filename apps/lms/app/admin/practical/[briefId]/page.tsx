@@ -9,6 +9,8 @@ import ui from "@/components/ui.module.css";
 import { getBriefForAdmin } from "@/lib/server/briefAuthoring";
 import { requirePage } from "@/lib/server/page";
 import { PracticalError } from "@/lib/server/practical";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Practical task" };
 
@@ -72,17 +74,17 @@ export default async function BriefAdminPage({
         {draft ? "Draft" : "Published (fixed)"}
       </p>
       {sp.done === "published" ? (
-        <p className={ui.bannerSuccess}>
+        <Alert tone="success">
           Published. Schedule it for a cohort below.
-        </p>
+        </Alert>
       ) : null}
       {sp.done === "scheduled" ? (
-        <p className={ui.bannerSuccess}>Scheduled.</p>
+        <Alert tone="success">Scheduled.</Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
       <p style={{ whiteSpace: "pre-line" }}>{brief.instructions}</p>
 
@@ -102,9 +104,9 @@ export default async function BriefAdminPage({
               {draft ? (
                 <form action={briefPartAction}>
                   {hidden("remove-criterion", c.id)}
-                  <button type="submit" className={ui.textButton}>
+                  <SubmitButton type="submit" className={ui.textButton}>
                     Remove
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
             </li>
@@ -139,9 +141,9 @@ export default async function BriefAdminPage({
               className={ui.input}
               style={{ flex: 2 }}
             />
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Add criterion
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
       </section>
@@ -159,9 +161,9 @@ export default async function BriefAdminPage({
               {draft ? (
                 <form action={briefPartAction}>
                   {hidden("remove-variant", v.id)}
-                  <button type="submit" className={ui.textButton}>
+                  <SubmitButton type="submit" className={ui.textButton}>
                     Remove
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
             </li>
@@ -189,18 +191,18 @@ export default async function BriefAdminPage({
               style={{ flex: 3 }}
               required
             />
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Add variant
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
         {draft ? (
           <form action={briefPartAction} className={ui.stack}>
             {hidden("publish")}
             {problems.map((p) => (
-              <p key={p} className={ui.bannerError}>
+              <Alert key={p} tone="error">
                 {p}
-              </p>
+              </Alert>
             ))}
             <label className={ui.checkbox}>
               <input type="checkbox" name="confirm" value="1" />
@@ -209,13 +211,13 @@ export default async function BriefAdminPage({
                 create a new task.
               </span>
             </label>
-            <button
+            <SubmitButton
               type="submit"
               className={ui.button}
               disabled={problems.length > 0}
             >
               Publish
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
       </section>
@@ -360,9 +362,9 @@ export default async function BriefAdminPage({
               </div>
             )}
             <p className={ui.hint}>Times are South African time.</p>
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Add schedule
-            </button>
+            </SubmitButton>
           </form>
         </section>
       ) : null}

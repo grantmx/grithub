@@ -26,6 +26,8 @@ import {
   loadCodeLists,
   readOwnProfile,
 } from "@/lib/server/qctoProfile";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -207,18 +209,18 @@ export default async function ProfilePage({
             </fieldset>
           ))}
           <div className={comms.actions}>
-            <button type="submit" className={ui.button}>
+            <SubmitButton type="submit" className={ui.button}>
               Save
-            </button>
+            </SubmitButton>
           </div>
         </form>
-        <div className={ui.bannerInfo}>
+        <Alert as="div" tone="info">
           <p style={{ margin: 0 }}>
             <strong>We always email you about:</strong> sign-in links and
             invitations, results being released, changes to assessment days and
             live sessions, and deadlines.
           </p>
-        </div>
+        </Alert>
       </section>
 
       <section
@@ -230,20 +232,20 @@ export default async function ProfilePage({
           Passkeys
         </h2>
         {sp.error === "last_passkey" ? (
-          <p role="alert" className={ui.bannerError}>
+          <Alert role="alert" tone="error">
             Your role needs at least one passkey. Add another passkey before
             removing this one.
-          </p>
+          </Alert>
         ) : sp.error && PASSKEY_ERRORS.has(sp.error) ? (
-          <p role="alert" className={ui.bannerError}>
+          <Alert role="alert" tone="error">
             That passkey couldn&apos;t be removed. Refresh the page and try
             again.
-          </p>
+          </Alert>
         ) : null}
         {sp.revoked ? (
-          <p role="status" className={ui.bannerSuccess}>
+          <Alert role="status" tone="success">
             Passkey removed. It can no longer be used to sign in.
-          </p>
+          </Alert>
         ) : null}
         {passkeys.length > 0 ? (
           <ul
@@ -265,13 +267,13 @@ export default async function ProfilePage({
                   <form action={revokePasskey}>
                     <input type="hidden" name="passkeyId" value={p.id} />
                     <input type="hidden" name="from" value="profile" />
-                    <button
+                    <SubmitButton
                       type="submit"
                       className={ui.textButton}
                       aria-label={`Remove passkey ${p.deviceLabel}`}
                     >
                       Remove
-                    </button>
+                    </SubmitButton>
                   </form>
                 </div>
               </li>

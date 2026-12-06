@@ -19,7 +19,7 @@ import {
 import { CatalogueError, setInterest } from "@/lib/server/catalogue";
 import { savePreferences } from "@/lib/server/preferences";
 import { RATE_LIMITS, enforceRateLimit } from "@/lib/server/ratelimit";
-import { InputError, checkId, id, optionalText } from "@/lib/server/input";
+import { InputError, checkId, checkText, id, optionalText } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 import { retryCheck, submitCheckAnswer } from "@/lib/server/sectionCheck";
 
@@ -57,6 +57,16 @@ export async function savePreferencesAction(form: FormData): Promise<void> {
   // text size would not change until a full reload.
   revalidatePath("/", "layout");
   redirect(await backTo("/"));
+}
+
+/**
+ * Display menu text size, from the header control (JavaScript): the browser
+ * has already applied the size, so this only saves it. No redirect.
+ */
+export async function saveTextSizeAction(textSize: string): Promise<void> {
+  const { ctx, actor } = await requireActor();
+  await savePreferences(ctx, actor.userId, { textSize: checkText(textSize, 4) });
+  revalidatePath("/", "layout");
 }
 
 /** "I'm interested" / "Remove" on a Learn page course card. */

@@ -7,6 +7,8 @@ import ui from "@/components/ui.module.css";
 import { type Counts, type GroupKind, type ModuleReview, reviewOverview } from "@/lib/server/contentReview";
 import { shortCourseReviewState } from "@/lib/server/shortCourseApproval";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Content review" };
 
@@ -76,14 +78,14 @@ export default async function ContentReviewPage({
       </p>
       <StageSwitch actor={actor} as={sp.as} path={path} />
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
       {sp.done === "course_approved" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Course approved. Its final exam is open. Publish it on Admin → Courses to list it on Learn.
-        </p>
+        </Alert>
       ) : null}
 
       {[...shortCourses.entries()].map(([courseId, c]) => {
@@ -119,9 +121,9 @@ export default async function ContentReviewPage({
                   {st.openNotes ? `, marks ${st.openNotes} reviewer note(s) as checked` : ""} and opens the final exam.
                 </p>
                 <div>
-                  <button type="submit" className={ui.button}>
+                  <SubmitButton type="submit" className={ui.button}>
                     Approve whole course
-                  </button>
+                  </SubmitButton>
                 </div>
               </form>
             )}
@@ -205,9 +207,9 @@ export default async function ContentReviewPage({
                         <form action={resolveFlagAction}>
                           <input type="hidden" name="flagId" value={f.id} />
                           <input type="hidden" name="back" value={base} />
-                          <button type="submit" className={ui.secondary}>
+                          <SubmitButton type="submit" className={ui.secondary}>
                             Checked
-                          </button>
+                          </SubmitButton>
                         </form>
                       ) : null}
                     </li>

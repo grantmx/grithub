@@ -7,6 +7,7 @@ import type { ApprovalStage } from "@/lib/server/contentApproval";
 import type { QuestionContent, ReviewItem, SignOff } from "@/lib/server/contentReview";
 import { DiffField, DiffLegend } from "./DiffText";
 import styles from "./review.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
 
@@ -256,9 +257,9 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
                   <form action={resolveFlagAction}>
                     <input type="hidden" name="flagId" value={f.id} />
                     <input type="hidden" name="back" value={here} />
-                    <button type="submit" className={ui.secondary}>
+                    <SubmitButton type="submit" className={ui.secondary}>
                       Checked
-                    </button>
+                    </SubmitButton>
                   </form>
                 ) : null}
               </li>
@@ -280,17 +281,17 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
                 <input type="hidden" name="stage" value={viewer.stage!} />
                 <input type="hidden" name="outcome" value="approved" />
                 <input type="hidden" name="back" value={here} />
-                <button type="submit" className={ui.button} disabled={openFlags.length > 0} aria-describedby={openFlags.length ? `${anchor}-blocked` : undefined}>
+                <SubmitButton type="submit" className={ui.button} disabled={openFlags.length > 0} aria-describedby={openFlags.length ? `${anchor}-blocked` : undefined}>
                   Approve
-                </button>
+                </SubmitButton>
               </form>
               {viewer.superAdmin && viewer.stage === "assessor" ? (
                 <form action={approveBothAction}>
                   <input type="hidden" name="item" value={`${item.type}:${item.id}`} />
                   <input type="hidden" name="back" value={here} />
-                  <button type="submit" className={ui.secondary} disabled={openFlags.length > 0} aria-describedby={openFlags.length ? `${anchor}-blocked` : undefined}>
+                  <SubmitButton type="submit" className={ui.secondary} disabled={openFlags.length > 0} aria-describedby={openFlags.length ? `${anchor}-blocked` : undefined}>
                     Approve as assessor and moderator
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
               <details className={styles.sendBack}>
@@ -307,9 +308,9 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
                     </label>
                     <textarea id={`${anchor}-note`} name="note" className={ui.input} rows={3} maxLength={2000} required placeholder=" " />
                   </div>
-                  <button type="submit" className={ui.secondary}>
+                  <SubmitButton type="submit" className={ui.secondary}>
                     Send back
-                  </button>
+                  </SubmitButton>
                 </form>
               </details>
             </>
@@ -363,9 +364,9 @@ export function ApproveAllBar({
           {approvable.map((i) => (
             <input key={i.id} type="hidden" name="item" value={`${i.type}:${i.id}`} />
           ))}
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             Approve all {approvable.length}
-          </button>
+          </SubmitButton>
         </form>
       ) : null}
       {approvable.length && superAdmin && stage === "assessor" ? (
@@ -374,9 +375,9 @@ export function ApproveAllBar({
           {approvable.map((i) => (
             <input key={i.id} type="hidden" name="item" value={`${i.type}:${i.id}`} />
           ))}
-          <button type="submit" className={ui.secondary}>
+          <SubmitButton type="submit" className={ui.secondary}>
             Approve all {approvable.length} as assessor and moderator
-          </button>
+          </SubmitButton>
         </form>
       ) : null}
     </div>

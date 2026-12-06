@@ -8,8 +8,8 @@ import {
   useState,
   useTransition,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from "react";
+import { Dialog, DialogActions } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import ui from "@/components/ui.module.css";
 import type { FormState } from "../actions";
@@ -19,6 +19,8 @@ import {
   saveTopicAction,
 } from "../course-actions";
 import styles from "./courses.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 const TOPIC_NAME_MAX = 60;
 
@@ -43,16 +45,25 @@ const same = (a: string[], b: string[]) =>
   a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
- * Admin → Courses, right-hand column (design.md §14, 2026-12-06): the topics
- * learners see on Learn, in order. Drag the handle to reorder (saves on drop);
- * each topic's ⋯ menu has Rename, Move up, Move down (the non-drag way, WCAG
- * 2.5.7) and Delete. Add and Rename open a dialog; Delete asks first.
+ * The Topics dialog on Admin → Courses (design.md §14, 2026-12-06): the
+ * topics learners see on Learn, in order. Drag the handle to reorder (saves on
+ * drop); each topic's ⋯ menu has Rename, Move up, Move down (the non-drag way,
+ * WCAG 2.5.7) and Delete. Add, Rename and Delete swap the list for their form
+ * inside the same dialog; Cancel or a successful save goes back to the list.
  */
-export function TopicsPanel({ topics }: { topics: Topic[] }) {
+export function TopicsPanel({
+  topics,
+  onClose,
+}: {
+  topics: Topic[];
+  onClose: () => void;
+}) {
   const byId = new Map(topics.map((t) => [t.id, t]));
   const saved = topics.map((t) => t.id);
   const [order, setOptimisticOrder] = useOptimistic(saved);
-  const [drag, setDrag] = useState<{ id: string; order: string[] } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; order: string[] } | null>(
+    null,
+  );
   const [status, setStatus] = useState<FormState>({});
   const [open, setOpen] = useState<Open>(null);
   const [pending, startTransition] = useTransition();
@@ -83,7 +94,10 @@ export function TopicsPanel({ topics }: { topics: Topic[] }) {
     const next = moveTo(order, topic.id, index + by);
     if (same(next, order)) return;
     setFocusId(topic.id);
-    save(next, `${topic.name} moved to position ${next.indexOf(topic.id) + 1} of ${next.length}.`);
+    save(
+      next,
+      `${topic.name} moved to position ${next.indexOf(topic.id) + 1} of ${next.length}.`,
+    );
   }
 
   // Pointer-based drag (works for mouse, pen and touch alike).
@@ -123,174 +137,177 @@ export function TopicsPanel({ topics }: { topics: Topic[] }) {
     target.closest("details")?.removeAttribute("open");
   }
 
-  function done(message: string) {
+  // Back to the list, with focus on whatever opened the form.
+  function back(focus: string = "topic-add") {
     setOpen(null);
+    setFocusId(null);
+    requestAnimationFrame(() => document.getElementById(focus)?.focus());
+  }
+
+  function done(message: string, focus?: string) {
+    back(focus);
     setStatus({ success: message });
   }
 
-  return (
-    <section className={styles.panel} aria-labelledby="topics-heading">
-      <div className={ui.spread}>
-        <h2 id="topics-heading" className={ui.h2}>
-          Topics
-        </h2>
-        <button
-          type="button"
-          className={styles.addButton}
-          onClick={() => setOpen({ kind: "add" })}
-        >
-          <Icon name="add" />
-          Add a topic
-        </button>
-      </div>
-      <p className={ui.hint}>
-        Learn lists courses under these topics, in this order. Drag{" "}
-        <Icon name="drag" size={16} /> to reorder.
-      </p>
+  if (open) {
+    const title =
+      open.kind === "add"
+        ? "Add a topic"
+        : open.kind === "rename"
+          ? `Rename ${open.topic.name}`
+          : `Delete ${open.topic.name}?`;
+    const returnTo =
+      open.kind === "add" ? "topic-add" : `topic-menu-${open.topic.id}`;
+    return (
+      <Dialog title={title} onClose={onClose}>
+        <div key={open.kind} className={styles.view}>
+          {open.kind === "delete" ? (
+            <DeleteTopicForm
+              topic={open.topic}
+              onCancel={() => back(returnTo)}
+              onDone={(m) => done(m)}
+            />
+          ) : (
+            <TopicNameForm
+              topic={open.kind === "rename" ? open.topic : undefined}
+              onCancel={() => back(returnTo)}
+              onDone={(m) => done(m, returnTo)}
+            />
+          )}
+        </div>
+      </Dialog>
+    );
+  }
 
-      <div aria-live="polite">
-        {status.success ? (
-          <p role="status" className={ui.bannerSuccess}>
-            {status.success}
-          </p>
+  return (
+    <Dialog title="Topics" onClose={onClose}>
+      <div key="list" className={styles.view}>
+        <div className={styles.panelBareActions}>
+          <button
+            id="topic-add"
+            type="button"
+            className={styles.addButton}
+            onClick={() => setOpen({ kind: "add" })}
+          >
+            <Icon name="add" />
+            Add a topic
+          </button>
+        </div>
+        <p className={ui.hint}>
+          Learn lists courses under these topics, in this order. Drag{" "}
+          <Icon name="drag" size={16} /> to reorder.
+        </p>
+
+        <div aria-live="polite">
+          {status.success ? (
+            <Alert role="status" tone="success">
+              {status.success}
+            </Alert>
+          ) : null}
+        </div>
+        {status.error ? (
+          <Alert role="alert" tone="error">
+            {status.error}
+          </Alert>
         ) : null}
-      </div>
-      {status.error ? (
-        <p role="alert" className={ui.bannerError}>
-          {status.error}
-        </p>
-      ) : null}
 
-      {shown.length === 0 ? (
-        <p className={ui.muted}>
-          No topics yet. Courses show under &ldquo;Other courses&rdquo;.
-        </p>
-      ) : (
-        <ol ref={listRef} className={styles.topics}>
-          {shown.map((t, i) => (
-            <li
-              key={t.id}
-              data-topic-id={t.id}
-              className={drag?.id === t.id ? styles.topicDragging : styles.topic}
-            >
-              <span
-                className={styles.handle}
-                title="Drag to reorder"
-                aria-hidden
-                onPointerDown={(e) => onPointerDown(e, t.id)}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={() => setDrag(null)}
+        {shown.length === 0 ? (
+          <p className={ui.muted}>
+            No topics yet. Courses show under &ldquo;Other courses&rdquo;.
+          </p>
+        ) : (
+          <ol ref={listRef} className={styles.topics}>
+            {shown.map((t, i) => (
+              <li
+                key={t.id}
+                data-topic-id={t.id}
+                className={
+                  drag?.id === t.id ? styles.topicDragging : styles.topic
+                }
               >
-                <Icon name="drag" />
-              </span>
-              <span className={styles.topicText}>
-                <span className={styles.topicName}>{t.name}</span>
-                <span className={styles.topicCount}>{plural(t.courses)}</span>
-              </span>
-              <details className={ui.menu}>
-                <summary id={`topic-menu-${t.id}`} aria-label={`Actions for ${t.name}`}>
-                  <Icon name="more" />
-                </summary>
-                <div className={ui.menuPanel}>
-                  <button
-                    type="button"
-                    className={styles.menuItem}
-                    onClick={(e) => {
-                      closeMenu(e.currentTarget);
-                      setOpen({ kind: "rename", topic: t });
-                    }}
+                <span
+                  className={styles.handle}
+                  title="Drag to reorder"
+                  aria-hidden
+                  onPointerDown={(e) => onPointerDown(e, t.id)}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={() => setDrag(null)}
+                >
+                  <Icon name="drag" />
+                </span>
+                <span className={styles.topicText}>
+                  <span className={styles.topicName}>{t.name}</span>
+                  <span className={styles.topicCount}>{plural(t.courses)}</span>
+                </span>
+                <details className={ui.menu}>
+                  <summary
+                    id={`topic-menu-${t.id}`}
+                    aria-label={`Actions for ${t.name}`}
                   >
-                    Rename
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.menuItem}
-                    disabled={i === 0 || pending}
-                    onClick={(e) => {
-                      closeMenu(e.currentTarget);
-                      move(t, -1);
-                    }}
-                  >
-                    Move up
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.menuItem}
-                    disabled={i === shown.length - 1 || pending}
-                    onClick={(e) => {
-                      closeMenu(e.currentTarget);
-                      move(t, 1);
-                    }}
-                  >
-                    Move down
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.menuItemDanger}
-                    onClick={(e) => {
-                      closeMenu(e.currentTarget);
-                      setOpen({ kind: "delete", topic: t });
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </details>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {open?.kind === "add" ? (
-        <TopicNameDialog onClose={() => setOpen(null)} onDone={done} />
-      ) : open?.kind === "rename" ? (
-        <TopicNameDialog topic={open.topic} onClose={() => setOpen(null)} onDone={done} />
-      ) : open?.kind === "delete" ? (
-        <DeleteTopicDialog topic={open.topic} onClose={() => setOpen(null)} onDone={done} />
-      ) : null}
-    </section>
+                    <Icon name="more" />
+                  </summary>
+                  <div className={ui.menuPanel}>
+                    <button
+                      type="button"
+                      className={styles.menuItem}
+                      onClick={(e) => {
+                        closeMenu(e.currentTarget);
+                        setOpen({ kind: "rename", topic: t });
+                      }}
+                    >
+                      Rename
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.menuItem}
+                      disabled={i === 0 || pending}
+                      onClick={(e) => {
+                        closeMenu(e.currentTarget);
+                        move(t, -1);
+                      }}
+                    >
+                      Move up
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.menuItem}
+                      disabled={i === shown.length - 1 || pending}
+                      onClick={(e) => {
+                        closeMenu(e.currentTarget);
+                        move(t, 1);
+                      }}
+                    >
+                      Move down
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.menuItemDanger}
+                      onClick={(e) => {
+                        closeMenu(e.currentTarget);
+                        setOpen({ kind: "delete", topic: t });
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </details>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </Dialog>
   );
 }
 
-/** A modal dialog opened on mount; Escape or Cancel closes it. */
-function Dialog({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-    return () => dialog?.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={styles.dialog}
-      aria-labelledby="topic-dialog-title"
-      onClose={onClose}
-    >
-      <h2 id="topic-dialog-title" className={ui.h2}>
-        {title}
-      </h2>
-      {children}
-    </dialog>
-  );
-}
-
-function TopicNameDialog({
+function TopicNameForm({
   topic,
-  onClose,
+  onCancel,
   onDone,
 }: {
   topic?: Topic;
-  onClose: () => void;
+  onCancel: () => void;
   onDone: (message: string) => void;
 }) {
   const [state, action, pending] = useActionState(saveTopicAction, {});
@@ -298,54 +315,52 @@ function TopicNameDialog({
     if (state.success) onDone(state.success);
   }, [state, onDone]);
   return (
-    <Dialog title={topic ? `Rename ${topic.name}` : "Add a topic"} onClose={onClose}>
-      <form action={action} className={ui.stack}>
-        {state.error ? (
-          <p role="alert" className={ui.bannerError}>
-            {state.error}
-          </p>
-        ) : null}
-        {topic ? <input type="hidden" name="topicId" value={topic.id} /> : null}
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="topic-name">
-            Topic name
-          </label>
-          <input
-            id="topic-name"
-            name="name"
-            className={ui.input}
-            defaultValue={topic?.name}
-            maxLength={TOPIC_NAME_MAX}
-            required
-            autoFocus
-            aria-describedby="topic-name-hint"
-          />
-          <p id="topic-name-hint" className={ui.hint}>
-            {topic
-              ? `Up to ${TOPIC_NAME_MAX} characters.`
-              : `Up to ${TOPIC_NAME_MAX} characters. New topics go to the end of the list.`}
-          </p>
-        </div>
-        <div className={styles.dialogActions}>
-          <button type="button" className={ui.secondary} onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className={ui.button} disabled={pending}>
-            {topic ? "Save" : "Add topic"}
-          </button>
-        </div>
-      </form>
-    </Dialog>
+    <form action={action} className={ui.stack}>
+      {state.error ? (
+        <Alert role="alert" tone="error">
+          {state.error}
+        </Alert>
+      ) : null}
+      {topic ? <input type="hidden" name="topicId" value={topic.id} /> : null}
+      <div className={ui.field}>
+        <label className={ui.label} htmlFor="topic-name">
+          Topic name
+        </label>
+        <input
+          id="topic-name"
+          name="name"
+          className={ui.input}
+          defaultValue={topic?.name}
+          maxLength={TOPIC_NAME_MAX}
+          required
+          autoFocus
+          aria-describedby="topic-name-hint"
+        />
+        <p id="topic-name-hint" className={ui.hint}>
+          {topic
+            ? `Up to ${TOPIC_NAME_MAX} characters.`
+            : `Up to ${TOPIC_NAME_MAX} characters. New topics go to the end of the list.`}
+        </p>
+      </div>
+      <DialogActions>
+        <button type="button" className={ui.secondary} onClick={onCancel}>
+          Cancel
+        </button>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
+          {topic ? "Save" : "Add topic"}
+        </SubmitButton>
+      </DialogActions>
+    </form>
   );
 }
 
-function DeleteTopicDialog({
+function DeleteTopicForm({
   topic,
-  onClose,
+  onCancel,
   onDone,
 }: {
   topic: Topic;
-  onClose: () => void;
+  onCancel: () => void;
   onDone: (message: string) => void;
 }) {
   const [state, action, pending] = useActionState(deleteTopicAction, {});
@@ -353,28 +368,26 @@ function DeleteTopicDialog({
     if (state.success) onDone(state.success);
   }, [state, onDone]);
   return (
-    <Dialog title={`Delete ${topic.name}?`} onClose={onClose}>
-      <form action={action} className={ui.stack}>
-        {state.error ? (
-          <p role="alert" className={ui.bannerError}>
-            {state.error}
-          </p>
-        ) : null}
-        <input type="hidden" name="topicId" value={topic.id} />
-        <p>
-          {topic.courses === 0
-            ? "No courses use this topic."
-            : `Its ${plural(topic.courses)} will show under “Other courses” on Learn until you give them another topic.`}
-        </p>
-        <div className={styles.dialogActions}>
-          <button type="button" className={ui.secondary} onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className={ui.danger} disabled={pending}>
-            Delete topic
-          </button>
-        </div>
-      </form>
-    </Dialog>
+    <form action={action} className={ui.stack}>
+      {state.error ? (
+        <Alert role="alert" tone="error">
+          {state.error}
+        </Alert>
+      ) : null}
+      <input type="hidden" name="topicId" value={topic.id} />
+      <p>
+        {topic.courses === 0
+          ? "No courses use this topic."
+          : `Its ${plural(topic.courses)} will show under “Other courses” on Learn until you give them another topic.`}
+      </p>
+      <DialogActions>
+        <button type="button" className={ui.secondary} onClick={onCancel}>
+          Cancel
+        </button>
+        <SubmitButton type="submit" className={ui.danger} disabled={pending}>
+          Delete topic
+        </SubmitButton>
+      </DialogActions>
+    </form>
   );
 }

@@ -8,6 +8,7 @@ import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { messageRecipients } from "@/lib/server/messages";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "New message" };
 
@@ -102,9 +103,9 @@ export default async function NewMessagePage({
             </span>
           </label>
           <div className={styles.actions}>
-            <button type="submit" className={learn.button}>
+            <SubmitButton type="submit" className={learn.button}>
               <Icon name="send" /> Send
-            </button>
+            </SubmitButton>
           </div>
         </form>
       )}

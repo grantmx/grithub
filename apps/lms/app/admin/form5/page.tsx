@@ -28,6 +28,7 @@ import {
   listQualifications,
   readiness,
 } from "@/lib/server/readiness";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Form 5 readiness" };
 export const dynamic = "force-dynamic";
@@ -153,9 +154,9 @@ export default async function Form5Page({
             Only a reference is stored, never the file. Saving replaces the
             current reference; the old one is kept in the history.
           </p>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             Save reference
-          </button>
+          </SubmitButton>
         </form>
       </details>
     ) : null;
@@ -252,9 +253,9 @@ export default async function Form5Page({
               defaultValue={r.curriculumRef?.note ?? ""}
             />
           </label>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             Save curriculum reference
-          </button>
+          </SubmitButton>
         </form>
       </details>
     ) : null;
@@ -340,9 +341,9 @@ export default async function Form5Page({
                 Say what was restored and how you checked that it worked.
               </span>
             </label>
-            <button type="submit" className={ui.button}>
+            <SubmitButton type="submit" className={ui.button}>
               Log restore test
-            </button>
+            </SubmitButton>
           </form>
         </details>
       </BackupsSection>

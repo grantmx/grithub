@@ -9,6 +9,8 @@ import { AssessmentError } from "@/lib/server/assessments";
 import { getMarkingView } from "@/lib/server/marking";
 import { ModerationNote } from "@/components/assess/ModerationNote";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Marking" };
 
@@ -65,14 +67,14 @@ export default async function MarkingPage({
         </span>
       </div>
       {sp.done && DONE[sp.done] ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           {DONE[sp.done]}
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
 
       <div className={styles.split}>
@@ -153,9 +155,9 @@ export default async function MarkingPage({
                 />
               </div>
               {!v.current ? (
-                <button type="submit" className={ui.secondary}>
+                <SubmitButton type="submit" className={ui.secondary}>
                   Save marks
-                </button>
+                </SubmitButton>
               ) : null}
             </form>
           ))}
@@ -189,10 +191,10 @@ export default async function MarkingPage({
             {v.current &&
             !v.current.releasedAt &&
             v.current.moderation.some((m) => m.outcome === "referred_back") ? (
-              <p role="status" className={ui.bannerError}>
+              <Alert role="status" tone="error">
                 The moderator disagreed with this decision. Read their comments
                 below, then record a new decision.
-              </p>
+              </Alert>
             ) : null}
             {v.current ? (
               <p className={ui.hint}>
@@ -258,22 +260,22 @@ export default async function MarkingPage({
                   </span>
                 </label>
                 <div className={ui.spread}>
-                  <button
+                  <SubmitButton
                     type="submit"
                     name="intent"
                     value="draft"
                     className={ui.secondary}
                   >
                     Save draft
-                  </button>
-                  <button
+                  </SubmitButton>
+                  <SubmitButton
                     type="submit"
                     name="intent"
                     value="record"
                     className={ui.button}
                   >
                     Record decision
-                  </button>
+                  </SubmitButton>
                 </div>
               </>
             ) : (

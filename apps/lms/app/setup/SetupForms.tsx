@@ -20,6 +20,8 @@ import {
   saveDetails,
   saveProfilePart,
 } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export function DetailsForm({
   displayName,
@@ -32,9 +34,9 @@ export function DetailsForm({
   return (
     <form action={action} className={ui.stack}>
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.field}>
         <label htmlFor="displayName" className={ui.label}>
@@ -59,9 +61,9 @@ export function DetailsForm({
         </p>
       </div>
       <div className={ui.row}>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           Continue →
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );
@@ -81,9 +83,9 @@ export function ConsentForm({
   return (
     <form action={action} className={ui.stack}>
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <input type="hidden" name="noticeVersion" value={version} />
       <label className={ui.checkbox}>
@@ -115,9 +117,9 @@ export function ConsentForm({
         <a href={backHref} className={ui.secondary}>
           ← Back
         </a>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           Continue →
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );
@@ -181,9 +183,9 @@ export function ProfilePartForm({
         <a href={backHref} className={ui.secondary}>
           ← Back
         </a>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           {pending ? "Saving…" : "Continue →"}
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );
@@ -194,9 +196,9 @@ export function ConfirmProfileForm({ backHref }: { backHref: string }) {
   return (
     <form action={action} className={ui.stack}>
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <label className={ui.checkbox}>
         <input type="checkbox" name="confirm" value="yes" required />
@@ -210,9 +212,9 @@ export function ConfirmProfileForm({ backHref }: { backHref: string }) {
         <a href={backHref} className={ui.secondary}>
           ← Back
         </a>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           Confirm →
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );
@@ -304,9 +306,9 @@ export function CertificateDetailsForm({
             ← Back
           </a>
         ) : null}
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           {submitLabel}
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );

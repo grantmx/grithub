@@ -8,6 +8,7 @@ import { Icon } from "../Icon";
 import learn from "../learn/learn.module.css";
 import page from "../page.module.css";
 import styles from "./course.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 /**
  * Course page (L30; design.md §14, 2026-12-06). Two columns on laptops:
@@ -203,9 +204,9 @@ function EnrolAction({ c }: { c: PublicCourse }) {
     return c.viewer.signedIn ? (
       <form action={enrolAction} className={styles.action}>
         <input type="hidden" name="qualificationId" value={c.id} />
-        <button type="submit" className={`${learn.button} ${styles.wide}`}>
+        <SubmitButton type="submit" className={`${learn.button} ${styles.wide}`}>
           Enrol
-        </button>
+        </SubmitButton>
         <p className={styles.actionNote}>{isFree(c) ? "Free · start right away" : null}</p>
       </form>
     ) : (
@@ -235,17 +236,17 @@ function EnrolAction({ c }: { c: PublicCourse }) {
             <Icon name="done" />
             Interested
           </span>
-          <button type="submit" className={learn.actionLink} aria-label={`Remove your interest in ${c.title}`}>
+          <SubmitButton type="submit" className={learn.actionLink} aria-label={`Remove your interest in ${c.title}`}>
             Remove
-          </button>
+          </SubmitButton>
         </form>
       ) : (
         <form action={courseInterestAction}>
           <input type="hidden" name="qualificationId" value={c.id} />
           <input type="hidden" name="interested" value="1" />
-          <button type="submit" className={`${learn.secondary} ${styles.wide}`}>
+          <SubmitButton type="submit" className={`${learn.secondary} ${styles.wide}`}>
             I&apos;m interested
-          </button>
+          </SubmitButton>
         </form>
       )}
       <p className={styles.actionNote}>We&apos;ll be in touch when the next intake opens.</p>

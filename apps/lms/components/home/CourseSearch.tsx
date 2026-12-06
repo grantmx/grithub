@@ -1,5 +1,6 @@
 import ui from "../ui.module.css";
 import home from "./home.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 /**
  * Home's search and filter bar (design.md §14, 2026-12-03): a plain GET form
@@ -46,9 +47,9 @@ export function CourseSearch({
           ))}
         </select>
       </div>
-      <button type="submit" className={ui.secondary}>
+      <SubmitButton type="submit" className={ui.secondary}>
         Search
-      </button>
+      </SubmitButton>
     </form>
   );
 }

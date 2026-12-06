@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
-import ui from "@/components/ui.module.css";
 import styles from "@/components/comms/learner.module.css";
 import { ExternalLink } from "@/components/comms/learner/ExternalLink";
 import { fmtRange } from "@/components/comms/learner/format";
@@ -12,6 +11,7 @@ import { CommsError } from "@/lib/server/comms";
 import { getSessionForViewer } from "@/lib/server/liveSessions";
 import { markReadByLink } from "@/lib/server/notify";
 import { requirePage } from "@/lib/server/page";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Live session" };
 
@@ -80,9 +80,9 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
           Details
         </h2>
         {cancelled ? (
-          <p role="status" className={ui.bannerError}>
+          <Alert role="status" tone="error">
             This session was cancelled.
-          </p>
+          </Alert>
         ) : null}
         <p className={styles.itemMeta}>
           {v.cohortName}

@@ -8,6 +8,7 @@ import ui from "@/components/ui.module.css";
 import { CommsError } from "@/lib/server/comms";
 import { staffMessageTarget } from "@/lib/server/messages";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "New message" };
 export const dynamic = "force-dynamic";
@@ -50,9 +51,9 @@ export default async function NewStaffMessagePage({
         <textarea id="msg-body" name="body" className={ui.textarea} rows={5} required maxLength={5000} />
         <p className={ui.hint}>Write as you would in person. The learner never sees an &quot;at risk&quot; label.</p>
         <div>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             <Icon name="send" size={18} /> Send
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </div>

@@ -22,10 +22,10 @@ export default async function RecoveryPage({
   searchParams,
 }: {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ cohort?: string }>;
+  searchParams: Promise<{ cohort?: string; tab?: string }>;
 }) {
   const { userId } = await params;
-  const { cohort } = await searchParams;
+  const { cohort, tab } = await searchParams;
   const { ctx } = await requirePage(`/admin/people/${userId}/recovery`);
   const [user] = await ctx.db
     .select({ name: users.displayName, status: users.status })
@@ -34,7 +34,7 @@ export default async function RecoveryPage({
   if (!user) return <p className={ui.muted}>User not found.</p>;
   return (
     <>
-      <a href={`/admin/people${cohort ? `?cohort=${cohort}` : ""}`}>← People</a>
+      <a href={`/admin/people${tab === "staff" ? "?tab=staff" : cohort ? `?cohort=${cohort}` : ""}`}>← People</a>
       <h1 className={ui.h1}>Recover account: {user.name}</h1>
       <p className={ui.muted}>
         Only continue after you have verified this person&apos;s identity. Never

@@ -3,6 +3,7 @@ import { AuthPage } from "@/components/AuthPage";
 import { LinkActionForm } from "@/components/LinkActionForm";
 import ui from "@/components/ui.module.css";
 import { acceptInvitation } from "../../auth/actions";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Welcome", referrer: "no-referrer" };
 
@@ -32,9 +33,9 @@ export default async function InvitationPage({
   if (error) {
     return (
       <AuthPage title="We couldn't open this invitation">
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {ERRORS[error] ?? ERRORS.invalid}
-        </p>
+        </Alert>
         <a href="/signin" className={ui.secondary}>
           Go to sign in
         </a>

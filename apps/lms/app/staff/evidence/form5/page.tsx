@@ -9,6 +9,7 @@ import { CommsError } from "@/lib/server/comms";
 import { packSamples } from "@/lib/server/evidencePack";
 import { requirePage } from "@/lib/server/page";
 import { listQualifications, readiness } from "@/lib/server/readiness";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Form 5 readiness" };
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function EvidenceForm5Page({
         <a href="/staff/evidence">Evidence</a> › Form 5 readiness
       </p>
       <QualificationPicker title="Form 5 readiness" qualifications={quals} selected={qualificationId} />
-      <p className={ui.bannerInfo}>
+      <Alert tone="info">
         {isAdmin ? (
           <>
             Read-only view, as the external evaluator sees it. Edit references on <a href="/admin/form5">Admin → Form 5 readiness</a>.
@@ -58,7 +59,7 @@ export default async function EvidenceForm5Page({
         ) : (
           "Read-only evaluator access. Status is worked out from live LMS data each time this page opens."
         )}
-      </p>
+      </Alert>
       <p className={ui.muted}>
         {r.qualification.title} ({r.qualification.code}, NQF {r.qualification.nqfLevel}) · checked {dateFmt.format(r.generatedAt)}
       </p>

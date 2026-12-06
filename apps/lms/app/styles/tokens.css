@@ -92,6 +92,12 @@
   --color-success: #157347; /* 5.4:1 on page */
   --color-danger: #b02a37; /* 6.0:1 on page */
   --color-warning: #8a5a00;
+  /* Alerts (MUI "standard" look, 2026-12-06): pale tint of the tone behind,
+     dark shade of the tone for text, the tone itself for the icon. */
+  --color-info: #1565c0;
+  --alert-bg-amount: 10%;
+  --alert-text-amount: 62%;
+  --alert-mix: #000000;
 
   color-scheme: light;
 }
@@ -126,6 +132,10 @@
   --color-success: #8dc26a;
   --color-danger: #f08a80;
   --color-warning: #e0b04a;
+  --color-info: #90caf9;
+  --alert-bg-amount: 14%;
+  --alert-text-amount: 40%;
+  --alert-mix: #ffffff;
   color-scheme: dark;
 }
 
@@ -151,6 +161,12 @@
   --color-success: #157347;
   --color-danger: #b02a37;
   --color-warning: #8a5a00;
+  /* Alerts (MUI "standard" look, 2026-12-06): pale tint of the tone behind,
+     dark shade of the tone for text, the tone itself for the icon. */
+  --color-info: #1565c0;
+  --alert-bg-amount: 10%;
+  --alert-text-amount: 62%;
+  --alert-mix: #000000;
   color-scheme: light;
   background: var(--color-bg);
   color: var(--color-text);
@@ -178,21 +194,44 @@
   --color-success: #8dc26a;
   --color-danger: #f08a80;
   --color-warning: #e0b04a;
+  --color-info: #90caf9;
+  --alert-bg-amount: 14%;
+  --alert-text-amount: 40%;
+  --alert-mix: #ffffff;
   color-scheme: dark;
   background: var(--color-bg);
   color: var(--color-text);
 }
 
-/* Reading text size (Display menu S / M / L / XL = 16 / 18 / 20 / 22 px). */
+/*
+ * Display menu text size. Reading text S / M / L / XL = 16 / 18 / 20 / 22 px;
+ * interface text follows it (15 / 16 / 18 / 20 px, small text in step), so the
+ * whole screen grows, not only lesson text (design.md §14, 2026-12-06).
+ * The shell sets its own font-size: body's was resolved from :root.
+ */
+[data-text-size] {
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
+}
 [data-text-size="s"] {
   --text-base: 1.6rem;
+  --text-ui: 1.5rem;
+  --text-sm: 1.4rem;
 }
 [data-text-size="m"] {
   --text-base: 1.8rem;
 }
 [data-text-size="l"] {
   --text-base: 2rem;
+  --text-ui: 1.8rem;
+  --leading-ui: 2.6rem;
+  --text-sm: 1.65rem;
+  --leading-sm: 2.4rem;
 }
 [data-text-size="xl"] {
   --text-base: 2.2rem;
+  --text-ui: 2rem;
+  --leading-ui: 2.8rem;
+  --text-sm: 1.8rem;
+  --leading-sm: 2.6rem;
 }

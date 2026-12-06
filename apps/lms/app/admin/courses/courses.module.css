@@ -191,29 +191,39 @@
   color: var(--color-danger);
 }
 
-/* ---- Add / rename / delete topic dialog ---- */
-
-.dialog {
-  width: min(48rem, calc(100vw - 3.2rem));
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-overlay);
-}
-
-.dialog::backdrop {
-  background: color-mix(in srgb, var(--color-text) 40%, transparent);
-}
-
-.dialog > h2 {
-  margin: 0 0 var(--space-4);
-}
-
-.dialogActions {
+/* Topics inside the Topics dialog (design.md §14, 2026-12-06). */
+.panelBare {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-3);
+}
+
+.panelBareActions {
+  display: flex;
   justify-content: flex-end;
+}
+
+/* Each view (topic list, add / rename / delete form) eases in when it swaps
+   in. Reduced motion: globals.css cuts animations to near zero. */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  animation: view-in 180ms ease-out;
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+/* One course table per topic, in the topics' order. */
+.topicGroup {
+  margin-top: var(--space-6);
+}
+
+.topicGroup > h2 {
+  margin: 0 0 var(--space-3);
 }

@@ -7,6 +7,7 @@ import ui from "@/components/ui.module.css";
 import { AssessmentError } from "@/lib/server/assessments";
 import { getReplay } from "@/lib/server/marking";
 import { requirePage } from "@/lib/server/page";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Attempt replay" };
 
@@ -28,9 +29,9 @@ export default async function ReplayPage({ params }: { params: Promise<{ attempt
   return (
     <div className={ui.stack}>
       {evaluator ? (
-        <p className={ui.bannerInfo} role="note">
+        <Alert tone="info" role="note">
           Read-only evaluator access.
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.spread}>
         <h1 className={ui.h1} style={{ margin: 0 }}>

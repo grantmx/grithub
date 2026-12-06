@@ -10,6 +10,7 @@ import {
 import type { BackupLogRow } from "@/lib/server/backup";
 import type { Readiness, ReadinessItem } from "@/lib/server/readiness";
 import styles from "./form5.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 /**
  * Form 5 readiness table (design.md §14, 2026-11-09, approved layout):
@@ -365,9 +366,9 @@ export function PackForm({
           <span className={ui.label}>To</span>
           <input type="date" name="to" className={ui.input} defaultValue={to} />
         </label>
-        <button type="submit" className={ui.button}>
+        <SubmitButton type="submit" className={ui.button}>
           Download evidence pack (PDF)
-        </button>
+        </SubmitButton>
       </div>
       <p className={styles.muted}>
         One PDF: readiness snapshot, assessment schedule, a sample randomised
@@ -412,9 +413,9 @@ export function QualificationPicker({
           </option>
         ))}
       </select>
-      <button type="submit" className={ui.secondary}>
+      <SubmitButton type="submit" className={ui.secondary}>
         Show
-      </button>
+      </SubmitButton>
     </form>
   );
 }

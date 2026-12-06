@@ -9,6 +9,7 @@ import {
 import type { CatalogueCourse } from "@/lib/server/catalogue";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 /**
  * One course card on Learn and Home's Featured row (design.md §14,
@@ -91,13 +92,13 @@ export function CourseCard({
           // One tap: enrols on the course's open cohort (ADR-022), then opens it.
           <form action={enrolAction} className={styles.cardActionForm}>
             <input type="hidden" name="qualificationId" value={c.id} />
-            <button
+            <SubmitButton
               type="submit"
               className={styles.actionLink}
               aria-describedby={titleId}
             >
               Enrol
-            </button>
+            </SubmitButton>
           </form>
         ) : (
           <InterestControl c={c} titleId={titleId} />
@@ -128,24 +129,24 @@ function InterestControl({
             Interested
           </span>
           <input type="hidden" name="interested" value="0" />
-          <button
+          <SubmitButton
             type="submit"
             className={styles.actionLink}
             aria-label={`Remove your interest in ${c.title}`}
           >
             Remove
-          </button>
+          </SubmitButton>
         </>
       ) : (
         <>
           <input type="hidden" name="interested" value="1" />
-          <button
+          <SubmitButton
             type="submit"
             className={styles.actionLink}
             aria-describedby={titleId}
           >
             I&apos;m interested
-          </button>
+          </SubmitButton>
         </>
       )}
     </form>

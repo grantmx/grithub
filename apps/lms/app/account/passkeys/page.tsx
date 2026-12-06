@@ -7,6 +7,8 @@ import { needsPasskey, safeNext } from "@/lib/access";
 import { listPasskeys } from "@/lib/server/auth";
 import { requirePage } from "@/lib/server/page";
 import { revokePasskey, signOut } from "../actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Passkeys" };
 
@@ -33,33 +35,33 @@ export default async function PasskeysPage({
   return (
     <AuthPage title="Your passkeys">
       {sp.required ? (
-        <p role="alert" className={ui.bannerInfo}>
+        <Alert role="alert" tone="info">
           This area is for marking, moderation or administration, which need a
           passkey on your account. Add one to continue.
-        </p>
+        </Alert>
       ) : null}
       {sp.prompt === "1" ? (
-        <p className={ui.bannerInfo}>
+        <Alert tone="info">
           You&apos;re signed in. Add a passkey so next time you can sign in with
           your fingerprint, face or screen lock.
-        </p>
+        </Alert>
       ) : null}
       {sp.prompt === "recovery" ? (
-        <p className={ui.bannerInfo}>
+        <Alert tone="info">
           Your account has been recovered and your old passkeys were removed.
           Add a passkey on this device now.
-        </p>
+        </Alert>
       ) : null}
       {sp.error === "last_passkey" ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           Your role needs at least one passkey. Add another passkey before
           removing this one.
-        </p>
+        </Alert>
       ) : null}
       {sp.revoked ? (
-        <p className={ui.bannerSuccess}>
+        <Alert tone="success">
           Passkey removed. It can no longer be used to sign in.
-        </p>
+        </Alert>
       ) : null}
 
       {passkeys.length > 0 ? (
@@ -81,13 +83,13 @@ export default async function PasskeysPage({
                 </div>
                 <form action={revokePasskey}>
                   <input type="hidden" name="passkeyId" value={p.id} />
-                  <button
+                  <SubmitButton
                     type="submit"
                     className={ui.textButton}
                     aria-label={`Remove passkey ${p.deviceLabel}`}
                   >
                     Remove
-                  </button>
+                  </SubmitButton>
                 </form>
               </div>
             </li>
@@ -110,9 +112,9 @@ export default async function PasskeysPage({
           Done
         </a>
         <form action={signOut}>
-          <button type="submit" className={ui.textButton}>
+          <SubmitButton type="submit" className={ui.textButton}>
             Sign out
-          </button>
+          </SubmitButton>
         </form>
       </div>
     </AuthPage>

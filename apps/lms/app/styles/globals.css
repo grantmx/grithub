@@ -71,6 +71,16 @@ a {
   top: var(--space-4);
 }
 
+/* A button whose action is running (SubmitButton): lighter fade than a plain
+   disabled button so its spinner stays visible. */
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+button[aria-busy="true"]:disabled {
+  opacity: 0.85;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -7,6 +7,8 @@ import { safeNext } from "@/lib/access";
 import { AssessmentError } from "@/lib/server/assessments";
 import { getQuestionForEdit } from "@/lib/server/authoring";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "New question version" };
 
@@ -52,15 +54,15 @@ export default async function QuestionVersionPage({
         . Papers already written keep the version they were served.
       </p>
       {versioned ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           New version saved. It is used for new papers once an assessor and then a moderator approve it.
           {warnings ? ` Check: ${warnings}` : ""}
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
       <form action={newVersionAction} className={ui.stack}>
         <input type="hidden" name="questionId" value={questionId} />
@@ -201,9 +203,9 @@ export default async function QuestionVersionPage({
             Shown after practice assessments.
           </p>
         </div>
-        <button type="submit" className={ui.button}>
+        <SubmitButton type="submit" className={ui.button}>
           Save as v{q.version.versionNo + 1}
-        </button>
+        </SubmitButton>
       </form>
     </div>
   );

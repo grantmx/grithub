@@ -18,6 +18,7 @@ import {
 } from "@/lib/server/announcements";
 import { staffCohorts } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Announcements" };
 export const dynamic = "force-dynamic";
@@ -100,9 +101,9 @@ export default async function AnnouncementsPage({
           have chosen instant emails.
         </p>
         <div>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             Post announcement
-          </button>
+          </SubmitButton>
         </div>
       </form>
 
@@ -138,9 +139,9 @@ export default async function AnnouncementsPage({
                   name="pinned"
                   value={a.pinnedAt ? "0" : "1"}
                 />
-                <button type="submit" className={ui.textButton}>
+                <SubmitButton type="submit" className={ui.textButton}>
                   {a.pinnedAt ? "Unpin" : "Pin to top"}
-                </button>
+                </SubmitButton>
               </form>
             </li>
           ))}

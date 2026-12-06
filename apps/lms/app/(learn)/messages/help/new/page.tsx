@@ -9,6 +9,7 @@ import { PageHero } from "@/components/PageHero";
 import { learnerCohorts } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 import { CATEGORY_LABEL, TICKET_CATEGORIES } from "@/lib/server/tickets";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Ask for help" };
 
@@ -99,9 +100,9 @@ export default async function NewTicketPage({
           </span>
         </label>
         <div className={styles.actions}>
-          <button type="submit" className={learn.button}>
+          <SubmitButton type="submit" className={learn.button}>
             <Icon name="send" /> Send
-          </button>
+          </SubmitButton>
         </div>
       </form>
       </section>

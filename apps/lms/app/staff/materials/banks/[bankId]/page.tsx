@@ -5,6 +5,7 @@ import ui from "@/components/ui.module.css";
 import { AssessmentError } from "@/lib/server/assessments";
 import { getBankMaterials } from "@/lib/server/materials";
 import { requirePage } from "@/lib/server/page";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Question bank" };
 
@@ -27,9 +28,9 @@ export default async function BankMaterialsPage({ params }: { params: Promise<{ 
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {b.bank.curriculumComponentRef} · {b.bank.title}
       </h1>
-      <p className={ui.bannerInfo} role="note">
+      <Alert tone="info" role="note">
         Read-only.
-      </p>
+      </Alert>
       <QuestionVersions questions={b.questions} />
     </div>
   );

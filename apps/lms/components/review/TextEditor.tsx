@@ -5,6 +5,8 @@ import { type TextEditState, saveTextAction } from "@/app/staff/content-review/a
 import ui from "@/components/ui.module.css";
 import { Markdown, validateMarkdown } from "@/lib/markdown";
 import styles from "./review.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 /**
  * Lesson-text editor (design.md §14, 2026-12-03): Markdown on the left, a live
@@ -35,9 +37,9 @@ export function TextEditor({
       <input type="hidden" name="itemId" value={itemId} />
       <input type="hidden" name="back" value={back} />
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.field}>
         <label htmlFor="title" className={ui.label}>
@@ -80,9 +82,9 @@ export function TextEditor({
         </ul>
       ) : null}
       <div className={ui.row}>
-        <button type="submit" className={ui.button} disabled={pending || !changed || issues.length > 0}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending || !changed || issues.length > 0}>
           {pending ? "Saving…" : `Save as version ${version + 1}`}
-        </button>
+        </SubmitButton>
         <a href={back} className={ui.textButton}>
           Cancel
         </a>

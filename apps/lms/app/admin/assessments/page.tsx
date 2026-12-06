@@ -3,6 +3,8 @@ import { createBlueprintAction } from "@/app/admin/assess-actions";
 import ui from "@/components/ui.module.css";
 import { knowledgeModules, listBlueprints } from "@/lib/server/authoring";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Assessments" };
 
@@ -27,9 +29,9 @@ export default async function AssessmentsAdminPage({
         <a href="/admin/assessments/coverage">Coverage report</a>
       </div>
       {error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.tableWrap}>
         <table className={ui.table}>
@@ -165,9 +167,9 @@ export default async function AssessmentsAdminPage({
         <p className={ui.hint}>
           Default attempts: summative 2 (1 + 1 reassessment), formative 3.
         </p>
-        <button type="submit" className={ui.button}>
+        <SubmitButton type="submit" className={ui.button}>
           Create draft
-        </button>
+        </SubmitButton>
       </form>
     </>
   );

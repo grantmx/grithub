@@ -8,6 +8,7 @@ import ui from "@/components/ui.module.css";
 import { CommsError } from "@/lib/server/comms";
 import { listBoardThreads } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Discussion board" };
 export const dynamic = "force-dynamic";
@@ -123,9 +124,9 @@ export default async function BoardPage({
           Learners in the cohort are notified. Text and links only.
         </p>
         <div>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             Start discussion
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </div>

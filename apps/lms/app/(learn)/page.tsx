@@ -24,6 +24,8 @@ import {
 import { nextSessions } from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
 import hero from "public/assets/group-students-watching-online-webinar.png";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", {
   weekday: "short",
@@ -162,10 +164,10 @@ export default async function HomePage({
       </section>
 
       {actor.activePasskeys === 0 ? (
-        <p className={ui.bannerInfo}>
+        <Alert tone="info">
           Sign in faster next time:{" "}
           <a href="/account/passkeys">add a passkey</a>.
-        </p>
+        </Alert>
       ) : null}
 
       <CourseSearch topics={catalogueTopics(catalogue)} />
@@ -289,13 +291,13 @@ export default async function HomePage({
                         value={c.id}
                       />
                       <input type="hidden" name="interested" value="0" />
-                      <button
+                      <SubmitButton
                         type="submit"
                         className={home.pill}
                         aria-label={`Remove your interest in ${c.title}`}
                       >
                         Remove
-                      </button>
+                      </SubmitButton>
                     </form>
                   }
                 />

@@ -12,6 +12,8 @@ import styles from "@/components/profile/profile.module.css";
 import ui from "@/components/ui.module.css";
 import type { CodeLists, ProfileValues } from "@/lib/qctoProfile";
 import { type AdminProfileState, saveLearnerProfile } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 /**
  * All profile groups on one page (design gate: dense staff layout + Save).
@@ -54,9 +56,9 @@ export function AdminProfileForm({
         labels={FIELD_LABELS}
       />
       {state.success ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           {state.success}
-        </p>
+        </Alert>
       ) : null}
       <input type="hidden" name="userId" value={userId} />
       <h2 className={styles.groupTitle}>About the learner</h2>
@@ -72,9 +74,9 @@ export function AdminProfileForm({
       <h2 className={styles.groupTitle}>Background</h2>
       <BackgroundFields values={v} lists={lists} errors={errors} />
       <div className={ui.row}>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           {pending ? "Saving…" : "Save"}
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );

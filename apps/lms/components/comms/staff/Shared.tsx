@@ -1,18 +1,20 @@
 import ui from "@/components/ui.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 /** Result line after a form post (?done= / ?error=). TODO(copy): wording from GRIT Hub. */
 export function StatusBanner({ done, error, messages }: { done?: string; error?: string; messages: Record<string, string> }) {
   return (
     <>
       {done && messages[done] ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           {messages[done]}
-        </p>
+        </Alert>
       ) : null}
       {error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
     </>
   );
@@ -48,9 +50,9 @@ export function CohortPicker({
           </option>
         ))}
       </select>
-      <button type="submit" className={ui.secondary}>
+      <SubmitButton type="submit" className={ui.secondary}>
         Show
-      </button>
+      </SubmitButton>
     </form>
   );
 }

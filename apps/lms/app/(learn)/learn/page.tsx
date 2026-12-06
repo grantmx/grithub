@@ -4,7 +4,6 @@ import { ProgrammeCard } from "@/components/learn/ProgrammeCard";
 import styles from "@/components/learn/learn.module.css";
 import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
-import ui from "@/components/ui.module.css";
 import {
   catalogueTopics,
   filterCatalogue,
@@ -12,6 +11,7 @@ import {
 } from "@/lib/server/catalogue";
 import { listProgrammes } from "@/lib/server/learning";
 import { requirePage } from "@/lib/server/page";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Learn" };
 
@@ -85,17 +85,17 @@ export default async function LearnPage({
           </p>
         </div>
         {interest === "error" ? (
-          <p className={ui.bannerError} role="alert">
+          <Alert tone="error" role="alert">
             We couldn&apos;t save that. The course may have closed. Please try
             again.
-          </p>
+          </Alert>
         ) : null}
         {enrol === "error" ? (
           // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
-          <p className={ui.bannerError} role="alert">
+          <Alert tone="error" role="alert">
             We couldn&apos;t enrol you. The course may have closed or isn&apos;t
             open for enrolment yet.
-          </p>
+          </Alert>
         ) : null}
         {topics.length > 1 ? (
           <nav aria-label="Topics">

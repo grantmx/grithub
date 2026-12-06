@@ -3,6 +3,7 @@ import styles from "@/components/assess/staff.module.css";
 import ui from "@/components/ui.module.css";
 import { listMaterials } from "@/lib/server/materials";
 import { requirePage } from "@/lib/server/page";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Assessment materials" };
 
@@ -18,10 +19,10 @@ export default async function MaterialsPage() {
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Assessment materials
       </h1>
-      <p className={ui.bannerInfo} role="note">
+      <Alert tone="info" role="note">
         Read-only. Question versions, answer keys and rubrics exactly as authored. Assessors create new versions; flag issues in your
         moderation comments.
-      </p>
+      </Alert>
       {mods.length === 0 ? <p className={ui.muted}>No knowledge modules in your cohorts yet.</p> : null}
       {mods.map((m) => (
         <section key={m.id} className={styles.panel} aria-labelledby={`m-${m.id}`}>

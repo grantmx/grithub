@@ -14,20 +14,22 @@ import {
   setModerationRateAction,
   startRecoveryAction,
 } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 function Status({ state }: { state: FormState }) {
   if (state.error) {
     return (
-      <p role="alert" className={ui.bannerError}>
+      <Alert role="alert" tone="error">
         {state.error}
-      </p>
+      </Alert>
     );
   }
   if (state.success) {
     return (
-      <p role="status" className={ui.bannerSuccess}>
+      <Alert role="status" tone="success">
         {state.success}
-      </p>
+      </Alert>
     );
   }
   return null;
@@ -66,9 +68,9 @@ export function CreateCohortDialog({
       ) : null}
       {done ? (
         // Full width, so it wraps below the heading row.
-        <p role="status" className={ui.bannerSuccess} style={{ flexBasis: "100%", margin: 0 }}>
+        <Alert role="status" tone="success" style={{ flexBasis: "100%", margin: 0 }}>
           {done}
-        </p>
+        </Alert>
       ) : null}
       {open ? (
         <Dialog title="Create a cohort" onClose={() => setOpen(false)}>
@@ -102,9 +104,9 @@ function CreateCohortForm({
   return (
     <form action={action} className={ui.stack}>
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.field}>
         <label className={ui.label} htmlFor="qualificationId">
@@ -167,9 +169,9 @@ function CreateCohortForm({
         <button type="button" className={ui.secondary} onClick={onCancel}>
           Cancel
         </button>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           {pending ? "Creating…" : "Create cohort"}
-        </button>
+        </SubmitButton>
       </DialogActions>
     </form>
   );
@@ -206,9 +208,9 @@ export function ModerationRateForm({
         required
       />
       <span aria-hidden="true">%</span>
-      <button type="submit" className={ui.secondary} disabled={pending}>
+      <SubmitButton type="submit" className={ui.secondary} disabled={pending}>
         Save
-      </button>
+      </SubmitButton>
       {state.error ? (
         <span role="alert" className={ui.statusBad}>
           {state.error}
@@ -257,9 +259,9 @@ export function InviteLearnerForm({ cohortId }: { cohortId: string }) {
         />
       </div>
       <div>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           Send invitation
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );
@@ -307,12 +309,12 @@ export function ImportLearners({
   if (state.stage === "done") {
     return (
       <div className={ui.stack}>
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success" stay>
           Imported {state.imported} learner{state.imported === 1 ? "" : "s"}{" "}
           into {cohortName}; {state.invited} invitation
           {state.invited === 1 ? "" : "s"} sent. {state.skipped} row
           {state.skipped === 1 ? "" : "s"} skipped.
-        </p>
+        </Alert>
         <a className={ui.secondary} href={`/admin/people?cohort=${cohortId}`}>
           Back to people
         </a>
@@ -337,14 +339,15 @@ export function ImportLearners({
           >
             Cancel
           </button>
-          <button
+          <SubmitButton
             type="button"
             className={ui.button}
-            disabled={pending || ready === 0}
+            pending={pending}
+            disabled={ready === 0}
             onClick={() => confirm(state.csv)}
           >
             Import {ready} learner{ready === 1 ? "" : "s"} and send invites
-          </button>
+          </SubmitButton>
         </div>
       </div>
     );
@@ -353,9 +356,9 @@ export function ImportLearners({
   return (
     <div className={ui.stack} style={{ maxWidth: "76.8rem" }}>
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <p className={ui.hint}>
         CSV with a header row containing <code>name</code> and{" "}
@@ -386,14 +389,15 @@ export function ImportLearners({
         />
       </div>
       <div>
-        <button
+        <SubmitButton
           type="button"
           className={ui.button}
-          disabled={pending || !csv.trim()}
+          pending={pending}
+          disabled={!csv.trim()}
           onClick={preview}
         >
           Check file
-        </button>
+        </SubmitButton>
       </div>
     </div>
   );
@@ -479,15 +483,15 @@ export function RecoveryForm({
           Saved in the audit log.
         </p>
       </div>
-      <p className={ui.bannerInfo}>
+      <Alert tone="info">
         This revokes <strong>all</strong> of their passkeys, signs them out
         everywhere, and emails a single-use recovery link that expires in 30
         minutes.
-      </p>
+      </Alert>
       <div>
-        <button type="submit" className={ui.danger} disabled={pending}>
+        <SubmitButton type="submit" className={ui.danger} disabled={pending}>
           Start recovery
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );

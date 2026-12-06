@@ -17,6 +17,7 @@ import { LINK_HOST_SUMMARY, MAX_EVIDENCE_ITEMS } from "@/lib/evidenceRules";
 import { LearningError } from "@/lib/server/learning";
 import { requirePage } from "@/lib/server/page";
 import { getBriefPage, PracticalError } from "@/lib/server/practical";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Practical task" };
 export const dynamic = "force-dynamic";
@@ -192,9 +193,9 @@ export default async function BriefPage({
                   <form action={removeEvidenceAction}>
                     <input type="hidden" name="evidenceId" value={e.id} />
                     <input type="hidden" name="back" value={path} />
-                    <button type="submit" className={styles.secondary}>
+                    <SubmitButton type="submit" className={styles.secondary}>
                       Remove
-                    </button>
+                    </SubmitButton>
                   </form>
                 </li>
               ))}
@@ -234,9 +235,9 @@ export default async function BriefPage({
                   required
                 />
               </div>
-              <button type="submit" className={styles.secondary}>
+              <SubmitButton type="submit" className={styles.secondary}>
                 Add link
-              </button>
+              </SubmitButton>
             </div>
             <span className={styles.hint}>
               {LINK_HOST_SUMMARY}. Make sure the link isn&apos;t private.
@@ -265,13 +266,13 @@ export default async function BriefPage({
                 <span>Assessors and moderators can open my links.</span>
               </label>
             ) : null}
-            <button
+            <SubmitButton
               type="submit"
               className={styles.button}
               disabled={b.draft.evidence.length === 0}
             >
               Submit for assessment
-            </button>
+            </SubmitButton>
             <p className={styles.hint}>
               You can&apos;t change it after submitting.
             </p>
@@ -347,9 +348,9 @@ export default async function BriefPage({
                             You can appeal until{" "}
                             {dateFmt.format(h.result.appeal.closesAt)}.
                           </p>
-                          <button type="submit" className={styles.secondary}>
+                          <SubmitButton type="submit" className={styles.secondary}>
                             Send appeal
-                          </button>
+                          </SubmitButton>
                         </form>
                       </details>
                     ) : h.result.appeal.state === "submitted" ? (

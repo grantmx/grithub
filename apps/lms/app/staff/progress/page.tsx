@@ -5,6 +5,7 @@ import { riskText } from "@/lib/comms";
 import { cohortRisk } from "@/lib/server/atRisk";
 import { requirePage } from "@/lib/server/page";
 import { listCohortLearners, listReportCohorts } from "@/lib/server/reports";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Learner progress" };
 
@@ -58,9 +59,9 @@ export default async function ProgressPage({
             </option>
           ))}
         </select>
-        <button type="submit" className={ui.secondary}>
+        <SubmitButton type="submit" className={ui.secondary}>
           Show
-        </button>
+        </SubmitButton>
       </form>
       <p className={ui.muted}>{cohort.qualificationTitle}</p>
       <div className={ui.tableWrap}>

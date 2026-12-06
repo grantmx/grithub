@@ -14,6 +14,8 @@ import ui from "@/components/ui.module.css";
 import { AssessmentError } from "@/lib/server/assessments";
 import { requirePage } from "@/lib/server/page";
 import { getRegister, type AttendanceStatus } from "@/lib/server/register";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Register" };
 export const dynamic = "force-dynamic";
@@ -78,19 +80,19 @@ export default async function RegisterPage({
         · {reg.rows.length} learners · {present} present
       </p>
       {sp.done && DONE[sp.done] ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           {DONE[sp.done]}
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
       {signed ? (
-        <p className={ui.bannerInfo}>
+        <Alert tone="info">
           Signed off by {reg.signoff!.signedBy} at {timeFmt.format(reg.signoff!.signedAt)}. The register is final.
-        </p>
+        </Alert>
       ) : null}
 
       <ul className={styles.register}>
@@ -102,7 +104,7 @@ export default async function RegisterPage({
               <input type="hidden" name="enrolmentId" value={row.enrolmentId} />
               <input type="hidden" name="back" value={path} />
               {STATUSES.map((s) => (
-                <button
+                <SubmitButton
                   key={s.value}
                   type="submit"
                   name="status"
@@ -112,7 +114,7 @@ export default async function RegisterPage({
                   disabled={signed}
                 >
                   {s.label}
-                </button>
+                </SubmitButton>
               ))}
             </form>
             <form action={idCheckAction} className={styles.inlineForm}>
@@ -120,14 +122,14 @@ export default async function RegisterPage({
               <input type="hidden" name="enrolmentId" value={row.enrolmentId} />
               <input type="hidden" name="back" value={path} />
               <input type="hidden" name="verified" value={row.idVerified ? "0" : "1"} />
-              <button
+              <SubmitButton
                 type="submit"
                 className={styles.chipButton}
                 aria-pressed={row.idVerified}
                 disabled={signed || !(row.status === "present" || row.status === "late")}
               >
                 {row.idVerified ? "☑ ID checked" : "☐ ID checked"}
-              </button>
+              </SubmitButton>
             </form>
             {row.papers.map((p, i) => {
               const s = reg.schedules[i]!;
@@ -146,9 +148,9 @@ export default async function RegisterPage({
                       <input type="hidden" name="scheduleId" value={p.scheduleId} />
                       <input type="hidden" name="enrolmentId" value={row.enrolmentId} />
                       <input type="hidden" name="back" value={path} />
-                      <button type="submit" className={ui.button}>
+                      <SubmitButton type="submit" className={ui.button}>
                         Open paper
-                      </button>
+                      </SubmitButton>
                     </form>
                   ) : p.state === "locked" && !signed ? (
                     <span className={ui.hint}>Mark present and check ID to open the paper.</span>
@@ -161,9 +163,9 @@ export default async function RegisterPage({
                           <input type="hidden" name="attemptId" value={p.attemptId} />
                           <input type="hidden" name="paused" value={p.state === "paused" ? "0" : "1"} />
                           <input type="hidden" name="back" value={path} />
-                          <button type="submit" className={ui.textButton}>
+                          <SubmitButton type="submit" className={ui.textButton}>
                             {p.state === "paused" ? "Resume (moves the end time on)" : "Pause (stops the clock)"}
-                          </button>
+                          </SubmitButton>
                         </form>
                         <form action={extraTimeAction} className={styles.inlineForm}>
                           <input type="hidden" name="attemptId" value={p.attemptId} />
@@ -180,9 +182,9 @@ export default async function RegisterPage({
                             defaultValue={10}
                             className={styles.smallInput}
                           />
-                          <button type="submit" className={ui.textButton}>
+                          <SubmitButton type="submit" className={ui.textButton}>
                             Add extra time
-                          </button>
+                          </SubmitButton>
                         </form>
                       </div>
                     </details>
@@ -206,9 +208,9 @@ export default async function RegisterPage({
                       <input type="hidden" name="scheduleId" value={o.scheduleId} />
                       <input type="hidden" name="enrolmentId" value={row.enrolmentId} />
                       <input type="hidden" name="back" value={path} />
-                      <button type="submit" className={ui.button}>
+                      <SubmitButton type="submit" className={ui.button}>
                         Mark observation
-                      </button>
+                      </SubmitButton>
                     </form>
                   ) : o.state === "not_started" && !signed ? (
                     <span className={ui.hint}>Mark present and check ID to start.</span>
@@ -232,9 +234,9 @@ export default async function RegisterPage({
               checks can&apos;t change.
             </span>
           </label>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             Sign off register
-          </button>
+          </SubmitButton>
         </form>
       ) : null}
     </div>

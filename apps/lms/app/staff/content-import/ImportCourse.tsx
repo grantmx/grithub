@@ -14,6 +14,8 @@ import {
 import type { Finding } from "@/lib/contentImport/text";
 import type { EntityCount } from "@/lib/server/contentImport";
 import type { ImportState } from "@/lib/server/contentImportRun";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 type Mode = "check" | "import";
 type StepState = Partial<Record<ImportStep, ImportProgress>>;
@@ -322,7 +324,7 @@ export function ImportCourse({
     const listed = existing?.status === "active" && !existing.archived;
     return (
       <div className={ui.stack}>
-        <p className={ui.bannerSuccess} role="status">
+        <Alert tone="success" stay role="status">
           Saved {summary.title}
           {existing ? " (update)" : ""} as a draft. Everything new or changed
           stays a draft until{" "}
@@ -332,7 +334,7 @@ export function ImportCourse({
           {counts.keptLmsEdits > 0
             ? ` ${counts.keptLmsEdits} item(s) edited in the LMS were kept.`
             : ""}
-        </p>
+        </Alert>
         <p>
           <a href="/staff/content-review">Open Content review</a>
         </p>
@@ -418,14 +420,15 @@ export function ImportCourse({
 
         <p className={ui.hint}>Nothing has been saved yet.</p>
         <div className={ui.row}>
-          <button
+          <SubmitButton
             type="button"
             className={ui.button}
-            disabled={blocked || pending}
+            pending={pending}
+            disabled={blocked}
             onClick={() => send("import")}
           >
             {pending ? "Saving…" : existing ? "Save update as draft" : "Save as draft"}
-          </button>
+          </SubmitButton>
           <button
             type="button"
             className={ui.secondary}
@@ -442,9 +445,9 @@ export function ImportCourse({
   return (
     <div className={ui.stack}>
       {state.error ? (
-        <p className={ui.bannerError} role="alert">
+        <Alert tone="error" role="alert">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <p>
         Choose the course folder Claude produced (for example
@@ -480,14 +483,15 @@ export function ImportCourse({
         </p>
       ) : null}
       <div>
-        <button
+        <SubmitButton
           type="button"
           className={ui.button}
-          disabled={!picked || pending}
+          pending={pending}
+          disabled={!picked}
           onClick={() => send("check")}
         >
           {pending ? "Checking…" : "Check package"}
-        </button>
+        </SubmitButton>
       </div>
       <PackageHelp />
     </div>

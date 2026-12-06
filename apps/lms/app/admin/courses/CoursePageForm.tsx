@@ -9,12 +9,17 @@ import ui from "@/components/ui.module.css";
 import { courseCoverPath } from "@/lib/courseOffer";
 import { Markdown, validateMarkdown } from "@/lib/markdown";
 import styles from "./courses.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 const OVERVIEW_MAX = 20_000;
 const ALT_MAX = 200;
 const SUBTITLE_MAX = 120;
 
-type Status = { ok: true; message: string } | { ok: false; error: string } | null;
+type Status =
+  | { ok: true; message: string }
+  | { ok: false; error: string }
+  | null;
 
 /**
  * Admin → Courses → Edit, under the course's topic and description (design.md
@@ -51,9 +56,12 @@ export function CoursePageForm({
   const [paid, setPaid] = useState(course.priceCents !== null);
 
   // Free the local preview of a chosen file.
-  useEffect(() => () => {
-    if (chosen) URL.revokeObjectURL(chosen);
-  }, [chosen]);
+  useEffect(
+    () => () => {
+      if (chosen) URL.revokeObjectURL(chosen);
+    },
+    [chosen],
+  );
 
   const hasImage = Boolean(chosen) || (Boolean(course.cover) && !remove);
 
@@ -68,14 +76,22 @@ export function CoursePageForm({
         headers: { Accept: "application/json" },
       });
       const data = (await res.json().catch(() => null)) as Status;
-      setStatus(data ?? { ok: false, error: "Something went wrong. Nothing was saved." });
+      setStatus(
+        data ?? {
+          ok: false,
+          error: "Something went wrong. Nothing was saved.",
+        },
+      );
       if (data?.ok) {
         setChosen(null);
         setRemove(false);
         router.refresh();
       }
     } catch {
-      setStatus({ ok: false, error: "You seem to be offline. Nothing was saved." });
+      setStatus({
+        ok: false,
+        error: "You seem to be offline. Nothing was saved.",
+      });
     } finally {
       setPending(false);
     }
@@ -102,10 +118,16 @@ export function CoursePageForm({
           <div className={`${learn.cardMedia} ${styles.coverPreview}`}>
             {chosen ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={chosen} alt="Preview of the chosen image, cropped to 16:9" />
+              <img
+                src={chosen}
+                alt="Preview of the chosen image, cropped to 16:9"
+              />
             ) : course.cover && !remove ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={courseCoverPath(id, course.cover.version)} alt={course.cover.alt} />
+              <img
+                src={courseCoverPath(id, course.cover.version)}
+                alt={course.cover.alt}
+              />
             ) : (
               <span className={learn.cardMediaTile} aria-hidden="true">
                 <Icon name="courses" size={40} />
@@ -214,7 +236,10 @@ export function CoursePageForm({
             Headings with ##, lists with -. {overview.length}/{OVERVIEW_MAX}
           </p>
         </div>
-        <section className={review.preview} aria-label={`Overview preview for ${course.title}`}>
+        <section
+          className={review.preview}
+          aria-label={`Overview preview for ${course.title}`}
+        >
           <p className={review.previewLabel}>Preview: as visitors see it</p>
           {preview.trim() ? (
             <Markdown source={preview} />
@@ -268,7 +293,9 @@ export function CoursePageForm({
                 className={ui.input}
                 inputMode="decimal"
                 placeholder="450"
-                defaultValue={course.priceCents ? String(course.priceCents / 100) : ""}
+                defaultValue={
+                  course.priceCents ? String(course.priceCents / 100) : ""
+                }
                 required
                 aria-describedby={`rand-hint-${id}`}
               />
@@ -283,14 +310,21 @@ export function CoursePageForm({
       ) : null}
 
       {status ? (
-        <p role={status.ok ? "status" : "alert"} className={status.ok ? ui.bannerSuccess : ui.bannerError}>
+        <Alert
+          role={status.ok ? "status" : "alert"}
+          tone={status.ok ? "success" : "error"}
+        >
           {status.ok ? status.message : status.error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.row}>
-        <button type="submit" className={ui.secondary} disabled={pending || issues.length > 0}>
+        <SubmitButton
+          type="submit"
+          className={ui.secondary}
+          disabled={pending || issues.length > 0}
+        >
           {pending ? "Saving…" : "Save course page"}
-        </button>
+        </SubmitButton>
       </div>
       <p className={ui.hint}>
         Changes made here are kept when the course is imported again.

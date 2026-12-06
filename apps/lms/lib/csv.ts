@@ -63,7 +63,7 @@ export type ExistingAccount = {
   enrolledInCohort: boolean;
 };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_HEADERS = ["name", "full name", "display name", "display_name"];
 const EMAIL_HEADERS = ["email", "email address", "e-mail"];
 

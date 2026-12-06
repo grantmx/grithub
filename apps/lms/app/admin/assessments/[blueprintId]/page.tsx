@@ -11,6 +11,8 @@ import ui from "@/components/ui.module.css";
 import { AssessmentError } from "@/lib/server/assessments";
 import { getBlueprint } from "@/lib/server/authoring";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Assessment" };
 
@@ -73,18 +75,18 @@ export default async function BlueprintPage({
         · {draft ? "Draft" : "Published (fixed)"}
       </p>
       {sp.done === "published" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Published. Schedule it for a cohort below.
-        </p>
+        </Alert>
       ) : sp.done === "scheduled" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Scheduled.
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
 
       <section className={styles.panel} aria-labelledby="rules-title">
@@ -120,9 +122,9 @@ export default async function BlueprintPage({
                       <form action={removeRuleAction}>
                         <input type="hidden" name="blueprintId" value={bp.id} />
                         <input type="hidden" name="ruleId" value={rule.id} />
-                        <button type="submit" className={ui.textButton}>
+                        <SubmitButton type="submit" className={ui.textButton}>
                           Remove
-                        </button>
+                        </SubmitButton>
                       </form>
                     </td>
                   ) : null}
@@ -162,20 +164,20 @@ export default async function BlueprintPage({
               defaultValue={2}
               className={styles.smallInput}
             />
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Add or update rule
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
         {validation.errors.map((e) => (
-          <p key={e} className={ui.bannerError}>
+          <Alert key={e} tone="error">
             {e}
-          </p>
+          </Alert>
         ))}
         {validation.warnings.map((w) => (
-          <p key={w} className={ui.bannerInfo}>
+          <Alert key={w} tone="info">
             {w}
-          </p>
+          </Alert>
         ))}
         {draft ? (
           <form action={publishAction} className={ui.stack}>
@@ -187,13 +189,13 @@ export default async function BlueprintPage({
                 create a new assessment.
               </span>
             </label>
-            <button
+            <SubmitButton
               type="submit"
               className={ui.button}
               disabled={validation.errors.length > 0}
             >
               Publish
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
       </section>
@@ -346,9 +348,9 @@ export default async function BlueprintPage({
                 </div>
               </div>
             )}
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Add schedule
-            </button>
+            </SubmitButton>
           </form>
         </section>
       ) : null}

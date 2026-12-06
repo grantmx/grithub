@@ -3,6 +3,8 @@ import { createBriefAction } from "@/app/admin/assess-actions";
 import ui from "@/components/ui.module.css";
 import { listBriefs, practicalModules } from "@/lib/server/briefAuthoring";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Practical tasks" };
 
@@ -22,9 +24,9 @@ export default async function PracticalAdminPage({
     <>
       <h1 className={ui.h1}>Practical tasks</h1>
       {error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.tableWrap}>
         <table className={ui.table}>
@@ -160,9 +162,9 @@ export default async function PracticalAdminPage({
             placeholder="2 (1 + 1 reassessment)"
           />
         </div>
-        <button type="submit" className={ui.button}>
+        <SubmitButton type="submit" className={ui.button}>
           Create draft
-        </button>
+        </SubmitButton>
       </form>
     </>
   );

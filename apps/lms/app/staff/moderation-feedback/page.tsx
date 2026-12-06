@@ -4,6 +4,7 @@ import styles from "@/components/assess/staff.module.css";
 import ui from "@/components/ui.module.css";
 import { markFeedbackSeen, moderationFeedback } from "@/lib/server/moderation";
 import { requirePage } from "@/lib/server/page";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Moderation feedback" };
 
@@ -25,14 +26,14 @@ export default async function ModerationFeedbackPage({ searchParams }: { searchP
         Moderation feedback
       </h1>
       {sp.done === "actions_done" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Actions marked done. The moderator can now release the results.
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
       <p className={ui.hint}>
         {rows.length === 0

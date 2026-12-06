@@ -7,7 +7,9 @@ import { Icon } from "./Icon";
 import type { IconName } from "./icons.generated";
 import { NavDrawer } from "./NavDrawer";
 import { NavLink } from "./NavLink";
+import { TextSizeControl } from "./TextSizeControl";
 import styles from "./AppShell.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export type NavItem = {
   href: string;
@@ -24,6 +26,17 @@ export type MenuLink = { href: string; label: string; icon: IconName };
 /** Which part of the LMS the shell is showing (design.md §14, 2026-12-05). */
 export type ShellArea = "learner" | "staff" | "admin";
 
+/**
+ * Wording per area, in one place (design.md §14, 2026-12-06: admin screens
+ * read "Admin", not "Staff"): the top-bar label, the logo link's name and the
+ * sidebar's name.
+ */
+export const AREA_LABELS: Record<ShellArea, { bar: string; home: string; nav: string }> = {
+  learner: { bar: "Learn", home: "GRIT Hub Learning home", nav: "Main" },
+  staff: { bar: "Staff", home: "GRIT Hub Learning staff home", nav: "Staff navigation" },
+  admin: { bar: "Admin", home: "GRIT Hub Learning admin home", nav: "Admin navigation" },
+};
+
 /** Main destinations (design.md §3, §14 2026-11-14). */
 export const LEARNER_NAV: NavItem[] = [
   { href: "/", label: "Dashboard", icon: "home" },
@@ -37,14 +50,6 @@ export const LEARNER_ACCOUNT_NAV: NavItem[] = [
   { href: "/messages/help/new", label: "Help", icon: "help" },
 ];
 
-const SIZES: { value: Preferences["textSize"]; label: string; name: string }[] =
-  [
-    { value: "s", label: "S", name: "Small" },
-    { value: "m", label: "M", name: "Medium" },
-    { value: "l", label: "L", name: "Large" },
-    { value: "xl", label: "XL", name: "Extra large" },
-  ];
-
 /** The learner sidebar: main destinations, then support. */
 export const LEARNER_GROUPS: NavGroup[] = [
   { items: LEARNER_NAV },
@@ -54,7 +59,7 @@ export const LEARNER_GROUPS: NavGroup[] = [
 /**
  * The one shell for learner, staff and admin screens (design.md §14,
  * 2026-12-05: same top bar, sidebar, colours and shadows everywhere; staff
- * and admin keep their own sidebar links, and the bar reads "Staff").
+ * and admin keep their own sidebar links; the bar reads "Staff" or "Admin").
  *
  * Learner shell (design.md §3, §14 2026-11-14 and 2026-12-03): a full-width
  * header (phone ☰, logo, search slot for later, notifications bell, Display
@@ -100,8 +105,9 @@ export function AppShell({
   const dot =
     unread > 0 ? <span className={styles.dot} aria-hidden="true" /> : null;
 
-  const home = area === "learner" ? "/" : area === "admin" ? "/admin" : "/staff";
-  const barLabel = area === "learner" ? "Learn" : "Staff";
+  const home =
+    area === "learner" ? "/" : area === "admin" ? "/admin" : "/staff";
+  const labels = AREA_LABELS[area];
   // Staff sidebars are long: on the icon rail they scroll, and names show as
   // a native tooltip instead of the learner rail's pop-out label.
   const longNav = nav.reduce((n, g) => n + g.items.length, 0) > 8;
@@ -135,11 +141,12 @@ export function AppShell({
     <>
       <a
         href={home}
-        aria-label={area === "learner" ? "GRIT Hub Learning home" : "GRIT Hub Learning staff home"}
+        aria-label={labels.home}
         className={styles.barLogo}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-        <img className={styles.logo} src={logo} alt="" width={250} /> <span>{barLabel}</span>
+        <img className={styles.logo} src={logo} alt="" width={250} />{" "}
+        <span>{labels.bar}</span>
       </a>
       {/* Search goes here later (design.md §14, 2026-11-14). */}
       <div className={styles.barCenter} />
@@ -151,26 +158,7 @@ export function AppShell({
         <span className={styles.srOnly}>{unreadLabel}</span>
       </a>
       <HeaderMenu label="Display" summary={<Icon name="textSize" size={24} />}>
-        <form action={savePreferencesAction}>
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Text size</legend>
-            <div className={styles.segmented}>
-              {SIZES.map((s) => (
-                <button
-                  key={s.value}
-                  type="submit"
-                  name="textSize"
-                  value={s.value}
-                  className={styles.segment}
-                  aria-pressed={prefs.textSize === s.value}
-                  aria-label={`${s.name} text`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        </form>
+        <TextSizeControl current={prefs.textSize} />
       </HeaderMenu>
       <HeaderMenu
         label="Account menu"
@@ -194,7 +182,7 @@ export function AppShell({
           <li>
             {/* A plain form post, so the switch works without JavaScript. */}
             <form action={savePreferencesAction}>
-              <button
+              <SubmitButton
                 type="submit"
                 name="theme"
                 value={dark ? "light" : "dark"}
@@ -204,15 +192,15 @@ export function AppShell({
               >
                 Dark mode
                 <span className={styles.switch} aria-hidden="true" />
-              </button>
+              </SubmitButton>
             </form>
           </li>
           <li className={styles.menuDivider}>
             <form action={signOut}>
-              <button type="submit" className={styles.menuItem}>
+              <SubmitButton type="submit" className={styles.menuItem}>
                 <Icon name="logout" size={20} />
                 Sign out
-              </button>
+              </SubmitButton>
             </form>
           </li>
         </ul>
@@ -222,13 +210,15 @@ export function AppShell({
 
   const sidebar = (
     <nav
-      aria-label={area === "learner" ? "Main" : "Staff navigation"}
+      aria-label={labels.nav}
       className={styles.sideNav}
     >
       {nav.map((g, i) => (
         <div key={g.label ?? i} className={styles.navGroup}>
           {g.label ? <p className={styles.groupLabel}>{g.label}</p> : null}
-          <ul className={styles.navList}>{g.items.map((item) => link(item))}</ul>
+          <ul className={styles.navList}>
+            {g.items.map((item) => link(item))}
+          </ul>
         </div>
       ))}
     </nav>

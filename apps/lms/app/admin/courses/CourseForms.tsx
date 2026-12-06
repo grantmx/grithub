@@ -8,21 +8,23 @@ import {
   setCourseListingAction,
   unpublishCourseAction,
 } from "../course-actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 const SUMMARY_MAX = 300;
 
 function Status({ state }: { state: FormState }) {
   if (state.error)
     return (
-      <p role="alert" className={ui.bannerError}>
+      <Alert role="alert" tone="error">
         {state.error}
-      </p>
+      </Alert>
     );
   if (state.success)
     return (
-      <p role="status" className={ui.bannerSuccess}>
+      <Alert role="status" tone="success">
         {state.success}
-      </p>
+      </Alert>
     );
   return null;
 }
@@ -80,9 +82,9 @@ export function CourseListingForm({
           on the Learn page.
         </p>
       </div>
-      <button type="submit" className={ui.secondary} disabled={pending}>
+      <SubmitButton type="submit" className={ui.secondary} disabled={pending}>
         Save {course.title}
-      </button>
+      </SubmitButton>
     </form>
   );
 }
@@ -146,9 +148,9 @@ export function PublishCourseForm({
           Learners see it on the course card. {length}/{SUMMARY_MAX}
         </p>
       </div>
-      <button type="submit" className={ui.button} disabled={pending}>
+      <SubmitButton type="submit" className={ui.button} disabled={pending}>
         Publish {course.title}
-      </button>
+      </SubmitButton>
     </form>
   );
 }
@@ -166,14 +168,14 @@ export function UnpublishCourseForm({
     <form action={action}>
       <Status state={state} />
       <input type="hidden" name="qualificationId" value={courseId} />
-      <button
+      <SubmitButton
         type="submit"
         className={ui.textButton}
         disabled={pending}
         aria-label={`Unpublish ${title}`}
       >
         Unpublish
-      </button>
+      </SubmitButton>
     </form>
   );
 }

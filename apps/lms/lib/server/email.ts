@@ -184,6 +184,26 @@ export function invitationEmail(
   });
 }
 
+/** An existing account was given a staff role (design.md §14, 2026-12-06). TODO(copy). */
+export function roleAddedEmail(
+  to: string,
+  name: string,
+  roleLabel: string,
+  link: string,
+): EmailMessage {
+  return templatedEmail({
+    to,
+    subject: `New access on ${APP_NAME}`,
+    heading: "You have new access",
+    lines: [
+      `Hi ${name},`,
+      `You now have ${roleLabel} access on ${APP_NAME}. Sign in to find the new links in your menu.`,
+    ],
+    link,
+    cta: "Sign in",
+  });
+}
+
 /** Open sign-up (short courses, ADR-022). TODO(copy): wording to be supplied by GRIT Hub. */
 export function signupEmail(to: string, name: string, link: string): EmailMessage {
   return templatedEmail({

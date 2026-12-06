@@ -3,15 +3,17 @@
 import { useActionState } from "react";
 import ui from "@/components/ui.module.css";
 import { signUp } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export function SignupForm() {
   const [state, action, pending] = useActionState(signUp, {});
   return (
     <form action={action} className={ui.stack}>
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.field}>
         <label htmlFor="name" className={ui.label}>
@@ -44,9 +46,9 @@ export function SignupForm() {
           required
         />
       </div>
-      <button type="submit" className={ui.button} disabled={pending}>
+      <SubmitButton type="submit" className={ui.button} disabled={pending}>
         {pending ? "Sending…" : "Create account"}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

@@ -10,6 +10,7 @@ import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { listNotifications } from "@/lib/server/notify";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Notifications" };
 
@@ -48,9 +49,9 @@ export default async function NotificationsPage({
         actions={
           unread > 0 ? (
             <form action={markAllReadAction}>
-              <button type="submit" className={learn.secondary}>
+              <SubmitButton type="submit" className={learn.secondary}>
                 Mark all as read
-              </button>
+              </SubmitButton>
             </form>
           ) : null
         }

@@ -14,6 +14,8 @@ import { CommsError } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 import { CATEGORY_LABEL, getTicket } from "@/lib/server/tickets";
 import { dueLabel } from "@/lib/workingTime";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Support ticket" };
 export const dynamic = "force-dynamic";
@@ -119,10 +121,10 @@ export default async function StaffTicketPage({
       </ol>
 
       {closed ? (
-        <p className={ui.bannerInfo}>
+        <Alert tone="info">
           This ticket is closed. The learner can raise a new one if they still
           need help.
-        </p>
+        </Alert>
       ) : (
         <>
           <form action={ticketReplyAction} className={styles.form}>
@@ -145,9 +147,9 @@ export default async function StaffTicketPage({
               in progress.
             </p>
             <div>
-              <button type="submit" className={ui.button}>
+              <SubmitButton type="submit" className={ui.button}>
                 Send reply
-              </button>
+              </SubmitButton>
             </div>
           </form>
 
@@ -158,28 +160,28 @@ export default async function StaffTicketPage({
                 <form action={ticketStatusAction}>
                   <input type="hidden" name="ticketId" value={ticketId} />
                   <input type="hidden" name="back" value={path} />
-                  <button
+                  <SubmitButton
                     type="submit"
                     name="status"
                     value="in_progress"
                     className={ui.secondary}
                   >
                     Mark in progress
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
               {t.status !== "resolved" ? (
                 <form action={ticketStatusAction}>
                   <input type="hidden" name="ticketId" value={ticketId} />
                   <input type="hidden" name="back" value={path} />
-                  <button
+                  <SubmitButton
                     type="submit"
                     name="status"
                     value="resolved"
                     className={ui.secondary}
                   >
                     Mark resolved
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
             </div>
@@ -195,9 +197,9 @@ export default async function StaffTicketPage({
                 </span>
               </label>
               <div>
-                <button type="submit" className={ui.secondary}>
+                <SubmitButton type="submit" className={ui.secondary}>
                   Close ticket
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </div>
@@ -227,9 +229,9 @@ export default async function StaffTicketPage({
               ))}
             </select>
             <div>
-              <button type="submit" className={ui.secondary}>
+              <SubmitButton type="submit" className={ui.secondary}>
                 Save
-              </button>
+              </SubmitButton>
             </div>
           </form>
         </>

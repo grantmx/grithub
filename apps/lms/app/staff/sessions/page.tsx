@@ -9,6 +9,7 @@ import {
   sessionFormOptions,
 } from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Live sessions" };
 export const dynamic = "force-dynamic";
@@ -233,9 +234,9 @@ export default async function SessionsPage({
             again if the session changes or is cancelled.
           </p>
           <div>
-            <button type="submit" className={ui.button}>
+            <SubmitButton type="submit" className={ui.button}>
               Schedule session
-            </button>
+            </SubmitButton>
           </div>
         </form>
       )}

@@ -11,6 +11,9 @@ export default function AutoSubmitSelect(
   props: Omit<ComponentProps<"select">, "onChange">,
 ) {
   return (
-    <select {...props} onChange={(e) => e.currentTarget.form?.requestSubmit()} />
+    <select
+      {...props}
+      onChange={(e) => e.currentTarget.form?.requestSubmit()}
+    />
   );
 }

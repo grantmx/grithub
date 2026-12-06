@@ -333,7 +333,8 @@ export async function resendInvitation(
   ctx: ServerCtx,
   actor: AccessContext | null,
   userId: string,
-  cohortId: string,
+  /** The learner's cohort; null for staff invitations. */
+  cohortId: string | null,
 ): Promise<void> {
   const admin = await authorize(ctx, actor, ADMIN, "admin.resendInvitation");
   const [user] = await ctx.db
@@ -346,12 +347,12 @@ export async function resendInvitation(
     .where(eq(users.id, userId));
   if (!user || user.status !== "invited")
     throw new OnboardingError(
-      "Only invited (not yet set up) learners can be re-invited.",
+      "Only invited (not yet set up) people can be re-invited.",
     );
   const token = await issueToken(ctx, {
     userId,
     purpose: "invitation",
-    cohortId,
+    cohortId: cohortId ?? undefined,
     createdBy: admin.userId,
   });
   await sendEmail(

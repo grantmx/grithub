@@ -7,6 +7,7 @@ import {
 import { REASON_LABEL, REPORT_REASONS } from "@/lib/server/contentReports";
 import learn from "@/components/learn/learn.module.css";
 import styles from "../learner.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 type Target = { kind: "discussion_post" | "direct_message"; id: string };
 
@@ -59,9 +60,9 @@ export function PostTools({
               You can edit for 15 minutes after posting.
             </p>
             <div className={styles.actions}>
-              <button type="submit" className={learn.secondary}>
+              <SubmitButton type="submit" className={learn.secondary}>
                 Save change
-              </button>
+              </SubmitButton>
             </div>
           </form>
         </details>
@@ -108,9 +109,9 @@ export function PostTools({
               reported it.
             </p>
             <div className={styles.actions}>
-              <button type="submit" className={learn.secondary}>
+              <SubmitButton type="submit" className={learn.secondary}>
                 Send report
-              </button>
+              </SubmitButton>
             </div>
           </form>
         </details>

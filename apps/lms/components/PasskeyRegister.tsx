@@ -11,6 +11,8 @@ import {
   getPasskeyRegistrationOptions,
 } from "@/app/account/actions";
 import ui from "./ui.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 function guessLabel(): string {
   if (typeof navigator === "undefined") return "Passkey";
@@ -69,19 +71,19 @@ export function PasskeyRegister({
 
   if (!supported) {
     return (
-      <p className={ui.bannerInfo}>
+      <Alert tone="info">
         This browser doesn&apos;t support passkeys. You can keep signing in with
         email links, or try another device.
-      </p>
+      </Alert>
     );
   }
 
   return (
     <div className={ui.stack}>
       {error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
       <div className={ui.field}>
         <label htmlFor="passkey-label" className={ui.label}>
@@ -99,14 +101,14 @@ export function PasskeyRegister({
           So you can recognise it later, for example &quot;Work laptop&quot;.
         </p>
       </div>
-      <button
+      <SubmitButton
         type="button"
         className={`${ui.button} ${ui.full}`}
         onClick={register}
-        disabled={busy}
+        pending={busy}
       >
         {busy ? "Follow the prompt on your device…" : buttonLabel}
-      </button>
+      </SubmitButton>
     </div>
   );
 }

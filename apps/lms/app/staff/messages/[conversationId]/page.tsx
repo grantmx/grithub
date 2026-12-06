@@ -11,6 +11,7 @@ import ui from "@/components/ui.module.css";
 import { CommsError } from "@/lib/server/comms";
 import { getConversation } from "@/lib/server/messages";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Conversation" };
 export const dynamic = "force-dynamic";
@@ -92,9 +93,9 @@ export default async function StaffConversationPage({
                     defaultValue={m.body ?? ""}
                   />
                   <div>
-                    <button type="submit" className={ui.secondary}>
+                    <SubmitButton type="submit" className={ui.secondary}>
                       Save changes
-                    </button>
+                    </SubmitButton>
                   </div>
                 </form>
               </details>
@@ -123,9 +124,9 @@ export default async function StaffConversationPage({
           message text.
         </p>
         <div>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             <Icon name="send" size={18} /> Send
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </div>

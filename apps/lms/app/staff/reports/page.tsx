@@ -6,6 +6,7 @@ import { StatusBanner, longDateTimeFmt } from "@/components/comms/staff/Shared";
 import ui from "@/components/ui.module.css";
 import { listReports } from "@/lib/server/contentReports";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";
@@ -95,18 +96,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                     <input type="hidden" name="outcome" value="hide" />
                     <p className={ui.hint}>Hiding: others will see “Removed by a facilitator”. The original stays in the log.</p>
                     <div className={styles.actions}>
-                      <button type="submit" className={ui.button}>
+                      <SubmitButton type="submit" className={ui.button}>
                         <Icon name="hide" size={18} /> Hide
-                      </button>
+                      </SubmitButton>
                     </div>
                   </form>
                   <form action={resolveReportAction}>
                     <input type="hidden" name="reportId" value={r.id} />
                     <input type="hidden" name="back" value={back} />
                     <input type="hidden" name="outcome" value="dismiss" />
-                    <button type="submit" className={ui.secondary}>
+                    <SubmitButton type="submit" className={ui.secondary}>
                       Dismiss
-                    </button>
+                    </SubmitButton>
                   </form>
                 </div>
               ) : null}

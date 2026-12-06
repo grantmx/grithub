@@ -18,6 +18,8 @@ import {
   toSastLocal,
 } from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Live session" };
 export const dynamic = "force-dynamic";
@@ -107,7 +109,7 @@ export default async function SessionPage({
           {marked} of {reg.rows.length} marked · {attended} attended
         </p>
         {registerBlocked ? (
-          <p className={ui.bannerInfo}>{registerBlocked}</p>
+          <Alert tone="info">{registerBlocked}</Alert>
         ) : null}
         {reg.rows.length === 0 ? (
           <p className={ui.muted}>No learners in this cohort.</p>
@@ -129,7 +131,7 @@ export default async function SessionPage({
                 />
                 <input type="hidden" name="back" value={path} />
                 {STATUSES.map((st) => (
-                  <button
+                  <SubmitButton
                     key={st.value}
                     type="submit"
                     name="status"
@@ -139,7 +141,7 @@ export default async function SessionPage({
                     disabled={registerBlocked !== null}
                   >
                     {st.label}
-                  </button>
+                  </SubmitButton>
                 ))}
               </form>
             </li>
@@ -181,9 +183,9 @@ export default async function SessionPage({
             or OneDrive link. Learners get a notification (no email).
           </p>
           <div>
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               {s.recordingUrl ? "Replace recording link" : "Add recording link"}
-            </button>
+            </SubmitButton>
           </div>
         </form>
       ) : null}
@@ -290,9 +292,9 @@ export default async function SessionPage({
             updated calendar invite.
           </p>
           <div>
-            <button type="submit" className={ui.button}>
+            <SubmitButton type="submit" className={ui.button}>
               Save changes
-            </button>
+            </SubmitButton>
           </div>
         </form>
       ) : null}
@@ -310,9 +312,9 @@ export default async function SessionPage({
             </span>
           </label>
           <div>
-            <button type="submit" className={ui.danger}>
+            <SubmitButton type="submit" className={ui.danger}>
               Cancel session
-            </button>
+            </SubmitButton>
           </div>
         </form>
       ) : null}

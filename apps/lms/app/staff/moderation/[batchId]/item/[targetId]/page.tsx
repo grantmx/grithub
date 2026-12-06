@@ -14,6 +14,8 @@ import { getModerationItem } from "@/lib/server/moderation";
 import { requirePage } from "@/lib/server/page";
 import { PracticalError } from "@/lib/server/practical";
 import { getSubmissionView } from "@/lib/server/practicalMarking";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Moderate" };
 
@@ -73,20 +75,20 @@ export default async function ModerateItemPage({
         {row.learnerName}
       </h1>
       {sp.done === "moderated" ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Moderation recorded.{nextHref ? " " : ""}
           {nextHref ? <a href={nextHref}>Next in sample →</a> : null}
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
-      <p className={ui.bannerInfo} role="note">
+      <Alert tone="info" role="note">
         Read-only: you can&apos;t change the learner&apos;s work, the marks or
         the assessor&apos;s decision.
-      </p>
+      </Alert>
 
       {paper ? (
         <section aria-labelledby="work-title" className={ui.stack}>
@@ -266,9 +268,9 @@ export default async function ModerateItemPage({
                     new decision before release.
                   </span>
                 </label>
-                <button type="submit" className={ui.button}>
+                <SubmitButton type="submit" className={ui.button}>
                   Record moderation
-                </button>
+                </SubmitButton>
               </div>
             </form>
             <p className={styles.modNarrow}>

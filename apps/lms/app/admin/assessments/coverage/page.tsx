@@ -4,6 +4,7 @@ import { coverageReport } from "@/lib/server/analytics";
 import { AssessmentError } from "@/lib/server/assessments";
 import { coverageOptions } from "@/lib/server/authoring";
 import { requirePage } from "@/lib/server/page";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Coverage report" };
 
@@ -84,7 +85,7 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
             </table>
           </div>
           {report.uncovered.length ? (
-            <p className={ui.bannerInfo}>Curriculum components of this module not covered by the blueprint: {report.uncovered.join(", ")}.</p>
+            <Alert tone="info">Curriculum components of this module not covered by the blueprint: {report.uncovered.join(", ")}.</Alert>
           ) : null}
         </>
       ) : null}

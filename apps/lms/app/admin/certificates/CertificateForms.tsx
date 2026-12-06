@@ -1,41 +1,100 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { Dialog, DialogActions } from "@/components/Dialog";
 import ui from "@/components/ui.module.css";
 import type { FormState } from "../actions";
 import { reissueAction, saveSignatoryAction } from "../certificate-actions";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 function Status({ state }: { state: FormState }) {
   if (state.error)
     return (
-      <p role="alert" className={ui.bannerError}>
+      <Alert role="alert" tone="error">
         {state.error}
-      </p>
+      </Alert>
     );
   if (state.success)
     return (
-      <p role="status" className={ui.bannerSuccess}>
+      <Alert role="status" tone="success">
         {state.success}
-      </p>
+      </Alert>
     );
   return null;
 }
 
+type Signatory = { signatoryName: string; signatoryTitle: string; hasSignature: boolean } | null;
+
+/**
+ * "Signatory" at the top right of Admin → Certificates (design.md §14,
+ * 2026-12-06): opens the signatory form in a dialog. On save the dialog
+ * closes and the page shows the result.
+ */
+export function SignatoryDialog({ current }: { current: Signatory }) {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className={ui.button}
+        onClick={() => {
+          setDone(null);
+          setOpen(true);
+        }}
+      >
+        Signatory
+      </button>
+      {done ? (
+        // Full width, so it wraps below the heading row.
+        <Alert role="status" tone="success" style={{ flexBasis: "100%", margin: 0 }}>
+          {done}
+        </Alert>
+      ) : null}
+      {open ? (
+        <Dialog title="Signatory" onClose={() => setOpen(false)}>
+          <SignatoryForm
+            current={current}
+            onCancel={() => setOpen(false)}
+            onDone={(message) => {
+              setOpen(false);
+              setDone(message);
+            }}
+          />
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
 /** The signatory printed on every certificate. */
-export function SignatoryForm({
+function SignatoryForm({
   current,
+  onCancel,
+  onDone,
 }: {
-  current: { signatoryName: string; signatoryTitle: string; hasSignature: boolean } | null;
+  current: Signatory;
+  onCancel: () => void;
+  onDone: (message: string) => void;
 }) {
   const [state, action, pending] = useActionState(saveSignatoryAction, {});
+  useEffect(() => {
+    if (state.success) onDone(state.success);
+  }, [state, onDone]);
   return (
-    <form action={action} className={ui.stack} style={{ maxWidth: "40rem" }}>
-      <Status state={state} />
+    <form action={action} className={ui.stack}>
+      {state.error ? (
+        <Alert role="alert" tone="error">
+          {state.error}
+        </Alert>
+      ) : null}
+      <p className={ui.hint}>Printed on every short-course certificate, including ones already issued when they are downloaded again.</p>
       <div className={ui.field}>
         <label htmlFor="signatoryName" className={ui.label}>
           Signatory&apos;s name
         </label>
-        <input placeholder=" " id="signatoryName" name="signatoryName" className={ui.input} defaultValue={current?.signatoryName} maxLength={120} required />
+        <input placeholder=" " id="signatoryName" name="signatoryName" className={ui.input} defaultValue={current?.signatoryName} maxLength={120} required autoFocus />
       </div>
       <div className={ui.field}>
         <label htmlFor="signatoryTitle" className={ui.label}>
@@ -61,11 +120,14 @@ export function SignatoryForm({
           </label>
         </>
       ) : null}
-      <div>
-        <button type="submit" className={ui.button} disabled={pending}>
-          {pending ? "Saving…" : "Save signatory"}
+      <DialogActions>
+        <button type="button" className={ui.secondary} onClick={onCancel}>
+          Cancel
         </button>
-      </div>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
+          {pending ? "Saving…" : "Save signatory"}
+        </SubmitButton>
+      </DialogActions>
     </form>
   );
 }
@@ -95,9 +157,9 @@ export function ReissueForm({ certificateId, name, back }: { certificateId: stri
         <input placeholder=" " id={`name-${certificateId}`} name="name" className={ui.input} defaultValue={name} maxLength={120} required />
       </div>
       <div className={ui.row}>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
           {pending ? "Saving…" : "Save corrected name"}
-        </button>
+        </SubmitButton>
         <button type="button" className={ui.secondary} onClick={() => setOpen(false)}>
           Cancel
         </button>

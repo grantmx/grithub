@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import type { LinkFormState } from "@/app/auth/actions";
 import ui from "./ui.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 /**
  * The one-button form on emailed sign-in and invitation links. Shows that
@@ -27,19 +29,19 @@ export function LinkActionForm({
   return (
     <form action={formAction} className={className}>
       {state.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {state.error}
-        </p>
+        </Alert>
       ) : null}
       <input type="hidden" name="token" value={token} />
-      <button
+      <SubmitButton
         type="submit"
         className={`${ui.button} ${ui.full}`}
         disabled={pending}
         aria-busy={pending}
       >
         {pending ? pendingLabel : label}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

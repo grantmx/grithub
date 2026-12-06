@@ -3,6 +3,7 @@ import styles from "@/components/comms/staff.module.css";
 import ui from "@/components/ui.module.css";
 import { staffCohorts } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Communication log" };
 export const dynamic = "force-dynamic";
@@ -65,12 +66,12 @@ export default async function CommunicationLogPage() {
           </div>
           <p className={ui.hint}>Dates are South African dates.</p>
           <div className={styles.actions}>
-            <button type="submit" className={ui.button}>
+            <SubmitButton type="submit" className={ui.button}>
               Download CSV
-            </button>
-            <button type="submit" formAction="/staff/evidence/communication/pdf" className={ui.secondary}>
+            </SubmitButton>
+            <SubmitButton type="submit" formAction="/staff/evidence/communication/pdf" className={ui.secondary}>
               Download PDF
-            </button>
+            </SubmitButton>
           </div>
         </form>
       )}

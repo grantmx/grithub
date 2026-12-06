@@ -7,6 +7,8 @@ import { SAMPLE_STATE_LABEL, type SampleState } from "@/lib/moderation";
 import { AssessmentError } from "@/lib/server/assessments";
 import { getBatch } from "@/lib/server/moderation";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Moderation batch" };
 
@@ -88,18 +90,18 @@ export default async function BatchPage({
       </div>
 
       {released ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Sample closed. {released} result{released === "1" ? "" : "s"} released to learners.
-        </p>
+        </Alert>
       ) : sampleChange ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           Sample saved: {sampleChange[0]} added, {sampleChange[1]} removed.
-        </p>
+        </Alert>
       ) : null}
       {sp.error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {sp.error}
-        </p>
+        </Alert>
       ) : null}
 
       <section className={styles.panel} aria-labelledby="progress-title">
@@ -137,15 +139,15 @@ export default async function BatchPage({
               </label>
             )}
             <div>
-              <button type="submit" className={ui.button} disabled={!s.canClose} aria-disabled={!s.canClose}>
+              <SubmitButton type="submit" className={ui.button} disabled={!s.canClose} aria-disabled={!s.canClose}>
                 Close and release {b.learnersToNotify} result{b.learnersToNotify === 1 ? "" : "s"}
-              </button>
+              </SubmitButton>
             </div>
           </form>
         ) : (
-          <p className={ui.bannerInfo}>
+          <Alert tone="info">
             Closed {b.batch.closedAt ? dateFmt.format(b.batch.closedAt) : ""}. Results are released and the sample is final.
-          </p>
+          </Alert>
         )}
       </section>
 
@@ -235,9 +237,9 @@ export default async function BatchPage({
         </div>
         {open ? (
           <div>
-            <button type="submit" className={ui.secondary}>
+            <SubmitButton type="submit" className={ui.secondary}>
               Save sample
-            </button>
+            </SubmitButton>
           </div>
         ) : null}
       </form>

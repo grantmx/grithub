@@ -5,6 +5,7 @@ import { autosaveAction, saveAndGoAction } from "@/app/(learn)/assess-actions";
 import type { LearnerOption } from "@/lib/server/assessments";
 import { Icon } from "../Icon";
 import styles from "../learn/learn.module.css";
+import { SubmitButton } from "@/components/SubmitButton";
 
 type Answer = { tokens?: string[]; text?: string };
 type SaveState = "idle" | "saving" | "saved" | "retrying";
@@ -105,7 +106,7 @@ export function QuestionForm({
         <p className={styles.hint}>
           Question {position} of {total}
         </p>
-        <button
+        <SubmitButton
           type="submit"
           name="go"
           value={flagged ? "unflag" : "flag"}
@@ -114,7 +115,7 @@ export function QuestionForm({
           disabled={disabled}
         >
           <Icon name="flag" /> {flagged ? "Flagged" : "Flag"}
-        </button>
+        </SubmitButton>
       </div>
 
       {type === "short_answer" ? (
@@ -170,7 +171,7 @@ export function QuestionForm({
       </p>
 
       <div className={styles.pager}>
-        <button
+        <SubmitButton
           type="submit"
           name="go"
           value={String(position - 1)}
@@ -178,15 +179,15 @@ export function QuestionForm({
           disabled={disabled || position <= 1}
         >
           <Icon name="back" /> Previous
-        </button>
+        </SubmitButton>
         {position < total ? (
-          <button type="submit" name="go" value={String(position + 1)} className={styles.button} disabled={disabled}>
+          <SubmitButton type="submit" name="go" value={String(position + 1)} className={styles.button} disabled={disabled}>
             Next <Icon name="next" />
-          </button>
+          </SubmitButton>
         ) : (
-          <button type="submit" name="go" value="review" className={styles.button} disabled={disabled}>
+          <SubmitButton type="submit" name="go" value="review" className={styles.button} disabled={disabled}>
             Review answers <Icon name="next" />
-          </button>
+          </SubmitButton>
         )}
       </div>
     </form>

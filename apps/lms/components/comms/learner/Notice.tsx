@@ -1,4 +1,4 @@
-import ui from "@/components/ui.module.css";
+import { Alert } from "@/components/Alert";
 
 /**
  * Success / error banner from ?done= and ?error= after a form post.
@@ -20,14 +20,14 @@ export function Notice({ done, error }: { done?: string; error?: string }) {
   return (
     <>
       {done && DONE[done] ? (
-        <p role="status" className={ui.bannerSuccess}>
+        <Alert role="status" tone="success">
           {DONE[done]}
-        </p>
+        </Alert>
       ) : null}
       {error ? (
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           {error}
-        </p>
+        </Alert>
       ) : null}
     </>
   );

@@ -12,6 +12,7 @@ import ui from "@/components/ui.module.css";
 import { staffCohorts } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 import { NOTE_ROLES, listCohortNotes } from "@/lib/server/sectionNotes";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Section notes" };
 export const dynamic = "force-dynamic";
@@ -100,9 +101,9 @@ export default async function SectionNotesPage({
                     <form action={archiveNoteAction}>
                       <input type="hidden" name="noteId" value={n.id} />
                       <input type="hidden" name="back" value={back} />
-                      <button type="submit" className={ui.textButton}>
+                      <SubmitButton type="submit" className={ui.textButton}>
                         Remove (learners stop seeing it; it stays in the log)
-                      </button>
+                      </SubmitButton>
                     </form>
                   </div>
                 ))}
@@ -165,9 +166,9 @@ export default async function SectionNotesPage({
                       cloud, YouTube, Vimeo, Google Drive or OneDrive.
                     </p>
                     <div>
-                      <button type="submit" className={ui.button}>
+                      <SubmitButton type="submit" className={ui.button}>
                         Add note
-                      </button>
+                      </SubmitButton>
                     </div>
                   </form>
                 </details>

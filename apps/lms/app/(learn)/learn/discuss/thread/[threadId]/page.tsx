@@ -12,6 +12,7 @@ import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { type ThreadPost, getThread } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Discussion" };
 
@@ -75,9 +76,9 @@ function Post({
                 />
               </label>
               <div className={styles.actions}>
-                <button type="submit" className={learn.secondary}>
+                <SubmitButton type="submit" className={learn.secondary}>
                   Post reply
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </details>
@@ -200,9 +201,9 @@ export default async function ThreadPage({
             </span>
           </label>
           <div className={styles.actions}>
-            <button type="submit" className={learn.button}>
+            <SubmitButton type="submit" className={learn.button}>
               Post reply
-            </button>
+            </SubmitButton>
           </div>
         </form>
       </section>

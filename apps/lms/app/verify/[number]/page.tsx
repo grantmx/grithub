@@ -4,6 +4,7 @@ import ui from "@/components/ui.module.css";
 import { CERTIFICATE_BRAND, verifyCertificate } from "@/lib/server/certificates";
 import { RateLimitError } from "@/lib/server/ratelimit";
 import { getServerCtx } from "@/lib/server/request";
+import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = {
   title: "Check a certificate",
@@ -28,9 +29,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ number:
     if (!(e instanceof RateLimitError)) throw e;
     return (
       <AuthPage title="Check a certificate">
-        <p role="alert" className={ui.bannerError}>
+        <Alert role="alert" tone="error">
           Too many checks from this connection. Please try again in a while.
-        </p>
+        </Alert>
       </AuthPage>
     );
   }
@@ -47,9 +48,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ number:
   }
   return (
     <AuthPage title="Valid certificate">
-      <p className={ui.bannerSuccess} role="status">
+      <Alert tone="success" role="status">
         <span aria-hidden="true">✓ </span>This is a genuine {CERTIFICATE_BRAND.issuer} certificate of completion.
-      </p>
+      </Alert>
       <dl className={ui.stack} style={{ margin: 0 }}>
         <div>
           <dt className={ui.hint}>Name</dt>

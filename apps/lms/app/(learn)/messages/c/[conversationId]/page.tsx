@@ -12,6 +12,7 @@ import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { getConversation } from "@/lib/server/messages";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Conversation" };
 
@@ -108,9 +109,9 @@ export default async function ConversationPage({
           />
         </label>
         <div className={styles.actions}>
-          <button type="submit" className={learn.button}>
+          <SubmitButton type="submit" className={learn.button}>
             <Icon name="send" /> Send
-          </button>
+          </SubmitButton>
         </div>
       </form>
       </section>

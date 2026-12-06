@@ -12,6 +12,7 @@ import ui from "@/components/ui.module.css";
 import { CommsError } from "@/lib/server/comms";
 import { type ThreadPost, getThread } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata: Metadata = { title: "Discussion" };
 export const dynamic = "force-dynamic";
@@ -74,9 +75,9 @@ function Post({
                 maxLength={5000}
               />
               <div>
-                <button type="submit" className={ui.button}>
+                <SubmitButton type="submit" className={ui.button}>
                   Post reply
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </details>
@@ -104,9 +105,9 @@ function Post({
                 The earlier text is kept in the communication log.
               </p>
               <div>
-                <button type="submit" className={ui.secondary}>
+                <SubmitButton type="submit" className={ui.secondary}>
                   Save changes
-                </button>
+                </SubmitButton>
               </div>
             </form>
           </details>
@@ -171,9 +172,9 @@ export default async function StaffThreadPage({
               value={thread.pinnedAt ? "0" : "1"}
             />
             <input type="hidden" name="back" value={path} />
-            <button type="submit" className={ui.textButton}>
+            <SubmitButton type="submit" className={ui.textButton}>
               {thread.pinnedAt ? "Unpin" : "Pin to top"}
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
       </div>
@@ -223,9 +224,9 @@ export default async function StaffThreadPage({
           maxLength={5000}
         />
         <div>
-          <button type="submit" className={ui.button}>
+          <SubmitButton type="submit" className={ui.button}>
             Post reply
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </div>
