@@ -6,6 +6,7 @@ import { AccessDeniedError } from "@/lib/server/auth";
 import {
   CatalogueError,
   deleteTopic,
+  reorderTopics,
   saveTopic,
   setCourseListing,
   setCoursePublished,
@@ -13,6 +14,7 @@ import {
 import {
   InputError,
   id,
+  isUuid,
   optionalId,
   optionalText,
   text,
@@ -45,15 +47,11 @@ async function run(
     throw e;
   }
   revalidatePath("/admin/courses");
+  revalidatePath("/admin/courses/[qualificationId]/edit", "page");
   revalidatePath("/learn");
   revalidatePath("/");
   return null;
 }
-
-const position = (form: FormData) => {
-  const raw = text(form, "sortOrder", 10).trim();
-  return raw === "" ? 0 : Number(raw);
-};
 
 export async function saveTopicAction(
   _prev: FormState,
@@ -65,9 +63,24 @@ export async function saveTopicAction(
       saveTopic(ctx, await getActor(ctx), {
         id: topicId,
         name: text(form, "name", 200),
-        sortOrder: position(form),
       }),
     )) ?? { success: topicId ? "Topic saved." : "Topic added." }
+  );
+}
+
+/**
+ * Save the topic order after a drag and drop or Move up / Move down (design.md
+ * §14, 2026-12-06). Called directly from the topics column, not a form.
+ */
+export async function reorderTopicsAction(
+  topicIds: string[],
+): Promise<FormState> {
+  if (!Array.isArray(topicIds) || topicIds.length > 500 || !topicIds.every((v) => typeof v === "string" && isUuid(v)))
+    return { error: "That order couldn't be saved. Reload the page and try again." };
+  return (
+    (await run(async (ctx) => reorderTopics(ctx, await getActor(ctx), topicIds))) ?? {
+      success: "Order saved.",
+    }
   );
 }
 

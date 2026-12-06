@@ -34,7 +34,7 @@ function learnHref(q: string, topic: string): string {
 export default async function LearnPage({
   searchParams,
 }: {
-  searchParams: Promise<{ interest?: string; q?: string; topic?: string }>;
+  searchParams: Promise<{ interest?: string; enrol?: string; q?: string; topic?: string }>;
 }) {
   const { ctx, actor } = await requirePage("/learn");
   const [programmes, catalogue, params] = await Promise.all([
@@ -42,7 +42,7 @@ export default async function LearnPage({
     listCatalogue(ctx, actor),
     searchParams,
   ]);
-  const { interest } = params;
+  const { interest, enrol } = params;
   const q = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const topics = catalogueTopics(catalogue);
   // Unknown or stale topic ids fall back to "All".
@@ -79,14 +79,22 @@ export default async function LearnPage({
             Browse courses
           </h2>
           <p className={styles.muted}>
-            Tap &ldquo;I&apos;m interested&rdquo; and we&apos;ll be in touch
-            when the next intake opens.
+            Enrol in a free short course and start right away, or tap
+            &ldquo;I&apos;m interested&rdquo; and we&apos;ll be in touch when
+            the next intake opens.
           </p>
         </div>
         {interest === "error" ? (
           <p className={ui.bannerError} role="alert">
             We couldn&apos;t save that. The course may have closed. Please try
             again.
+          </p>
+        ) : null}
+        {enrol === "error" ? (
+          // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
+          <p className={ui.bannerError} role="alert">
+            We couldn&apos;t enrol you. The course may have closed or isn&apos;t
+            open for enrolment yet.
           </p>
         ) : null}
         {topics.length > 1 ? (
@@ -127,9 +135,7 @@ export default async function LearnPage({
             const headingId = `topic-${g.topic?.id ?? "other"}`;
             return (
               <section key={headingId} aria-labelledby={headingId}>
-                <h3 id={headingId} className={styles.topicHeading}>
-                  {g.topic?.name ?? "Other courses"}
-                </h3>
+               
                 <div className={styles.grid}>
                   {g.courses.map((c) => (
                     <CourseCard key={c.id} c={c} />

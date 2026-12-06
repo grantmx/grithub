@@ -5,6 +5,7 @@ import ui from "@/components/ui.module.css";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { requirePage } from "@/lib/server/page";
 import { learnerReport } from "@/lib/server/reports";
+import { ReissueForm } from "@/app/admin/certificates/CertificateForms";
 import { PrintButton } from "./PrintButton";
 
 export const metadata: Metadata = { title: "Progress report" };
@@ -82,6 +83,62 @@ export default async function LearnerReportPage({
           ))}
         </tbody>
       </table>
+
+      {report.finalExam ? (
+        <>
+          {/* Short courses (ADR-022; design.md §14, 2026-12-06). */}
+          <h2 className={ui.h2}>Final exam</h2>
+          {report.finalExam.attempts.length === 0 ? (
+            <p className={ui.muted}>Not attempted yet. Pass mark {report.finalExam.passMarkPercent}%.</p>
+          ) : (
+            <table className={styles.reportTable}>
+              <caption className={ui.srOnly}>Final exam attempts</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Attempt</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.finalExam.attempts.map((x) => (
+                  <tr key={x.attemptNo}>
+                    <td>{x.attemptNo}</td>
+                    <td>{fmt(x.submittedAt)}</td>
+                    <td>{x.percent === null ? "—" : `${x.percent}%`}</td>
+                    <td>{x.percent === null ? "In progress" : x.passed ? "Passed" : "Not passed"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <h2 className={ui.h2}>Certificate</h2>
+          {report.finalExam.certificate ? (
+            <div className={ui.stack}>
+              <p>
+                {report.finalExam.certificate.number} · {report.finalExam.certificate.nameOnCertificate} · issued{" "}
+                {fmt(report.finalExam.certificate.issuedAt)}
+                {report.finalExam.certificate.version > 1 ? ` · corrected (version ${report.finalExam.certificate.version})` : ""}
+              </p>
+              {actor.roles.has("sdp_admin") ? (
+                <div className={`${ui.row} ${styles.noPrint}`}>
+                  <a className={ui.secondary} href={`/certificates/${report.finalExam.certificate.number}/pdf`} download>
+                    Download PDF
+                  </a>
+                  <ReissueForm
+                    certificateId={report.finalExam.certificate.id}
+                    name={report.finalExam.certificate.nameOnCertificate}
+                    back={`/staff/progress/${enrolmentId}`}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p className={ui.muted}>Not issued yet.</p>
+          )}
+        </>
+      ) : null}
     </div>
   );
 }

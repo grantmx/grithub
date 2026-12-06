@@ -14,6 +14,7 @@ import {
   resolveReviewFlag,
 } from "@/lib/server/contentApproval";
 import { ReviewError, saveSectionText } from "@/lib/server/contentReview";
+import { approveShortCourse } from "@/lib/server/shortCourseApproval";
 import { InputError, checkId, id, text, texts } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
@@ -135,4 +136,13 @@ export async function saveTextAction(_prev: TextEditState, form: FormData): Prom
     throw e;
   }
   redirect(`${withParam(back.split("#")[0]!, "done", `text_saved:${saved.version}`)}#item-${saved.itemId}`);
+}
+
+/** "Approve whole course" for a short course (ADR-022; design.md §14, 2026-12-06). */
+export async function approveShortCourseAction(form: FormData) {
+  await run(text(form, "back"), async (ctx, actor) => {
+    const r = await approveShortCourse(ctx, actor, id(form, "qualificationId"));
+    if (r.examProblems.length) throw new ApprovalError("order", `Approved ${r.approved} item(s), but the final exam can't open yet: ${r.examProblems.join(" ")}`);
+    return "course_approved";
+  });
 }

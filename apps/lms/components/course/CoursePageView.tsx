@@ -1,0 +1,254 @@
+import { courseInterestAction } from "@/app/(learn)/actions";
+import { enrolAction } from "@/app/(learn)/enrol-actions";
+import { assessmentText, courseFacts } from "@/lib/courseFacts";
+import { courseCoverPath, courseOffer, coursePath, isFree } from "@/lib/courseOffer";
+import { Markdown } from "@/lib/markdown";
+import type { PublicCourse } from "@/lib/server/coursePublic";
+import { Icon } from "../Icon";
+import learn from "../learn/learn.module.css";
+import page from "../page.module.css";
+import styles from "./course.module.css";
+
+/**
+ * Course page (L30; design.md §14, 2026-12-06). Two columns on laptops:
+ * left = title, overview, outline, assessment; right = the sticky enrol
+ * panel (image, facts, action, syllabus). Phones: the panel sits under the
+ * title, then the rest (no sticky bar). Plain links and form posts only.
+ */
+export function CoursePageView({
+  c,
+  syllabus,
+  learnCrumb,
+}: {
+  c: PublicCourse;
+  /** Syllabus link and size, e.g. { href, label: "PDF, 84 KB" }. */
+  syllabus: { href: string; label: string } | null;
+  /** Signed-in viewers get "Learn ›" (Learn needs an account). */
+  learnCrumb: boolean;
+}) {
+  const facts = courseFacts({
+    kind: c.kind,
+    nqfLevel: c.nqfLevel,
+    priceCents: c.priceCents,
+    totalMinutes: c.totalMinutes,
+    moduleCount: c.modules.length,
+    hasFinalExam: c.finalExam !== null,
+  });
+  const assessment = assessmentText(c.finalExam);
+  const lessonCount = c.modules.reduce((n, m) => n + m.lessons.length, 0);
+
+  return (
+    <div className={styles.layout}>
+      <header className={styles.head}>
+        {learnCrumb ? (
+          <p className={styles.crumb}>
+            <a href="/learn">Learn</a> <span aria-hidden="true">›</span> {c.title}
+          </p>
+        ) : null}
+        {!c.listed ? (
+          <p className={styles.preview} role="status">
+            Preview: learners can&apos;t see this course until it is published.
+          </p>
+        ) : null}
+        <h1 className={styles.title}>{c.title}</h1>
+        {c.subtitle ? <p className={styles.subtitle}>{c.subtitle}</p> : null}
+        {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
+      </header>
+
+      <aside className={styles.panel} aria-label="Enrol" id="enrol">
+        <div className={learn.cardMedia}>
+          {c.cover ? (
+            // eslint-disable-next-line @next/next/no-img-element -- one small pre-sized WebP
+            <img src={courseCoverPath(c.id, c.cover.version)} alt={c.cover.alt} width={640} height={360} />
+          ) : (
+            <span className={learn.cardMediaTile} aria-hidden="true">
+              <Icon name="courses" size={48} />
+            </span>
+          )}
+        </div>
+        <div className={styles.panelBody}>
+          {c.kind === "short_course" ? (
+            <p className={learn.cardMeta}>
+              <span className={learn.kindChip}>Short course · Certificate of completion</span>
+            </p>
+          ) : null}
+          <dl className={styles.facts}>
+            {facts.map((f) => (
+              <div key={f.key} className={styles.fact}>
+                <dt>{f.label}</dt>
+                <dd>
+                  {f.key === "questions" ? <QuestionsValue value={f.value} /> : f.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <EnrolAction c={c} />
+          {syllabus ? (
+            <a href={syllabus.href} className={styles.download} download>
+              <Icon name="download" />
+              <span>
+                Download syllabus <span className={styles.meta}>({syllabus.label})</span>
+              </span>
+            </a>
+          ) : null}
+        </div>
+      </aside>
+
+      <div className={styles.body}>
+        {c.overview ? (
+          <section aria-labelledby="about" className={page.panel}>
+            <h2 id="about" className={styles.h2}>
+              About this course
+            </h2>
+            <div className={styles.overview}>
+              <Markdown source={c.overview} />
+            </div>
+          </section>
+        ) : null}
+
+        {c.modules.length > 0 ? (
+          <section aria-labelledby="outline" className={page.panel}>
+            <h2 id="outline" className={styles.h2}>
+              Course outline
+            </h2>
+            <p className={learn.muted}>
+              {c.modules.length} {c.modules.length === 1 ? "module" : "modules"} · {lessonCount}{" "}
+              {lessonCount === 1 ? "lesson" : "lessons"}
+              {c.totalMinutes > 0 ? ` · ${minutes(c.totalMinutes)}` : ""}
+            </p>
+            <ol className={styles.modules}>
+              {c.modules.map((m) => (
+                <li key={m.number}>
+                  <details className={styles.module}>
+                    <summary>
+                      <Icon name="expand" />
+                      <span className={styles.moduleTitle}>
+                        Module {m.number}: {m.title}
+                      </span>
+                      <span className={styles.meta}>
+                        {m.lessons.length} {m.lessons.length === 1 ? "lesson" : "lessons"}
+                        {m.minutes > 0 ? ` · ${minutes(m.minutes)}` : ""}
+                      </span>
+                    </summary>
+                    <ol className={styles.lessons}>
+                      {m.lessons.map((l, i) => (
+                        <li key={`${m.number}-${i}`}>
+                          <span>{l.title}</span>
+                          {l.minutes ? <span className={styles.meta}>{l.minutes} min</span> : null}
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                </li>
+              ))}
+              {c.finalExam ? (
+                <li className={styles.examRow}>
+                  <Icon name="assessment" />
+                  <span className={styles.moduleTitle}>Final exam</span>
+                  <span className={styles.meta}>{c.finalExam.passMarkPercent}% to pass</span>
+                </li>
+              ) : null}
+            </ol>
+          </section>
+        ) : null}
+
+        {assessment ? (
+          <section aria-labelledby="assessment" className={page.panel}>
+            <h2 id="assessment" className={styles.h2}>
+              Assessment &amp; certification
+            </h2>
+            <p className={styles.reading}>{assessment}</p>
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function minutes(total: number): string {
+  if (total < 60) return `${total} min`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/** "workforce@… · +27 …" with the email as a mailto link. */
+function QuestionsValue({ value }: { value: string }) {
+  const [email, phone] = value.split(" · ");
+  return (
+    <>
+      <a href={`mailto:${email}`}>{email}</a>
+      {phone ? (
+        <>
+          <br />
+          <a href={`tel:${phone!.replace(/[^\d+]/g, "")}`}>{phone}</a>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** The panel's primary action by course and viewer (design.md §14, 2026-12-06). */
+function EnrolAction({ c }: { c: PublicCourse }) {
+  const back = encodeURIComponent(coursePath(c.id));
+  if (c.viewer.enrolled) {
+    return (
+      <a href={`/learn/${c.id}`} className={`${learn.button} ${styles.wide}`}>
+        Go to course
+      </a>
+    );
+  }
+  const offer = courseOffer(c);
+  if (offer === "enrol") {
+    return c.viewer.signedIn ? (
+      <form action={enrolAction} className={styles.action}>
+        <input type="hidden" name="qualificationId" value={c.id} />
+        <button type="submit" className={`${learn.button} ${styles.wide}`}>
+          Enrol
+        </button>
+        <p className={styles.actionNote}>{isFree(c) ? "Free · start right away" : null}</p>
+      </form>
+    ) : (
+      <div className={styles.action}>
+        <a href={`/signup?next=${back}`} className={`${learn.button} ${styles.wide}`}>
+          Sign up to enrol
+        </a>
+        <p className={styles.actionNote}>
+          Free · Already have an account? <a href={`/signin?next=${back}`}>Sign in</a>
+        </p>
+      </div>
+    );
+  }
+  // Paid short courses (until payment exists) and accredited programmes.
+  return (
+    <div className={styles.action}>
+      {offer === "closed" ? <p className={styles.actionNote}>Enrolment opens soon</p> : null}
+      {!c.viewer.signedIn ? (
+        <a href={`/signin?next=${back}`} className={`${learn.secondary} ${styles.wide}`}>
+          Sign in to register interest
+        </a>
+      ) : c.viewer.interested ? (
+        <form action={courseInterestAction} className={styles.interested}>
+          <input type="hidden" name="qualificationId" value={c.id} />
+          <input type="hidden" name="interested" value="0" />
+          <span className={`${learn.status} ${learn.statusDone}`}>
+            <Icon name="done" />
+            Interested
+          </span>
+          <button type="submit" className={learn.actionLink} aria-label={`Remove your interest in ${c.title}`}>
+            Remove
+          </button>
+        </form>
+      ) : (
+        <form action={courseInterestAction}>
+          <input type="hidden" name="qualificationId" value={c.id} />
+          <input type="hidden" name="interested" value="1" />
+          <button type="submit" className={`${learn.secondary} ${styles.wide}`}>
+            I&apos;m interested
+          </button>
+        </form>
+      )}
+      <p className={styles.actionNote}>We&apos;ll be in touch when the next intake opens.</p>
+    </div>
+  );
+}

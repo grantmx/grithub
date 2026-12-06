@@ -16,7 +16,7 @@ export default function Loading() {
       </SkPanel>
       <SkPanel titleWidth={25}>
         <SkChips count={6} />
-        <SkCards count={6} lines={3} />
+        <SkCards count={6} image lines={3} />
       </SkPanel>
     </SkeletonPage>
   );

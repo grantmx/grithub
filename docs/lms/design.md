@@ -96,7 +96,7 @@ flowchart TD
 | L19 | Notifications                         | In-app list; unread marker; links to the item                                                                                                                           |
 | L20 | Programme complete                    | Quiet confirmation, next steps (external assessment), results summary download; states clearly it is not a qualification certificate (accredited programmes only)        |
 | L21 | Live session                          | Title, time (SAST), Join on Zoom (always visible), Add to calendar (.ics), recording link, own attendance (§14, 2026-11-08)                                             |
-| L23 | Learn (browse)                        | "Your programmes" (if any), then Browse courses: topic headings, cards with title, NQF level, description, "I'm interested" / "✓ Interested · Remove" (§14, 2026-11-14) |
+| L23 | Learn (browse)                        | "Your programmes" (if any), then Browse courses: topic headings, cards with title, NQF level, description, "I'm interested" / "✓ Interested · Remove" (§14, 2026-11-14). Cards gained a 16:9 media area and blue text-link actions (§14, 2026-12-06) |
 | L22 | Messages                              | One page: Announcements · Conversations · Help, stacked; new message (pick a facilitator or the assessor); conversation; ticket form and view (§14, 2026-11-08)         |
 | L24 | Sign up                               | Reached from "New here? Create an account" under sign-in: name + email → "Check your email" → create a passkey. Same quiet card as sign-in (ADR-022, §14 2026-12-06)  |
 | L25 | Certificate details (setup)           | Short-course learners: name for the certificate + SA ID or passport (number + country); "Your certificate will read: …" (§14, 2026-12-06)                           |
@@ -104,6 +104,7 @@ flowchart TD
 | L27 | Certificate (PDF)                     | A4 landscape, clean; see wireframe (§14, 2026-12-06)                                                                                                                    |
 | L28 | Verify certificate (public)           | Minimal card: ✓ Valid certificate, name, course, date passed, number, disclaimer, link to grithub.org.za. No ID. "No certificate found" otherwise                     |
 | L29 | My certificates (profile)             | List of the learner's certificates: course, date, number, Download PDF                                                                                                  |
+| L30 | Course page (public)                  | Two columns: left = title, overview (Markdown), course outline (modules expand for lessons), syllabus download; right = enrol panel (image, facts, primary action, syllabus). Phones: panel first, no sticky bar (§14, 2026-12-06) |
 
 ### Staff
 
@@ -309,6 +310,46 @@ Status always has an icon and a word, never colour alone.
 │ grithub.org.za                           │
 └──────────────────────────────────────────┘
 ```
+
+### L30 Course page (laptop: two columns; phone: panel first)
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│ Learn › Podcasting basics                                           │
+│ Podcasting basics  (h1)                ┌──────────────────────────┐ │
+│ Plan, record and publish your first…   │ [   course image 16:9  ] │ │
+│                                        │ [Short course · Cert]    │ │
+│ About this course                      │ ⏱ About 4 hours          │ │
+│ Overview paragraphs (Markdown)…        │ ▤ 3 modules · final exam │ │
+│                                        │ ✓ Certificate of compl.  │ │
+│ Course outline · 3 modules · about 4 h │                          │ │
+│ ▸ 1 Planning your show  4 lessons·70m  │ [        Enrol         ] │ │
+│ ▾ 2 Recording           5 lessons·95m  │  Free · start right away │ │
+│     Choosing a room            15 min  │ ↓ Download syllabus      │ │
+│ ▸ 3 Publishing          3 lessons·60m  │   (PDF, 84 KB)           │ │
+│   Final exam · 70% to pass             └──────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+- The right panel is sticky on laptops (900px and up). On phones it sits under the title and scrolls away (no sticky bar).
+- Action by state: free short course → **Enrol** (red primary); paid short course → price, "Enrolment opens soon" + **I'm interested**; accredited → **I'm interested** / "✓ Interested · Remove"; already enrolled → **Go to course**; signed out → **Sign up to enrol** (short course) or **Sign in** (accredited), returning to the page.
+- No image → the Dashboard tile tint with the `courses` icon, as on the card.
+
+### Course card with media (Learn, Home Featured)
+
+```
+┌────────────────────────┐
+│[  image or tile 16:9  ]│
+├────────────────────────┤
+│ Podcasting basics      │
+│ [Short course · Cert]  │
+│ Plan, record and …     │
+│                        │
+│ Enrol      Learn more  │  ← blue text links (--color-link), 44px targets
+└────────────────────────┘
+```
+
+Accredited cards: **I'm interested** (or "✓ Interested · Remove") and **Learn more**.
 
 ### S5 Assessor marking (laptop, dense)
 
@@ -792,3 +833,37 @@ Nothing is undecided in the design itself. One input is still pending:
 | 2026-12-06 | Certificates | Privacy | Full ID on the PDF (the learner holds it); none on the public page |
 | 2026-12-06 | Certificates | Corrections | SDP admins can reissue with a corrected name (same number, new version, audited). No revocation for now |
 | 2026-12-06 | Content review | Reviewer list | Assessors and moderators see only what waits for their stage: modules with no items at their stage and no open module notes are left out. When nothing waits, the page shows only "Nothing to review." The "Waiting for you" / "Everything" filter chips are removed. The read-only SDP admin view still lists everything |
+| 2026-12-06 | Course card | Media | A 16:9 media area at the top of every course card (MUI Card + CardMedia style). Image set by the course import (cover image in the folder, named in course.yaml) and replaceable by SDP admins in Admin → Courses; alt text required; size capped like posters |
+| 2026-12-06 | Course card | No image | The same 16:9 area filled with a tint and a simple icon (like the Dashboard tiles), so cards in a row stay the same height. Topics have no colours, so it uses the Dashboard tile tint (`--color-tile`, red `courses` icon) for every course |
+| 2026-12-06 | Course card | Actions | Both actions are blue text links (`--color-link`, bold, 44px targets, no box): **Enrol** + **Learn more** on short courses; **I'm interested** (or "✓ Interested · Remove") + **Learn more** on accredited courses (no self-enrolment for accredited, unchanged) |
+| 2026-12-06 | Course card | Enrol on the card | One tap enrols straight away (same action as the course page) |
+| 2026-12-06 | Course page | Layout | New page (L30), two columns: left = overview, course outline, syllabus; right = enrol panel. Reached from "Learn more" |
+| 2026-12-06 | Course page | Overview | Markdown (lesson subset). Optional overview.md in the import folder, editable by SDP admins in Admin → Courses with live preview |
+| 2026-12-06 | Course page | Outline | Built from the imported modules and lessons: each module a row with lesson count and time, expands to lesson titles and minutes; short courses end with a "Final exam" row. No links before enrolling |
+| 2026-12-06 | Course page | Syllabus | Generated PDF (title, overview, outline, outcomes), cached per content version like the module PDF; the button shows the file size |
+| 2026-12-06 | Course page | Enrol panel | Image, kind chip, duration, modules (and final exam), what you get, the red primary action with a short line under it, then the syllabus download. Sticky on laptops |
+| 2026-12-06 | Course page | Phones | Panel first under the title, then overview and outline; no sticky bar |
+| 2026-12-06 | Course page | Access | Public: anyone can read any published course page (accredited included) and download its syllabus. Signed out, short courses show "Sign up to enrol"; accredited show "Sign in" for I'm interested. The owner accepted the QCTO advertising risk (decisions.md ADR-023) |
+| 2026-12-06 | Course page | After enrol | Straight to the first lesson (short-course learners without certificate details see L25 first, once it is built) |
+| 2026-12-06 | Enrol signed out | Account first | Enrol while signed out opens sign-up (L24), remembering the course. After the passkey is created: a **free** course enrols them automatically and opens the first lesson; a **paid** course returns them to the course page (purchase comes later) |
+| 2026-12-06 | Enrol signed out | Existing account | The sign-up card has "Already have an account? Sign in", which keeps the course and enrols the same way after sign-in. Sign-up never reveals whether an email exists |
+| 2026-12-06 | Price | Setting | Every course is **Free** or **Paid** with an amount in rand, set in course.yaml and editable by SDP admins in Admin → Courses. No purchase flow yet |
+| 2026-12-06 | Price | Paid, before payment exists | Card and panel show the price (e.g. "R450"). Enrol is replaced by "Enrolment opens soon" (text, no button) plus **I'm interested**. Nobody can enrol in a paid course until the purchase flow is built |
+| 2026-12-06 | Price | Free label | A small "Free" label next to the kind chip on the card; "Free · start right away" under Enrol in the panel |
+| 2026-12-06 | Price | Accredited programmes | Accredited programmes are never free, but show **no price label** on the card or course page (NQF level only). The price setting applies to short courses only |
+| 2026-12-06 | Course import | Help for two package types | Two groups, stacked: "Short course packages" (Prompt: write a short course with Claude · Prompt: check a short course package · Example short course) then "QCTO programme packages" (the existing two). Each is a closed `<details>` as before |
+| 2026-12-06 | Course import | Step list for a short course | Only its own steps: Reading the package → Course and modules → Lessons and lesson text → Glossary → Questions → Final exam and enrolment → Review notes → Finishing |
+| 2026-12-06 | Course import | Short-course summary line | "<id>", grey "Short course" chip, then "N modules · N lessons · N lesson questions · final exam: X of Y questions, pass P%, A attempts" |
+| 2026-12-06 | Short courses | Where the one sign-off happens | In Staff → Content review: each short course is one group (title + "Short course" chip, progress, notes to check, final exam status) with **Approve whole course** for SDP admins and super admins; lesson and final-exam question groups link to their read-only pages. Publishing stays a separate step on Admin → Courses. Assessors and moderators do not see short courses in their queues |
+| 2026-12-06 | Admin → Courses | Course page fields | Inline on Admin → Courses, under each course's topic and short-description form: cover image (preview, upload, alt text, remove), overview (Markdown left, live preview right, as in the lesson-text editor) and price (short courses only: Free / Paid + rand amount) |
+| 2026-12-06 | Admin → Courses | Cover shape | Any JPG, PNG or WebP (up to 4 MB) is cropped from the centre to 16:9 and re-encoded as a 640×360 WebP (metadata such as location removed); the admin sees the result and can upload another |
+| 2026-12-06 | Course import | Re-import vs LMS edits | Once an SDP admin edits a course's cover, overview or price in the LMS, re-imports leave that field alone and the check report says so; fields never edited in the LMS update from the package |
+| 2026-12-06 | Home | Featured row | Three columns on wide screens (was four), showing the three newest courses so the row is full; two columns on tablets, one on phones |
+| 2026-12-06 | Certificates | Signatory settings | New Admin → Certificates page (SDP admins): signatory name, title and signature image (PNG or JPEG, shown as a preview, can be removed), then a searchable list of issued certificates (number, name on certificate, course, date) with **Correct name** per row |
+| 2026-12-06 | Certificates | Where names are corrected | Both on Admin → Certificates and on the learner's Staff → Progress page, under "Final exam" and "Certificate" (number, name, Download PDF, Correct name; SDP admins only) |
+| 2026-12-06 | Short courses | Certificate details after setup | Profile → "My certificates" lists each certificate (Download PDF) and lets the learner change their certificate details; changes apply to new certificates only. The final exam start page says "it will read <name>" with a Change it link |
+| 2026-12-06 | Course page | Signed-out shell | Slim public header: the same white bar with only the GRIT Hub logo (left) and a "Sign in" link (right); no sidebar, bell, avatar or "Learn ›" breadcrumb. Signed-in viewers get the normal app shell |
+| 2026-12-06 | Syllabus | Look | Follows GRIT Hub's usual course syllabus (AI Prompt Engineering Basics, supplied 2026-12-06): A4 portrait, centred stacked logo, small "Course Syllabus", large title with a subtitle under it, then two columns (facts on the left, content on the right), thin grey rules between sections, and a dotted-rule footer on every page with the organisation's name, address, phone numbers, website and email in four columns. Fonts: Playfair Display 600 for the title and module headings, Inter for everything else (no serif body font) |
+| 2026-12-06 | Syllabus + course page | Facts | The syllabus's left column and the course page's enrol panel show the same online facts: Format (Online, self-paced), Duration (about N hours, from lesson minutes), Modules (N modules + final exam), Level (NQF, accredited only), Price (short courses only: Free / R450), You'll receive (certificate of completion / not for accredited), and Questions? (the organisation's email and phone from the tenant constants). No instructor names or personal contact details |
+| 2026-12-06 | Syllabus + course page | Sections | One new short **subtitle** field (import + Admin). Requirements, Skills you will gain, Materials, Wrap-up and similar sections are written in the overview Markdown under ## headings and render in order. "Assessment & certification" is generated from the real rules (short courses: final exam size, pass mark, attempts, certificate of completion) so it never disagrees with the LMS |
+| 2026-12-06 | Syllabus + course page | Modules | A module is a session block: "Module 1: {title}", Duration (sum of its lessons' minutes), Learning objectives (its lessons' outcomes), Topics covered (its lesson titles, numbered). The page outline stays compact (expand for lessons); the PDF shows every part |

@@ -31,6 +31,9 @@ export default async function SignInPage({
         initialError={error ? LINK_ERRORS[error] : undefined}
       />
       <p className={ui.hint}>
+        New here? <a href="/signup">Create an account</a>
+      </p>
+      <p className={ui.hint}>
         <a href="/signin/help">Lost access? Get help ›</a>
       </p>
     </AuthPage>

@@ -10,7 +10,11 @@ import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { ProfileSummary } from "@/components/profile/ProfileSummary";
 import ui from "@/components/ui.module.css";
+import { CertificateDetailsForm } from "@/app/setup/SetupForms";
+import { passportCountryOptions } from "@/lib/countries";
 import { listPasskeys } from "@/lib/server/auth";
+import { CERTIFICATE_BRAND, listOwnCertificates } from "@/lib/server/certificates";
+import { readOwnIdentity } from "@/lib/server/learnerIdentity";
 import {
   type EmailPrefs,
   type Frequency,
@@ -72,6 +76,8 @@ export default async function ProfilePage({
     getEmailPrefs(ctx, actor.userId),
     listPasskeys(ctx, actor.userId),
   ]);
+  // Short courses (ADR-022): certificates and the details printed on them.
+  const [certs, identity] = await Promise.all([listOwnCertificates(ctx, actor), readOwnIdentity(ctx, actor)]);
   const area = profile.exists
     ? await areaById(ctx, profile.values.statssaAreaCode)
     : null;
@@ -123,6 +129,51 @@ export default async function ProfilePage({
           </dl>
         )}
       </section>
+
+      {certs.length > 0 || identity ? (
+        <section id="certificates" aria-labelledby="certificates-h" className={page.panel}>
+          {/* TODO(copy) */}
+          <h2 id="certificates-h" className={ui.h2}>
+            My certificates
+          </h2>
+          {certs.length === 0 ? (
+            <p className={ui.muted}>Pass a short course&apos;s final exam to earn a certificate of completion.</p>
+          ) : (
+            <ul className={ui.stack} style={{ listStyle: "none", padding: 0 }}>
+              {certs.map((c) => (
+                <li key={c.id}>
+                  <a href={`/certificates/${c.number}`}>{c.courseTitle}</a>
+                  <div className={ui.hint}>
+                    {c.number} · {new Intl.DateTimeFormat("en-ZA", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Johannesburg" }).format(c.issuedAt)} ·{" "}
+                    <a href={`/certificates/${c.number}/pdf`} download>
+                      Download PDF
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {identity ? (
+            <details>
+              <summary>Certificate details: {identity.fullName}</summary>
+              <p className={ui.hint}>
+                New certificates use these details. To correct a certificate you already have, contact {CERTIFICATE_BRAND.issuer}.
+              </p>
+              <CertificateDetailsForm
+                initial={{
+                  fullName: identity.fullName,
+                  idType: identity.idType,
+                  idNumber: identity.idNumber,
+                  passportCountry: identity.passportCountry ?? "",
+                }}
+                countries={passportCountryOptions()}
+                next="/profile?done=certificate#certificates"
+                submitLabel="Save"
+              />
+            </details>
+          ) : null}
+        </section>
+      ) : null}
 
       <section id="email" aria-labelledby="email-h" className={page.panel}>
         <h2 id="email-h" className={ui.h2}>

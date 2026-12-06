@@ -7,6 +7,7 @@ import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { AssessmentError, getStartInfo } from "@/lib/server/assessments";
 import { LearningError } from "@/lib/server/learning";
+import { identityFor } from "@/lib/server/learnerIdentity";
 import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Assessment" };
@@ -23,6 +24,10 @@ const REASONS: Record<string, string> = {
   pool_too_small:
     "This assessment isn't ready yet. Please tell your facilitator.",
   rate_limited: "Too many tries. Please wait a few minutes.",
+  // Short-course final exams (ADR-022).
+  lessons_incomplete: "Finish every lesson in the course to unlock the final exam.",
+  cooldown: "You've used this round of attempts. More attempts open 7 days after your last one.",
+  passed: "You've already passed this exam.",
 };
 
 /** Start screen: what it covers, time, attempts; Begin starts the timer. */
@@ -47,6 +52,8 @@ export default async function StartPage({
     redirect(`/learn/attempt/${info.inProgressAttemptId}`);
   const message =
     (error && REASONS[error]) || (info.reason && REASONS[info.reason]) || null;
+  // Short-course final exam (ADR-022): show the name the certificate will carry.
+  const identity = info.kind === "final" ? await identityFor(ctx, actor.userId) : null;
 
   return (
     <div className={page.page}>
@@ -60,7 +67,7 @@ export default async function StartPage({
             >
               Programme
             </a>{" "}
-            › Assessments
+            › {info.kind === "final" ? "Final exam" : "Assessments"}
           </>
         }
         title={
@@ -80,7 +87,9 @@ export default async function StartPage({
             <Icon name="assessment" />{" "}
             {info.kind === "summative"
               ? "Summative assessment"
-              : "Practice (formative) assessment"}{" "}
+              : info.kind === "final"
+                ? `Final exam · pass mark ${info.passMarkPercent}%`
+                : "Practice (formative) assessment"}{" "}
             · {info.questionCount} questions
           </li>
           <li className={styles.listItem}>
@@ -99,7 +108,22 @@ export default async function StartPage({
               ? `This is attempt ${info.attemptNo} of ${info.attemptsAllowed}.`
               : `${info.attemptsAllowed} attempt${info.attemptsAllowed === 1 ? "" : "s"} allowed.`}
           </li>
-          {info.kind === "formative" ? (
+          {info.kind === "final" ? (
+            <li className={styles.listItem}>
+              <Icon name="tip" /> You&apos;ll see your score when you submit. Pass and your certificate is ready
+              straight away
+              {identity ? (
+                <>
+                  : it will read <strong>{identity.fullName}</strong>.{" "}
+                  <a href="/profile#certificates" className={styles.textLink}>
+                    Change it
+                  </a>
+                </>
+              ) : (
+                "."
+              )}
+            </li>
+          ) : info.kind === "formative" ? (
             <li className={styles.listItem}>
               <Icon name="tip" /> You&apos;ll see your score and the answers
               when you submit.

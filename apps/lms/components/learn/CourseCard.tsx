@@ -1,13 +1,26 @@
 import { courseInterestAction } from "@/app/(learn)/actions";
+import { enrolAction } from "@/app/(learn)/enrol-actions";
+import {
+  courseCoverPath,
+  courseOffer,
+  coursePath,
+  formatPrice,
+} from "@/lib/courseOffer";
 import type { CatalogueCourse } from "@/lib/server/catalogue";
 import { Icon } from "../Icon";
-import ui from "../ui.module.css";
 import styles from "./learn.module.css";
 
 /**
- * One course in the Learn page's browse list (design.md §14, 2026-11-14):
- * title, NQF level, short description and "I'm interested" (interest only,
- * never an enrolment). Plain form posts, so it works without JavaScript.
+ * One course card on Learn and Home's Featured row (design.md §14,
+ * 2026-11-14 and 2026-12-06), MUI Card + CardMedia style: a 16:9 media area
+ * (cover image, or the red-tint tile with an icon), title, short-course chip
+ * with Free/price (accredited: NQF level, no price), summary, then blue text-link actions:
+ *
+ * - free short course: Enrol · Learn more
+ * - paid short course: I'm interested · Learn more, "Enrolment opens soon"
+ * - accredited: I'm interested (or ✓ Interested · Remove) · Learn more
+ *
+ * Plain links and form posts, so it works without JavaScript.
  */
 export function CourseCard({
   c,
@@ -19,43 +32,122 @@ export function CourseCard({
 }) {
   const titleId = `course-${c.id}`;
   const Heading = headingLevel === 3 ? "h3" : "h4";
+  const offer = courseOffer(c);
+  const href = coursePath(c.id);
+
   return (
-    <article className={styles.card} aria-labelledby={titleId}>
-      <Heading id={titleId} className={styles.cardTitle}>
-        {c.title}
-      </Heading>
-      <p className={styles.muted}>NQF level {c.nqfLevel}</p>
-      {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
-      <form action={courseInterestAction} className={styles.interest}>
-        <input type="hidden" name="qualificationId" value={c.id} />
-        {c.interested ? (
-          <>
-            <p className={`${styles.status} ${styles.statusDone}`}>
-              <Icon name="done" />
-              Interested
-            </p>
-            <input type="hidden" name="interested" value="0" />
-            <button
-              type="submit"
-              className={ui.textButton}
-              aria-label={`Remove your interest in ${c.title}`}
-            >
-              Remove
-            </button>
-          </>
+    <article
+      className={`${styles.card} ${styles.courseCard}`}
+      aria-labelledby={titleId}
+    >
+      <div className={styles.cardMedia}>
+        {c.cover ? (
+          // Plain <img>: the cover route serves one small, pre-sized WebP
+          // (low-data rules, design.md §11), so next/image adds nothing.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={courseCoverPath(c.id, c.cover.version)}
+            alt={c.cover.alt}
+            loading="lazy"
+            decoding="async"
+            width={640}
+            height={360}
+          />
         ) : (
-          <>
-            <input type="hidden" name="interested" value="1" />
+          <span className={styles.cardMediaTile} aria-hidden="true">
+            <Icon name="courses" size={40} />
+          </span>
+        )}
+      </div>
+
+      <div className={styles.cardBody}>
+        <Heading id={titleId} className={styles.cardTitle}>
+          {c.title}
+        </Heading>
+        <p className={styles.cardMeta}>
+          {c.kind === "short_course" ? (
+            <>
+              <span className={styles.kindChip}>
+                Short course · Certificate of completion
+              </span>
+              <span className={styles.priceLabel}>
+                {formatPrice(c.priceCents)}
+              </span>
+            </>
+          ) : c.nqfLevel !== null ? (
+            // Accredited programmes are never free, but show no price
+            // (design.md §14, 2026-12-06).
+            <span className={styles.muted}>NQF level {c.nqfLevel}</span>
+          ) : null}
+        </p>
+        {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
+        {offer === "closed" ? (
+          <p className={styles.hint}>Enrolment opens soon</p>
+        ) : null}
+      </div>
+
+      <div className={styles.cardActions}>
+        {offer === "enrol" ? (
+          // One tap: enrols on the course's open cohort (ADR-022), then opens it.
+          <form action={enrolAction} className={styles.cardActionForm}>
+            <input type="hidden" name="qualificationId" value={c.id} />
             <button
               type="submit"
-              className={styles.secondary}
+              className={styles.actionLink}
               aria-describedby={titleId}
             >
-              I&apos;m interested
+              Enrol
             </button>
-          </>
+          </form>
+        ) : (
+          <InterestControl c={c} titleId={titleId} />
         )}
-      </form>
+        <a href={href} className={styles.actionLink} aria-describedby={titleId}>
+          Learn more
+        </a>
+      </div>
     </article>
+  );
+}
+
+/** I'm interested, or ✓ Interested · Remove (interest only, never an enrolment). */
+function InterestControl({
+  c,
+  titleId,
+}: {
+  c: CatalogueCourse;
+  titleId: string;
+}) {
+  return (
+    <form action={courseInterestAction} className={styles.cardActionForm}>
+      <input type="hidden" name="qualificationId" value={c.id} />
+      {c.interested ? (
+        <>
+          <span className={`${styles.status} ${styles.statusDone}`}>
+            <Icon name="done" />
+            Interested
+          </span>
+          <input type="hidden" name="interested" value="0" />
+          <button
+            type="submit"
+            className={styles.actionLink}
+            aria-label={`Remove your interest in ${c.title}`}
+          >
+            Remove
+          </button>
+        </>
+      ) : (
+        <>
+          <input type="hidden" name="interested" value="1" />
+          <button
+            type="submit"
+            className={styles.actionLink}
+            aria-describedby={titleId}
+          >
+            I&apos;m interested
+          </button>
+        </>
+      )}
+    </form>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { ErrorSummary } from "@/components/profile/fields";
+import { useActionState, useState } from "react";
+import { ErrorSummary, RadioGroup, SelectField, TextField } from "@/components/profile/fields";
 import {
   AboutFields,
   BackgroundFields,
@@ -11,9 +11,11 @@ import {
 import ui from "@/components/ui.module.css";
 import type { CodeLists, ProfilePart, ProfileValues } from "@/lib/qctoProfile";
 import type { SharingConsent } from "@/lib/popia";
+import type { IdType } from "@/lib/learnerIdentity";
 import {
   type ProfileFormState,
   confirmProfile,
+  saveIdentity,
   saveConsent,
   saveDetails,
   saveProfilePart,
@@ -210,6 +212,100 @@ export function ConfirmProfileForm({ backHref }: { backHref: string }) {
         </a>
         <button type="submit" className={ui.button} disabled={pending}>
           Confirm →
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const IDENTITY_LABELS: Record<string, string> = {
+  fullName: "Name on your certificate",
+  idType: "Identity document",
+  idNumber: "Number",
+  passportCountry: "Country that issued it",
+};
+
+/**
+ * Certificate details for short courses (ADR-022; design.md §14, 2026-12-06):
+ * the name exactly as it should be printed, and an SA ID or a passport. The
+ * full number is printed on the PDF only, never on the public verify page.
+ */
+export function CertificateDetailsForm({
+  initial,
+  countries,
+  backHref,
+  next,
+  submitLabel = "Continue →",
+}: {
+  initial: { fullName: string; idType: IdType | ""; idNumber: string; passportCountry: string };
+  countries: { code: string; name: string }[];
+  backHref?: string;
+  next?: string;
+  submitLabel?: string;
+}) {
+  const [state, action, pending] = useActionState(saveIdentity, {});
+  const v = state.values ?? initial;
+  const [idType, setIdType] = useState<string>(v.idType);
+  const e = state.fieldErrors ?? {};
+  return (
+    <form key={state.attempt ?? 0} action={action} className={ui.stack} noValidate>
+      <ErrorSummary message={state.error} errors={state.fieldErrors} labels={IDENTITY_LABELS} />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      <TextField
+        name="fullName"
+        label={IDENTITY_LABELS.fullName!}
+        hint="Spell it exactly as you want it printed, e.g. Thandiwe Nomsa Mokoena."
+        defaultValue={v.fullName}
+        error={e.fullName}
+        maxLength={120}
+        autoComplete="name"
+        required
+      />
+      <RadioGroup
+        name="idType"
+        legend={IDENTITY_LABELS.idType!}
+        options={[
+          { code: "sa_id", label: "South African ID" },
+          { code: "passport", label: "Passport" },
+        ]}
+        value={idType}
+        onChange={setIdType}
+        error={e.idType}
+      />
+      {idType ? (
+        <TextField
+          name="idNumber"
+          label={idType === "sa_id" ? "ID number" : "Passport number"}
+          hint={idType === "sa_id" ? "13 digits." : undefined}
+          defaultValue={v.idNumber}
+          error={e.idNumber}
+          inputMode={idType === "sa_id" ? "numeric" : "text"}
+          autoComplete="off"
+          maxLength={idType === "sa_id" ? 13 : 20}
+          required
+        />
+      ) : null}
+      {idType === "passport" ? (
+        <SelectField
+          name="passportCountry"
+          label={IDENTITY_LABELS.passportCountry!}
+          options={countries.map((c) => ({ code: c.code, label: c.name }))}
+          defaultValue={v.passportCountry}
+          error={e.passportCountry}
+        />
+      ) : null}
+      <p className={ui.hint}>
+        Your certificate shows this number so an employer can match it to you. The public page that checks a
+        certificate never shows it.
+      </p>
+      <div className={backHref ? ui.spread : ui.row}>
+        {backHref ? (
+          <a href={backHref} className={ui.secondary}>
+            ← Back
+          </a>
+        ) : null}
+        <button type="submit" className={ui.button} disabled={pending}>
+          {submitLabel}
         </button>
       </div>
     </form>

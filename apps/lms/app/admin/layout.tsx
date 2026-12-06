@@ -13,6 +13,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/people", label: "People", icon: "people" },
       { href: "/admin/cohorts", label: "Cohorts", icon: "cohorts" },
       { href: "/admin/courses", label: "Courses", icon: "courses" },
+      { href: "/admin/certificates", label: "Certificates", icon: "done" },
       { href: "/admin/assessments", label: "Assessments", icon: "assessment" },
       { href: "/admin/practical", label: "Practical tasks", icon: "practical" },
       { href: "/admin/form5", label: "Form 5 readiness", icon: "checklist" },

@@ -79,6 +79,9 @@ const ICONS = {
   courses: "menu_book",
   qcto: "account_balance",
   switchArea: "swap_horiz",
+  // Admin → Courses topics column (design.md §14, 2026-12-06).
+  drag: "drag_indicator",
+  add: "add",
 };
 
 const require = createRequire(import.meta.url);

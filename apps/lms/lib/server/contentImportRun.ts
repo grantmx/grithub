@@ -4,6 +4,7 @@ import { parsePackage } from "@/lib/contentImport/parse";
 import type { ImportProgress } from "@/lib/contentImport/steps";
 import type { Finding } from "@/lib/contentImport/text";
 import type { ServerCtx } from "./context";
+import { packageCover } from "./courseCover";
 import { type ExistingCourse, type ImportResult, importPackage } from "./contentImport";
 
 /**
@@ -19,10 +20,12 @@ import { type ExistingCourse, type ImportResult, importPackage } from "./content
 export const MAX_UPLOAD_BYTES = 3_500_000;
 
 export type PackageSummary = {
+  kind: "accredited" | "short_course";
   title: string;
   ref: string;
-  curriculumCode: string;
-  nqfLevel: number;
+  /** QCTO programmes only. */
+  curriculumCode: string | null;
+  nqfLevel: number | null;
   modules: number;
   modulesBuilt: number;
   sections: number;
@@ -30,6 +33,8 @@ export type PackageSummary = {
   bankQuestions: number;
   briefs: number;
   glossary: number;
+  /** Short courses: the final exam's rules (design.md §14, 2026-12-06). */
+  finalExam: { questions: number; bank: number; passMarkPercent: number; maxAttempts: number; timeLimitMinutes: number | null } | null;
 };
 
 export type ImportState =
@@ -55,7 +60,9 @@ function summarise(
   pkg: NonNullable<ReturnType<typeof parsePackage>["pkg"]>,
 ): PackageSummary {
   const q = pkg.qualification;
+  const fe = pkg.finalExam;
   return {
+    kind: pkg.kind,
     title: q.title,
     ref: q.externalRef,
     curriculumCode: q.curriculumCode,
@@ -67,6 +74,15 @@ function summarise(
     bankQuestions: pkg.questions.filter((x) => x.kind === "bank").length,
     briefs: pkg.briefs.length,
     glossary: pkg.glossary.length,
+    finalExam: fe
+      ? {
+          questions: fe.questions,
+          bank: pkg.questions.filter((x) => x.kind === "bank").length,
+          passMarkPercent: fe.passMarkPercent,
+          maxAttempts: fe.maxAttempts,
+          timeLimitMinutes: fe.timeLimitMinutes,
+        }
+      : null,
   };
 }
 
@@ -79,9 +95,19 @@ export async function runPackageImport(
 ): Promise<ImportState> {
   onProgress({ step: "read", status: "running" });
   const read = readPackageZip(zip);
-  const parsed = parsePackage(read.files);
+  const parsed = parsePackage(read.files, new Set(read.assets.keys()));
   const findings = [...read.findings, ...parsed.findings];
-  onProgress({ step: "read", status: "done", done: read.files.size, total: read.files.size });
+  // The cover is decoded and re-encoded before anything is written (ADR-023).
+  const prepared = await packageCover(parsed.pkg?.coursePage.cover?.file, read.assets);
+  findings.push(...prepared.findings);
+  const cover = prepared.cover;
+  onProgress({
+    step: "read",
+    status: "done",
+    done: read.files.size,
+    total: read.files.size,
+    kind: read.files.has("course.yaml") ? "short_course" : "accredited",
+  });
   const hasErrors = findings.some((f) => f.level === "error");
 
   if (!parsed.pkg || hasErrors) {
@@ -99,6 +125,7 @@ export async function runPackageImport(
   const result = await importPackage(ctx, actor, parsed.pkg, findings, {
     dryRun: mode === "check",
     onProgress,
+    cover,
   });
   if (mode === "check") {
     return {

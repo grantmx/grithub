@@ -59,7 +59,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const FEATURED_COUNT = 4;
+const FEATURED_COUNT = 3;
 
 const STATUS: Record<ProgrammeSummary["status"], string> = {
   not_started: "Not started",

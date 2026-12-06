@@ -1,3 +1,4 @@
+import { COURSE_PAGE_KEYS, type CoursePageData, parseCoursePage } from "./coursePage";
 import {
   type Finding,
   type ReviewNote,
@@ -12,6 +13,7 @@ import {
   splitFrontMatter,
   splitList,
 } from "./text";
+import { parseShortCourse } from "./parseShortCourse";
 
 /**
  * Content package parser and validator (pure: no database, no file system,
@@ -23,22 +25,29 @@ import {
 export type PackageFiles = Map<string, string>;
 
 export type ModuleData = {
-  ref: string; // "KM-02"
-  code: string; // "900219-000-00-KM-02"
+  ref: string; // "KM-02" (short courses: "M01")
+  code: string; // "900219-000-00-KM-02" (short courses: "M01")
   title: string;
-  credits: number;
+  /** Null for short-course modules (ADR-022). */
+  credits: number | null;
   type: "knowledge" | "practical";
   sortOrder: number;
   built: boolean;
 };
 
+export type CourseKind = "accredited" | "short_course";
+
 export type QualificationData = {
+  kind: CourseKind;
   externalRef: string;
-  skillsProgrammeId: string;
-  curriculumCode: string;
+  /** QCTO only: null for short courses (ADR-022). */
+  skillsProgrammeId: string | null;
+  curriculumCode: string | null;
   title: string;
+  /** Short courses: the card description from course.yaml (used when the course has none yet). */
+  summary: string | null;
   saqaId: string | null;
-  nqfLevel: number;
+  nqfLevel: number | null;
   credits: number | null;
   durationDays: number | null;
   fisaMaxHours: number | null;
@@ -85,6 +94,8 @@ export type OptionData = { label: string; correct: boolean; pinned: number | nul
 export type QuestionData = {
   ref: string;
   kind: "check" | "bank";
+  /** "multi" only in a short course's final-exam bank. */
+  type: "single" | "multi";
   sectionRef: string;
   componentRef: string;
   difficulty: string | null;
@@ -126,7 +137,17 @@ export type BriefData = {
 export type TraceSets = { sections: Set<string>; checks: Set<string>; bank: Set<string>; briefs: Set<string> };
 export type Traceability = Map<string, TraceSets>;
 
+/** A short course's final exam (ADR-022): one rule per module bank, drawn in proportion. */
+export type FinalExamData = {
+  questions: number;
+  passMarkPercent: number;
+  maxAttempts: number;
+  timeLimitMinutes: number | null;
+  rules: { moduleRef: string; count: number }[];
+};
+
 export type ParsedPackage = {
+  kind: CourseKind;
   hash: string;
   qualification: QualificationData;
   components: ComponentData[];
@@ -139,6 +160,10 @@ export type ParsedPackage = {
   briefs: BriefData[];
   /** traceability-matrix.csv as given (reference), or null if absent. */
   matrix: Traceability | null;
+  /** Short courses only. */
+  finalExam: FinalExamData | null;
+  /** Course page: overview, cover image, price (ADR-023). */
+  coursePage: CoursePageData;
   stats: { removedTitleHeadings: number };
 };
 
@@ -172,7 +197,25 @@ export function packageHash(files: PackageFiles): string {
   return sha256(parts.join("\n"));
 }
 
-export function parsePackage(files: PackageFiles): { pkg: ParsedPackage | null; findings: Finding[] } {
+/**
+ * `assets` names the binary files the reader kept (only a root cover image,
+ * ADR-023); their bytes stay with the caller.
+ */
+export function parsePackage(files: PackageFiles, assets: ReadonlySet<string> = new Set()): { pkg: ParsedPackage | null; findings: Finding[] } {
+  // Short-course packages (ADR-022) have course.yaml instead of qualification.yaml.
+  if (files.has("course.yaml")) {
+    if (files.has("qualification.yaml")) {
+      return {
+        pkg: null,
+        findings: [{ level: "error", code: "package_type", where: "course.yaml", message: "The package has both course.yaml (short course) and qualification.yaml (QCTO programme). Keep one." }],
+      };
+    }
+    return parseShortCourse(files, assets);
+  }
+  return parseQctoPackage(files, assets);
+}
+
+function parseQctoPackage(files: PackageFiles, assets: ReadonlySet<string>): { pkg: ParsedPackage | null; findings: Finding[] } {
   const findings: Finding[] = [];
   const add = (level: Finding["level"], code: string, where: string, message: string) => findings.push({ level, code, where, message });
 
@@ -220,18 +263,20 @@ export function parsePackage(files: PackageFiles): { pkg: ParsedPackage | null; 
     }
   }
   if (modules.length === 0) add("error", "module", "qualification.yaml", "No modules are listed under components.");
-  for (const m of modules) if (m.credits <= 0) add("error", "module", "qualification.yaml", `Module ${m.ref} needs positive credits.`);
+  for (const m of modules) if (m.credits === null || m.credits <= 0) add("error", "module", "qualification.yaml", `Module ${m.ref} needs positive credits.`);
 
-  const known = new Set(["name", "type", "skills_programme_id", "curriculum_code", "saqa_id", "nqf_level", "credits", "duration_days", "components", "fisa", "sdp_confirmed", "status_of_this_file"]);
+  const known = new Set(["name", "type", "skills_programme_id", "curriculum_code", "saqa_id", "nqf_level", "credits", "duration_days", "components", "fisa", "sdp_confirmed", "status_of_this_file", ...COURSE_PAGE_KEYS, "price_rand"]);
   const notStored = Object.keys(q).filter((k) => !known.has(k));
   if (fisa.format) notStored.push("fisa.format");
   for (const k of Object.keys(sdp)) notStored.push(`sdp_confirmed.${k}`);
 
   const qualification: QualificationData = {
+    kind: "accredited",
     externalRef: spId,
     skillsProgrammeId: spId,
     curriculumCode,
     title,
+    summary: null,
     saqaId: (asString(val("saqa_id", q.saqa_id)) || null),
     nqfLevel: nqf ?? 0,
     credits: num(val("credits", q.credits)),
@@ -463,6 +508,7 @@ export function parsePackage(files: PackageFiles): { pkg: ParsedPackage | null; 
       questions.push({
         ref: id,
         kind,
+        type: "single",
         sectionRef,
         componentRef,
         difficulty,
@@ -677,9 +723,13 @@ export function parsePackage(files: PackageFiles): { pkg: ParsedPackage | null; 
     add("info", "title_heading", "sections", `Removed the leading "# title" heading from ${removedTitleHeadings} file(s): the page already shows the title as its heading.`);
   }
 
+  const page = parseCoursePage(files, assets, q, "qualification.yaml", { priced: false });
+  findings.push(...page.findings);
   if (!spId || !curriculumCode || nqf === null) return { pkg: null, findings };
   return {
     pkg: {
+      coursePage: page.data,
+      kind: "accredited",
       hash: packageHash(files),
       qualification,
       components,
@@ -690,6 +740,7 @@ export function parsePackage(files: PackageFiles): { pkg: ParsedPackage | null; 
       flags,
       briefs,
       matrix,
+      finalExam: null,
       stats: { removedTitleHeadings },
     },
     findings,

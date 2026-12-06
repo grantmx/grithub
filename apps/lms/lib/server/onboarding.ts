@@ -574,10 +574,13 @@ export async function acceptNotice(
       "The notice has changed. Please read the updated version.",
     );
   }
+  // The QCTO sharing consent applies to accredited programmes only (ADR-022).
   const [enrolled] = await ctx.db
     .select({ id: enrolments.id })
     .from(enrolments)
-    .where(eq(enrolments.userId, actor.userId))
+    .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
+    .innerJoin(qualifications, eq(qualifications.id, cohorts.qualificationId))
+    .where(and(eq(enrolments.userId, actor.userId), eq(qualifications.kind, "accredited")))
     .limit(1);
   if (enrolled) {
     if (!input.qctoSharing) {

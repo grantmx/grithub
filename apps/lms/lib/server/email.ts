@@ -184,6 +184,22 @@ export function invitationEmail(
   });
 }
 
+/** Open sign-up (short courses, ADR-022). TODO(copy): wording to be supplied by GRIT Hub. */
+export function signupEmail(to: string, name: string, link: string): EmailMessage {
+  return templatedEmail({
+    to,
+    subject: `Finish creating your ${APP_NAME} account`,
+    heading: "Finish creating your account",
+    lines: [
+      `Hi ${name},`,
+      `Use the button below to finish creating your ${APP_NAME} account. The link works once and expires in 72 hours.`,
+      "If you didn't ask for an account, you can ignore this email.",
+    ],
+    link,
+    cta: "Finish creating your account",
+  });
+}
+
 export function magicLinkEmail(to: string, link: string): EmailMessage {
   return templatedEmail({
     to,

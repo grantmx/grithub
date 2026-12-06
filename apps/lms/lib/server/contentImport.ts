@@ -4,8 +4,11 @@ import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import {
   type Database,
   answerOptions,
+  assessmentBlueprints,
+  blueprintRules,
   briefCriteria,
   briefVariants,
+  cohorts,
   contentApprovals,
   contentItems,
   curriculumComponents,
@@ -41,6 +44,8 @@ import type { ImportProgress } from "@/lib/contentImport/steps";
 import { type Finding, sha256 } from "@/lib/contentImport/text";
 import { DEFAULT_AUDIO_LANGUAGE as PACKAGE_LANGUAGE } from "@/lib/audioLanguages";
 import { writeAudit } from "./audit";
+import { type ProcessedCover, coverKey, storeCover } from "./courseCover";
+import { evidenceStore } from "./evidenceStore";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
 
@@ -118,6 +123,9 @@ export type ImportResult = {
     briefs: EntityCount;
     briefVariants: number;
     briefCriteria: number;
+    /** Short courses: the final-exam blueprint and the open (self-enrol) cohort. */
+    finalExam: EntityCount;
+    openCohort: EntityCount;
     flagsCreated: number;
     flagsExisting: number;
     /** Items edited in the LMS that the import left alone (design.md §14, 2026-12-03). */
@@ -207,6 +215,8 @@ export async function importPackage(
     dryRun?: boolean;
     /** Step-by-step progress for the Import a course page (design.md §14, 2026-12-05). */
     onProgress?: (p: ImportProgress) => void;
+    /** The package's cover image, already checked and re-encoded (ADR-023). */
+    cover?: ProcessedCover | null;
   } = {},
 ): Promise<ImportResult> {
   const progress = (p: ImportProgress) => options.onProgress?.(p);
@@ -215,6 +225,8 @@ export async function importPackage(
     throw new ImportError("invalid", "The package has errors. Check it, fix the errors listed, then import.");
   }
   const dryRun = options.dryRun === true;
+  /** A cover the import replaced: removed from storage once the import commits. */
+  let staleCover: string | null = null;
   // Set inside the transaction callback (a cast keeps TS from narrowing it to null).
   let existing = null as ExistingCourse | null;
   const tenant = currentTenantId();
@@ -235,6 +247,8 @@ export async function importPackage(
     briefs: zero(),
     briefVariants: 0,
     briefCriteria: 0,
+    finalExam: zero(),
+    openCohort: zero(),
     flagsCreated: 0,
     flagsExisting: 0,
     keptLmsEdits: 0,
@@ -268,6 +282,7 @@ export async function importPackage(
     // ---- Qualification --------------------------------------------------------
     const q = pkg.qualification;
     const qFields = {
+      kind: q.kind,
       title: q.title,
       curriculumCode: q.curriculumCode,
       saqaId: q.saqaId,
@@ -282,9 +297,24 @@ export async function importPackage(
     const [existingQ] = await tx
       .select()
       .from(qualifications)
-      .where(and(tenantIs(qualifications.tenantId, tenant), or(eq(qualifications.externalRef, q.externalRef), eq(qualifications.curriculumCode, q.curriculumCode))))
+      .where(
+        and(
+          tenantIs(qualifications.tenantId, tenant),
+          q.curriculumCode
+            ? or(eq(qualifications.externalRef, q.externalRef), eq(qualifications.curriculumCode, q.curriculumCode))
+            : eq(qualifications.externalRef, q.externalRef),
+        ),
+      )
       .orderBy(sql`${qualifications.externalRef} IS NULL`)
       .limit(1);
+    if (existingQ && existingQ.kind !== q.kind) {
+      throw new ImportError(
+        "invalid",
+        existingQ.kind === "short_course"
+          ? `${q.externalRef} matches a short course in the LMS (${existingQ.title}); a QCTO package can't update it.`
+          : `${q.externalRef} matches a QCTO programme in the LMS (${existingQ.title}); a short-course package can't update it.`,
+      );
+    }
     if (existingQ) {
       existing = {
         qualificationId: existingQ.id,
@@ -295,7 +325,8 @@ export async function importPackage(
     }
     let qid: string;
     if (!existingQ) {
-      const [row] = await tx.insert(qualifications).values({ ...qFields, tenantId: tenant, status: "draft" }).returning({ id: qualifications.id });
+      // A short course's card description comes from course.yaml at first import; after that it is the admin's.
+      const [row] = await tx.insert(qualifications).values({ ...qFields, summary: q.summary, tenantId: tenant, status: "draft" }).returning({ id: qualifications.id });
       qid = row!.id;
       bump(counts.qualification, "created");
     } else {
@@ -304,6 +335,49 @@ export async function importPackage(
         await tx.update(qualifications).set(qFields).where(eq(qualifications.id, qid));
         bump(counts.qualification, "updated");
       } else bump(counts.qualification, "unchanged");
+    }
+
+    // ---- Course page: overview, cover, price (ADR-023) ----------------------------
+    // A field an SDP admin edited in the LMS is left alone (design.md §14,
+    // 2026-12-06). Leaving overview.md or cover_image out keeps the current
+    // value; leaving price_rand out means free.
+    const page = pkg.coursePage;
+    const pageFields: Partial<typeof qualifications.$inferInsert> = {};
+    const keptPage = (what: string) =>
+      note("info", "lms_edit", q.externalRef, `${what}: kept, changed in the LMS. Update the package to match the LMS.`);
+    if (page.overview !== null && page.overview !== (existingQ?.overview ?? null)) {
+      if (existingQ?.overviewEditedAt) keptPage("Overview");
+      else pageFields.overview = page.overview;
+    }
+    // The subtitle travels with the overview: an LMS edit to either keeps both.
+    if (page.subtitle !== null && page.subtitle !== (existingQ?.subtitle ?? null)) {
+      if (existingQ?.overviewEditedAt) keptPage("Subtitle");
+      else pageFields.subtitle = page.subtitle;
+    }
+    if (q.kind === "short_course" && page.priceCents !== (existingQ?.priceCents ?? null)) {
+      if (existingQ?.priceEditedAt) keptPage("Price");
+      else pageFields.priceCents = page.priceCents;
+    }
+    if (page.cover && options.cover) {
+      const key = coverKey(qid, options.cover.hash);
+      if (key !== existingQ?.coverBlobKey || page.cover.alt !== existingQ?.coverAlt) {
+        if (existingQ?.coverEditedAt) keptPage("Cover image");
+        else {
+          // Dry runs never write to storage. A rolled-back import can leave an
+          // unused (content-addressed, tiny) image behind; it is never served.
+          if (!dryRun) await storeCover(evidenceStore(), qid, options.cover);
+          if (existingQ?.coverBlobKey && existingQ.coverBlobKey !== key) staleCover = existingQ.coverBlobKey;
+          pageFields.coverBlobKey = key;
+          pageFields.coverAlt = page.cover.alt;
+        }
+      }
+    }
+    if (Object.keys(pageFields).length > 0) {
+      await tx.update(qualifications).set(pageFields).where(eq(qualifications.id, qid));
+      if (existingQ && counts.qualification.unchanged > 0) {
+        counts.qualification.unchanged -= 1;
+        counts.qualification.updated += 1;
+      }
     }
 
     // Batched (2026-12-05): every table's existing rows are read once, the same
@@ -577,6 +651,7 @@ export async function importPackage(
 
     // ---- Questions -----------------------------------------------------------------------
     const versionContent = (x: QuestionData) => ({
+      type: x.type,
       stem: x.stem,
       feedback: x.explanation,
       difficulty: x.difficulty,
@@ -634,7 +709,7 @@ export async function importPackage(
         questionId = randomUUID();
         const versionId = randomUUID();
         newQuestions.push({ id: questionId, ...meta, externalRef: x.ref, status: "draft", tenantId: tenant });
-        newVersions.push({ id: versionId, questionId, versionNo: 1, type: "single", maxMarks: 1, ...versionContent(x) });
+        newVersions.push({ id: versionId, questionId, versionNo: 1, maxMarks: 1, ...versionContent(x) });
         newOptions.push(...optionRows(versionId, x));
         currentVersion.push([questionId, versionId]);
         bump(counts.questions, "created");
@@ -669,7 +744,7 @@ export async function importPackage(
           } else {
             const versionNo = (latest?.versionNo ?? 0) + 1;
             const versionId = randomUUID();
-            newVersions.push({ id: versionId, questionId, versionNo, type: "single", maxMarks: 1, ...versionContent(x) });
+            newVersions.push({ id: versionId, questionId, versionNo, maxMarks: 1, ...versionContent(x) });
             newOptions.push(...optionRows(versionId, x));
             // A draft question shows its newest version; an active one keeps its approved version until this is approved.
             if (ex.status === "draft") currentVersion.push([questionId, versionId]);
@@ -702,6 +777,68 @@ export async function importPackage(
       counts.poolLinks += added.length;
     }
     progress({ step: "questions", status: "done", done: pkg.questions.length, total: pkg.questions.length });
+
+    // ---- Final exam and open cohort (short courses, ADR-022) ---------------------------
+    if (pkg.finalExam) {
+      const fe = pkg.finalExam;
+      progress({ step: "exam", status: "running" });
+      const lastModule = q.modules.at(-1)!;
+      const examModuleId = moduleIds.get(lastModule.ref)!;
+      const fields = {
+        moduleId: examModuleId,
+        title: "Final exam",
+        maxAttempts: fe.maxAttempts,
+        timeLimitMinutes: fe.timeLimitMinutes,
+        passMarkPercent: fe.passMarkPercent,
+        inPersonOnly: false,
+        showAnswers: false,
+      };
+      const wantRules = fe.rules.map((r) => ({
+        bankId: bankIds.get(`${moduleIds.get(r.moduleRef)!}|bank:${r.moduleRef}`)!,
+        curriculumComponentRef: r.moduleRef,
+        questionCount: r.count,
+      }));
+      const [ex] = await tx
+        .select()
+        .from(assessmentBlueprints)
+        .where(and(inList(assessmentBlueprints.moduleId, [...moduleIds.values()]), sql`${assessmentBlueprints.kind}::text = 'final'`))
+        .limit(1);
+      const ruleKey = (rs: { bankId: string; questionCount: number }[]) =>
+        JSON.stringify([...rs].map((r) => [r.bankId, r.questionCount]).sort());
+      if (!ex) {
+        const [bp] = await tx.insert(assessmentBlueprints).values({ ...fields, kind: "final" }).returning({ id: assessmentBlueprints.id });
+        await insertAll(tx, blueprintRules, wantRules.map((r) => ({ ...r, blueprintId: bp!.id })));
+        bump(counts.finalExam, "created");
+      } else {
+        const haveRules = await tx.select().from(blueprintRules).where(eq(blueprintRules.blueprintId, ex.id));
+        const same = !differs(ex, fields) && ruleKey(haveRules) === ruleKey(wantRules);
+        if (same) bump(counts.finalExam, "unchanged");
+        else if (ex.status === "published") {
+          note("warning", "exam_frozen", "course.yaml final_exam", "The final exam is published in the LMS and its settings or question split differ from the package. It was not changed: published exams keep their rules so every learner sits the same paper.");
+          bump(counts.finalExam, "unchanged");
+        } else {
+          await tx.update(assessmentBlueprints).set(fields).where(eq(assessmentBlueprints.id, ex.id));
+          await tx.delete(blueprintRules).where(eq(blueprintRules.blueprintId, ex.id));
+          await insertAll(tx, blueprintRules, wantRules.map((r) => ({ ...r, blueprintId: ex.id })));
+          bump(counts.finalExam, "updated");
+        }
+      }
+      const [open] = await tx
+        .select({ id: cohorts.id })
+        .from(cohorts)
+        .where(and(eq(cohorts.qualificationId, qid), eq(cohorts.openEnrolment, true)));
+      if (open) bump(counts.openCohort, "unchanged");
+      else {
+        await tx.insert(cohorts).values({
+          qualificationId: qid,
+          name: "Open enrolment",
+          startsOn: ctx.now().toISOString().slice(0, 10),
+          openEnrolment: true,
+        });
+        bump(counts.openCohort, "created");
+      }
+      progress({ step: "exam", status: "done", done: 1, total: 1 });
+    }
 
     // ---- Practical briefs and rubrics --------------------------------------------------
     progress({ step: "briefs", status: "running", done: 0, total: pkg.briefs.length });
@@ -797,7 +934,9 @@ export async function importPackage(
         note("warning", "flag_target", f.sourceRef, `No ${f.targetType} ${f.targetRef} to attach the review flag to.`);
         continue;
       }
-      const fingerprint = sha256([tenant, f.targetType, f.targetRef, f.source, f.note].join("|"));
+      // Short-course lesson ids (M01-L01) repeat between courses, so their notes carry the course id too.
+      const ref = pkg.kind === "short_course" ? `${q.externalRef}/${f.targetRef}` : f.targetRef;
+      const fingerprint = sha256([tenant, f.targetType, ref, f.source, f.note].join("|"));
       flagRows.push({ tenantId: tenant, targetType: f.targetType, targetId, source: f.source, sourceRef: f.sourceRef, note: f.note, fingerprint });
     }
     for (let i = 0; i < flagRows.length; i += CHUNK) {
@@ -833,6 +972,8 @@ export async function importPackage(
       traceability: e.traceability,
     };
   }
+
+  if (staleCover) await evidenceStore().remove(staleCover).catch(() => undefined);
 
   // ---- Traceability from what is now in the database ---------------------------------------
   const traceability = pkg.matrix ? diffTraceability(await traceabilityFromDb(ctx.db, qualificationId, pkg), pkg.matrix) : [];

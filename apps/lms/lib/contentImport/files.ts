@@ -6,6 +6,11 @@ import type { Finding } from "./text";
 
 const MAX_FILE_BYTES = 2_000_000;
 const TEXT_FILE = /\.(md|csv|ya?ml|txt)$/i;
+/** The one binary file a package may carry: a cover image at its root (ADR-023). */
+const COVER_ASSET = /^cover\.(webp|jpe?g|png)$/i;
+/** Matches COVER_MAX_BYTES in lib/server/courseCover.ts. */
+const MAX_COVER_BYTES = 4_000_000;
+const isCoverAsset = (rel: string) => COVER_ASSET.test(rel); // root only: no "/"
 
 /** Zip limits for uploads from the LMS (zip-bomb protection). */
 export const MAX_ZIP_ENTRIES = 500;
@@ -13,7 +18,9 @@ export const MAX_ZIP_TOTAL_BYTES = 15_000_000;
 
 /** `bytes` is null when the file wasn't read (too large or not a text file). */
 export type PackageEntry = { path: string; size: number; bytes: Uint8Array | null };
-type Read = { files: PackageFiles; findings: Finding[] };
+/** `assets`: binary files kept by name (only a root cover image). */
+export type PackageRead = { files: PackageFiles; assets: Map<string, Uint8Array>; findings: Finding[] };
+type Read = PackageRead;
 
 /**
  * The package rules shared by the folder reader (CLI) and the zip reader (the
@@ -22,6 +29,7 @@ type Read = { files: PackageFiles; findings: Finding[] };
  */
 export function packageFromEntries(entries: PackageEntry[]): Read {
   const files: PackageFiles = new Map();
+  const assets = new Map<string, Uint8Array>();
   const findings: Finding[] = [];
   const decoder = new TextDecoder("utf-8");
   for (const { path: rel, size, bytes } of [...entries].sort((a, b) =>
@@ -30,6 +38,12 @@ export function packageFromEntries(entries: PackageEntry[]): Read {
     const parts = rel.split("/");
     if (parts.some((p) => p.startsWith("."))) {
       findings.push({ level: "info", code: "skipped_file", where: rel, message: "Hidden file skipped." });
+      continue;
+    }
+    if (isCoverAsset(rel)) {
+      if (size > MAX_COVER_BYTES || !bytes) {
+        findings.push({ level: "error", code: "file_too_large", where: rel, message: `The cover image is larger than ${MAX_COVER_BYTES / 1_000_000} MB.` });
+      } else assets.set(rel, bytes);
       continue;
     }
     if (!TEXT_FILE.test(parts.at(-1) ?? "")) {
@@ -42,7 +56,7 @@ export function packageFromEntries(entries: PackageEntry[]): Read {
     }
     files.set(rel, decoder.decode(bytes));
   }
-  return { files, findings };
+  return { files, assets, findings };
 }
 
 /**
@@ -55,6 +69,7 @@ export async function readPackageDir(dir: string): Promise<Read> {
   if (!st?.isDirectory()) {
     return {
       files: new Map(),
+      assets: new Map(),
       findings: [{ level: "error", code: "missing_dir", where: dir, message: "Package directory not found." }],
     };
   }
@@ -74,7 +89,8 @@ export async function readPackageDir(dir: string): Promise<Read> {
         const size = (await stat(full)).size;
         // Oversized and non-text files are reported without being read.
         const bytes =
-          TEXT_FILE.test(entry.name) && size <= MAX_FILE_BYTES
+          (TEXT_FILE.test(entry.name) && size <= MAX_FILE_BYTES) ||
+          (isCoverAsset(rel) && size <= MAX_COVER_BYTES)
             ? new Uint8Array(await readFile(full))
             : null;
         entries.push({ path: rel, size, bytes });
@@ -83,7 +99,7 @@ export async function readPackageDir(dir: string): Promise<Read> {
   }
   await walk(root);
   const read = packageFromEntries(entries);
-  return { files: read.files, findings: [...hidden, ...read.findings] };
+  return { files: read.files, assets: read.assets, findings: [...hidden, ...read.findings] };
 }
 
 /**
@@ -95,6 +111,7 @@ export async function readPackageDir(dir: string): Promise<Read> {
 export function readPackageZip(zip: Uint8Array): Read {
   const error = (code: string, message: string): Read => ({
     files: new Map(),
+    assets: new Map(),
     findings: [{ level: "error", code, where: "upload", message }],
   });
   let count = 0;

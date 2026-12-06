@@ -23,11 +23,14 @@ import {
   paperUnlocks,
   questions,
   questionVersions,
+  certificates,
+  sections,
 } from "db";
 import type { AccessContext } from "@/lib/access";
 import { drawPaper, PoolTooSmallError, type DrawRule } from "@/lib/paper";
 import { seedFor } from "@/lib/randomization";
 import { writeAudit } from "./audit";
+import { announceCertificate, issueCertificateTx } from "./certificates";
 import type { ServerCtx } from "./context";
 import { requireEnrolment } from "./learning";
 import { RATE_LIMITS, enforceRateLimit } from "./ratelimit";
@@ -68,7 +71,8 @@ export class AssessmentError extends Error {
 }
 
 type Db = Pick<ServerCtx, "db">;
-type Ctx = Pick<ServerCtx, "db" | "now" | "ipHash">;
+// "config": a passing final exam emails the certificate (ADR-022).
+type Ctx = Pick<ServerCtx, "db" | "now" | "ipHash" | "config">;
 type RateCtx = Pick<ServerCtx, "db" | "now" | "ipHash" | "config">;
 
 // ---------------------------------------------------------------------------
@@ -129,6 +133,36 @@ async function appealGrants(ctx: Db, enrolmentId: string, blueprintId: string) {
 type Blueprint = typeof assessmentBlueprints.$inferSelect;
 
 /**
+ * Short-course final exams (ADR-022): after a block of `maxAttempts` failed
+ * attempts the learner waits this long, then gets another block
+ * (design.md §14, 2026-12-06).
+ */
+export const FINAL_RETRY_WAIT_MS = 7 * 86_400_000;
+
+/** A graded final-exam attempt at or above the pass mark. */
+export function finalPassed(a: { status: string; scoreRaw: number | null; scoreMax: number | null }, passMarkPercent: number): boolean {
+  return a.status === "graded" && (a.scoreMax ?? 0) > 0 && (a.scoreRaw ?? 0) * 100 >= passMarkPercent * a.scoreMax!;
+}
+
+type Allowance =
+  | { ok: true; attemptNo: number; allowed: number }
+  | { ok: false; reason: "no_attempts_left" | "awaiting_result" | "passed" | "cooldown"; allowed: number; opensAt?: Date };
+
+/** Final exams: blocks of attempts with a wait between blocks; nothing after a pass. */
+function finalAllowance(list: { attemptNo: number; status: string; scoreRaw: number | null; scoreMax: number | null; submittedAt: Date | null; startedAt: Date }[], bp: Blueprint, now: Date): Allowance {
+  const block = bp.maxAttempts;
+  const n = list.length;
+  const last = list.at(-1);
+  if (list.some((a) => finalPassed(a, bp.passMarkPercent))) return { ok: false, reason: "passed", allowed: n };
+  if (!last) return { ok: true, attemptNo: 1, allowed: block };
+  const blockEnd = Math.ceil(n / block) * block;
+  if (last.status === "in_progress" || n % block !== 0) return { ok: true, attemptNo: last.attemptNo + 1, allowed: blockEnd };
+  const opensAt = new Date((last.submittedAt ?? last.startedAt).getTime() + FINAL_RETRY_WAIT_MS);
+  if (now < opensAt) return { ok: false, reason: "cooldown", allowed: n, opensAt };
+  return { ok: true, attemptNo: last.attemptNo + 1, allowed: n + block };
+}
+
+/**
  * May this learner start attempt N+1? Formative: after the previous attempt
  * is submitted, up to the limit. Summative: a reassessment only after a
  * released "Not yet competent" or an appeal that ordered a reassessment.
@@ -137,11 +171,10 @@ export async function nextAttemptAllowance(
   ctx: Db,
   enrolmentId: string,
   bp: Blueprint,
-): Promise<
-  | { ok: true; attemptNo: number; allowed: number }
-  | { ok: false; reason: "no_attempts_left" | "awaiting_result"; allowed: number }
-> {
+  now: Date = new Date(),
+): Promise<Allowance> {
   const list = await attemptsFor(ctx, enrolmentId, bp.id);
+  if (bp.kind === "final") return finalAllowance(list, bp, now);
   const grants = await appealGrants(ctx, enrolmentId, bp.id);
   const allowed = bp.maxAttempts + grants;
   const last = list.at(-1);
@@ -261,9 +294,22 @@ export async function finaliseAttempt(
         scoreMax: max,
       })
       .where(eq(assessmentAttempts.id, attemptId));
-    return { items: items.length, needsMarking };
+    // A passed short-course final exam issues the certificate in the same
+    // transaction (ADR-022): no assessor decision, no moderation.
+    let certificate = null;
+    if (a.blueprintId && !needsMarking) {
+      const [bp] = await tx
+        .select({ kind: assessmentBlueprints.kind, passMarkPercent: assessmentBlueprints.passMarkPercent })
+        .from(assessmentBlueprints)
+        .where(eq(assessmentBlueprints.id, a.blueprintId));
+      if (bp?.kind === "final" && finalPassed({ status: "graded", scoreRaw: raw, scoreMax: max }, bp.passMarkPercent)) {
+        certificate = await issueCertificateTx(tx, { enrolmentId: a.enrolmentId, attemptId, now });
+      }
+    }
+    return { items: items.length, needsMarking, certificate };
   });
   if (!changed) return false;
+  if (changed.certificate?.created) await announceCertificate(ctx, changed.certificate);
   await writeAudit(ctx, {
     action: opts.auto
       ? "assessment.attempt.auto_submitted"
@@ -389,7 +435,7 @@ export async function listAssessments(
     const list = await attemptsFor(ctx, enrolmentId, blueprint.id);
     const here = list.filter((a) => a.scheduleId === schedule.id);
     const latest = here.at(-1) ?? null;
-    const allowance = await nextAttemptAllowance(ctx, enrolmentId, blueprint);
+    const allowance = await nextAttemptAllowance(ctx, enrolmentId, blueprint, ctx.now());
     const inWindow = now >= schedule.opensAt && now <= schedule.closesAt;
 
     let state: AssessmentListItem["state"];
@@ -460,15 +506,44 @@ export type StartInfo = {
   qualificationId: string;
   title: string;
   moduleCode: string;
-  kind: "formative" | "summative";
+  kind: "formative" | "summative" | "final";
   questionCount: number;
   timeLimitMinutes: number | null;
   attemptNo: number | null;
   attemptsAllowed: number;
   inProgressAttemptId: string | null;
   canBegin: boolean;
-  reason: "not_open" | "closed" | "needs_unlock" | "no_attempts_left" | "awaiting_result" | null;
+  reason:
+    | "not_open"
+    | "closed"
+    | "needs_unlock"
+    | "no_attempts_left"
+    | "awaiting_result"
+    // Final exams (ADR-022):
+    | "lessons_incomplete"
+    | "cooldown"
+    | "passed"
+    | null;
+  /** Final exams: when the next block of attempts opens (reason "cooldown"). */
+  opensAt: Date | null;
+  /** Final exams: lessons completed out of all lessons in the course. */
+  lessons: { done: number; total: number } | null;
+  passMarkPercent: number;
 };
+
+/** Lessons done out of all lessons in the course (the final exam opens when they are equal). */
+export async function lessonProgress(ctx: Db, enrolmentId: string, qualificationId: string): Promise<{ done: number; total: number }> {
+  const [r] = await ctx.db
+    .select({
+      total: sql<number>`count(*)::int`,
+      done: sql<number>`count(*) filter (where exists (
+        select 1 from section_progress p where p.section_id = ${sections.id} and p.enrolment_id = ${enrolmentId} and p.completed_at is not null))::int`,
+    })
+    .from(sections)
+    .innerJoin(modules, eq(modules.id, sections.moduleId))
+    .where(eq(modules.qualificationId, qualificationId));
+  return { done: Number(r?.done ?? 0), total: Number(r?.total ?? 0) };
+}
 
 export async function getStartInfo(
   ctx: Ctx,
@@ -482,10 +557,14 @@ export async function getStartInfo(
   const now = ctx.now();
   const list = await attemptsFor(ctx, enrolmentId, blueprint.id);
   const inProgress = list.find((a) => a.status === "in_progress") ?? null;
-  const allowance = await nextAttemptAllowance(ctx, enrolmentId, blueprint);
+  const allowance = await nextAttemptAllowance(ctx, enrolmentId, blueprint, ctx.now());
 
+  const final = blueprint.kind === "final";
+  const lessons = final ? await lessonProgress(ctx, enrolmentId, qualificationId) : null;
   let reason: StartInfo["reason"] = null;
-  if (now < schedule.opensAt) reason = "not_open";
+  if (final && allowance.ok === false && allowance.reason === "passed") reason = "passed";
+  else if (lessons && lessons.done < lessons.total) reason = "lessons_incomplete";
+  else if (now < schedule.opensAt) reason = "not_open";
   else if (now > schedule.closesAt) reason = "closed";
   else if (!allowance.ok) reason = allowance.reason;
   else if (
@@ -499,7 +578,7 @@ export async function getStartInfo(
     qualificationId,
     title: blueprint.title,
     moduleCode,
-    kind: blueprint.kind as "formative" | "summative",
+    kind: blueprint.kind as "formative" | "summative" | "final",
     questionCount: await questionCount(ctx, blueprint.id),
     timeLimitMinutes: blueprint.timeLimitMinutes,
     attemptNo: allowance.ok ? allowance.attemptNo : null,
@@ -507,6 +586,9 @@ export async function getStartInfo(
     inProgressAttemptId: inProgress?.id ?? null,
     canBegin: reason === null && !inProgress,
     reason: inProgress ? null : reason,
+    opensAt: !allowance.ok && allowance.opensAt ? allowance.opensAt : null,
+    lessons,
+    passMarkPercent: blueprint.passMarkPercent,
   };
 }
 
@@ -908,6 +990,8 @@ export type AttemptResult = {
       passMarkPercent: number;
       /** Only when the blueprint shows answers (formative default). */
       items: ResultItem[] | null;
+      /** A short course's final exam (ADR-022): pass or not, and the certificate it issued. */
+      final: { passed: boolean; certificateNumber: string | null } | null;
     }
   | {
       kind: "summative";
@@ -955,6 +1039,15 @@ export async function getAttemptResult(
       score: a.status === "graded" && a.scoreMax ? { raw: a.scoreRaw ?? 0, max: a.scoreMax } : null,
       passMarkPercent: bp!.bp.passMarkPercent,
       items: bp!.bp.showAnswers ? await resultItems(ctx, attemptId) : null,
+      final:
+        bp!.bp.kind === "final"
+          ? {
+              passed: finalPassed(a, bp!.bp.passMarkPercent),
+              certificateNumber: finalPassed(a, bp!.bp.passMarkPercent)
+                ? ((await ctx.db.select({ number: certificates.number }).from(certificates).where(eq(certificates.attemptId, attemptId)))[0]?.number ?? null)
+                : null,
+            }
+          : null,
     };
   }
   const d = await currentDecision(ctx, attemptId);
@@ -1077,4 +1170,63 @@ export async function latestAttemptForSchedule(ctx: Db, scheduleId: string, enro
     .orderBy(desc(assessmentAttempts.attemptNo))
     .limit(1);
   return a ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Short-course final exam card (ADR-022; design.md §5 "Final exam card")
+// ---------------------------------------------------------------------------
+
+export type FinalExamCard = StartInfo & {
+  state: "locked" | "open" | "in_progress" | "waiting" | "passed";
+  attemptsUsed: number;
+  /** Best graded score so far, as a whole percentage. */
+  bestPercent: number | null;
+  latestAttemptId: string | null;
+  passedAttemptId: string | null;
+  certificateNumber: string | null;
+};
+
+/** The final exam of a short course for the signed-in learner, or null when it isn't open yet. */
+export async function getFinalExam(ctx: Ctx, actor: AccessContext, qualificationId: string): Promise<FinalExamCard | null> {
+  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId);
+  const [row] = await ctx.db
+    .select({ scheduleId: assessmentSchedules.id, blueprint: assessmentBlueprints })
+    .from(assessmentSchedules)
+    .innerJoin(assessmentBlueprints, eq(assessmentBlueprints.id, assessmentSchedules.blueprintId))
+    .innerJoin(modules, eq(modules.id, assessmentBlueprints.moduleId))
+    .where(
+      and(
+        eq(assessmentSchedules.cohortId, cohortId),
+        eq(modules.qualificationId, qualificationId),
+        eq(assessmentBlueprints.status, "published"),
+        sql`${assessmentBlueprints.kind}::text = 'final'`,
+      ),
+    )
+    .limit(1);
+  if (!row) return null;
+  const info = await getStartInfo(ctx, actor, row.scheduleId);
+  const list = await attemptsFor(ctx, enrolmentId, row.blueprint.id);
+  const graded = list.filter((a) => a.status === "graded" && a.scoreMax);
+  const passed = graded.find((a) => finalPassed(a, row.blueprint.passMarkPercent)) ?? null;
+  const [cert] = passed
+    ? await ctx.db.select({ number: certificates.number }).from(certificates).where(eq(certificates.enrolmentId, enrolmentId))
+    : [];
+  const state: FinalExamCard["state"] = passed
+    ? "passed"
+    : info.inProgressAttemptId
+      ? "in_progress"
+      : info.reason === "lessons_incomplete"
+        ? "locked"
+        : info.reason === "cooldown"
+          ? "waiting"
+          : "open";
+  return {
+    ...info,
+    state,
+    attemptsUsed: list.length,
+    bestPercent: graded.length ? Math.max(...graded.map((a) => Math.floor(((a.scoreRaw ?? 0) * 100) / a.scoreMax!))) : null,
+    latestAttemptId: list.at(-1)?.id ?? null,
+    passedAttemptId: passed?.id ?? null,
+    certificateNumber: cert?.number ?? null,
+  };
 }

@@ -99,6 +99,8 @@ export async function loadAccessContext(
       isLearner: row.isLearner,
       qctoConsentCurrent: row.qctoConsentCurrent,
       profileConfirmed: row.profileConfirmed,
+      shortCourseLearner: row.shortCourseLearner,
+      identityConfirmed: row.identityConfirmed,
     }),
     roles: new Set(grants.map((g) => g.role as StaffRole)),
     // The local dev login bypass also skips the staff passkey step-up.

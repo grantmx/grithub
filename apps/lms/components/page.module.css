@@ -31,10 +31,10 @@
 }
 
 .panelTitle {
-  font-size: var(--text-lg);
+  font-size: var(--text-3xl);
   line-height: var(--leading-lg);
   font-weight: var(--weight-semibold);
-  margin: 0;
+  margin: 0 0 2rem 0;
 }
 
 /* ---- Hero --------------------------------------------------------------- */

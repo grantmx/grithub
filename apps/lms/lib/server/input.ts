@@ -105,6 +105,13 @@ export function file(form: FormData, key: string, maxBytes: number): File {
   return v;
 }
 
+/** Optional uploaded file: null when nothing was chosen; otherwise as `file`. */
+export function optionalFile(form: FormData, key: string, maxBytes: number): File | null {
+  const v = form.get(key);
+  if (v === null || (v instanceof File && v.size === 0)) return null;
+  return file(form, key, maxBytes);
+}
+
 /** Required UUID field. */
 export function id(form: FormData, key: string): string {
   return checkId(form.get(key));

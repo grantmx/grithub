@@ -16,6 +16,7 @@ import {
   listCoursesForAdmin,
   listInterestedLearners,
   listTopics,
+  reorderTopics,
   saveTopic,
   setCourseListing,
   setCoursePublished,
@@ -126,6 +127,31 @@ describe("Learn page browse list", () => {
       { topic: null, courses: ["G1 Agriculture"] },
     ]);
     expect((await listCatalogue(ctx, actor)).at(-1)?.topic).toBeNull();
+  });
+
+  it("carries the cover alt text (only with a cover) and the price for the card (ADR-023)", async () => {
+    const withCover = await makeCourse({ title: "G2 With cover" });
+    await t.db
+      .update(qualifications)
+      .set({ coverBlobKey: "course-covers/test.webp", coverAlt: "A microphone", priceCents: 45000 })
+      .where(eq(qualifications.id, withCover.id));
+    const plain = await makeCourse({ title: "G2 Plain" });
+    // Alt text left behind without an image is not shown as a cover.
+    await t.db
+      .update(qualifications)
+      .set({ coverAlt: "Stale alt" })
+      .where(eq(qualifications.id, plain.id));
+    const { ctx, actor } = await learner();
+
+    const courses = (await listCatalogue(ctx, actor)).flatMap((g) => g.courses);
+    expect(courses.find((c) => c.id === withCover.id)).toMatchObject({
+      cover: { alt: "A microphone", version: "test" },
+      priceCents: 45000,
+    });
+    expect(courses.find((c) => c.id === plain.id)).toMatchObject({
+      cover: null,
+      priceCents: null,
+    });
   });
 });
 
@@ -273,6 +299,35 @@ describe("Admin → Courses", () => {
       .from(qualifications)
       .where(eq(qualifications.id, course.id));
     expect(after!.topicId).toBeNull();
+  });
+
+  it("adds new topics at the end, keeps a renamed topic's place, and saves a dragged order", async () => {
+    const { ctx, actor } = await admin();
+    const a = await saveTopic(ctx, actor, { name: "Order A" });
+    const b = await saveTopic(ctx, actor, { name: "Order B" });
+    const c = await saveTopic(ctx, actor, { name: "Order C" });
+    const ids = () => listTopics(ctx).then((rows) => rows.map((r) => r.id));
+    expect((await ids()).slice(-3)).toEqual([a, b, c]);
+
+    await saveTopic(ctx, actor, { id: a, name: "Order A renamed" });
+    expect((await ids()).slice(-3)).toEqual([a, b, c]);
+
+    const before = await ids();
+    const others = before.filter((x) => ![a, b, c].includes(x));
+    const next = [c, ...others, a, b];
+    await reorderTopics(ctx, actor, next);
+    expect(await ids()).toEqual(next);
+    const rows = await t.db.select().from(topics);
+    expect(rows.find((r) => r.id === c)?.sortOrder).toBe(0);
+    expect(await auditActions(t.db)).toContain("admin.topics.reordered");
+
+    // Must list every topic exactly once.
+    await expect(reorderTopics(ctx, actor, next.slice(1))).rejects.toBeInstanceOf(CatalogueError);
+    await expect(reorderTopics(ctx, actor, [...next.slice(1), next[1]!])).rejects.toBeInstanceOf(CatalogueError);
+    expect(await ids()).toEqual(next);
+
+    const { ctx: lctx, actor: lactor } = await learner();
+    await expect(reorderTopics(lctx, lactor, next)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
   it("sets a course's topic and description, and lists interested learners", async () => {

@@ -73,6 +73,22 @@ export const qualifications = pgTable(
     // sentence summary written by the SDP admin.
     topicId: uuid().references(() => topics.id, { onDelete: "set null" }),
     summary: text(),
+    // Course page (ADR-023): cover image (private Blob key, served only
+    // through /courses/:id/cover), its alt text, and a Markdown overview.
+    coverBlobKey: text(),
+    coverAlt: text(),
+    overview: text(),
+    // One line under the title on the course page and syllabus, e.g.
+    // "Unlocking the power of conversational AI" (design.md §14, 2026-12-06).
+    subtitle: text(),
+    // Price in cents (rand). Null = free. Paid courses cannot be enrolled in
+    // until the purchase flow exists (design.md §14, 2026-12-06).
+    priceCents: integer(),
+    // Set when an SDP admin edits the field in the LMS: re-imports then leave
+    // that field alone (design.md §14, 2026-12-06).
+    coverEditedAt: timestamp({ withTimezone: true }),
+    overviewEditedAt: timestamp({ withTimezone: true }),
+    priceEditedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     archivedAt: timestamp({ withTimezone: true }),
@@ -112,6 +128,22 @@ export const qualifications = pgTable(
     check(
       "qualifications_summary_length",
       sql`${t.summary} IS NULL OR char_length(${t.summary}) <= 300`,
+    ),
+    check(
+      "qualifications_cover_alt",
+      sql`${t.coverBlobKey} IS NULL OR char_length(${t.coverAlt}) BETWEEN 1 AND 200`,
+    ),
+    check(
+      "qualifications_overview_length",
+      sql`${t.overview} IS NULL OR char_length(${t.overview}) <= 20000`,
+    ),
+    check(
+      "qualifications_subtitle_length",
+      sql`${t.subtitle} IS NULL OR char_length(${t.subtitle}) BETWEEN 1 AND 120`,
+    ),
+    check(
+      "qualifications_price_positive",
+      sql`${t.priceCents} IS NULL OR ${t.priceCents} > 0`,
     ),
     index("qualifications_topic_idx").on(t.topicId),
   ],

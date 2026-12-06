@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   // Monorepo root (two levels up), so stray lockfiles elsewhere on a machine
   // can't change how workspace packages resolve.
   turbopack: { root: path.join(__dirname, "..", "..") },
+  // The certificate PDF reads its fonts and the logo from disk (ADR-022).
+  outputFileTracingIncludes: {
+    "/certificates/[number]/pdf": ["./assets/fonts/*.ttf", "./public/brand/grithub-logo-horz.svg"],
+  },
   // Server actions: same-origin only (Next's default Origin check) and a
   // 1 MB body cap, stated explicitly (CSV imports are the largest payload).
   // Course packages upload to /api/content-import instead (3.5 MB cap there).

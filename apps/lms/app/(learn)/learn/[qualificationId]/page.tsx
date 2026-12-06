@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AssessmentsBlock } from "@/components/assess/AssessmentsBlock";
+import { FinalExamCard } from "@/components/assess/FinalExamCard";
 import { LiveSessionsBlock } from "@/components/comms/learner/LiveSessionsBlock";
 import { PracticalBlock } from "@/components/practical/PracticalBlock";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
 import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
-import { listAssessments } from "@/lib/server/assessments";
+import { getFinalExam, listAssessments } from "@/lib/server/assessments";
 import { learnerBoardSummaries } from "@/lib/server/discussions";
 import { learnerSessions } from "@/lib/server/liveSessions";
 import { LearningError, getProgramme } from "@/lib/server/learning";
@@ -38,6 +39,8 @@ export default async function ProgrammePage({
     throw e;
   }
   const { qualification, outline, continueTo } = data;
+  const shortCourse = qualification.kind === "short_course";
+  const finalExam = shortCourse ? await getFinalExam(ctx, actor, qualificationId) : null;
   const assessments = await listAssessments(ctx, actor, qualificationId);
   const practicalTasks = await listPracticalTasks(ctx, actor, qualificationId);
   const [boards, sessions] = await Promise.all([
@@ -59,7 +62,11 @@ export default async function ProgrammePage({
         }
         title={qualification.title}
         // TODO(copy): byline to be supplied by GRIT Hub (design.md §13).
-        byline="Work through each module, then your assessments and practical tasks."
+        byline={
+          shortCourse
+            ? "Work through each lesson, then write the final exam to earn your certificate."
+            : "Work through each module, then your assessments and practical tasks."
+        }
         actions={
           continueTo ? (
             <a
@@ -90,7 +97,7 @@ export default async function ProgrammePage({
               {m.code}: {m.title}
             </h2>
             <p className={styles.muted}>
-              {m.type === "knowledge" ? "Knowledge module" : "Practical module"}{" "}
+              {shortCourse ? "Module" : m.type === "knowledge" ? "Knowledge module" : "Practical module"}{" "}
               · {m.completed} of {m.sections.length} sections
               {m.sections.length > 0 && m.completed === m.sections.length
                 ? " · Learning complete"
@@ -145,6 +152,9 @@ export default async function ProgrammePage({
           </section>
         );
       })}
+
+      {/* Short courses: the final exam is the last item (design.md §14, 2026-12-06). */}
+      {finalExam ? <FinalExamCard exam={finalExam} /> : null}
     </div>
   );
 }

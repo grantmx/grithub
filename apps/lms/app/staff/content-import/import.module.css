@@ -140,3 +140,18 @@
   white-space: pre;
   word-break: normal;
 }
+
+/* "Short course" chip in the check summary (design.md §14, 2026-12-06). */
+.kindChip {
+  min-height: 0;
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  vertical-align: baseline;
+}
+
+/* Package help: one group per package type (design.md §14, 2026-12-06). */
+.helpGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

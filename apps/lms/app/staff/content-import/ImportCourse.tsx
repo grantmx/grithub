@@ -7,9 +7,9 @@ import ui from "@/components/ui.module.css";
 import styles from "./import.module.css";
 import { PackageHelp } from "./PackageHelp";
 import {
-  IMPORT_STEPS,
   type ImportProgress,
   type ImportStep,
+  stepsFor,
 } from "@/lib/contentImport/steps";
 import type { Finding } from "@/lib/contentImport/text";
 import type { EntityCount } from "@/lib/server/contentImport";
@@ -39,7 +39,7 @@ function Progress({
         </strong>
       </p>
       <ol className={styles.steps}>
-        {IMPORT_STEPS.map((s) => {
+        {stepsFor(steps.read?.kind).map((s) => {
           const p = steps[s.id];
           const state = p?.status === "done" ? "done" : p ? "running" : "waiting";
           return (
@@ -95,21 +95,36 @@ async function zipFolder(list: FileList): Promise<Picked | null> {
 
 function CountsTable({
   counts,
+  shortCourse,
 }: {
   counts: NonNullable<Extract<ImportState, { stage: "checked" }>["counts"]>;
+  shortCourse: boolean;
 }) {
-  const rows: [string, EntityCount][] = [
-    ["Course details", counts.qualification],
-    ["Modules", counts.modules],
-    ["Curriculum components", counts.components],
-    ["Sections", counts.sections],
-    ["Lesson texts", counts.sectionTexts],
-    ["Audio and video scripts", counts.mediaScripts],
-    ["Glossary terms", counts.glossaryTerms],
-    ["Question banks", counts.questionBanks],
-    ["Questions", counts.questions],
-    ["Practical briefs", counts.briefs],
-  ];
+  const rows: [string, EntityCount][] = shortCourse
+    ? [
+        ["Course details", counts.qualification],
+        ["Modules", counts.modules],
+        ["Lessons", counts.sections],
+        ["Lesson texts", counts.sectionTexts],
+        ["Audio and video scripts", counts.mediaScripts],
+        ["Glossary terms", counts.glossaryTerms],
+        ["Question banks", counts.questionBanks],
+        ["Questions", counts.questions],
+        ["Final exam", counts.finalExam],
+        ["Open enrolment", counts.openCohort],
+      ]
+    : [
+        ["Course details", counts.qualification],
+        ["Modules", counts.modules],
+        ["Curriculum components", counts.components],
+        ["Sections", counts.sections],
+        ["Lesson texts", counts.sectionTexts],
+        ["Audio and video scripts", counts.mediaScripts],
+        ["Glossary terms", counts.glossaryTerms],
+        ["Question banks", counts.questionBanks],
+        ["Questions", counts.questions],
+        ["Practical briefs", counts.briefs],
+      ];
   return (
     <div className={ui.tableWrap}>
       <table className={ui.table}>
@@ -280,11 +295,11 @@ export function ImportCourse({
 
   const handle = (line: StreamLine) => {
     if (line.type === "progress") {
-      const p: ImportProgress = { step: line.step, status: line.status, done: line.done, total: line.total };
+      const p: ImportProgress = { step: line.step, status: line.status, done: line.done, total: line.total, kind: line.kind };
       setSteps((prev) => {
         const next = { ...prev, [p.step]: p };
         // Every step before the current one is finished.
-        for (const s of IMPORT_STEPS) {
+        for (const s of stepsFor(next.read?.kind)) {
           if (s.id === p.step) break;
           const before = next[s.id];
           if (!before || before.status !== "done") next[s.id] = { ...(before ?? { step: s.id }), status: "done" };
@@ -310,7 +325,10 @@ export function ImportCourse({
         <p className={ui.bannerSuccess} role="status">
           Saved {summary.title}
           {existing ? " (update)" : ""} as a draft. Everything new or changed
-          stays a draft until an assessor and a moderator approve it.
+          stays a draft until{" "}
+          {summary.kind === "short_course"
+            ? "an SDP admin approves the course."
+            : "an assessor and a moderator approve it."}
           {counts.keptLmsEdits > 0
             ? ` ${counts.keptLmsEdits} item(s) edited in the LMS were kept.`
             : ""}
@@ -360,13 +378,25 @@ export function ImportCourse({
                 ? `Updates: ${existing.title} (${statusLabel(existing)})`
                 : `New course: ${summary.title}`}
             </h2>
-            <p className={ui.muted}>
-              {summary.ref} · curriculum {summary.curriculumCode} · NQF{" "}
-              {summary.nqfLevel} · {summary.modulesBuilt} of {summary.modules}{" "}
-              modules built · {summary.sections} sections ·{" "}
-              {summary.checkQuestions + summary.bankQuestions} questions ·{" "}
-              {summary.briefs} practical briefs
-            </p>
+            {summary.kind === "short_course" ? (
+              <p className={ui.muted}>
+                {summary.ref}{" "}
+                <span className={`${ui.chip} ${styles.kindChip}`}>Short course</span>{" "}
+                {summary.modules} modules · {summary.sections} lessons ·{" "}
+                {summary.checkQuestions} lesson questions
+                {summary.finalExam
+                  ? ` · final exam: ${summary.finalExam.questions} of ${summary.finalExam.bank} questions, pass ${summary.finalExam.passMarkPercent}%, ${summary.finalExam.maxAttempts} attempts${summary.finalExam.timeLimitMinutes ? `, ${summary.finalExam.timeLimitMinutes} minutes` : ""}`
+                  : ""}
+              </p>
+            ) : (
+              <p className={ui.muted}>
+                {summary.ref} · curriculum {summary.curriculumCode} · NQF{" "}
+                {summary.nqfLevel} · {summary.modulesBuilt} of {summary.modules}{" "}
+                modules built · {summary.sections} sections ·{" "}
+                {summary.checkQuestions + summary.bankQuestions} questions ·{" "}
+                {summary.briefs} practical briefs
+              </p>
+            )}
           </>
         ) : (
           <h2 className={ui.h2}>This package can&apos;t be read</h2>
@@ -374,7 +404,7 @@ export function ImportCourse({
 
         {counts ? (
           <>
-            <CountsTable counts={counts} />
+            <CountsTable counts={counts} shortCourse={summary?.kind === "short_course"} />
             <p className={ui.hint}>
               Waiting for review after import: {counts.sectionTexts.newVersions}{" "}
               new lesson text version(s), {counts.questions.newVersions} new

@@ -1,0 +1,2 @@
+ALTER TABLE "qualifications" ADD COLUMN "subtitle" text;--> statement-breakpoint
+ALTER TABLE "qualifications" ADD CONSTRAINT "qualifications_subtitle_length" CHECK ("qualifications"."subtitle" IS NULL OR char_length("qualifications"."subtitle") BETWEEN 1 AND 120);

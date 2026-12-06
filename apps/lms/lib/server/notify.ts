@@ -13,7 +13,7 @@ import { type EmailMessage, digestEmail, notificationEmail, sendEmail } from "./
  * essential emails such as live-session changes are always sent.
  */
 
-export type NotificationKind = "announcement" | "discussion" | "message" | "ticket" | "session";
+export type NotificationKind = "announcement" | "discussion" | "message" | "ticket" | "session" | "certificate_issued";
 export type Frequency = "instant" | "digest" | "off";
 export type EmailPrefs = { announcements: Frequency; discussions: Frequency; messages: Frequency; tickets: Frequency };
 
@@ -25,7 +25,8 @@ export const DEFAULT_EMAIL_PREFS: EmailPrefs = {
   tickets: "instant",
 };
 
-const PREF_FOR: Record<Exclude<NotificationKind, "session">, keyof EmailPrefs> = {
+// Session changes and certificates (ADR-022) are always emailed: no preference applies.
+const PREF_FOR: Record<Exclude<NotificationKind, "session" | "certificate_issued">, keyof EmailPrefs> = {
   announcement: "announcements",
   discussion: "discussions",
   message: "messages",
@@ -70,7 +71,7 @@ export async function notify(ctx: Ctx, recipientIds: readonly string[], input: N
     if (p.status === "suspended") continue;
     const freq: Frequency = input.noEmail
       ? "off"
-      : input.essential || input.kind === "session"
+      : input.essential || input.kind === "session" || input.kind === "certificate_issued"
         ? "instant"
         : ((p[PREF_FOR[input.kind]] as Frequency | null) ?? "instant");
     const [row] = await ctx.db

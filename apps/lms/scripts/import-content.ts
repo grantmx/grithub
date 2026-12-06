@@ -12,6 +12,7 @@
 // findings only: never question text, answers or personal data.
 import { createDb } from "db";
 import { readPackageDir } from "@/lib/contentImport/files";
+import { packageCover } from "@/lib/server/courseCover";
 import { computeTraceability, diffTraceability, parsePackage, traceInputFromPackage } from "@/lib/contentImport/parse";
 import { formatReport } from "@/lib/contentImport/report";
 import { AccessDeniedError } from "@/lib/server/auth";
@@ -31,8 +32,9 @@ async function main() {
   if (!dir || (actorIdx >= 0 && !actorId)) usage();
 
   const read = await readPackageDir(dir);
-  const parsed = parsePackage(read.files);
-  const findings = [...read.findings, ...parsed.findings];
+  const parsed = parsePackage(read.files, new Set(read.assets.keys()));
+  const prepared = await packageCover(parsed.pkg?.coursePage.cover?.file, read.assets);
+  const findings = [...read.findings, ...parsed.findings, ...prepared.findings];
   const errors = findings.filter((f) => f.level === "error").length;
 
   if (dryRun) {
@@ -56,7 +58,7 @@ async function main() {
   try {
     const ctx = { db, ipHash: null, now: () => new Date() };
     const actor = await actorContextForCli(db, actorId);
-    const result = await importPackage(ctx, actor, parsed.pkg, findings);
+    const result = await importPackage(ctx, actor, parsed.pkg, findings, { cover: prepared.cover });
     const { flagsCreated, flagsExisting, ...counts } = result.counts;
     console.log(
       formatReport({

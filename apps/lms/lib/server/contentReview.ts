@@ -7,6 +7,7 @@ import {
   contentItems,
   modules,
   practicalBriefs,
+  qualifications,
   questionBanks,
   questionVersions,
   questions,
@@ -84,6 +85,8 @@ export type ReviewGroup = {
 
 export type ModuleReview = {
   id: string;
+  /** The course the module belongs to; short courses are reviewed as a whole (ADR-022). */
+  course: { id: string; title: string; kind: "accredited" | "short_course" };
   code: string;
   ref: string | null;
   title: string;
@@ -249,8 +252,18 @@ async function openFlagsFor(ctx: Ctx, type: "module", ids: string[]): Promise<Ma
 export async function reviewOverview(ctx: Ctx, actor: AccessContext | null): Promise<ModuleReview[]> {
   await authorize(ctx, actor, REVIEWERS, "content.review.overview");
   const mods = await ctx.db
-    .select({ id: modules.id, code: modules.code, ref: modules.externalRef, title: modules.title, sortOrder: modules.sortOrder })
+    .select({
+      id: modules.id,
+      code: modules.code,
+      ref: modules.externalRef,
+      title: modules.title,
+      sortOrder: modules.sortOrder,
+      courseId: qualifications.id,
+      courseTitle: qualifications.title,
+      courseKind: qualifications.kind,
+    })
     .from(modules)
+    .innerJoin(qualifications, eq(qualifications.id, modules.qualificationId))
     .orderBy(asc(modules.sortOrder), asc(modules.code));
   const secs = await ctx.db
     .select({ id: sections.id, moduleId: sections.moduleId, title: sections.title, ref: sections.externalRef, sortOrder: sections.sortOrder })
@@ -320,6 +333,7 @@ export async function reviewOverview(ctx: Ctx, actor: AccessContext | null): Pro
       for (const g of mine) for (const k of Object.keys(counts) as (keyof Counts)[]) counts[k] += g.counts[k];
       return {
         id: m.id,
+        course: { id: m.courseId, title: m.courseTitle, kind: m.courseKind },
         code: m.code,
         ref: m.ref,
         title: m.title,

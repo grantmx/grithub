@@ -6,7 +6,7 @@ import { AuthPage } from "@/components/AuthPage";
 import { PasskeyRegister } from "@/components/PasskeyRegister";
 import { ProfileSummary } from "@/components/profile/ProfileSummary";
 import ui from "@/components/ui.module.css";
-import { needsPasskey } from "@/lib/access";
+import { needsPasskey, safeNext } from "@/lib/access";
 import { CURRENT_NOTICE, QCTO_SHARING_CONSENT } from "@/lib/popia";
 import {
   PART_TITLES,
@@ -21,7 +21,10 @@ import {
   readOwnProfile,
 } from "@/lib/server/qctoProfile";
 import { getSetupState, setupComplete } from "@/lib/server/setupState";
+import { passportCountryOptions } from "@/lib/countries";
+import { readOwnIdentity } from "@/lib/server/learnerIdentity";
 import {
+  CertificateDetailsForm,
   ConfirmProfileForm,
   ConsentForm,
   DetailsForm,
@@ -74,26 +77,31 @@ const PARTS_AND_REVIEW: readonly (ProfilePart | "review")[] = [
  * First-time setup (design gate: one step per screen, "Step x of n").
  * Learners: 1 details → 2 notice + QCTO sharing consent → 3 QCTO profile
  * (About you → Contact & address → Background → Review & confirm) → 4 passkey.
+ * Short-course learners (ADR-022): 1 details → 2 notice → certificate details
+ * (name + SA ID or passport) → passkey; both kinds of learner do the QCTO
+ * profile first, then the certificate details.
  * Staff: 1 details → 2 notice → 3 passkey.
  * Also used when the notice or the QCTO consent version changes.
  */
 export default async function SetupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ step?: string; part?: string }>;
+  /** next: where to go when setup is done (e.g. the short course just enrolled on). */
+  searchParams: Promise<{ step?: string; part?: string; next?: string }>;
 }) {
   const { ctx, actor } = await requirePage("/setup");
-  const { step, part } = await searchParams;
+  const { step, part, next: nextParam } = await searchParams;
+  const next = safeNext(nextParam, "/");
   const [user] = await ctx.db
     .select({ displayName: users.displayName, email: users.email })
     .from(users)
     .where(eq(users.id, actor.userId));
   const state = await getSetupState(ctx, actor.userId);
   if (!user || !state) redirect("/signin");
-  const total = state.isLearner ? 4 : 3;
+  const total = 3 + (state.isLearner ? 1 : 0) + (state.shortCourseLearner ? 1 : 0);
 
   if (setupComplete(state)) {
-    if (actor.activePasskeys > 0) redirect("/");
+    if (actor.activePasskeys > 0) redirect(next);
     const canSkip = !needsPasskey(actor.roles);
     return (
       <AuthPage title="Add a passkey">
@@ -103,9 +111,9 @@ export default async function SetupPage({
           instead of waiting for an email. It stays on your device; we never see
           your fingerprint or face.
         </p>
-        <PasskeyRegister doneHref="/" buttonLabel="Create passkey" />
+        <PasskeyRegister doneHref={next} buttonLabel="Create passkey" />
         {canSkip ? (
-          <a href="/" className={ui.textButton}>
+          <a href={next} className={ui.textButton}>
             Skip for now (sign in with email links)
           </a>
         ) : (
@@ -124,7 +132,39 @@ export default async function SetupPage({
     (!state.isLearner || state.qctoConsentCurrent);
 
   // Step 3: the QCTO profile (learners, after both consents).
-  if (consentsDone && state.isLearner && step !== "1" && step !== "2") {
+  // Certificate details (short courses), after the QCTO profile if there is one.
+  if (
+    consentsDone &&
+    state.shortCourseLearner &&
+    !state.identityConfirmed &&
+    (!state.isLearner || state.profileConfirmed) &&
+    step !== "1" &&
+    step !== "2"
+  ) {
+    const saved = await readOwnIdentity(ctx, actor);
+    return (
+      <AuthPage title="Your certificate details">
+        <Steps step={state.isLearner ? 4 : 3} total={total} />
+        <p className={ui.muted}>
+          When you pass a short course, GRIT Hub gives you a certificate of completion. Tell us how your name should
+          appear on it, and which ID or passport it should show.
+        </p>
+        <CertificateDetailsForm
+          initial={{
+            fullName: saved?.fullName ?? user.displayName,
+            idType: saved?.idType ?? "",
+            idNumber: saved?.idNumber ?? "",
+            passportCountry: saved?.passportCountry ?? "",
+          }}
+          countries={passportCountryOptions()}
+          backHref="/setup?step=2"
+          next={nextParam ? `/setup?next=${encodeURIComponent(next)}` : undefined}
+        />
+      </AuthPage>
+    );
+  }
+
+  if (consentsDone && state.isLearner && !state.profileConfirmed && step !== "1" && step !== "2") {
     const [profile, lists] = await Promise.all([
       readOwnProfile(ctx, actor),
       loadCodeLists(ctx),

@@ -7,6 +7,7 @@ import {
   users,
 } from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
+import { coverVersion } from "@/lib/courseOffer";
 import { authorize } from "./auth";
 import { writeAudit } from "./audit";
 import type { ServerCtx } from "./context";
@@ -16,7 +17,7 @@ import { ADMIN } from "./onboarding";
  * Course publishing (topics, listing, publish/unpublish): SDP admins and super
  * admins (design.md §14, 2026-12-05).
  */
-const PUBLISHER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+export const PUBLISHER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
 
 /**
  * Course catalogue: the browse list on the learner's Learn page, the learner's
@@ -65,7 +66,16 @@ export type CatalogueCourse = {
   interested: boolean;
   /** When the course was added; "Featured" on Home shows the newest. */
   createdAt: Date;
+  /** Cover image (ADR-023), or null for the tile. */
+  cover: CourseCover | null;
+  /** Price in cents (rand); null = free (design.md §14, 2026-12-06). */
+  priceCents: number | null;
 };
+
+export type CourseCover = { alt: string; version: string };
+
+const toCover = (key: string | null, alt: string | null): CourseCover | null =>
+  key && alt ? { alt, version: coverVersion(key) } : null;
 
 export type CatalogueGroup = {
   /** null = courses with no topic ("Other courses"), always last. */
@@ -89,6 +99,9 @@ export async function listCatalogue(
       kind: qualifications.kind,
       summary: qualifications.summary,
       createdAt: qualifications.createdAt,
+      coverKey: qualifications.coverBlobKey,
+      coverAlt: qualifications.coverAlt,
+      priceCents: qualifications.priceCents,
       topicId: topics.id,
       topicName: topics.name,
       interested: sql<boolean>`exists(
@@ -139,6 +152,8 @@ export async function listCatalogue(
       summary: r.summary,
       interested: Boolean(r.interested),
       createdAt: r.createdAt,
+      cover: toCover(r.coverKey, r.coverAlt),
+      priceCents: r.priceCents,
     });
   }
   return groups;
@@ -319,51 +334,66 @@ export async function listTopics(
     .orderBy(asc(topics.sortOrder), asc(topics.name));
 }
 
-function topicInput(name: string, sortOrder: number) {
+function topicName(name: string) {
   const clean = name.trim();
   if (!clean || clean.length > TOPIC_NAME_MAX)
     throw new CatalogueError(
       `Enter a topic name (up to ${TOPIC_NAME_MAX} characters).`,
     );
-  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 999)
-    throw new CatalogueError("Enter a position from 0 to 999.");
-  return { name: clean, sortOrder };
+  return clean;
 }
 
+function topicPosition(sortOrder: number) {
+  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 999)
+    throw new CatalogueError("Enter a position from 0 to 999.");
+  return sortOrder;
+}
+
+/**
+ * Add or rename a topic. Admins order topics by dragging (design.md §14,
+ * 2026-12-06), so a new topic goes to the end of the list and a rename keeps
+ * its place; `sortOrder` is only set when passed (tests, imports).
+ */
 export async function saveTopic(
   ctx: ServerCtx,
   actor: AccessContext | null,
-  input: { id?: string; name: string; sortOrder: number },
+  input: { id?: string; name: string; sortOrder?: number },
 ): Promise<string> {
   const admin = await authorize(ctx, actor, PUBLISHER, "admin.saveTopic");
-  const values = topicInput(input.name, input.sortOrder);
+  const name = topicName(input.name);
+  const position =
+    input.sortOrder === undefined ? undefined : topicPosition(input.sortOrder);
   try {
     if (input.id) {
       const [row] = await ctx.db
         .update(topics)
-        .set(values)
+        .set(position === undefined ? { name } : { name, sortOrder: position })
         .where(eq(topics.id, input.id))
-        .returning({ id: topics.id });
+        .returning({ id: topics.id, sortOrder: topics.sortOrder });
       if (!row) throw new CatalogueError("Topic not found.");
       await writeAudit(ctx, {
         action: "admin.topic.updated",
         actorId: admin.userId,
         entityType: "topic",
         entityId: row.id,
-        after: { sortOrder: values.sortOrder },
+        after: { sortOrder: row.sortOrder },
       });
       return row.id;
     }
+    const [last] = await ctx.db
+      .select({ max: sql<number | null>`max(${topics.sortOrder})` })
+      .from(topics);
+    const sortOrder = position ?? (last?.max ?? -1) + 1;
     const [row] = await ctx.db
       .insert(topics)
-      .values(values)
+      .values({ name, sortOrder })
       .returning({ id: topics.id });
     await writeAudit(ctx, {
       action: "admin.topic.created",
       actorId: admin.userId,
       entityType: "topic",
       entityId: row!.id,
-      after: { sortOrder: values.sortOrder },
+      after: { sortOrder },
     });
     return row!.id;
   } catch (e) {
@@ -371,6 +401,38 @@ export async function saveTopic(
       throw new CatalogueError("A topic with that name already exists.");
     throw e;
   }
+}
+
+/**
+ * Save the topic order from Admin → Courses (drag and drop, or Move up /
+ * Move down; design.md §14, 2026-12-06). `topicIds` must list every topic
+ * exactly once; positions become 0, 1, 2… in that order.
+ */
+export async function reorderTopics(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  topicIds: string[],
+): Promise<void> {
+  const admin = await authorize(ctx, actor, PUBLISHER, "admin.reorderTopics");
+  const stale = new CatalogueError(
+    "The topic list changed while you were editing. Reload the page and try again.",
+  );
+  if (new Set(topicIds).size !== topicIds.length) throw stale;
+  await ctx.db.transaction(async (tx) => {
+    const current = await tx.select({ id: topics.id }).from(topics);
+    const known = new Set(current.map((r) => r.id));
+    if (current.length !== topicIds.length || topicIds.some((id) => !known.has(id)))
+      throw stale;
+    for (const [index, id] of topicIds.entries()) {
+      await tx.update(topics).set({ sortOrder: index }).where(eq(topics.id, id));
+    }
+  });
+  await writeAudit(ctx, {
+    action: "admin.topics.reordered",
+    actorId: admin.userId,
+    entityType: "topic",
+    after: { count: topicIds.length },
+  });
 }
 
 /** Deleting a topic moves its courses to "Other courses" (FK on delete set null). */
@@ -404,6 +466,11 @@ export type AdminCourseRow = {
   topicId: string | null;
   summary: string | null;
   interested: number;
+  /** Course page fields (ADR-023). */
+  overview: string | null;
+  subtitle: string | null;
+  priceCents: number | null;
+  cover: CourseCover | null;
 };
 
 export async function listCoursesForAdmin(
@@ -419,13 +486,19 @@ export async function listCoursesForAdmin(
       archivedAt: qualifications.archivedAt,
       topicId: qualifications.topicId,
       summary: qualifications.summary,
+      overview: qualifications.overview,
+      subtitle: qualifications.subtitle,
+      priceCents: qualifications.priceCents,
+      coverKey: qualifications.coverBlobKey,
+      coverAlt: qualifications.coverAlt,
       interested: sql<number>`(select count(*)::int from course_interests ci
         where ci.qualification_id = "qualifications"."id" and ci.withdrawn_at is null)`,
     })
     .from(qualifications)
     .orderBy(asc(qualifications.title));
-  return rows.map(({ archivedAt, ...r }) => ({
+  return rows.map(({ archivedAt, coverKey, coverAlt, ...r }) => ({
     ...r,
+    cover: toCover(coverKey, coverAlt),
     archived: archivedAt !== null,
   }));
 }

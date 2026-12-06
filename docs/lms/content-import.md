@@ -50,47 +50,76 @@ The real import refuses to run while the dry run shows errors. It runs in one tr
 
 ## Short-course packages (ADR-022)
 
-Non-accredited short courses use a slimmer package. The importer treats a package with `course.yaml` at its root as a short course; anything with `qualification.yaml` stays on the QCTO path above. Upload, check, save as draft and the terminal commands work the same way. Status: being built (ADR-022).
+Non-accredited short courses use a slimmer package. A package with `course.yaml` at its root is a short course; one with `qualification.yaml` stays on the QCTO path above (both together is an error). Upload, check, save as draft and the terminal commands work the same way. The parser is `apps/lms/lib/contentImport/parseShortCourse.ts`; it returns the same parsed package as the QCTO parser, so one writer imports both.
+
+On **Staff → Import a course**, the help under the upload box has a **Short course packages** group (design.md §14, 2026-12-06), all from `lib/contentImport/exampleShortCourse.ts`:
+
+- **Prompt: write a short course with Claude**: paste it into Claude or another AI assistant with the topic, audience and source material. It proposes an outline first, then writes every file.
+- **Prompt: check a short course package**: lists every rule the importer checks.
+- **Example short course**: a made-up two-module course (**Download example short course (.zip)**, with `PACKAGE-SPEC.md`), the folder tree, and the spec with **Copy spec**.
+
+A test keeps the example passing the check with no errors or warnings, and keeps the full spec inside both prompts; change the example, the spec and `parseShortCourse.ts` together.
 
 ```
-SC-podcasting-basics/
+SC-customer-service-basics/
   course.yaml
+  overview.md                  (optional)
+  cover.webp                   (optional; or cover.jpg / cover.png)
+  glossary.csv                 (optional)
   modules/
-    01-planning/
+    01-welcoming-customers/
       module.yaml
-      01-what-is-a-podcast.md
-      02-finding-your-audience.md
-    02-recording/
+      01-who-is-a-customer.md
+      02-greeting-customers.md
+    02-listening-and-complaints/
       ...
   questions/
     lesson-checks.csv
     final-exam.csv
-  glossary.csv            (optional)
 ```
 
-**`course.yaml`**
+| File | Contents |
+| --- | --- |
+| `course.yaml` | `id` (`SC-` + lowercase words joined with hyphens; matched on re-import), `title`, optional `summary` (at most 300 characters: the card description, used only when the course is first created), `final_exam: {questions, pass_mark_percent (default 70), max_attempts (default 3), time_limit_minutes (default none)}`. Optional `price_rand` (left out or 0 = free) and `cover_image` + `cover_alt` (see Course page fields below). |
+| `modules/<nn-name>/module.yaml` | `id` (`M01`, `M02` …), `title`, `lessons:` the lesson file names in teaching order. Folders are taken in name order. |
+| Lesson `.md` | Front matter `id` (`M01-L01`), `title`, `estimated_minutes`; optional `outcomes`, `audio_script`, `video_outline`, `glossary_terms`. Same Markdown rules and `<!-- ADDED - … -->` notes as QCTO sections. |
+| `questions/lesson-checks.csv` | `id,lesson,stem,option_a,…,option_e,correct,pinned_options,explanation`. One correct letter; at least 1 per lesson, 3 or more recommended. Ids `M01-L01-Q01`. |
+| `questions/final-exam.csv` | `id,module,type,stem,option_a,…,option_e,correct,pinned_options,explanation`. `type` is `single` or `multi` (`correct` like `a;c`, at least two right and one wrong). Ids `M01-E001`. The bank must hold the paper size; under twice the paper is a warning. |
+| `glossary.csv` | `term,definition,first_lesson`. |
+| `overview.md` | Optional course page overview (see Course page fields below). |
 
-```yaml
-id: SC-podcasting-basics        # stable id, matched on re-import (SC- prefix)
-title: Podcasting Basics
-summary: Plan, record and publish your first episode.   # 300 characters max
-topic: Media                    # optional, Learn topic heading
-final_exam:
-  questions: 20                 # paper size
-  pass_mark_percent: 70         # optional, default 70
-  max_attempts: 3               # optional, default 3 (then a 7-day wait, then 3 more)
-  time_limit_minutes: null      # optional, default none
-```
+What the importer makes of it:
 
-**`modules/<nn-slug>/module.yaml`**: `id` (`M01`, `M02`, …), `title`, and `lessons:` in order (file names). Module folders sort by their number prefix.
+- `qualifications.kind = 'short_course'` with no curriculum code, NQF level or credits.
+- One internal curriculum component per module (ref `M01`), so the shared tables stay the same.
+- One question bank per module for the final exam (`bank:M01`).
+- A draft `final` blueprint on the last module, never in person, answers not shown. It has one rule per module bank, splitting the paper in proportion to bank size (`allocateExam`).
+- The course's open (self-enrol) cohort, with no end date.
 
-**Lessons (`*.md`)**: front matter `id` (`M01-L01`), `title`, `estimated_minutes`, then Markdown in the LMS subset (`lib/markdown.tsx`); every image needs alt text. Optional `audio_script` as for QCTO sections.
+Question ids are stored as `<course id>/<question id>` (e.g. `SC-customer-service-basics/M01-L01-Q01`) because question ids are matched across the tenant and short courses reuse `M01-L01-Q01`; reviewer-note fingerprints include the course id for the same reason. A published final exam is never changed by a re-import; the check reports it instead.
 
-**`questions/lesson-checks.csv`**: `id, lesson, stem, a, b, c, d, e, correct, explanation, pinned_options`. At least one question per lesson (one is drawn per attempt; three or more recommended so retries vary). `correct` is one letter.
+Short courses have no KM/PM ids, curriculum components, traceability matrix, coverage map, practical briefs or added-content log. While a short course is checked or imported, the page lists only its own steps (Reading, Course and modules, Lessons, Glossary, Questions, Final exam and enrolment, Review notes, Finishing). The report's summary line shows a "Short course" chip and the exam rules.
 
-**`questions/final-exam.csv`**: `id, module, type, stem, a, b, c, d, e, correct, explanation, pinned_options`. `type` is `single` or `multi` (`correct` like `b` or `a;c`). Each question needs 3 to 5 options. The paper draws from each module in proportion to its share of the bank; the bank must hold at least `final_exam.questions` questions, and a warning shows under twice that (retakes would repeat questions).
+**Approval:** everything is a draft until an SDP admin or super admin presses **Approve whole course** in Staff → Content review (`lib/server/shortCourseApproval.ts`). That one press:
 
-Short courses have no KM/PM ids, curriculum components, traceability matrix, coverage map, practical briefs or added-content log. The importer creates one internal curriculum component per module so the shared tables stay the same. It also creates the final-exam blueprint and the course's open (self-enrol) cohort. Everything is a draft until one SDP admin or super admin approves the course.
+- approves every waiting lesson text and question version (recorded as both stages by the same person, which migration 0030 allows only for short courses);
+- marks the course's reviewer notes as checked;
+- publishes and schedules the final exam on the open cohort.
+
+Assessors and moderators can't approve short-course items one by one. Publishing on Learn stays on Admin → Courses. After a re-import, the button approves only what changed.
+
+
+## Course page fields (ADR-023)
+
+Both package types may carry the course page fields; the parser is `apps/lms/lib/contentImport/coursePage.ts`.
+
+| Field | Where | Rules |
+| --- | --- | --- |
+| Overview | `overview.md` at the package root | Markdown, same rules as lesson bodies, no front matter, at most 20 000 characters. Left out: the current overview is kept. |
+| Cover image | `cover_image` + `cover_alt` in `course.yaml` or `qualification.yaml` | `cover.webp`, `cover.jpg` or `cover.png` at the package root (the only binary file a package may hold), up to 4 MB. Cropped from the centre to 16:9 and re-encoded as a 640×360 WebP with no metadata; stored privately under `course-covers/` and served only through `/courses/:id/cover`. `cover_alt` (1–200 characters) is required. A broken or disguised image is an error on the check report. Left out: the current cover is kept. |
+| Price | `price_rand` in `course.yaml` (short courses only) | Rand, up to two decimals (`450`, `450.50`). Left out or 0 = free. QCTO programmes never show a price; `price_rand` in `qualification.yaml` is ignored with a warning. |
+
+SDP admins can change all three in Admin → Courses. A field changed there is marked as edited in the LMS (`cover_edited_at`, `overview_edited_at`, `price_edited_at`), and later re-imports leave it alone, reporting "kept, changed in the LMS" (design.md §14, 2026-12-06).
 
 ## After importing
 

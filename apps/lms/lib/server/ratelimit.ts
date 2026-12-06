@@ -21,6 +21,11 @@ export const RATE_LIMITS = {
     windowSeconds: 900,
   },
   tokenConsume: { scope: "token-consume", limit: 20, windowSeconds: 900 },
+  // Open sign-up (short courses, ADR-022).
+  signupPerIp: { scope: "signup-ip", limit: 10, windowSeconds: 3600 },
+  signupPerEmail: { scope: "signup-email", limit: 3, windowSeconds: 3600 },
+  // Public certificate check (per IP).
+  certificateVerify: { scope: "certificate-verify", limit: 60, windowSeconds: 3600 },
   setup: { scope: "setup", limit: 30, windowSeconds: 900 },
   areaSearch: { scope: "area-search", limit: 300, windowSeconds: 3600 },
   mediaPlayback: { scope: "media-playback", limit: 120, windowSeconds: 3600 },

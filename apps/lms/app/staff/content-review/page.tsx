@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { resolveFlagAction } from "@/app/staff/content-review/actions";
+import { approveShortCourseAction, resolveFlagAction } from "@/app/staff/content-review/actions";
 import { Icon } from "@/components/Icon";
 import { StageSwitch, viewerFor, withAs } from "@/components/review/ReviewPageView";
 import styles from "@/components/review/review.module.css";
 import ui from "@/components/ui.module.css";
-import { type Counts, type GroupKind, reviewOverview } from "@/lib/server/contentReview";
+import { type Counts, type GroupKind, type ModuleReview, reviewOverview } from "@/lib/server/contentReview";
+import { shortCourseReviewState } from "@/lib/server/shortCourseApproval";
 import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Content review" };
@@ -30,13 +31,29 @@ function Progress({ c }: { c: Counts }) {
 export default async function ContentReviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string; error?: string }>;
+  searchParams: Promise<{ as?: string; error?: string; done?: string }>;
 }) {
   const sp = await searchParams;
   const path = "/staff/content-review";
   const { ctx, actor } = await requirePage(path);
   const viewer = viewerFor(actor, sp.as);
-  const mods = await reviewOverview(ctx, actor);
+  const all = await reviewOverview(ctx, actor);
+  // Short courses (ADR-022) are approved as a whole by an SDP admin or super
+  // admin; they never enter the assessor and moderator queues.
+  const mods = all.filter((m) => m.course.kind === "accredited");
+  const approvesCourses = actor.roles.has("sdp_admin") || actor.roles.has("super_admin");
+  const shortCourses = new Map<string, { title: string; modules: ModuleReview[] }>();
+  if (approvesCourses) {
+    for (const m of all) {
+      if (m.course.kind !== "short_course") continue;
+      const c = shortCourses.get(m.course.id) ?? { title: m.course.title, modules: [] };
+      c.modules.push(m);
+      shortCourses.set(m.course.id, c);
+    }
+  }
+  const courseStates = new Map(
+    await Promise.all([...shortCourses.keys()].map(async (id) => [id, await shortCourseReviewState(ctx, actor, id)] as const)),
+  );
   // Reviewers see only what waits for their stage; read-only viewers see everything.
   const showAll = viewer.stage === null;
   const mineOf = (c: Counts) => (viewer.stage === "assessor" ? c.waitingAssessor : viewer.stage === "moderator" ? c.waitingModerator : 0);
@@ -54,7 +71,7 @@ export default async function ContentReviewPage({
       </h1>
       <p className={ui.muted} style={{ margin: 0 }}>
         Every lesson text, question and practical brief is approved by an assessor and then by a different moderator before
-        learners see it.
+        learners see it. Short courses are approved once, as a whole, by an SDP admin.
         {viewer.stage ? ` You are reviewing as ${viewer.stage}.` : " Read-only."}
       </p>
       <StageSwitch actor={actor} as={sp.as} path={path} />
@@ -63,7 +80,84 @@ export default async function ContentReviewPage({
           {sp.error}
         </p>
       ) : null}
-      {mods.length === 0 ? (
+      {sp.done === "course_approved" ? (
+        <p role="status" className={ui.bannerSuccess}>
+          Course approved. Its final exam is open. Publish it on Admin → Courses to list it on Learn.
+        </p>
+      ) : null}
+
+      {[...shortCourses.entries()].map(([courseId, c]) => {
+        const st = courseStates.get(courseId)!;
+        const counts: Counts = { total: 0, waitingAssessor: 0, waitingModerator: 0, sentBack: 0, approved: 0 };
+        for (const m of c.modules) for (const k of Object.keys(counts) as (keyof Counts)[]) counts[k] += m.counts[k];
+        const groups = c.modules.flatMap((m) => m.groups.map((g) => ({ ...g, module: m })));
+        const done = st.pending === 0 && st.examOpen;
+        return (
+          <section key={courseId} className={styles.module} aria-labelledby={`c-${courseId}`}>
+            <h2 id={`c-${courseId}`} className={ui.h} style={{ margin: 0 }}>
+              {c.title} <span className={ui.chip}>Short course</span>
+            </h2>
+            <Progress c={counts} />
+            <p className={styles.counts}>
+              <span>
+                <strong>
+                  {counts.approved} of {counts.total}
+                </strong>{" "}
+                approved
+              </span>
+              {st.openNotes ? <span className={ui.statusWarn}>{st.openNotes} reviewer notes to check</span> : null}
+              <span>Final exam: {st.examOpen ? "open" : "opens when the course is approved"}</span>
+            </p>
+            {done ? (
+              <p className={ui.muted}>Everything is approved.</p>
+            ) : (
+              <form action={approveShortCourseAction} className={ui.stack}>
+                <input type="hidden" name="qualificationId" value={courseId} />
+                <input type="hidden" name="back" value={base} />
+                <p className={ui.hint}>
+                  Open the lessons below to read them first. Approving the course approves {st.pending} waiting item(s)
+                  {st.openNotes ? `, marks ${st.openNotes} reviewer note(s) as checked` : ""} and opens the final exam.
+                </p>
+                <div>
+                  <button type="submit" className={ui.button}>
+                    Approve whole course
+                  </button>
+                </div>
+              </form>
+            )}
+            {groups.length ? (
+              <div className={ui.tableWrap}>
+                <table className={`${ui.table} ${styles.groupTable}`}>
+                  <caption className={ui.srOnly}>{c.title}: lessons and final exam questions</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Read</th>
+                      <th scope="col">Kind</th>
+                      <th scope="col">Approved</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {groups.map((g) => (
+                      <tr key={g.href}>
+                        <td>
+                          <a href={g.href}>{g.kind === "topic" ? `${g.module.title}` : g.title}</a>
+                          <div className={ui.hint}>{g.kind === "topic" ? g.module.code : g.ref}</div>
+                        </td>
+                        <td>{g.kind === "topic" ? "Final exam questions" : "Lesson"}</td>
+                        <td>
+                          {g.counts.approved} of {g.counts.total}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </section>
+        );
+      })}
+
+      {mods.length === 0 && shortCourses.size === 0 ? (
         <p className={ui.muted}>Nothing to review yet. Content appears here once it is imported or written.</p>
       ) : shown.length === 0 ? (
         <p className={ui.muted}>Nothing to review.</p>

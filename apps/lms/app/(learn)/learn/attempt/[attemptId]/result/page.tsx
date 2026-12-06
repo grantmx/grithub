@@ -84,11 +84,33 @@ export default async function ResultPage({
               <p className={styles.score}>
                 {r.score.raw} / {r.score.max}
               </p>
-              <p className={styles.muted}>
-                {Math.round((r.score.raw / r.score.max) * 100)}% · practice pass
-                mark {r.passMarkPercent}%. Practice assessments don&apos;t count
-                towards competence.
-              </p>
+              {r.final ? (
+                <>
+                  {/* Short-course final exam (ADR-022). TODO(copy) */}
+                  <p className={styles.muted}>
+                    {Math.floor((r.score.raw * 100) / r.score.max)}% · pass mark {r.passMarkPercent}%.
+                  </p>
+                  {r.final.passed ? (
+                    <p>
+                      <strong>You passed.</strong>{" "}
+                      {r.final.certificateNumber ? (
+                        <a href={`/certificates/${r.final.certificateNumber}`}>View your certificate</a>
+                      ) : null}
+                    </p>
+                  ) : (
+                    <p>
+                      Not passed this time. <a href={`/learn/${r.qualificationId}`}>Back to the course</a> to
+                      review the lessons before your next attempt.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className={styles.muted}>
+                  {Math.round((r.score.raw / r.score.max) * 100)}% · practice pass
+                  mark {r.passMarkPercent}%. Practice assessments don&apos;t count
+                  towards competence.
+                </p>
+              )}
             </section>
           ) : null}
           {r.items ? (

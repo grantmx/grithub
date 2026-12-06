@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import ui from "@/components/ui.module.css";
+import { listCoursesForAdmin, listTopics } from "@/lib/server/catalogue";
+import { isUuid } from "@/lib/server/input";
+import { requirePage } from "@/lib/server/page";
+import { CourseListingForm, PublishCourseForm } from "../../CourseForms";
+import { CoursePageForm } from "../../CoursePageForm";
+import { COURSE_STATUS } from "../../status";
+
+export const metadata: Metadata = { title: "Edit course" };
+
+/**
+ * Admin → Courses → one course (design.md §14, 2026-12-06): publish (drafts)
+ * or its Learn card's topic and description, then the course page's cover,
+ * overview and price. Reached from the course title or "Edit" in the list.
+ */
+export default async function EditCoursePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ qualificationId: string }>;
+  /** Outcome of a course-page save without JavaScript (/api/admin/course-page). */
+  searchParams: Promise<{ pageSaved?: string; pageError?: string; course?: string }>;
+}) {
+  const { qualificationId } = await params;
+  const { ctx, actor } = await requirePage(`/admin/courses/${qualificationId}/edit`);
+  if (!isUuid(qualificationId)) notFound();
+  const sp = await searchParams;
+  const [topics, courses] = await Promise.all([
+    listTopics(ctx),
+    listCoursesForAdmin(ctx),
+  ]);
+  const course = courses.find((c) => c.id === qualificationId);
+  if (!course) notFound();
+  const pageStatus =
+    sp.pageSaved === course.id
+      ? ({ ok: true, message: "Course page saved." } as const)
+      : sp.course === course.id && typeof sp.pageError === "string"
+        ? ({ ok: false, error: sp.pageError.slice(0, 300) } as const)
+        : null;
+  const publishable = !course.archived && course.status !== "active";
+  // Interested learners are personal data: SDP admins only (not super admins).
+  const seesLearners = actor.roles.has("sdp_admin");
+  return (
+    <div className={ui.stack} style={{ maxWidth: "96rem" }}>
+      <p>
+        <a href="/admin/courses">← Courses</a>
+      </p>
+      <div>
+        <h1 className={ui.h1}>{course.title}</h1>
+        <p className={ui.hint}>
+          {course.archived ? COURSE_STATUS.archived : COURSE_STATUS[course.status]}
+          {" · "}
+          {seesLearners ? (
+            <a href={`/admin/courses/${course.id}`}>{course.interested} interested</a>
+          ) : (
+            `${course.interested} interested`
+          )}
+        </p>
+      </div>
+
+      <section className={ui.stack} aria-labelledby="listing-heading">
+        <h2 id="listing-heading" className={ui.h2}>
+          {publishable ? "Publish" : "Learn card"}
+        </h2>
+        {publishable ? (
+          <PublishCourseForm course={course} topics={topics} />
+        ) : (
+          <CourseListingForm course={course} topics={topics} />
+        )}
+      </section>
+
+      <CoursePageForm course={course} initial={pageStatus} />
+    </div>
+  );
+}

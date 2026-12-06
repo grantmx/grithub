@@ -20,6 +20,9 @@ import {
   saveOwnProfilePart,
 } from "@/lib/server/qctoProfile";
 import { InputError, checkForm, text } from "@/lib/server/input";
+import { safeNext } from "@/lib/access";
+import type { IdentityErrors, IdentityInput } from "@/lib/learnerIdentity";
+import { IdentityError, saveOwnIdentity } from "@/lib/server/learnerIdentity";
 import { RateLimitError } from "@/lib/server/ratelimit";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
@@ -123,4 +126,29 @@ export async function confirmProfile(
     return { error: message(e) };
   }
   redirect("/setup");
+}
+
+export type IdentityFormState = {
+  error?: string;
+  fieldErrors?: IdentityErrors;
+  values?: IdentityInput;
+  attempt?: number;
+};
+
+/** Short courses (ADR-022): the name and ID or passport for the certificate. */
+export async function saveIdentity(prev: IdentityFormState, form: FormData): Promise<IdentityFormState> {
+  const values: IdentityInput = {
+    fullName: text(form, "fullName", 200),
+    idType: text(form, "idType", 20),
+    idNumber: text(form, "idNumber", 40),
+    passportCountry: text(form, "passportCountry", 4),
+  };
+  try {
+    const ctx = await getServerCtx();
+    await saveOwnIdentity(ctx, await getActor(ctx), values);
+  } catch (e) {
+    if (e instanceof IdentityError) return { error: e.message, fieldErrors: e.fieldErrors, values, attempt: (prev.attempt ?? 0) + 1 };
+    return { error: message(e), values, attempt: (prev.attempt ?? 0) + 1 };
+  }
+  redirect(safeNext(text(form, "next", 2000) || "/setup", "/setup"));
 }

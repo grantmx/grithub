@@ -4,15 +4,12 @@ import { useActionState, useState } from "react";
 import ui from "@/components/ui.module.css";
 import type { FormState } from "../actions";
 import {
-  deleteTopicAction,
   publishCourseAction,
-  saveTopicAction,
   setCourseListingAction,
   unpublishCourseAction,
 } from "../course-actions";
 
 const SUMMARY_MAX = 300;
-const TOPIC_NAME_MAX = 60;
 
 function Status({ state }: { state: FormState }) {
   if (state.error)
@@ -28,77 +25,6 @@ function Status({ state }: { state: FormState }) {
       </p>
     );
   return null;
-}
-
-export function TopicForm({
-  topic,
-}: {
-  topic?: { id: string; name: string; sortOrder: number };
-}) {
-  const [state, action, pending] = useActionState(saveTopicAction, {});
-  const key = topic?.id ?? "new";
-  return (
-    <form action={action} className={ui.stack}>
-      <Status state={state} />
-      {topic ? <input type="hidden" name="topicId" value={topic.id} /> : null}
-      <div className={ui.row}>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`topic-name-${key}`}>
-            Topic name
-          </label>
-          <input
-            id={`topic-name-${key}`}
-            name="name"
-            className={ui.input}
-            defaultValue={topic?.name}
-            maxLength={TOPIC_NAME_MAX}
-            required
-          />
-        </div>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`topic-order-${key}`}>
-            Position
-          </label>
-          <input
-            id={`topic-order-${key}`}
-            name="sortOrder"
-            type="number"
-            min={0}
-            max={999}
-            className={ui.input}
-            defaultValue={topic?.sortOrder ?? 0}
-          />
-        </div>
-        <button type="submit" className={ui.secondary} disabled={pending}>
-          {topic ? "Save" : "Add topic"}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-export function DeleteTopicForm({
-  topicId,
-  name,
-}: {
-  topicId: string;
-  name: string;
-}) {
-  const [state, action, pending] = useActionState(deleteTopicAction, {});
-  return (
-    <form action={action}>
-      <Status state={state} />
-      <input type="hidden" name="topicId" value={topicId} />
-      <button
-        type="submit"
-        className={ui.textButton}
-        disabled={pending}
-        aria-label={`Delete topic ${name}`}
-      >
-        Delete
-      </button>
-    </form>
-  );
 }
 
 export function CourseListingForm({

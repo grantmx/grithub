@@ -57,6 +57,8 @@ const ROUTES = [
   "/admin/practical/b1",
   "/admin/courses",
   "/admin/courses/q1",
+  "/admin/courses/q1/edit",
+  "/api/admin/course-page",
   "/account/profile",
   "/admin/people/u1/profile",
   "/api/qcto/areas",
@@ -84,6 +86,8 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/admin/practical": "forbidden",
     "/admin/courses": "forbidden",
     "/admin/courses/q1": "forbidden",
+    "/admin/courses/q1/edit": "forbidden",
+    "/api/admin/course-page": "forbidden",
     "/admin/practical/b1": "forbidden",
     "/account/profile": "allow",
     "/admin/people/u1/profile": "forbidden",
@@ -129,6 +133,8 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/admin/practical": "forbidden",
     "/admin/courses": "forbidden",
     "/admin/courses/q1": "forbidden",
+    "/admin/courses/q1/edit": "forbidden",
+    "/api/admin/course-page": "forbidden",
     "/admin/practical/b1": "forbidden",
     "/account/profile": "allow",
     "/admin/people/u1/profile": "forbidden",
@@ -174,6 +180,8 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/admin/practical": "forbidden",
     "/admin/courses": "forbidden",
     "/admin/courses/q1": "forbidden",
+    "/admin/courses/q1/edit": "forbidden",
+    "/api/admin/course-page": "forbidden",
     "/admin/practical/b1": "forbidden",
     "/account/profile": "allow",
     "/admin/people/u1/profile": "forbidden",
@@ -219,6 +227,8 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/admin/practical": "forbidden",
     "/admin/courses": "forbidden",
     "/admin/courses/q1": "forbidden",
+    "/admin/courses/q1/edit": "forbidden",
+    "/api/admin/course-page": "forbidden",
     "/admin/practical/b1": "forbidden",
     "/account/profile": "allow",
     "/admin/people/u1/profile": "forbidden",
@@ -264,6 +274,8 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/admin/practical": "allow",
     "/admin/courses": "allow",
     "/admin/courses/q1": "allow",
+    "/admin/courses/q1/edit": "allow",
+    "/api/admin/course-page": "allow",
     "/admin/practical/b1": "allow",
     "/account/profile": "allow",
     "/admin/people/u1/profile": "allow",
@@ -309,6 +321,8 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/admin/practical": "forbidden",
     "/admin/courses": "forbidden",
     "/admin/courses/q1": "forbidden",
+    "/admin/courses/q1/edit": "forbidden",
+    "/api/admin/course-page": "forbidden",
     "/admin/practical/b1": "forbidden",
     "/account/profile": "allow",
     "/admin/people/u1/profile": "forbidden",
@@ -350,6 +364,8 @@ MATRIX.super_admin = {
   "/staff": "allow",
   "/staff/questions/q1": "allow",
   "/admin/courses": "allow",
+  "/admin/courses/q1/edit": "allow",
+  "/api/admin/course-page": "allow",
 };
 
 describe("route access per role", () => {
@@ -369,10 +385,14 @@ describe("route access per role", () => {
       "/signin",
       "/signin/check-email",
       "/signin/help",
+      "/signup",
+      "/signup/check-email",
+      "/verify/GH-2027-000123",
       "/auth/link/abc",
       "/setup/abc",
       "/api/health",
       "/forbidden",
+      "/courses/q1/cover",
     ]) {
       expect(decide(requirementFor(p), null).result).toBe("allow");
     }
@@ -381,6 +401,23 @@ describe("route access per role", () => {
   it("protected routes send anonymous visitors to sign in", () => {
     for (const p of ROUTES)
       expect(decide(requirementFor(p), null).result).toBe("signin");
+  });
+
+  it("certificates (ADR-022): signed-in users only; the PDF and the page check ownership themselves", () => {
+    for (const p of ["/certificates/GH-2027-000123", "/certificates/GH-2027-000123/pdf"]) {
+      expect(decide(requirementFor(p), null).result).toBe("signin");
+      expect(decide(requirementFor(p), ctx([])).result).toBe("allow");
+    }
+    // The public check accepts certificate-like numbers only.
+    expect(decide(requirementFor("/verify/../admin"), null).result).toBe("signin");
+  });
+
+  it("Admin → Certificates and the signature preview: SDP admins with a passkey only", () => {
+    for (const p of ["/admin/certificates", "/admin/certificates/signature"]) {
+      expect(decide(requirementFor(p), ctx(["sdp_admin"])).result).toBe("allow");
+      expect(decide(requirementFor(p), ctx(["assessor"])).result).toBe("forbidden");
+      expect(decide(requirementFor(p), ctx(["super_admin"])).result).toBe("forbidden");
+    }
   });
 
   it("deactivated users are treated as signed out", () => {
@@ -625,6 +662,7 @@ describe("content review routes per role", () => {
     "/api/content-import",
     "/staff/questions/q1",
     "/admin/courses",
+    "/admin/courses/q1/edit",
   ])("super admin → %s: allow, and stepup without a passkey", (route) => {
     expect(decide(requirementFor(route), ctx(["super_admin"])).result).toBe("allow");
     expect(decide(requirementFor(route), ctx(["super_admin"], { activePasskeys: 0 })).result).toBe("stepup");

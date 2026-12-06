@@ -115,8 +115,26 @@ export async function flagOwner(
 
 export type ReviewInput = { type: ApprovalTargetType; targetId: string; stage: ApprovalStage; outcome: ApprovalOutcome; note?: string };
 
-/** Check one review against the workflow rules; returns the version it applies to. */
-async function checkReview(ctx: Ctx, userId: string, input: ReviewInput, superAdmin = false): Promise<number> {
+/**
+ * Check one review against the workflow rules; returns the version it applies to.
+ * `superAdmin` (or a short-course sign-off, ADR-022) lets one person give both stages.
+ */
+/** True when the item belongs to a non-accredited short course (approved as a whole, ADR-022). */
+async function inShortCourse(ctx: DbCtx, type: ApprovalTargetType, id: string): Promise<boolean> {
+  const [row] = await ctx.db.execute<{ short: boolean }>(sql`select lms_approval_target_is_short_course(${type}::approval_target, ${id}::uuid) as short`);
+  return row?.short === true;
+}
+
+/** Per-item reviews are for accredited content; short courses use "Approve whole course". */
+async function refuseShortCourse(ctx: DbCtx, items: { type: ApprovalTargetType; targetId: string }[]): Promise<void> {
+  for (const i of items) {
+    if (await inShortCourse(ctx, i.type, i.targetId)) {
+      throw new ApprovalError("order", "This is part of a short course: an SDP admin approves the whole course in Content review.");
+    }
+  }
+}
+
+export async function checkReview(ctx: Ctx, userId: string, input: ReviewInput, superAdmin = false): Promise<number> {
   const version = await targetVersion(ctx, input.type, input.targetId);
   if (version === null) throw new ApprovalError("not_found", "That item no longer exists.");
   const state = await reviewState(ctx, input.type, input.targetId, version);
@@ -151,6 +169,7 @@ async function checkReview(ctx: Ctx, userId: string, input: ReviewInput, superAd
 export async function recordReview(ctx: Ctx, actor: AccessContext | null, input: ReviewInput): Promise<{ approved: boolean }> {
   const a = await authorize(ctx, actor, STAGE_ROLE[input.stage], `content.review.${input.stage}`);
   const superAdmin = a.roles.has("super_admin");
+  await refuseShortCourse(ctx, [input]);
   const version = await checkReview(ctx, a.userId, input, superAdmin);
   return applyReview(ctx, a.userId, input, version, superAdmin);
 }
@@ -168,6 +187,7 @@ export async function approveAll(
 ): Promise<{ approved: number }> {
   const a = await authorize(ctx, actor, STAGE_ROLE[stage], `content.review.${stage}`);
   const superAdmin = a.roles.has("super_admin");
+  await refuseShortCourse(ctx, items);
   const inputs: ReviewInput[] = items.map((i) => ({ ...i, stage, outcome: "approved" }));
   const versions: number[] = [];
   for (const input of inputs) versions.push(await checkReview(ctx, a.userId, input, superAdmin));
@@ -190,6 +210,7 @@ export async function approveBothStages(
   items: { type: ApprovalTargetType; targetId: string }[],
 ): Promise<{ approved: number }> {
   const a = await authorize(ctx, actor, SUPER_ADMIN, "content.review.both");
+  await refuseShortCourse(ctx, items);
   const assessor: ReviewInput[] = items.map((i) => ({ ...i, stage: "assessor", outcome: "approved" }));
   const versions: number[] = [];
   for (const input of assessor) versions.push(await checkReview(ctx, a.userId, input, true));
@@ -201,7 +222,7 @@ export async function approveBothStages(
   return { approved: items.length };
 }
 
-async function applyReview(
+export async function applyReview(
   ctx: Ctx,
   userId: string,
   input: ReviewInput,

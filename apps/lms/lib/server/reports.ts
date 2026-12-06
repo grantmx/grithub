@@ -1,6 +1,8 @@
 import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import {
   assessmentAttempts,
+  assessmentBlueprints,
+  certificates,
   cohorts,
   enrolments,
   modules,
@@ -123,6 +125,12 @@ export type LearnerReport = {
   generatedAt: Date;
   rows: ReportRow[];
   totals: { sections: number; complete: number };
+  /** Short courses (ADR-022): final-exam attempts and the certificate. */
+  finalExam: {
+    passMarkPercent: number;
+    attempts: { attemptNo: number; submittedAt: Date | null; percent: number | null; passed: boolean }[];
+    certificate: { id: string; number: string; nameOnCertificate: string; issuedAt: Date; version: number } | null;
+  } | null;
 };
 
 export async function learnerReport(
@@ -140,6 +148,7 @@ export async function learnerReport(
       qualificationTitle: qualifications.title,
       learnerName: users.displayName,
       learnerEmail: users.email,
+      kind: qualifications.kind,
     })
     .from(enrolments)
     .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
@@ -207,6 +216,35 @@ export async function learnerReport(
     };
   });
 
+  let finalExam: LearnerReport["finalExam"] = null;
+  if (head.kind === "short_course") {
+    const finals = await ctx.db
+      .select({
+        attemptNo: assessmentAttempts.attemptNo,
+        submittedAt: assessmentAttempts.submittedAt,
+        status: assessmentAttempts.status,
+        raw: assessmentAttempts.scoreRaw,
+        max: assessmentAttempts.scoreMax,
+        passMark: assessmentBlueprints.passMarkPercent,
+      })
+      .from(assessmentAttempts)
+      .innerJoin(assessmentBlueprints, eq(assessmentBlueprints.id, assessmentAttempts.blueprintId))
+      .where(and(eq(assessmentAttempts.enrolmentId, enrolmentId), sql`${assessmentBlueprints.kind}::text = 'final'`))
+      .orderBy(asc(assessmentAttempts.attemptNo));
+    const [cert] = await ctx.db
+      .select({ id: certificates.id, number: certificates.number, nameOnCertificate: certificates.nameOnCertificate, issuedAt: certificates.issuedAt, version: certificates.version })
+      .from(certificates)
+      .where(eq(certificates.enrolmentId, enrolmentId));
+    finalExam = {
+      passMarkPercent: finals[0]?.passMark ?? 0,
+      attempts: finals.map((f) => {
+        const percent = f.status === "graded" && f.max ? Math.floor(((f.raw ?? 0) * 100) / f.max) : null;
+        return { attemptNo: f.attemptNo, submittedAt: f.submittedAt, percent, passed: percent !== null && (f.raw ?? 0) * 100 >= f.passMark * f.max! };
+      }),
+      certificate: cert ?? null,
+    };
+  }
+
   await writeAudit(ctx, {
     action:
       purpose === "exported"
@@ -227,6 +265,7 @@ export async function learnerReport(
       sections: rows.length,
       complete: rows.filter((r) => r.status === "Complete").length,
     },
+    finalExam,
   };
 }
 

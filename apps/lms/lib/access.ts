@@ -50,12 +50,19 @@ export type Decision =
 
 const PUBLIC_PATHS: RegExp[] = [
   /^\/signin(\/.*)?$/,
+  // Open sign-up for short courses (ADR-022).
+  /^\/signup(\/check-email)?$/,
+  // Public certificate check from the QR code (ADR-022); never shows the ID number.
+  /^\/verify\/[A-Za-z0-9-]{1,40}$/,
   /^\/auth\/link\/[^/]+$/,
   /^\/setup\/[^/]+$/, // invitation landing (token in path)
   /^\/forbidden$/,
   /^\/api\/health$/,
   // Vercel Cron: authenticated by CRON_SECRET inside each handler.
   /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup|section-audio)$/,
+  // Course cover images (ADR-023): public for published courses; the route
+  // shows drafts only to publishers and 404s everything else.
+  /^\/courses\/[^/]+\/cover$/,
 ];
 
 export function requirementFor(pathname: string): Requirement {
@@ -73,9 +80,18 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/api/content-import") {
     return { kind: "roles", anyOf: ["assessor", "sdp_admin", "super_admin"], stepUp: true };
   }
+  // Admin → Courses: save a course's cover, overview and price (ADR-023).
+  if (pathname === "/api/admin/course-page") {
+    return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+  }
   // Admin → Courses list (publish, unpublish, topics): SDP admins and super
   // admins. A course's interested-learner list stays SDP admin only.
   if (pathname === "/admin/courses") {
+    return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+  }
+  // One course's edit page: topic, description, publish, cover, overview and
+  // price (design.md §14, 2026-12-06). Same people as the list.
+  if (/^\/admin\/courses\/[^/]+\/edit$/.test(pathname)) {
     return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
   }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {

@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import { AuthPage } from "@/components/AuthPage";
+import ui from "@/components/ui.module.css";
+import { CERTIFICATE_BRAND, verifyCertificate } from "@/lib/server/certificates";
+import { RateLimitError } from "@/lib/server/ratelimit";
+import { getServerCtx } from "@/lib/server/request";
+
+export const metadata: Metadata = {
+  title: "Check a certificate",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+const dateFmt = new Intl.DateTimeFormat("en-ZA", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Johannesburg" });
+
+/**
+ * Public certificate check (design.md L28; §14 2026-12-06), opened from the QR
+ * code. A minimal card: valid or not found, name, course, date and number.
+ * Never the ID number. Rate-limited per IP; not indexed by search engines.
+ * TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
+ */
+export default async function VerifyPage({ params }: { params: Promise<{ number: string }> }) {
+  const { number } = await params;
+  let result;
+  try {
+    result = await verifyCertificate(await getServerCtx(), decodeURIComponent(number));
+  } catch (e) {
+    if (!(e instanceof RateLimitError)) throw e;
+    return (
+      <AuthPage title="Check a certificate">
+        <p role="alert" className={ui.bannerError}>
+          Too many checks from this connection. Please try again in a while.
+        </p>
+      </AuthPage>
+    );
+  }
+  if (!result) {
+    return (
+      <AuthPage title="No certificate found">
+        <p className={ui.muted}>
+          There is no {CERTIFICATE_BRAND.issuer} certificate with this number. Check the number on the certificate, or
+          scan its QR code again.
+        </p>
+        <a href={CERTIFICATE_BRAND.siteUrl}>{CERTIFICATE_BRAND.siteUrl.replace(/^https?:\/\//, "")}</a>
+      </AuthPage>
+    );
+  }
+  return (
+    <AuthPage title="Valid certificate">
+      <p className={ui.bannerSuccess} role="status">
+        <span aria-hidden="true">✓ </span>This is a genuine {CERTIFICATE_BRAND.issuer} certificate of completion.
+      </p>
+      <dl className={ui.stack} style={{ margin: 0 }}>
+        <div>
+          <dt className={ui.hint}>Name</dt>
+          <dd style={{ margin: 0 }}>
+            <strong>{result.name}</strong>
+          </dd>
+        </div>
+        <div>
+          <dt className={ui.hint}>Course</dt>
+          <dd style={{ margin: 0 }}>{result.courseTitle}</dd>
+        </div>
+        <div>
+          <dt className={ui.hint}>Passed</dt>
+          <dd style={{ margin: 0 }}>{dateFmt.format(result.issuedAt)}</dd>
+        </div>
+        <div>
+          <dt className={ui.hint}>Certificate number</dt>
+          <dd style={{ margin: 0 }}>{result.number}</dd>
+        </div>
+      </dl>
+      <p className={ui.hint}>{CERTIFICATE_BRAND.disclaimer.replace(/^Certificate of completion\. /, "")}</p>
+      <a href={CERTIFICATE_BRAND.siteUrl}>{CERTIFICATE_BRAND.siteUrl.replace(/^https?:\/\//, "")}</a>
+    </AuthPage>
+  );
+}

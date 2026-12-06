@@ -253,7 +253,8 @@ export async function requireEnrolment(
     .where(
       and(
         eq(enrolments.userId, actor.userId),
-        eq(enrolments.status, "active"),
+        // Completed (a short course passed, ADR-022) keeps access to the course and its results.
+        inArray(enrolments.status, ["active", "completed"]),
         eq(cohorts.qualificationId, qualificationId),
       ),
     )
@@ -273,7 +274,7 @@ export async function getProgramme(
 ) {
   const { enrolmentId } = await requireEnrolment(ctx, actor, qualificationId);
   const [q] = await ctx.db
-    .select({ id: qualifications.id, title: qualifications.title })
+    .select({ id: qualifications.id, title: qualifications.title, kind: qualifications.kind })
     .from(qualifications)
     .where(eq(qualifications.id, qualificationId));
   if (!q) throw new LearningError("not_found", "Programme not found.");
@@ -300,7 +301,7 @@ export type SectionMedia = {
 
 export type SectionPage = {
   enrolmentId: string;
-  qualification: { id: string; title: string };
+  qualification: { id: string; title: string; kind?: "accredited" | "short_course" };
   module: { id: string; code: string; title: string };
   section: { id: string; title: string };
   /** Markdown of the section's published text items, in order. */
