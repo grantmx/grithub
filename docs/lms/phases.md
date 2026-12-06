@@ -66,6 +66,6 @@ Each phase lists its scope and acceptance criteria. A phase is done only when it
 
 ## DEFERRED
 
-- **Public application and enrolment from the website** (`apps/web` → LMS), including payment. **Deferred.** QCTO guidance says SDPs should not advertise qualifications before accreditation is confirmed. Revisit only after accreditation is granted, and route any website copy through review. (The signed-in Learn page's "I'm interested" register, 2026-11-14, is not this: it records interest only and never enrols.)
+- **Public application and enrolment from the website** (`apps/web` → LMS), including payment. **Deferred.** QCTO guidance says SDPs should not advertise qualifications before accreditation is confirmed. Revisit only after accreditation is granted, and route any website copy through review. (The signed-in Learn page's "I'm interested" register, 2026-11-14, is not this: it records interest only and never enrols.) **Non-accredited short courses (ADR-022, 2026-12-06)** are not covered by this deferral: anyone can sign up in the LMS and enrol themselves. Payment for them is a separate later project.
 - Workplace module, logbooks and mentor workflows. Out of scope; our programmes have no workplace component.
 - Authoring LMS content in Sanity.

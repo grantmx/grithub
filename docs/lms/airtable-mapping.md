@@ -35,7 +35,7 @@ The sync is **one-way**: the LMS is the system of record and Airtable receives a
 | Modules                                     | `tbl7LvbAeloDTD8R6` | `modules`                                                                             | Upsert (reference data, no personal data)                                         |
 | Assessments                                 | `tblAzpqpMQEwpovKy` | knowledge `assessment_attempts` (formative and summative) and practical `submissions` | Upsert **one row per learner per attempt or submission**                          |
 | Attendance                                  | `tblxnsGTspPNTtaW0` | `attendance_records`                                                                  | Upsert                                                                            |
-| Certificates                                | `tbl53xFZQzjOIpSQi` | none (the QCTO issues certificates after the EISA)                                    | Not touched                                                                       |
+| Certificates                                | `tbl53xFZQzjOIpSQi` | `certificates` for **short courses only** (ADR-022). Accredited: none (the QCTO issues certificates after the EISA) | **Proposed:** upsert one row per short-course certificate (LMS ID, number, issued date, course link, learner link). No ID number. Needs owner approval |
 | Feedback                                    | `tblpye8LcoMkCFR7u` | none (course feedback, not support)                                                   | Not touched                                                                       |
 | Instructors, Events, Schedules, Assignments | —                   | none                                                                                  | Not touched                                                                       |
 
@@ -335,3 +335,11 @@ After that, the new field and table IDs are read once and committed to `fields.t
 5. **Token.** The current token can write to all five GRIT bases and is shared with the public website. Please create an LMS-only token: Hub Management Information System base only, scopes `data.records:read`, `data.records:write` and `schema.bases:read`.
 6. **Airtable plan record limit.** LMS Module Progress adds about learners × modules rows. Is the base on a plan with room (Team: 50k records per base)?
 7. Development uses this base directly (owner decision, 2026-11-08: not production-critical). LMS rows will be clearly marked by **LMS ID**. Should test runs use a "TEST –" Course Name prefix, so they're easy to filter and delete?
+
+## Short courses (ADR-022, proposed 2026-12-06)
+
+Status: **proposal, awaiting owner approval**, built together with the sync.
+
+- **Enrolments and progress:** short-course enrolments use the same per-enrolment rows as accredited ones, with a course kind field ("Short course") so reports can separate them. The completion date is set when the certificate is issued.
+- **Assessments:** final-exam attempts go to Assessments like formative attempts (one row per attempt, score only). There is no moderation release to wait for: the outcome is automatic.
+- **Certificates:** one row per certificate in the existing Certificates table (number, issued date, course and learner links, version). The ID or passport number is never sent.

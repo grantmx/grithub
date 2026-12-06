@@ -12,3 +12,4 @@ export * from "./qcto";
 export * from "./compliance";
 export * from "./catalogue";
 export * from "./content";
+export * from "./certificates";

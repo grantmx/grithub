@@ -71,7 +71,7 @@ export function ReviewPageView({
   const waiting = viewer.stage ? page.items.filter((i) => i.status.waitingFor === viewer.stage).length : 0;
   const approvable = viewer.stage ? approvableAll(page.items, viewer.stage, viewer.userId, viewer.superAdmin) : [];
   return (
-    <div className={ui.stack} style={{ maxWidth: "89.6rem" }}>
+    <div className={ui.stack}>
       <p className={ui.hint}>
         <a href={withAs("/staff/content-review", actor, as)}>Content review</a> › {page.module.code} {page.module.title}
       </p>

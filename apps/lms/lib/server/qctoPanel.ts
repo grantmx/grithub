@@ -39,7 +39,9 @@ export async function qctoPanel(ctx: Ctx, actor: AccessContext | null) {
   await authorize(ctx, actor, ADMIN, "qcto.panel");
   const today = new Date(ctx.now().getTime() + 2 * 3_600_000).toISOString().slice(0, 10);
 
-  const cs = await ctx.db
+  // QCTO submissions cover accredited cohorts only; short courses (ADR-022) and
+  // their open, end-less cohorts are left out.
+  const accreditedCohorts = await ctx.db
     .select({
       id: cohorts.id,
       name: cohorts.name,
@@ -51,7 +53,9 @@ export async function qctoPanel(ctx: Ctx, actor: AccessContext | null) {
     })
     .from(cohorts)
     .innerJoin(qualifications, eq(qualifications.id, cohorts.qualificationId))
+    .where(eq(qualifications.kind, "accredited"))
     .orderBy(asc(cohorts.startsOn));
+  const cs = accreditedCohorts.flatMap((c) => (c.endsOn ? [{ ...c, endsOn: c.endsOn }] : []));
 
   const batches = await ctx.db
     .select({

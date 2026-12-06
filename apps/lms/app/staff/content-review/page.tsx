@@ -24,22 +24,28 @@ function Progress({ c }: { c: Counts }) {
 /**
  * Content review overview (design.md §14, 2026-12-03): per module, progress per
  * stage and module-wide reviewer notes, then every lesson, topic and brief.
- * Assessors and moderators see what waits for them; SDP admins read only.
+ * Assessors and moderators see only what waits for them ("Nothing to review."
+ * when empty); SDP admins read everything, read-only.
  */
 export default async function ContentReviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string; show?: string; error?: string }>;
+  searchParams: Promise<{ as?: string; error?: string }>;
 }) {
   const sp = await searchParams;
   const path = "/staff/content-review";
   const { ctx, actor } = await requirePage(path);
   const viewer = viewerFor(actor, sp.as);
   const mods = await reviewOverview(ctx, actor);
-  const showAll = sp.show === "all" || viewer.stage === null;
+  // Reviewers see only what waits for their stage; read-only viewers see everything.
+  const showAll = viewer.stage === null;
   const mineOf = (c: Counts) => (viewer.stage === "assessor" ? c.waitingAssessor : viewer.stage === "moderator" ? c.waitingModerator : 0);
   const base = withAs(path, actor, sp.as);
-  const toggle = `${base}${base.includes("?") ? "&" : "?"}show=all`;
+  // Modules with nothing for this reviewer (no items at their stage, no open
+  // module notes) are left out, so an empty queue reads as empty.
+  const shown = showAll
+    ? mods
+    : mods.filter((m) => m.groups.some((g) => mineOf(g.counts) > 0) || m.flags.some((f) => f.status === "open"));
 
   return (
     <div className={ui.stack} style={{ maxWidth: "102.4rem" }}>
@@ -57,19 +63,13 @@ export default async function ContentReviewPage({
           {sp.error}
         </p>
       ) : null}
-      {viewer.stage ? (
-        <nav aria-label="Filter" className={ui.chips}>
-          <a href={base} className={showAll ? ui.chip : ui.chipActive} aria-current={showAll ? undefined : "page"}>
-            Waiting for you
-          </a>
-          <a href={toggle} className={showAll ? ui.chipActive : ui.chip} aria-current={showAll ? "page" : undefined}>
-            Everything
-          </a>
-        </nav>
+      {mods.length === 0 ? (
+        <p className={ui.muted}>Nothing to review yet. Content appears here once it is imported or written.</p>
+      ) : shown.length === 0 ? (
+        <p className={ui.muted}>Nothing to review.</p>
       ) : null}
-      {mods.length === 0 ? <p className={ui.muted}>Nothing to review yet. Content appears here once it is imported or written.</p> : null}
 
-      {mods.map((m) => {
+      {shown.map((m) => {
         const groups = showAll ? m.groups : m.groups.filter((g) => mineOf(g.counts) > 0);
         const openFlags = m.flags.filter((f) => f.status === "open");
         return (

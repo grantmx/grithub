@@ -14,15 +14,15 @@ The LMS must also produce the evidence that QCTO Form 5, section 4 (hybrid/blend
 ## Scope assumptions
 
 - Our programmes have **only Knowledge and Practical modules**. There is **no Workplace module**, **no logbook**, and **no mentor role**.
-- Learners are **invited by an SDP admin**. There is no public sign-up in this phase.
+- Learners on accredited programmes are **invited by an SDP admin**. Anyone can sign up for **non-accredited short courses** and enrol themselves (ADR-022).
 - The LMS is the system of record for learning and assessment data. Airtable receives a **one-way** copy for operations reporting.
 
 ## Non-goals (this phase)
 
-- Public application, enrolment or payment from the website (deferred; see [phases.md](phases.md)).
+- Public application, enrolment or payment from the website for accredited programmes (deferred; see [phases.md](phases.md)). Payment for short courses is a separate later project.
 - Workplace module delivery, logbooks, mentor workflows.
 - Running the External Integrated Summative Assessment (EISA). That is conducted by the Assessment Quality Partner (AQP), not the SDP.
-- Issuing certificates. QCTO certifies; the LMS only exports results and POE evidence.
+- Issuing certificates for accredited qualifications. QCTO certifies; the LMS only exports results and POE evidence. (GRIT Hub certificates of completion for non-accredited short courses are in scope: ADR-022.)
 - Authoring course content in Sanity. LMS content lives in the LMS database. This can be revisited later.
 - Changes to `apps/web`, `apps/cms`, `apps/docs` or the existing `packages/*`.
 

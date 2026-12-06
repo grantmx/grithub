@@ -1,4 +1,4 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { qualifications } from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
 import {
@@ -48,10 +48,21 @@ type Ctx = ServerCtx;
 
 export async function listQualifications(ctx: Ctx, actor: AccessContext | null) {
   await authorize(ctx, actor, VIEW, "readiness.qualifications");
-  return ctx.db
+  // Form 5 covers accredited programmes only; short courses are outside it (ADR-022).
+  const rows = await ctx.db
     .select({ id: qualifications.id, title: qualifications.title, code: qualifications.curriculumCode, nqfLevel: qualifications.nqfLevel })
     .from(qualifications)
+    .where(eq(qualifications.kind, "accredited"))
     .orderBy(asc(qualifications.title));
+  return rows.map(withQctoCodes);
+}
+
+/** Accredited courses always have both codes (CHECK qualifications_accredited_codes). */
+function withQctoCodes<T extends { code: string | null; nqfLevel: number | null }>(
+  r: T,
+): T & { code: string; nqfLevel: number } {
+  if (r.code === null || r.nqfLevel === null) throw new Error("accredited qualification without QCTO codes");
+  return { ...r, code: r.code, nqfLevel: r.nqfLevel };
 }
 
 type Figures = {
@@ -166,11 +177,12 @@ const list = (xs: string[] | null, max = 5) =>
 /** The full dashboard for one qualification. */
 export async function readiness(ctx: Ctx, actor: AccessContext | null, qualificationId: string) {
   const a = await authorize(ctx, actor, VIEW, "readiness.view");
-  const [qual] = await ctx.db
+  const [row] = await ctx.db
     .select({ id: qualifications.id, title: qualifications.title, code: qualifications.curriculumCode, nqfLevel: qualifications.nqfLevel })
     .from(qualifications)
-    .where(eq(qualifications.id, qualificationId));
-  if (!qual) throw new CommsError("not_found", "Qualification not found.");
+    .where(and(eq(qualifications.id, qualificationId), eq(qualifications.kind, "accredited")));
+  if (!row) throw new CommsError("not_found", "Qualification not found.");
+  const qual = withQctoCodes(row);
   const now = ctx.now();
   const [f, docs, backups, guide, curriculumRef] = await Promise.all([
     figures(ctx, qualificationId),

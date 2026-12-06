@@ -238,6 +238,12 @@ export const assessmentBlueprints = pgTable(
       "assessment_blueprints_summative_in_person",
       sql`${t.kind} <> 'summative' OR ${t.inPersonOnly}`,
     ),
+    // A short course's final exam is taken online, any time (ADR-022). Compared
+    // as text: 0030 adds the enum value in the same transaction.
+    check(
+      "assessment_blueprints_final_online",
+      sql`${t.kind}::text <> 'final' OR NOT ${t.inPersonOnly}`,
+    ),
     check(
       "assessment_blueprints_published_at",
       sql`(${t.status} = 'published') = (${t.publishedAt} IS NOT NULL)`,

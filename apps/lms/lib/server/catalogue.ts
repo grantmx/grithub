@@ -53,10 +53,14 @@ const listed = and(
 // Learner: browse and interest
 // ---------------------------------------------------------------------------
 
+export type CourseKind = "accredited" | "short_course";
+
 export type CatalogueCourse = {
   id: string;
   title: string;
-  nqfLevel: number;
+  /** Null for short courses (ADR-022), which show a "Short course" chip instead. */
+  nqfLevel: number | null;
+  kind: CourseKind;
   summary: string | null;
   interested: boolean;
   /** When the course was added; "Featured" on Home shows the newest. */
@@ -82,6 +86,7 @@ export async function listCatalogue(
       id: qualifications.id,
       title: qualifications.title,
       nqfLevel: qualifications.nqfLevel,
+      kind: qualifications.kind,
       summary: qualifications.summary,
       createdAt: qualifications.createdAt,
       topicId: topics.id,
@@ -130,6 +135,7 @@ export async function listCatalogue(
       id: r.id,
       title: r.title,
       nqfLevel: r.nqfLevel,
+      kind: r.kind,
       summary: r.summary,
       interested: Boolean(r.interested),
       createdAt: r.createdAt,
@@ -390,7 +396,9 @@ export async function deleteTopic(
 export type AdminCourseRow = {
   id: string;
   title: string;
-  nqfLevel: number;
+  /** Null for short courses (ADR-022), which show a "Short course" chip instead. */
+  nqfLevel: number | null;
+  kind: CourseKind;
   status: "draft" | "active" | "archived";
   archived: boolean;
   topicId: string | null;
@@ -406,6 +414,7 @@ export async function listCoursesForAdmin(
       id: qualifications.id,
       title: qualifications.title,
       nqfLevel: qualifications.nqfLevel,
+      kind: qualifications.kind,
       status: qualifications.status,
       archivedAt: qualifications.archivedAt,
       topicId: qualifications.topicId,

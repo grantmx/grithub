@@ -87,7 +87,7 @@ export default async function CoursesPage() {
             {courses.map((c) => (
               <tr key={c.id}>
                 <td>{c.title}</td>
-                <td>{c.nqfLevel}</td>
+                <td>{c.kind === "short_course" ? "Short course" : c.nqfLevel}</td>
                 <td>{c.archived ? STATUS.archived : STATUS[c.status]}</td>
                 <td>
                   {seesLearners ? <a href={`/admin/courses/${c.id}`}>{c.interested}</a> : c.interested}

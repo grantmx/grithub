@@ -94,10 +94,16 @@ flowchart TD
 | L17 | Account                               | Passkeys (add/rename/remove), display settings, email preferences, privacy, sign out                                                                                    |
 | L18 | Offline / error / empty states        | Shared patterns, see §8; text + icon only, no illustrations                                                                                                             |
 | L19 | Notifications                         | In-app list; unread marker; links to the item                                                                                                                           |
-| L20 | Programme complete                    | Quiet confirmation, next steps (external assessment), results summary download; states clearly it is not a qualification certificate                                    |
+| L20 | Programme complete                    | Quiet confirmation, next steps (external assessment), results summary download; states clearly it is not a qualification certificate (accredited programmes only)        |
 | L21 | Live session                          | Title, time (SAST), Join on Zoom (always visible), Add to calendar (.ics), recording link, own attendance (§14, 2026-11-08)                                             |
 | L23 | Learn (browse)                        | "Your programmes" (if any), then Browse courses: topic headings, cards with title, NQF level, description, "I'm interested" / "✓ Interested · Remove" (§14, 2026-11-14) |
 | L22 | Messages                              | One page: Announcements · Conversations · Help, stacked; new message (pick a facilitator or the assessor); conversation; ticket form and view (§14, 2026-11-08)         |
+| L24 | Sign up                               | Reached from "New here? Create an account" under sign-in: name + email → "Check your email" → create a passkey. Same quiet card as sign-in (ADR-022, §14 2026-12-06)  |
+| L25 | Certificate details (setup)           | Short-course learners: name for the certificate + SA ID or passport (number + country); "Your certificate will read: …" (§14, 2026-12-06)                           |
+| L26 | Short course complete                 | Quiet, like L20: ✓ "You passed {course} ({score}%)", Download certificate (PDF), "We've emailed you a link", Copy verification link, Browse more short courses      |
+| L27 | Certificate (PDF)                     | A4 landscape, clean; see wireframe (§14, 2026-12-06)                                                                                                                    |
+| L28 | Verify certificate (public)           | Minimal card: ✓ Valid certificate, name, course, date passed, number, disclaimer, link to grithub.org.za. No ID. "No certificate found" otherwise                     |
+| L29 | My certificates (profile)             | List of the learner's certificates: course, date, number, Download PDF                                                                                                  |
 
 ### Staff
 
@@ -239,6 +245,68 @@ After the third attempt, "Try another question" disappears. The status is never 
 │                                          │
 │ This is not a qualification certificate. │
 │ Certificates are issued by the QCTO.     │
+└──────────────────────────────────────────┘
+```
+
+### Final exam card (short courses, last item on the course page)
+
+```
+Locked        🔒 Final exam · Finish all lessons to unlock (9 of 12 done)
+Open          Final exam · 20 questions · pass mark 70% · 3 attempts left  [Start]
+In progress   Final exam · in progress                                     [Continue]
+Waiting       Final exam · 3 attempts used. More attempts open on 19 Mar 2027
+Passed        ✓ Final exam · Passed 85%                          [View certificate]
+```
+
+Status always has an icon and a word, never colour alone.
+
+### L26 Short course complete (quiet)
+
+```
+┌──────────────────────────────────────────┐
+│ ✓ You passed Podcasting Basics (85%)     │
+│                                          │
+│ [Download certificate (PDF)]   (red)     │
+│ We've also emailed you a link.           │
+│                                          │
+│ [Copy verification link]   (secondary)   │
+│ Browse more short courses →              │
+└──────────────────────────────────────────┘
+```
+
+### L27 Certificate (PDF, A4 landscape)
+
+```
+┌──────────────────────────────────────────────┐
+│ [GRIT Hub horizontal logo]                   │
+│ ────────── (GRIT red rule)                   │
+│ CERTIFICATE OF COMPLETION      (Inter, caps) │
+│                                              │
+│        Thandi Mokoena          (Playfair 600)│
+│        ID 9001015800087 / Passport (country) │
+│   has successfully completed                 │
+│        Podcasting Basics                     │
+│        12 March 2027                         │
+│                                              │
+│ ~signature~                        [QR]      │
+│ Name, Title                 GH-2027-000123   │
+│ Certificate of completion. This is not a     │
+│ QCTO-accredited qualification.  (small grey) │
+└──────────────────────────────────────────────┘
+```
+
+### L28 Verify certificate (public)
+
+```
+┌──────────────────────────────────────────┐
+│ [GRIT Hub logo]                          │
+│ ✓ Valid certificate        (green+icon)  │
+│ Thandi Mokoena                           │
+│ Podcasting Basics · passed 12 Mar 2027   │
+│ GH-2027-000123                           │
+│ This is not a QCTO-accredited            │
+│ qualification.                           │
+│ grithub.org.za                           │
 └──────────────────────────────────────────┘
 ```
 
@@ -706,3 +774,21 @@ Nothing is undecided in the design itself. One input is still pending:
 | 2026-12-05 | Super admin      | Scope                              | New role "super admin": course publishing only (import, edit lesson text and questions, reviewer notes, approve at both stages, publish/unpublish, topics). Not learner marking, moderation of decisions, appeals or evidence. Granted only by the platform owner, from the command line (no screen) |
 | 2026-12-05 | Super admin      | Sidebar                            | A **Publishing** group (Content review, Import a course, Courses) in the Staff sidebar; those links are left out of the person's other groups so nothing shows twice. A super admin without SDP admin sees only the Publishing group on Admin screens, and the avatar menu's Admin link opens Admin → Courses |
 | 2026-12-05 | Super admin      | Content review                     | Same "As assessor" / "As moderator" chips. On the assessor view each item also has **Approve as assessor and moderator** (secondary button next to Approve), and the end-of-page bar adds **Approve all N as assessor and moderator**. Confirmation: "Approved as assessor and moderator." / "Approved N items as assessor and moderator." |
+| 2026-12-06 | Short courses | Question types | Multiple choice only (single or multi), marked automatically |
+| 2026-12-06 | Short courses | Questions after each module | Keep the per-lesson check exactly as now (answered, not scored); no module quiz |
+| 2026-12-06 | Short courses | Final exam rules | 70% pass mark, 3 attempts, no time limit by default (course.yaml may override). Opens when every lesson is complete; after 3 fails, a 7-day wait, then 3 more attempts automatically |
+| 2026-12-06 | Short courses | Content approval | One sign-off by an SDP admin or super admin |
+| 2026-12-06 | Short courses | Learner setup | Name for the certificate + SA ID (checksum) or passport number and country; GRIT POPIA notice; no QCTO profile or sharing consent |
+| 2026-12-06 | Short courses | Enrolment | Open sign-up, then self-enrol with **Enrol**; no time limit. Payment later, as a separate project |
+| 2026-12-06 | Short courses | Sign-up UI | "New here? Create an account" link under the sign-in card → /signup (name, email) → "Check your email" → create a passkey; same quiet card style |
+| 2026-12-06 | Short courses | Catalogue labelling | Grey chip "Short course · Certificate of completion" where accredited cards show the NQF level; same topic groups; button **Enrol** instead of "I'm interested" |
+| 2026-12-06 | Short courses | Final exam placement | A "Final exam" card as the last item after the modules, with locked / open / in progress / waiting / passed states and attempts left |
+| 2026-12-06 | Short courses | Completion page | Quiet, same style as L20: tick, "You passed {course} ({score}%)", red Download certificate (PDF), "We've also emailed you a link", Copy verification link, Browse more short courses |
+| 2026-12-06 | Certificates | Content | Name, full SA ID or passport number, course, date passed, number GH-YYYY-NNNNNN with a QR code. No score or hours |
+| 2026-12-06 | Certificates | Look | A4 landscape, clean: horizontal logo top-left, thin GRIT red rule, name large in Playfair Display 600, Inter for the rest, signature bottom-left, QR and number bottom-right, small grey disclaimer |
+| 2026-12-06 | Certificates | Signatory and disclaimer | One fixed signatory (name, title, signature image set in admin) and "Certificate of completion. This is not a QCTO-accredited qualification." |
+| 2026-12-06 | Certificates | Delivery | Issued instantly on passing: completion page download, "My certificates" in the profile, and an email with a link (no attachment) |
+| 2026-12-06 | Certificates | Verify page | Minimal card: ✓ Valid certificate, name, course, date passed, number, disclaimer, link to grithub.org.za; "No certificate found" otherwise. No ID number. noindex, rate-limited |
+| 2026-12-06 | Certificates | Privacy | Full ID on the PDF (the learner holds it); none on the public page |
+| 2026-12-06 | Certificates | Corrections | SDP admins can reissue with a corrected name (same number, new version, audited). No revocation for now |
+| 2026-12-06 | Content review | Reviewer list | Assessors and moderators see only what waits for their stage: modules with no items at their stage and no open module notes are left out. When nothing waits, the page shows only "Nothing to review." The "Waiting for you" / "Everything" filter chips are removed. The read-only SDP admin view still lists everything |

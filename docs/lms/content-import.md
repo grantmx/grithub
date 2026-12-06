@@ -48,6 +48,50 @@ The real import refuses to run while the dry run shows errors. It runs in one tr
 | `<!-- ADDED … -->`, `added-content-log.csv` | `review_flags` on the section, question, brief or module. Removed from learner text. |
 | `traceability-matrix.csv`, reports | Reference only: coverage is recomputed from the imported rows and the differences are reported. |
 
+## Short-course packages (ADR-022)
+
+Non-accredited short courses use a slimmer package. The importer treats a package with `course.yaml` at its root as a short course; anything with `qualification.yaml` stays on the QCTO path above. Upload, check, save as draft and the terminal commands work the same way. Status: being built (ADR-022).
+
+```
+SC-podcasting-basics/
+  course.yaml
+  modules/
+    01-planning/
+      module.yaml
+      01-what-is-a-podcast.md
+      02-finding-your-audience.md
+    02-recording/
+      ...
+  questions/
+    lesson-checks.csv
+    final-exam.csv
+  glossary.csv            (optional)
+```
+
+**`course.yaml`**
+
+```yaml
+id: SC-podcasting-basics        # stable id, matched on re-import (SC- prefix)
+title: Podcasting Basics
+summary: Plan, record and publish your first episode.   # 300 characters max
+topic: Media                    # optional, Learn topic heading
+final_exam:
+  questions: 20                 # paper size
+  pass_mark_percent: 70         # optional, default 70
+  max_attempts: 3               # optional, default 3 (then a 7-day wait, then 3 more)
+  time_limit_minutes: null      # optional, default none
+```
+
+**`modules/<nn-slug>/module.yaml`**: `id` (`M01`, `M02`, …), `title`, and `lessons:` in order (file names). Module folders sort by their number prefix.
+
+**Lessons (`*.md`)**: front matter `id` (`M01-L01`), `title`, `estimated_minutes`, then Markdown in the LMS subset (`lib/markdown.tsx`); every image needs alt text. Optional `audio_script` as for QCTO sections.
+
+**`questions/lesson-checks.csv`**: `id, lesson, stem, a, b, c, d, e, correct, explanation, pinned_options`. At least one question per lesson (one is drawn per attempt; three or more recommended so retries vary). `correct` is one letter.
+
+**`questions/final-exam.csv`**: `id, module, type, stem, a, b, c, d, e, correct, explanation, pinned_options`. `type` is `single` or `multi` (`correct` like `b` or `a;c`). Each question needs 3 to 5 options. The paper draws from each module in proportion to its share of the bank; the bank must hold at least `final_exam.questions` questions, and a warning shows under twice that (retakes would repeat questions).
+
+Short courses have no KM/PM ids, curriculum components, traceability matrix, coverage map, practical briefs or added-content log. The importer creates one internal curriculum component per module so the shared tables stay the same. It also creates the final-exam blueprint and the course's open (self-enrol) cohort. Everything is a draft until one SDP admin or super admin approves the course.
+
 ## After importing
 
 Everything is **draft**. Each section text, question version and brief needs assessor approval, then approval by a different moderator (`lib/server/contentApproval.ts`). Reviewers do this in **Staff → Content review** (`/staff/content-review`, design.md §14, 2026-12-03): lessons (text and section checks together), then assessment-bank questions by curriculum topic, then practical briefs. Every reviewer note (`<!-- ADDED -->` comments and added-content-log rows) on an item must be ticked **Checked** before the item can be approved. If a package changes something already approved, the importer creates a new version that waits for approval, and the approved version stays in use. Approved briefs are never changed by an import.

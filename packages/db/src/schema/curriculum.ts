@@ -17,6 +17,7 @@ import { createdAt, id, tenantId, tenantKey, updatedAt } from "./columns";
 import {
   briefMode,
   contentKind,
+  courseKind,
   libraryResourceKind,
   lifecycleStatus,
   moduleType,
@@ -54,8 +55,11 @@ export const qualifications = pgTable(
     tenantId: tenantId(),
     // Stable id from a content package (e.g. the Skills Programme id), for idempotent imports.
     externalRef: text(),
+    // Non-accredited short courses (ADR-022) have no QCTO codes or NQF level.
+    kind: courseKind().notNull().default("accredited"),
     saqaId: text(),
-    curriculumCode: text().notNull(),
+    // Required for accredited courses (CHECK qualifications_accredited_codes).
+    curriculumCode: text(),
     skillsProgrammeId: text(),
     credits: integer(),
     durationDays: integer(),
@@ -63,7 +67,7 @@ export const qualifications = pgTable(
     fisaMaxHours: integer(),
     fisaPassMarkPercent: integer(),
     title: text().notNull(),
-    nqfLevel: smallint().notNull(),
+    nqfLevel: smallint(),
     status: qualificationStatus().notNull().default("draft"),
     // Browse list (Learn page): the course's topic heading and a one-to-two
     // sentence summary written by the SDP admin.
@@ -99,7 +103,11 @@ export const qualifications = pgTable(
     ),
     check(
       "qualifications_nqf_level_range",
-      sql`${t.nqfLevel} BETWEEN 1 AND 10`,
+      sql`${t.nqfLevel} IS NULL OR ${t.nqfLevel} BETWEEN 1 AND 10`,
+    ),
+    check(
+      "qualifications_accredited_codes",
+      sql`${t.kind} = 'short_course' OR (${t.curriculumCode} IS NOT NULL AND ${t.nqfLevel} IS NOT NULL)`,
     ),
     check(
       "qualifications_summary_length",
@@ -122,7 +130,8 @@ export const modules = pgTable(
     externalRef: text(),
     type: moduleType().notNull(),
     title: text().notNull(),
-    credits: integer().notNull(),
+    // Null only for short-course modules (ADR-022); the importer requires it for QCTO packages.
+    credits: integer(),
     sortOrder: integer().notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -132,7 +141,10 @@ export const modules = pgTable(
     uniqueIndex("modules_tenant_external_ref_uq")
       .on(tenantKey(t.tenantId), t.qualificationId, t.externalRef)
       .where(sql`${t.externalRef} IS NOT NULL`),
-    check("modules_credits_positive", sql`${t.credits} > 0`),
+    check(
+      "modules_credits_positive",
+      sql`${t.credits} IS NULL OR ${t.credits} > 0`,
+    ),
   ],
 );
 

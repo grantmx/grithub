@@ -1,5 +1,12 @@
 import { pgEnum } from "drizzle-orm/pg-core";
 
+// accredited: a QCTO programme (everything QCTO applies).
+// short_course: non-accredited, auto-marked, GRIT Hub certificate (ADR-022).
+export const courseKind = pgEnum("course_kind", ["accredited", "short_course"]);
+
+// The identity document on a short-course certificate (ADR-022).
+export const learnerIdType = pgEnum("learner_id_type", ["sa_id", "passport"]);
+
 // Programmes have ONLY Knowledge and Practical modules. There is deliberately
 // no "workplace" value (docs/lms/README.md, domain-model.md).
 export const moduleType = pgEnum("module_type", ["knowledge", "practical"]);
@@ -50,10 +57,12 @@ export const questionType = pgEnum("question_type", [
   "multi",
   "short_answer",
 ]);
+// "final": the auto-marked final exam of a non-accredited short course (ADR-022).
 export const blueprintKind = pgEnum("blueprint_kind", [
   "section_check",
   "formative",
   "summative",
+  "final",
 ]);
 export const attemptStatus = pgEnum("attempt_status", [
   "in_progress",
@@ -118,6 +127,8 @@ export const notificationKind = pgEnum("notification_kind", [
   "message",
   "ticket",
   "session",
+  // A GRIT Hub certificate of completion was issued (short courses, ADR-022).
+  "certificate_issued",
 ]);
 // What a learner can report, and what an edit revision belongs to.
 export const commsTarget = pgEnum("comms_target", [

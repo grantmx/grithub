@@ -20,6 +20,7 @@ const course = (
   id,
   title,
   nqfLevel: 5,
+  kind: "accredited",
   summary: null,
   interested: false,
   createdAt: new Date("2026-01-01T00:00:00Z"),

@@ -132,11 +132,17 @@ export const enrolments = pgTable(
       .references(() => cohorts.id),
     status: enrolmentStatus().notNull().default("active"),
     enrolledAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Set with status "completed" (short courses: when the certificate is issued).
+    completedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     unique("enrolments_user_cohort_uq").on(t.userId, t.cohortId),
+    check(
+      "enrolments_completed_at_status",
+      sql`${t.completedAt} IS NULL OR ${t.status} = 'completed'`,
+    ),
     index("enrolments_cohort_idx").on(t.cohortId),
   ],
 );
