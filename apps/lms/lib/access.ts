@@ -63,6 +63,9 @@ const PUBLIC_PATHS: RegExp[] = [
   // Course cover images (ADR-023): public for published courses; the route
   // shows drafts only to publishers and 404s everything else.
   /^\/courses\/[^/]+\/cover$/,
+  // Course pages and syllabi (ADR-023): public for published courses; the
+  // page shows drafts only to publishers and 404s everything else.
+  /^\/courses\/[^/]+(\/syllabus)?$/,
 ];
 
 export function requirementFor(pathname: string): Requirement {

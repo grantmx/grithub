@@ -393,6 +393,8 @@ describe("route access per role", () => {
       "/api/health",
       "/forbidden",
       "/courses/q1/cover",
+      "/courses/q1",
+      "/courses/q1/syllabus",
     ]) {
       expect(decide(requirementFor(p), null).result).toBe("allow");
     }

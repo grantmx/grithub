@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ImportRow } from "@/lib/csv";
 import { AccessDeniedError } from "@/lib/server/auth";
@@ -64,6 +65,7 @@ export async function createCohortAction(
   } catch (e) {
     return fail(e);
   }
+  revalidatePath("/admin/cohorts");
   return { success: "Cohort created." };
 }
 

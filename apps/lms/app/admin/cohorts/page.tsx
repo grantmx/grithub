@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { listCohorts, listQualifications } from "@/lib/server/onboarding";
 import { requirePage } from "@/lib/server/page";
-import { CreateCohortForm, ModerationRateForm } from "../AdminForms";
+import { CreateCohortDialog, ModerationRateForm } from "../AdminForms";
 
 export const metadata: Metadata = { title: "Cohorts" };
 
@@ -14,7 +14,13 @@ export default async function CohortsPage() {
   ]);
   return (
     <>
-      <h1 className={ui.h1}>Cohorts</h1>
+      {/* "Create a cohort" top right, in line with the title; the form opens in a dialog (design.md §14, 2026-12-06). */}
+      <div className={ui.spread}>
+        <h1 className={ui.h1} style={{ margin: 0 }}>
+          Cohorts
+        </h1>
+        <CreateCohortDialog qualifications={qualifications} />
+      </div>
       <div className={ui.tableWrap}>
         <table className={ui.table}>
           <thead>
@@ -53,12 +59,7 @@ export default async function CohortsPage() {
         Moderation rate: the minimum share of each assessment&apos;s decisions the moderator must check before results are released
         (rounded up).
       </p>
-      <h2 className={ui.h2}>Create a cohort</h2>
-      {qualifications.length > 0 ? (
-        <CreateCohortForm qualifications={qualifications} />
-      ) : (
-        <p className={ui.muted}>Add a qualification first.</p>
-      )}
+      {qualifications.length === 0 ? <p className={ui.muted}>Add a course before creating a cohort.</p> : null}
     </>
   );
 }

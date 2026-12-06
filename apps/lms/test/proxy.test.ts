@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import * as schema from "db/schema";
 import { proxy } from "@/proxy";
 import { sessionCookieName } from "@/lib/server/session";
 import {
@@ -14,11 +15,14 @@ import {
 let t: TestDb;
 beforeAll(async () => {
   t = await createTestDb();
-  // The proxy uses the app's DB singleton; point it at the test database.
-  (globalThis as { __lmsDb?: unknown }).__lmsDb = t.db;
+  // The proxy uses the app's DB singleton; point it at the test database
+  // (same schema module, so getDb keeps it).
+  const g = globalThis as { __lmsDbHandle?: unknown; __lmsDbSchema?: unknown };
+  g.__lmsDbHandle = { db: t.db, close: async () => undefined };
+  g.__lmsDbSchema = schema;
 });
 afterAll(async () => {
-  (globalThis as { __lmsDb?: unknown }).__lmsDb = undefined;
+  (globalThis as { __lmsDbHandle?: unknown }).__lmsDbHandle = undefined;
   await t?.teardown();
 });
 

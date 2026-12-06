@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AutoSubmitSelect from "@/components/AutoSubmitSelect";
 import ui from "@/components/ui.module.css";
 import {
   PERSON_FILTERS,
@@ -84,30 +85,9 @@ export default async function PeoplePage({
   return (
     <>
       <div className={ui.spread}>
-        <form method="get" className={ui.row}>
-          <label htmlFor="cohort" className={ui.srOnly}>
-            Cohort
-          </label>
-          <h1 className={ui.h1} style={{ margin: 0 }}>
-            People ·
-          </h1>
-          <select
-            id="cohort"
-            name="cohort"
-            className={ui.select}
-            defaultValue={cohort.id}
-            style={{ width: "auto" }}
-          >
-            {cohorts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={ui.secondary}>
-            Show
-          </button>
-        </form>
+        <h1 className={ui.h1} style={{ margin: 0 }}>
+          People
+        </h1>
         <div className={ui.row}>
           <a
             className={ui.button}
@@ -140,18 +120,44 @@ export default async function PeoplePage({
         </p>
       ) : null}
 
-      <nav aria-label="Filter by status" className={ui.chips}>
-        {PERSON_FILTERS.map((f) => (
-          <a
-            key={f}
-            href={href(f)}
-            className={f === filter ? ui.chipActive : ui.chip}
-            aria-current={f === filter ? "true" : undefined}
+      <div className={ui.spread}>
+        <nav aria-label="Filter by status" className={ui.chips}>
+          {PERSON_FILTERS.map((f) => (
+            <a
+              key={f}
+              href={href(f)}
+              className={f === filter ? ui.chipActive : ui.chip}
+              aria-current={f === filter ? "true" : undefined}
+            >
+              {FILTER_LABELS[f]}
+            </a>
+          ))}
+        </nav>
+        <form method="get" className={ui.row}>
+          <input type="hidden" name="filter" value={filter} />
+          <label htmlFor="cohort" className={ui.srOnly}>
+            Cohort
+          </label>
+          <AutoSubmitSelect
+            id="cohort"
+            name="cohort"
+            className={ui.select}
+            defaultValue={cohort.id}
+            style={{ width: "auto" }}
           >
-            {FILTER_LABELS[f]}
-          </a>
-        ))}
-      </nav>
+            {cohorts.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </AutoSubmitSelect>
+          <noscript>
+            <button type="submit" className={ui.secondary}>
+              Show
+            </button>
+          </noscript>
+        </form>
+      </div>
 
       <div className={ui.tableWrap}>
         <table className={ui.table}>

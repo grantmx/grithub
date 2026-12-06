@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
-import { createDb, type Database } from "db";
+import { createDb, type Database, type DbHandle } from "db";
+import * as schema from "db/schema";
 import type { AccessContext } from "@/lib/access";
 import type { ServerCtx } from "./context";
 import { hmacHex } from "./crypto";
@@ -11,11 +12,31 @@ import { loadAccessContext, sessionCookieName } from "./session";
  * other lib/server modules and takes an explicit ServerCtx.
  */
 
-const globalForDb = globalThis as unknown as { __lmsDb?: Database };
+// A new key: older dev processes kept a bare Drizzle client under `__lmsDb`
+// (no close()), and that value survives hot reloads on globalThis.
+const globalForDb = globalThis as unknown as {
+  __lmsDbHandle?: DbHandle;
+  __lmsDbSchema?: typeof schema;
+};
 
+/**
+ * One pooled client per server process. In dev, hot reload can swap in a new
+ * schema module (e.g. after a column is added) while the old client survives
+ * on globalThis; Drizzle's column-name cache in that client would then return
+ * undefined for the new columns. Rebuild the client when the schema changes.
+ */
 export function getDb(): Database {
-  if (!globalForDb.__lmsDb) globalForDb.__lmsDb = createDb().db;
-  return globalForDb.__lmsDb;
+  const cached = globalForDb.__lmsDbHandle;
+  if (cached && globalForDb.__lmsDbSchema !== schema) {
+    // Closing is best effort: queries still running on the old pool finish first.
+    if (typeof cached.close === "function") void cached.close().catch(() => undefined);
+    globalForDb.__lmsDbHandle = undefined;
+  }
+  if (!globalForDb.__lmsDbHandle) {
+    globalForDb.__lmsDbHandle = createDb();
+    globalForDb.__lmsDbSchema = schema;
+  }
+  return globalForDb.__lmsDbHandle.db;
 }
 
 export function clientIp(h: Headers): string | null {

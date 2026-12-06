@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { Dialog, DialogActions } from "@/components/Dialog";
 import ui from "@/components/ui.module.css";
 import type { ImportRow } from "@/lib/csv";
 import {
@@ -32,18 +33,82 @@ function Status({ state }: { state: FormState }) {
   return null;
 }
 
-export function CreateCohortForm({
+/**
+ * Admin → Cohorts: "Create a cohort" opens this form in a dialog
+ * (design.md §14, 2026-12-06). On success the dialog closes and the page
+ * shows "Cohort created."
+ */
+export function CreateCohortDialog({
   qualifications,
 }: {
   qualifications: { id: string; title: string }[];
 }) {
-  const [state, action, pending] = useActionState(createCohortAction, {});
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   return (
-    <form action={action} className={ui.stack} style={{ maxWidth: "57.6rem" }}>
-      <Status state={state} />
+    <>
+      <button
+        type="button"
+        className={ui.button}
+        onClick={() => {
+          setDone(null);
+          setOpen(true);
+        }}
+        disabled={qualifications.length === 0}
+        aria-describedby={qualifications.length === 0 ? "cohort-needs-course" : undefined}
+      >
+        Create a cohort
+      </button>
+      {qualifications.length === 0 ? (
+        <span id="cohort-needs-course" className={ui.srOnly}>
+          Add a course first.
+        </span>
+      ) : null}
+      {done ? (
+        // Full width, so it wraps below the heading row.
+        <p role="status" className={ui.bannerSuccess} style={{ flexBasis: "100%", margin: 0 }}>
+          {done}
+        </p>
+      ) : null}
+      {open ? (
+        <Dialog title="Create a cohort" onClose={() => setOpen(false)}>
+          <CreateCohortForm
+            qualifications={qualifications}
+            onCancel={() => setOpen(false)}
+            onDone={(message) => {
+              setOpen(false);
+              setDone(message);
+            }}
+          />
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
+function CreateCohortForm({
+  qualifications,
+  onCancel,
+  onDone,
+}: {
+  qualifications: { id: string; title: string }[];
+  onCancel: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [state, action, pending] = useActionState(createCohortAction, {});
+  useEffect(() => {
+    if (state.success) onDone(state.success);
+  }, [state, onDone]);
+  return (
+    <form action={action} className={ui.stack}>
+      {state.error ? (
+        <p role="alert" className={ui.bannerError}>
+          {state.error}
+        </p>
+      ) : null}
       <div className={ui.field}>
         <label className={ui.label} htmlFor="qualificationId">
-          Qualification
+          Course
         </label>
         <select
           id="qualificationId"
@@ -69,6 +134,7 @@ export function CreateCohortForm({
           className={ui.input}
           maxLength={120}
           required
+          autoFocus
         />
       </div>
       <div className={ui.row}>
@@ -97,11 +163,14 @@ export function CreateCohortForm({
           />
         </div>
       </div>
-      <div>
-        <button type="submit" className={ui.button} disabled={pending}>
-          Create cohort
+      <DialogActions>
+        <button type="button" className={ui.secondary} onClick={onCancel}>
+          Cancel
         </button>
-      </div>
+        <button type="submit" className={ui.button} disabled={pending}>
+          {pending ? "Creating…" : "Create cohort"}
+        </button>
+      </DialogActions>
     </form>
   );
 }

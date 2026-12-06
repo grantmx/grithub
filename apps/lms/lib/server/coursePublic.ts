@@ -102,12 +102,17 @@ export async function getPublicCourse(
         passMarkPercent: assessmentBlueprints.passMarkPercent,
         maxAttempts: assessmentBlueprints.maxAttempts,
         timeLimitMinutes: assessmentBlueprints.timeLimitMinutes,
-        questions: sql<number>`coalesce((select sum(${blueprintRules.questionCount})::int from ${blueprintRules} where ${blueprintRules.blueprintId} = ${assessmentBlueprints.id}), 0)`,
       })
       .from(assessmentBlueprints)
       .where(and(inArray(assessmentBlueprints.moduleId, moduleIds), sql`${assessmentBlueprints.kind}::text = 'final'`))
       .limit(1);
-    if (bp) finalExam = { questions: bp.questions, passMarkPercent: bp.passMarkPercent, maxAttempts: bp.maxAttempts, timeLimitMinutes: bp.timeLimitMinutes };
+    if (bp) {
+      const [paper] = await ctx.db
+        .select({ questions: sql<number>`coalesce(sum(${blueprintRules.questionCount}), 0)::int` })
+        .from(blueprintRules)
+        .where(eq(blueprintRules.blueprintId, bp.id));
+      finalExam = { questions: paper?.questions ?? 0, passMarkPercent: bp.passMarkPercent, maxAttempts: bp.maxAttempts, timeLimitMinutes: bp.timeLimitMinutes };
+    }
   }
 
   const builtModules: PublicModule[] = mods.map((m, i) => {

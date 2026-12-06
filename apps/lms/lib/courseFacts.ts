@@ -58,5 +58,5 @@ export function assessmentText(
   if (!finalExam) return null;
   const time = finalExam.timeLimitMinutes ? `, ${finalExam.timeLimitMinutes} minutes` : ", no time limit";
   const attempts = `${finalExam.maxAttempts} ${finalExam.maxAttempts === 1 ? "attempt" : "attempts"}`;
-  return `Finish every lesson to open the final exam: ${finalExam.questions} multiple-choice questions${time}. You need ${finalExam.passMarkPercent}% to pass and have ${attempts}. Passing earns a ${ORG.shortName} certificate of completion. This is not a QCTO-accredited qualification.`;
+  return `Finish every lesson to open the final exam: ${finalExam.questions} multiple-choice questions${time}. You need ${finalExam.passMarkPercent}% to pass and have ${attempts}; if you don't pass, more attempts open after 7 days. Passing earns a ${ORG.shortName} certificate of completion. This is not a QCTO-accredited qualification.`;
 }
