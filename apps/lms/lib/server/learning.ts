@@ -62,7 +62,7 @@ type ProgressRow = {
   scrollPercent: number;
 };
 
-async function loadOutline(
+export async function loadOutline(
   ctx: Pick<ServerCtx, "db">,
   qualificationId: string,
   progress: ProgressRow[],
@@ -318,12 +318,21 @@ export type SectionPage = {
   hasCheck: boolean;
 };
 
-/** Load a section for an enrolled learner and record the visit (for "Continue"). */
-export async function getSectionPage(
-  ctx: Pick<ServerCtx, "db" | "now">,
-  actor: AccessContext,
+type SectionRow = {
+  sectionId: string;
+  sectionTitle: string;
+  moduleId: string;
+  moduleCode: string;
+  moduleTitle: string;
+  qualificationId: string;
+  qualificationTitle: string;
+};
+
+/** The section with its module and programme, or throw not_found. */
+export async function loadSectionRow(
+  ctx: Pick<ServerCtx, "db">,
   sectionId: string,
-): Promise<SectionPage> {
+): Promise<SectionRow> {
   const [row] = await ctx.db
     .select({
       sectionId: sections.id,
@@ -339,14 +348,25 @@ export async function getSectionPage(
     .innerJoin(qualifications, eq(qualifications.id, modules.qualificationId))
     .where(eq(sections.id, sectionId));
   if (!row) throw new LearningError("not_found", "Section not found.");
-  const { enrolmentId } = await requireEnrolment(
-    ctx,
-    actor,
-    row.qualificationId,
-  );
+  return row;
+}
 
-  await recordView(ctx, enrolmentId, sectionId);
+export type SectionContent = Omit<
+  SectionPage,
+  "enrolmentId" | "completedAt" | "scrollPercent"
+>;
 
+/**
+ * What a learner sees on a section page: published text and media, the
+ * narration, the outline (states from `progress`) and the neighbours. Reads
+ * only; shared by the learner page and the staff preview (preview.ts).
+ */
+export async function loadSectionContent(
+  ctx: Pick<ServerCtx, "db">,
+  row: SectionRow,
+  progress: ProgressRow[],
+): Promise<SectionContent> {
+  const sectionId = row.sectionId;
   const items = await ctx.db
     .select()
     .from(contentItems)
@@ -357,13 +377,11 @@ export async function getSectionPage(
       ),
     )
     .orderBy(asc(contentItems.sortOrder));
-  const progress = await loadProgress(ctx, enrolmentId);
   const outline = await loadOutline(ctx, row.qualificationId, progress);
   const moduleSections =
     outline.find((m) => m.id === row.moduleId)?.sections ?? [];
   const flat = outline.flatMap((m) => m.sections);
   const idx = flat.findIndex((s) => s.id === sectionId);
-  const mine = progress.find((p) => p.sectionId === sectionId);
   const [pool] = await ctx.db
     .select({ id: sectionQuestionPools.id })
     .from(sectionQuestionPools)
@@ -375,7 +393,6 @@ export async function getSectionPage(
   );
 
   return {
-    enrolmentId,
     qualification: { id: row.qualificationId, title: row.qualificationTitle },
     module: { id: row.moduleId, code: row.moduleCode, title: row.moduleTitle },
     section: { id: row.sectionId, title: row.sectionTitle },
@@ -406,9 +423,33 @@ export async function getSectionPage(
     },
     prevId: idx > 0 ? flat[idx - 1]!.id : null,
     nextId: idx >= 0 && idx < flat.length - 1 ? flat[idx + 1]!.id : null,
+    hasCheck: Boolean(pool),
+  };
+}
+
+/** Load a section for an enrolled learner and record the visit (for "Continue"). */
+export async function getSectionPage(
+  ctx: Pick<ServerCtx, "db" | "now">,
+  actor: AccessContext,
+  sectionId: string,
+): Promise<SectionPage> {
+  const row = await loadSectionRow(ctx, sectionId);
+  const { enrolmentId } = await requireEnrolment(
+    ctx,
+    actor,
+    row.qualificationId,
+  );
+
+  await recordView(ctx, enrolmentId, sectionId);
+
+  const progress = await loadProgress(ctx, enrolmentId);
+  const content = await loadSectionContent(ctx, row, progress);
+  const mine = progress.find((p) => p.sectionId === sectionId);
+  return {
+    ...content,
+    enrolmentId,
     completedAt: mine?.completedAt ?? null,
     scrollPercent: mine?.scrollPercent ?? 0,
-    hasCheck: Boolean(pool),
   };
 }
 
@@ -512,10 +553,9 @@ export async function completeSection(
     });
 }
 
-/** Published media item for an enrolled learner (for minting playback tokens). */
-export async function getMediaForLearner(
+/** A published audio or video item, or throw not_found. No enrolment check. */
+export async function publishedMedia(
   ctx: Pick<ServerCtx, "db">,
-  actor: AccessContext,
   contentItemId: string,
 ) {
   const [item] = await ctx.db
@@ -534,6 +574,16 @@ export async function getMediaForLearner(
       ),
     );
   if (!item) throw new LearningError("not_found", "Media not found.");
+  return item;
+}
+
+/** Published media item for an enrolled learner (for minting playback tokens). */
+export async function getMediaForLearner(
+  ctx: Pick<ServerCtx, "db">,
+  actor: AccessContext,
+  contentItemId: string,
+) {
+  const item = await publishedMedia(ctx, contentItemId);
   await enrolmentForSection(ctx, actor, item.sectionId);
   return item;
 }
@@ -546,22 +596,24 @@ export function learnerAudioLanguage(): AudioLanguage {
   return DEFAULT_AUDIO_LANGUAGE;
 }
 
-/** Stored narration file for an enrolled learner (playback link issued by the caller). */
-export async function getNarrationForLearner(
+/**
+ * The stored file of a section's current narration (published section, ready
+ * audio, current script). No enrolment check: callers check access first.
+ */
+export async function currentNarrationFile(
   ctx: Pick<ServerCtx, "db">,
-  actor: AccessContext,
   narrationId: string,
-): Promise<{ pathname: string }> {
+): Promise<{ pathname: string; sectionId: string }> {
   const [row] = await ctx.db
     .select({
       sectionId: sectionAudio.sectionId,
       language: sectionAudio.language,
+      pathname: sectionAudio.blobPathname,
     })
     .from(sectionAudio)
     .where(and(eq(sectionAudio.id, narrationId), eq(sectionAudio.status, "ready")));
   if (!row || !isAudioLanguage(row.language))
     throw new LearningError("not_found", "Audio not found.");
-  await enrolmentForSection(ctx, actor, row.sectionId);
   // Re-check through the same rule the page uses (current script, published section).
   const [published] = await ctx.db
     .select({ id: contentItems.id })
@@ -575,14 +627,25 @@ export async function getNarrationForLearner(
     )
     .limit(1);
   const current = await narrationForSection(ctx, row.sectionId, row.language);
-  if (!published || current?.id !== narrationId)
+  if (!published || current?.id !== narrationId || !row.pathname)
     throw new LearningError("not_found", "Audio not found.");
-  const [file] = await ctx.db
-    .select({ pathname: sectionAudio.blobPathname })
+  return { pathname: row.pathname, sectionId: row.sectionId };
+}
+
+/** Stored narration file for an enrolled learner (playback link issued by the caller). */
+export async function getNarrationForLearner(
+  ctx: Pick<ServerCtx, "db">,
+  actor: AccessContext,
+  narrationId: string,
+): Promise<{ pathname: string }> {
+  const [row] = await ctx.db
+    .select({ sectionId: sectionAudio.sectionId })
     .from(sectionAudio)
     .where(eq(sectionAudio.id, narrationId));
-  if (!file?.pathname) throw new LearningError("not_found", "Audio not found.");
-  return { pathname: file.pathname };
+  if (!row) throw new LearningError("not_found", "Audio not found.");
+  await enrolmentForSection(ctx, actor, row.sectionId);
+  const { pathname } = await currentNarrationFile(ctx, narrationId);
+  return { pathname };
 }
 
 /** Digital library: published resources for each programme the learner is in. */

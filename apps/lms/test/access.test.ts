@@ -697,3 +697,30 @@ describe("content review routes per role", () => {
     expect(decide(requirementFor(route), ctx([role], { activePasskeys: 0 })).result).toBe("stepup");
   });
 });
+
+// Course preview (design.md §14, 2026-12-06): super admins, SDP admins,
+// assessors and moderators, with a passkey; never learners, facilitators or
+// external evaluators.
+const PREVIEW_MATRIX: [string, ("allow" | "forbidden")[]][] = [
+  ["/preview/q1", [F, F, A, A, A, F]],
+  ["/preview/q1/exam", [F, F, A, A, A, F]],
+  ["/preview/section/s1", [F, F, A, A, A, F]],
+];
+
+describe("course preview routes per role", () => {
+  for (const [route, expected] of PREVIEW_MATRIX) {
+    COMMS_ROLES.forEach((role, i) => {
+      it(`${role} → ${route}: ${expected[i]}`, () => {
+        const roles = role === "learner" ? [] : [role as StaffRole];
+        expect(decide(requirementFor(route), ctx(roles)).result).toBe(expected[i]);
+      });
+    });
+    it(`super admin → ${route}: allow, and stepup without a passkey`, () => {
+      expect(decide(requirementFor(route), ctx(["super_admin"])).result).toBe("allow");
+      expect(decide(requirementFor(route), ctx(["super_admin"], { activePasskeys: 0 })).result).toBe("stepup");
+    });
+    it(`anonymous → ${route}: signin`, () => {
+      expect(decide(requirementFor(route), null).result).toBe("signin");
+    });
+  }
+});

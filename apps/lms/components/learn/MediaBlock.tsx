@@ -22,6 +22,8 @@ export type MediaBlockProps = {
   /** Tiny signed poster (video only), or null. */
   posterUrl: string | null;
   captionsLanguage: string | null;
+  /** Where the playback grant comes from: the learner action unless given (course preview). */
+  playbackAction?: (contentItemId: string) => Promise<PlaybackGrant>;
 };
 
 /**
@@ -39,7 +41,7 @@ export function MediaBlock(props: MediaBlockProps) {
   async function start() {
     setLoading(true);
     try {
-      setGrant(await getPlaybackAction(props.contentItemId));
+      setGrant(await (props.playbackAction ?? getPlaybackAction)(props.contentItemId));
     } catch {
       setGrant({ available: false });
     } finally {

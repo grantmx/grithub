@@ -593,7 +593,7 @@ export async function getStartInfo(
 }
 
 /** Eligible questions per rule: active, with a current version of an allowed type. */
-async function rulesWithQuestions(
+export async function rulesWithQuestions(
   ctx: Db,
   blueprintId: string,
   kind: string,

@@ -54,7 +54,13 @@ export default async function EditCoursePage({
         <a href="/admin/courses">← Courses</a>
       </p>
       <div>
-        <h1 className={ui.h1}>{course.title}</h1>
+        <div className={ui.row} style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <h1 className={ui.h1}>{course.title}</h1>
+          {/* Course preview (design.md §14, 2026-12-06). */}
+          <a href={`/preview/${course.id}`} className={ui.secondary}>
+            Preview as learner
+          </a>
+        </div>
         <p className={ui.hint}>
           {course.archived
             ? COURSE_STATUS.archived

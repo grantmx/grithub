@@ -99,6 +99,10 @@ export default async function ContentReviewPage({
             <h2 id={`c-${courseId}`} className={ui.h} style={{ margin: 0 }}>
               {c.title} <span className={ui.chip}>Short course</span>
             </h2>
+            {/* Course preview (design.md §14, 2026-12-06). */}
+            <p>
+              <a href={`/preview/${courseId}`}>Preview as learner</a>
+            </p>
             <Progress c={counts} />
             <p className={styles.counts}>
               <span>
@@ -173,6 +177,9 @@ export default async function ContentReviewPage({
             <h2 id={`m-${m.id}`} className={ui.h} style={{ margin: 0 }}>
               {m.code} {m.title}
             </h2>
+            <p>
+              <a href={`/preview/${m.course.id}`}>Preview {m.course.title} as learner</a>
+            </p>
             <Progress c={m.counts} />
             <p className={styles.counts}>
               <span>

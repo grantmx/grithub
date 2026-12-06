@@ -23,6 +23,17 @@ export const STEP_UP_ROLES: readonly StaffRole[] = [
   "super_admin",
 ];
 
+/**
+ * Course preview (design.md §14, 2026-12-06): walk through a course as a
+ * learner would, without enrolling. Nothing is saved.
+ */
+export const PREVIEW_ROLES: readonly StaffRole[] = [
+  "super_admin",
+  "sdp_admin",
+  "assessor",
+  "moderator",
+];
+
 export type AccessContext = {
   userId: string;
   sessionId: string;
@@ -96,6 +107,11 @@ export function requirementFor(pathname: string): Requirement {
   // price (design.md §14, 2026-12-06). Same people as the list.
   if (/^\/admin\/courses\/[^/]+\/edit$/.test(pathname)) {
     return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+  }
+  // Course preview: lessons, checks and the final exam without enrolling;
+  // nothing is saved (design.md §14, 2026-12-06).
+  if (pathname === "/preview" || pathname.startsWith("/preview/")) {
+    return { kind: "roles", anyOf: PREVIEW_ROLES, stepUp: true };
   }
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getNarrationAction } from "@/app/(learn)/actions";
+import { type NarrationGrant, getNarrationAction } from "@/app/(learn)/actions";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
 
@@ -19,6 +19,8 @@ export type AudioBarProps = {
   sizeLabel: string | null;
   /** Estimated length until the file's own duration is known. */
   durationSeconds: number;
+  /** Where the signed link comes from: the learner action unless given (course preview). */
+  narrationAction?: (narrationId: string) => Promise<NarrationGrant>;
 };
 
 /**
@@ -38,7 +40,7 @@ export function AudioBar(props: AudioBarProps) {
 
   async function fetchLink(): Promise<string | null> {
     try {
-      const grant = await getNarrationAction(props.narrationId);
+      const grant = await (props.narrationAction ?? getNarrationAction)(props.narrationId);
       return grant.available ? grant.url : null;
     } catch {
       return null;

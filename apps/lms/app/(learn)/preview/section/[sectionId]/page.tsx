@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { previewNarrationAction, previewPlaybackAction } from "@/app/(learn)/preview/actions";
+import { Icon } from "@/components/Icon";
+import { Outline } from "@/components/learn/Outline";
+import { PreviewCheckCard } from "@/components/learn/PreviewCheckCard";
+import { PreviewChip, previewExit } from "@/components/learn/PreviewChip";
+import { SectionBody } from "@/components/learn/SectionBody";
+import styles from "@/components/learn/learn.module.css";
+import sheet from "@/components/page.module.css";
+import { PageHero } from "@/components/PageHero";
+import { isUuid } from "@/lib/server/input";
+import { posterUrl, readMuxConfig } from "@/lib/server/mux";
+import { requirePage } from "@/lib/server/page";
+import { PreviewError, previewCheck, previewSection } from "@/lib/server/preview";
+
+export const metadata: Metadata = { title: "Preview lesson" };
+export const dynamic = "force-dynamic";
+
+/**
+ * Course preview, one lesson (design.md §14, 2026-12-06): the learner's page
+ * (outline, media, narration, text, check) with nothing saved. No "Mark as
+ * completed", no progress, no scroll memory, no facilitator notes or
+ * discussion link (those belong to a cohort). "Go to next item" never waits
+ * for the check.
+ */
+export default async function PreviewSectionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ sectionId: string }>;
+  searchParams: Promise<{ q?: string; t?: string; n?: string; a?: string }>;
+}) {
+  const { sectionId } = await params;
+  const sp = await searchParams;
+  const { ctx, actor } = await requirePage(`/preview/section/${sectionId}`);
+  if (!isUuid(sectionId)) notFound();
+
+  let page;
+  try {
+    page = await previewSection(ctx, actor, sectionId);
+  } catch (e) {
+    if (e instanceof PreviewError) notFound();
+    throw e;
+  }
+  const check = page.hasCheck
+    ? await previewCheck(ctx, actor, sectionId, {
+        q: typeof sp.q === "string" ? sp.q : undefined,
+        t: typeof sp.t === "string" ? sp.t : undefined,
+        n: typeof sp.n === "string" ? sp.n : undefined,
+        a: typeof sp.a === "string" ? sp.a : undefined,
+      })
+    : ({ state: "none" } as const);
+
+  const mux = readMuxConfig();
+  const posters = Object.fromEntries(
+    page.media.map((m) => [
+      m.id,
+      m.kind === "video" && mux && m.playbackId ? posterUrl(mux, m.playbackId) : null,
+    ]),
+  );
+  const exit = previewExit(actor, page.qualification.id);
+
+  return (
+    <div className={styles.sectionLayout}>
+      <Outline
+        outline={page.outline}
+        currentSectionId={sectionId}
+        basePath="/preview/section"
+        showProgress={false}
+      />
+
+      <article className={styles.content} aria-labelledby="section-title">
+        <PageHero
+          art="learn"
+          titleId="section-title"
+          crumb={
+            <>
+              <a href={`/preview/${page.qualification.id}`} className={styles.textLink}>
+                {page.module.title}
+              </a>{" "}
+              › Section {page.position.index} of {page.position.total}
+            </>
+          }
+          title={
+            <>
+              {page.section.title}
+              <PreviewChip />
+            </>
+          }
+          actions={
+            <a href={exit.href} className={styles.textLink}>
+              {exit.label} <span aria-hidden="true">›</span>
+            </a>
+          }
+        />
+
+        <div className={sheet.panel}>
+          <SectionBody
+            media={page.media}
+            texts={page.texts}
+            posterUrls={posters}
+            narration={page.narration}
+            playbackAction={previewPlaybackAction}
+            narrationAction={previewNarrationAction}
+          />
+
+          <PreviewCheckCard sectionId={sectionId} view={check} />
+
+          <div id="complete" className={styles.completeBar}>
+            {page.nextId ? (
+              <a className={styles.button} href={`/preview/section/${page.nextId}`}>
+                Go to next item <Icon name="next" />
+              </a>
+            ) : (
+              <a className={styles.button} href={`/preview/${page.qualification.id}`}>
+                Back to programme
+              </a>
+            )}
+          </div>
+        </div>
+      </article>
+    </div>
+  );
+}

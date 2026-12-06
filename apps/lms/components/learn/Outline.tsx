@@ -17,9 +17,15 @@ const STATE_LABEL: Record<SectionState, string> = {
 export function Outline({
   outline,
   currentSectionId,
+  basePath = "/learn/section",
+  showProgress = true,
 }: {
   outline: OutlineModule[];
   currentSectionId: string;
+  /** Where section links go (course preview: /preview/section). */
+  basePath?: string;
+  /** Progress bars per module; hidden in course preview, where nothing is tracked. */
+  showProgress?: boolean;
 }) {
   return (
     <details className={styles.outline} id="outline">
@@ -43,7 +49,7 @@ export function Outline({
                 {m.sections.map((s, i) => (
                   <li key={s.id}>
                     <a
-                      href={`/learn/section/${s.id}`}
+                      href={`${basePath}/${s.id}`}
                       className={styles.outlineLink}
                       aria-current={
                         s.id === currentSectionId ? "page" : undefined
@@ -75,6 +81,7 @@ export function Outline({
                   </li>
                 ))}
               </ol>
+              {showProgress ? (
               <div
                 className={styles.progress}
                 role="progressbar"
@@ -88,6 +95,7 @@ export function Outline({
                   style={{ width: `${pct}%` }}
                 />
               </div>
+              ) : null}
             </details>
           );
         })}

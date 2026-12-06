@@ -1,4 +1,6 @@
+import type { NarrationGrant } from "@/app/(learn)/actions";
 import { Markdown } from "@/lib/markdown";
+import type { PlaybackGrant } from "@/lib/server/mux";
 import type { SectionMedia } from "@/lib/server/learning";
 import type { SectionNarration } from "@/lib/server/sectionAudio";
 import { formatDuration, formatSize } from "@/lib/server/mux";
@@ -16,11 +18,16 @@ export function SectionBody({
   texts,
   posterUrls = {},
   narration = null,
+  playbackAction,
+  narrationAction,
 }: {
   media: SectionMedia[];
   narration?: SectionNarration | null;
   texts: { id: string; body: string }[];
   posterUrls?: Record<string, string | null>;
+  /** Course preview: playback checked against the preview roles, not an enrolment. */
+  playbackAction?: (contentItemId: string) => Promise<PlaybackGrant>;
+  narrationAction?: (narrationId: string) => Promise<NarrationGrant>;
 }) {
   return (
     <>
@@ -34,6 +41,7 @@ export function SectionBody({
             sizeLabel={formatSize(m.sizeBytes)}
             posterUrl={posterUrls[m.id] ?? null}
             captionsLanguage={m.captionsLanguage}
+            playbackAction={playbackAction}
           />
           {m.transcriptIsSectionText ? (
             <p
@@ -61,6 +69,7 @@ export function SectionBody({
             durationLabel={formatDuration(narration.durationSeconds)}
             sizeLabel={formatSize(narration.sizeBytes)}
             durationSeconds={narration.durationSeconds}
+            narrationAction={narrationAction}
           />
           <details className={styles.transcript}>
             <summary>Transcript</summary>

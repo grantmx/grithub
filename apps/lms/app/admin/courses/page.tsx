@@ -143,6 +143,13 @@ function CourseTable({
                   >
                     Edit
                   </a>
+                  {/* Course preview (design.md §14, 2026-12-06). */}
+                  <a
+                    href={`/preview/${c.id}`}
+                    aria-label={`Preview ${c.title} as a learner`}
+                  >
+                    Preview as learner
+                  </a>
                   {!c.archived && c.status === "active" ? (
                     <UnpublishCourseForm courseId={c.id} title={c.title} />
                   ) : null}
