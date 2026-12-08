@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { createBlueprintAction } from "@/app/admin/assess-actions";
 import ui from "@/components/ui.module.css";
@@ -5,6 +6,7 @@ import { knowledgeModules, listBlueprints } from "@/lib/server/authoring";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Assessments" };
 
@@ -26,7 +28,7 @@ export default async function AssessmentsAdminPage({
         <h1 className={ui.h1} style={{ margin: 0 }}>
           Assessments
         </h1>
-        <a href="/admin/assessments/coverage">Coverage report</a>
+        <Link href="/admin/assessments/coverage">Coverage report</Link>
       </div>
       {error ? (
         <Alert role="alert" tone="error">
@@ -50,10 +52,10 @@ export default async function AssessmentsAdminPage({
             {rows.map((b) => (
               <tr key={b.id}>
                 <td>
-                  <a href={`/admin/assessments/${b.id}`}>{b.title}</a>
+                  <Link href={`/admin/assessments/${b.id}`}>{b.title}</Link>
                 </td>
                 <td>
-                  {b.moduleCode}{" "}
+                  {moduleName(b.moduleCode)}{" "}
                   <span className={ui.hint}>{b.qualificationTitle}</span>
                 </td>
                 <td>{b.kind}</td>
@@ -86,7 +88,7 @@ export default async function AssessmentsAdminPage({
           <select id="moduleId" name="moduleId" className={ui.select} required>
             {mods.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.code} {m.title} ({m.qualificationTitle})
+                {moduleHeading(m.code, m.title)} ({m.qualificationTitle})
               </option>
             ))}
           </select>

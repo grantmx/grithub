@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { QuestionVersions } from "@/components/assess/QuestionVersions";
@@ -6,6 +7,7 @@ import { AssessmentError } from "@/lib/server/assessments";
 import { getBankMaterials } from "@/lib/server/materials";
 import { requirePage } from "@/lib/server/page";
 import { Alert } from "@/components/Alert";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Question bank" };
 
@@ -23,7 +25,7 @@ export default async function BankMaterialsPage({ params }: { params: Promise<{ 
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/staff/materials">Assessment materials</a> › {b.module.code} {b.module.title}
+        <Link href="/staff/materials">Assessment materials</Link> › {moduleHeading(b.module.code, b.module.title)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {b.bank.curriculumComponentRef} · {b.bank.title}

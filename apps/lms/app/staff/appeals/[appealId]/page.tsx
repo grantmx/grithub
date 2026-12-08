@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { appealDecisionAction } from "@/app/staff/assess-actions";
@@ -65,7 +66,7 @@ export default async function AppealPage({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/staff/appeals">Appeals</a> › {view.learnerName}
+        <Link href="/staff/appeals">Appeals</Link> › {view.learnerName}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Appeal: {view.learnerName} · {view.title}
@@ -86,9 +87,9 @@ export default async function AppealPage({
             <>
               <h2 id="paper-title" className={styles.panelTitle}>
                 Paper (served order) ·{" "}
-                <a href={`/staff/attempts/${view.knowledge.attempt.id}/pdf`}>
+                <Link prefetch={false} download href={`/staff/attempts/${view.knowledge.attempt.id}/pdf`}>
                   PDF
-                </a>
+                </Link>
               </h2>
               <PaperView items={view.knowledge.items} />
             </>

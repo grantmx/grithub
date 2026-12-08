@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, type ReactNode, useActionState, useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { Dialog, DialogActions } from "@/components/Dialog";
@@ -153,7 +154,7 @@ function RoleFields({ cohorts, idPrefix }: { cohorts: CohortOption[]; idPrefix: 
           ) : null}
           {cohorts.length === 0 ? (
             <p className={ui.muted}>
-              No cohorts yet. <a href="/admin/cohorts">Create a cohort</a> first.
+              No cohorts yet. <Link href="/admin/cohorts">Create a cohort</Link> first.
             </p>
           ) : (
             cohorts.map((c) => (

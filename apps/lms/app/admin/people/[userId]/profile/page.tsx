@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { requirePage } from "@/lib/server/page";
@@ -28,11 +29,11 @@ export default async function AdminProfilePage({
   const { cohort } = await searchParams;
   const { ctx, actor } = await requirePage(`/admin/people/${userId}/profile`);
   const back = (
-    <a
+    <Link
       href={`/admin/people${cohort ? `?cohort=${encodeURIComponent(cohort)}` : ""}`}
     >
       ← People
-    </a>
+    </Link>
   );
   let profile;
   try {

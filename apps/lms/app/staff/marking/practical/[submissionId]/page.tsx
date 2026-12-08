@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -17,6 +18,7 @@ import { getPracticalMarkingView } from "@/lib/server/practicalMarking";
 import { evidenceStore } from "@/lib/server/evidenceStore";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Practical marking" };
 export const dynamic = "force-dynamic";
@@ -62,8 +64,8 @@ export default async function PracticalMarkingPage({
     <div className={ui.stack}>
       <KeyNav prev={prevHref} next={nextHref} />
       <p className={ui.hint}>
-        <a href="/staff/marking?kind=practical">Marking queue</a> ›{" "}
-        {v.learner.name} · {v.moduleCode} {v.brief.title} · Variant{" "}
+        <Link href="/staff/marking?kind=practical">Marking queue</Link> ›{" "}
+        {v.learner.name} · {moduleName(v.moduleCode)} {v.brief.title} · Variant{" "}
         {v.variant.label} · attempt {v.submission.attemptNo}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
@@ -385,8 +387,8 @@ export default async function PracticalMarkingPage({
         </div>
       </div>
       <nav className={styles.pager} aria-label="Queue">
-        {prevHref ? <a href={prevHref}>← Previous (k)</a> : <span />}
-        {nextHref ? <a href={nextHref}>Next (j) →</a> : <span />}
+        {prevHref ? <Link href={prevHref}>← Previous (k)</Link> : <span />}
+        {nextHref ? <Link href={nextHref}>Next (j) →</Link> : <span />}
       </nav>
     </div>
   );

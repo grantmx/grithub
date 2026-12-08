@@ -26,6 +26,7 @@ import { sha256Hex } from "./crypto";
 import { CommsError, enforceLimit } from "./comms";
 import { MARGIN, Writer, winAnsi } from "./paperPdf";
 import { RATE_LIMITS } from "./ratelimit";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 /**
  * Communication log (design.md §14, 2026-11-08; Form 5 4.2.6, 4.2.8,
@@ -112,7 +113,7 @@ export async function buildCommsLog(ctx: Ctx, actor: AccessContext | null, cohor
   const threadById = new Map(threads.map((t) => [t.id, t]));
   await nameOf(threads.map((t) => t.authorId));
   for (const t of threads.filter((t) => t.at >= from && t.at < to))
-    entries.push({ at: t.at, channel: "Discussion", context: `${t.code}: ${t.title} (new thread)`, author: names.get(t.authorId) ?? "", authorRole: role(t.authorId), recipient: "Cohort", text: t.body, flags: "" });
+    entries.push({ at: t.at, channel: "Discussion", context: `${moduleHeading(t.code, t.title)} (new thread)`, author: names.get(t.authorId) ?? "", authorRole: role(t.authorId), recipient: "Cohort", text: t.body, flags: "" });
   if (threads.length) {
     const posts = await ctx.db
       .select({ id: discussionPosts.id, threadId: discussionPosts.threadId, parentId: discussionPosts.parentId, at: discussionPosts.createdAt, authorId: discussionPosts.authorId, body: discussionPosts.body, editedAt: discussionPosts.editedAt, hiddenAt: discussionPosts.hiddenAt })
@@ -128,9 +129,9 @@ export async function buildCommsLog(ctx: Ctx, actor: AccessContext | null, cohor
     for (const p of posts) {
       const t = threadById.get(p.threadId)!;
       const flags = [p.parentId ? "reply to a reply" : "", p.editedAt ? "edited" : "", p.hiddenAt ? "hidden by a facilitator" : ""].filter(Boolean).join("; ");
-      entries.push({ at: p.at, channel: "Discussion", context: `${t.code}: ${t.title}`, author: names.get(p.authorId) ?? "", authorRole: role(p.authorId), recipient: "Cohort", text: p.body, flags });
+      entries.push({ at: p.at, channel: "Discussion", context: `${moduleHeading(t.code, t.title)}`, author: names.get(p.authorId) ?? "", authorRole: role(p.authorId), recipient: "Cohort", text: p.body, flags });
       for (const r of revs.filter((r) => r.targetId === p.id))
-        entries.push({ at: p.at, channel: "Discussion", context: `${t.code}: ${t.title}`, author: names.get(p.authorId) ?? "", authorRole: role(p.authorId), recipient: "Cohort", text: r.body, flags: `earlier version (replaced ${r.at.toISOString().slice(0, 16).replace("T", " ")} UTC)` });
+        entries.push({ at: p.at, channel: "Discussion", context: `${moduleHeading(t.code, t.title)}`, author: names.get(p.authorId) ?? "", authorRole: role(p.authorId), recipient: "Cohort", text: r.body, flags: `earlier version (replaced ${r.at.toISOString().slice(0, 16).replace("T", " ")} UTC)` });
     }
   }
 

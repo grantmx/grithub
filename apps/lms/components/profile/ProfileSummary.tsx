@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   type Address,
   type CodeLists,
@@ -131,9 +132,9 @@ export function ProfileSummary({
               {PART_TITLES[part]}
             </h3>
             {editHref ? (
-              <a href={editHref(part)}>
+              <Link href={editHref(part)}>
                 Change<span className={ui.srOnly}> {PART_TITLES[part]}</span>
-              </a>
+              </Link>
             ) : null}
           </div>
           <dl className={styles.review}>

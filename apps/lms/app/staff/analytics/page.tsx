@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { analyticsBlueprints } from "@/lib/server/analytics";
 import { requirePage } from "@/lib/server/page";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Question analytics" };
 
@@ -18,9 +20,9 @@ export default async function AnalyticsIndexPage() {
       <ul>
         {rows.map((r) => (
           <li key={r.id}>
-            <a href={`/staff/analytics/${r.id}`}>
-              {r.moduleCode} {r.title}
-            </a>{" "}
+            <Link href={`/staff/analytics/${r.id}`}>
+              {moduleHeading(r.moduleCode, r.title)}
+            </Link>{" "}
             <span className={ui.hint}>({r.kind})</span>
           </li>
         ))}

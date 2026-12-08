@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { listBatches } from "@/lib/server/moderation";
@@ -16,8 +17,8 @@ export default async function ModerationPage() {
           Moderation sample
         </h1>
         <span className={ui.row}>
-          <a href="/staff/materials">Assessment materials</a>
-          <a href="/staff/appeals">Appeals</a>
+          <Link href="/staff/materials">Assessment materials</Link>
+          <Link href="/staff/appeals">Appeals</Link>
         </span>
       </div>
       <div className={ui.tableWrap}>
@@ -43,7 +44,7 @@ export default async function ModerationPage() {
               batches.map((b) => (
                 <tr key={b.id}>
                   <td>
-                    <a href={`/staff/moderation/${b.id}`}>{b.title}</a>
+                    <Link href={`/staff/moderation/${b.id}`}>{b.title}</Link>
                   </td>
                   <td>{b.cohortName}</td>
                   <td>{b.decisions}</td>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./markdown.module.css";
 import { CALLOUTS, parseMarkdown, safeUrl } from "./markdownParse";
@@ -44,7 +45,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       if (href) {
         const external = href.startsWith("https://");
         out.push(
-          <a
+          <Link
             key={key}
             href={href}
             {...(external
@@ -55,7 +56,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
             {external ? (
               <span className={styles.srOnly}> (opens in a new tab)</span>
             ) : null}
-          </a>,
+          </Link>,
         );
       } else {
         out.push(link[1]!); // unsafe URL: keep only the text

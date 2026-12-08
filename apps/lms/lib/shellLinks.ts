@@ -28,7 +28,8 @@ export function areaLinks(
       links.push({ href: "/staff/evidence", label: "Evidence", icon: "evidence" });
   }
   if (area !== "admin" && roles.has("sdp_admin"))
-    links.push({ href: "/admin", label: "Admin", icon: "switchArea" });
+    // Straight to People: /admin only redirects there (one round trip fewer).
+    links.push({ href: "/admin/people", label: "Admin", icon: "switchArea" });
   else if (area !== "admin" && roles.has("super_admin"))
     links.push({ href: "/admin/courses", label: "Admin", icon: "switchArea" });
   return links;

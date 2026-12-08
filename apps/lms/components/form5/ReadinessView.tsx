@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SAST } from "@/components/comms/staff/Shared";
 import ui from "@/components/ui.module.css";
@@ -61,6 +62,12 @@ export function SummaryBar({ counts }: { counts: Readiness["counts"] }) {
   );
 }
 
+/**
+ * Form 5 links served by route handlers (learner guide, evidence pack): no
+ * prefetch (each open is audited), and the browser opens them itself.
+ */
+const FILE_LINK = /^\/staff\/evidence\/form5\/(guide|pack)\b/;
+
 function EvidenceLinks({ item }: { item: ReadinessItem }) {
   if (item.links.length === 0) return <span className={styles.muted}>—</span>;
   return (
@@ -70,12 +77,12 @@ function EvidenceLinks({ item }: { item: ReadinessItem }) {
         return (
           <li key={l.href + l.label}>
             {external ? (
-              <a href={l.href} target="_blank" rel="noopener noreferrer">
+              <Link href={l.href} target="_blank" rel="noopener noreferrer">
                 {l.label} ↗
                 <span className={ui.srOnly}> (opens in a new tab)</span>
-              </a>
+              </Link>
             ) : (
-              <a href={l.href}>{l.label} ›</a>
+              <Link {...(FILE_LINK.test(l.href) ? { prefetch: false, download: true } : {})} href={l.href}>{l.label} ›</Link>
             )}
           </li>
         );

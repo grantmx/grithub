@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { SAST } from "@/components/comms/staff/Shared";
 import styles from "@/components/form5/form5.module.css";
@@ -39,7 +40,7 @@ export default async function QctoPanelPage() {
     <div className={styles.page}>
       <h1 className={ui.h1}>QCTO submissions</h1>
       <p className={ui.muted}>
-        Checked {day(p.today)}. Related: <a href="/admin/form5">Form 5 readiness</a>.
+        Checked {day(p.today)}. Related: <Link href="/admin/form5">Form 5 readiness</Link>.
       </p>
 
       <section className={styles.panel} aria-labelledby="accreditation">
@@ -163,7 +164,7 @@ export default async function QctoPanelPage() {
                     <td>{l.cohortName}</td>
                     <td>{PROFILE_STATUS[l.status]}</td>
                     <td>
-                      <a href={`/admin/people/${l.userId}/profile`}>Open profile</a>
+                      <Link href={`/admin/people/${l.userId}/profile`}>Open profile</Link>
                     </td>
                   </tr>
                 ))}
@@ -206,7 +207,7 @@ export default async function QctoPanelPage() {
                       </ul>
                     </td>
                     <td>
-                      <a href={`/admin/people/${l.userId}/profile`}>Open profile</a>
+                      <Link href={`/admin/people/${l.userId}/profile`}>Open profile</Link>
                     </td>
                   </tr>
                 ))}

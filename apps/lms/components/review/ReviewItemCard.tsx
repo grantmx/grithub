@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { approveAllAction, approveBothAction, resolveFlagAction, reviewAction } from "@/app/staff/content-review/actions";
 import { Icon } from "@/components/Icon";
 import learn from "@/components/learn/learn.module.css";
@@ -319,9 +320,9 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
             <p className={ui.hint}>You approved this as the assessor, so a different moderator must approve it.</p>
           ) : null}
           {editHref ? (
-            <a href={editHref} className={ui.secondary}>
+            <Link href={editHref} className={ui.secondary}>
               <Icon name="edit" size={16} /> Edit
-            </a>
+            </Link>
           ) : null}
         </div>
       ) : null}

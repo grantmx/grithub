@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ProgrammeSummary } from "@/lib/server/learning";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
@@ -27,9 +28,9 @@ export function ProgrammeCard({
   return (
     <article className={styles.card} aria-labelledby={`prog-${p.enrolmentId}`}>
       <Heading id={`prog-${p.enrolmentId}`} className={styles.cardTitle}>
-        <a href={`/learn/${p.qualificationId}`} className={styles.textLink}>
+        <Link href={`/learn/${p.qualificationId}`} className={styles.textLink}>
           {p.qualificationTitle}
-        </a>
+        </Link>
       </Heading>
       <p className={styles.muted}>{p.cohortName}</p>
       <p
@@ -65,10 +66,10 @@ export function ProgrammeCard({
           : ""}
       </p>
       {p.continueTo ? (
-        <a className={styles.button} href={continueHref}>
+        <Link className={styles.button} href={continueHref}>
           {p.status === "not_started" ? "Start" : "Continue"}
           <Icon name="next" />
-        </a>
+        </Link>
       ) : null}
     </article>
   );

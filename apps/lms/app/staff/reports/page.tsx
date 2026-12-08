@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { resolveReportAction } from "@/app/staff/comms-actions";
 import { Icon } from "@/components/Icon";
@@ -44,9 +45,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             ["closed", "Reviewed"],
           ] as const
         ).map(([v, label]) => (
-          <a key={v} href={`/staff/reports?status=${v}`} className={`${ui.chip} ${v === status ? ui.chipActive : ""}`} aria-current={v === status ? "page" : undefined}>
+          <Link key={v} href={`/staff/reports?status=${v}`} className={`${ui.chip} ${v === status ? ui.chipActive : ""}`} aria-current={v === status ? "page" : undefined}>
             {label}
-          </a>
+          </Link>
         ))}
       </nav>
       <StatusBanner done={sp.done} error={sp.error} messages={DONE} />
@@ -70,7 +71,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               </div>
               <p className={styles.meta}>
                 {r.item?.threadId ? (
-                  <a href={`/staff/discussions/thread/${r.item.threadId}`}>{r.item.where}</a>
+                  <Link href={`/staff/discussions/thread/${r.item.threadId}`}>{r.item.where}</Link>
                 ) : (
                   (r.item?.where ?? "Item not found")
                 )}

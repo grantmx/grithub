@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export function NavLink({
@@ -21,13 +22,13 @@ export function NavLink({
   const current =
     pathname === path || (!exact && pathname.startsWith(`${path}/`));
   return (
-    <a
+    <Link
       href={href}
       className={className}
       title={title}
       aria-current={current ? "page" : undefined}
     >
       {children}
-    </a>
+    </Link>
   );
 }

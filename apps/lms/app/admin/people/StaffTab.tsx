@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ui from "@/components/ui.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { AccessContext } from "@/lib/access";
@@ -50,14 +51,14 @@ export async function StaffTab({
       <div className={ui.spread}>
         <nav aria-label="Filter by role" className={ui.chips}>
           {STAFF_FILTERS.map((f) => (
-            <a
+            <Link
               key={f}
               href={`/admin/people?tab=staff&filter=${f}`}
               className={f === filter ? ui.chipActive : ui.chip}
               aria-current={f === filter ? "true" : undefined}
             >
               {FILTER_LABELS[f]}
-            </a>
+            </Link>
           ))}
         </nav>
       </div>
@@ -155,9 +156,9 @@ export async function StaffTab({
                           ) : null}
                           {p.userId === actor.userId ? null : (
                             <>
-                              <a className={ui.textButton} href={`/admin/people/${p.userId}/recovery?tab=staff`}>
+                              <Link className={ui.textButton} href={`/admin/people/${p.userId}/recovery?tab=staff`}>
                                 Start account recovery…
-                              </a>
+                              </Link>
                               <form action={deactivateStaffAction}>
                                 <input type="hidden" name="userId" value={p.userId} />
                                 <SubmitButton type="submit" className={ui.textButton}>

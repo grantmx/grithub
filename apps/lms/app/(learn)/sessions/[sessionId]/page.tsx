@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -12,6 +13,7 @@ import { getSessionForViewer } from "@/lib/server/liveSessions";
 import { markReadByLink } from "@/lib/server/notify";
 import { requirePage } from "@/lib/server/page";
 import { Alert } from "@/components/Alert";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Live session" };
 
@@ -49,9 +51,9 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         art="messages"
         crumb={
           <>
-            <a href={`/learn/${v.qualificationId}`} className={learn.textLink}>
+            <Link href={`/learn/${v.qualificationId}`} className={learn.textLink}>
               Programme
-            </a>{" "}
+            </Link>{" "}
             › Live session
           </>
         }
@@ -67,9 +69,9 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
               <ExternalLink href={s.joinUrl} className={learn.button}>
                 Join on Zoom
               </ExternalLink>
-              <a href={`${path}/ics`} className={learn.secondary} download>
+              <Link prefetch={false} href={`${path}/ics`} className={learn.secondary} download>
                 <Icon name="calendar" /> Add to calendar
-              </a>
+              </Link>
             </>
           ) : null
         }
@@ -86,7 +88,7 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         ) : null}
         <p className={styles.itemMeta}>
           {v.cohortName}
-          {v.module ? ` · ${v.module.code}: ${v.module.title}` : ""}
+          {v.module ? ` · ${moduleHeading(v.module.code, v.module.title)}` : ""}
         </p>
         {s.details ? <p className={styles.postText}>{s.details}</p> : null}
       </section>

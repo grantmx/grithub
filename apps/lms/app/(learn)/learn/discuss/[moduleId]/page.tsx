@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -9,6 +10,7 @@ import { PageHero } from "@/components/PageHero";
 import { CommsError } from "@/lib/server/comms";
 import { learnerBoard } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Discussion" };
 
@@ -37,13 +39,13 @@ export default async function BoardPage({
         art="learn"
         crumb={
           <>
-            <a
+            <Link
               href={`/learn/${board.qualificationId}`}
               className={learn.textLink}
             >
               Programme
-            </a>{" "}
-            › {board.module.code}
+            </Link>{" "}
+            › {moduleName(board.module.code)}
           </>
         }
         title={`Discussion: ${board.module.title}`}
@@ -61,7 +63,7 @@ export default async function BoardPage({
           <ul className={styles.items}>
             {board.threads.map((th) => (
               <li key={th.id} className={styles.item}>
-                <a
+                <Link
                   href={`/learn/discuss/thread/${th.id}`}
                   className={styles.itemLink}
                 >
@@ -79,7 +81,7 @@ export default async function BoardPage({
                   <span className={styles.time}>
                     {fmtDateTime(th.lastPostAt)}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

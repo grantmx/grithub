@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { newVersionAction } from "@/app/staff/assess-actions";
@@ -41,7 +42,7 @@ export default async function QuestionVersionPage({
   return (
     <div className={ui.stack} style={{ maxWidth: "76.8rem" }}>
       <p className={ui.hint}>
-        <a href={back}>Back</a>
+        <Link href={back}>Back</Link>
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         New version of a question

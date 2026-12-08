@@ -1,9 +1,11 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import styles from "@/components/assess/staff.module.css";
 import ui from "@/components/ui.module.css";
 import { listMaterials } from "@/lib/server/materials";
 import { requirePage } from "@/lib/server/page";
 import { Alert } from "@/components/Alert";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Assessment materials" };
 
@@ -27,16 +29,16 @@ export default async function MaterialsPage() {
       {mods.map((m) => (
         <section key={m.id} className={styles.panel} aria-labelledby={`m-${m.id}`}>
           <h2 id={`m-${m.id}`} className={styles.panelTitle}>
-            {m.code} {m.title} <span className={ui.hint}>· {m.qualificationTitle}</span>
+            {moduleHeading(m.code, m.title)} <span className={ui.hint}>· {m.qualificationTitle}</span>
           </h2>
           <h3 className={ui.label}>Question banks</h3>
           {m.banks.length ? (
             <ul className={styles.history}>
               {m.banks.map((b) => (
                 <li key={b.id}>
-                  <a href={`/staff/materials/banks/${b.id}`}>
+                  <Link href={`/staff/materials/banks/${b.id}`}>
                     {b.component} · {b.title}
-                  </a>{" "}
+                  </Link>{" "}
                   <span className={ui.hint}>
                     {b.active} active of {b.total} questions
                   </span>
@@ -51,7 +53,7 @@ export default async function MaterialsPage() {
             <ul className={styles.history}>
               {m.formatives.map((f) => (
                 <li key={f.id}>
-                  <a href={`/staff/materials/formatives/${f.id}`}>{f.title}</a> <span className={ui.hint}>{f.status}</span>
+                  <Link href={`/staff/materials/formatives/${f.id}`}>{f.title}</Link> <span className={ui.hint}>{f.status}</span>
                 </li>
               ))}
             </ul>
@@ -63,9 +65,9 @@ export default async function MaterialsPage() {
             <ul className={styles.history}>
               {m.checks.map((c) => (
                 <li key={c.sectionId}>
-                  <a href={`/staff/materials/checks/${c.sectionId}`}>
+                  <Link href={`/staff/materials/checks/${c.sectionId}`}>
                     {c.component} · {c.title}
-                  </a>{" "}
+                  </Link>{" "}
                   <span className={ui.hint}>{c.questions} questions in the pool</span>
                 </li>
               ))}

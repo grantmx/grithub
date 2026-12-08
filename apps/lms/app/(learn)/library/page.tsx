@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
@@ -42,7 +43,7 @@ export default async function LibraryPage() {
                   <Icon name={r.kind === "link" ? "link" : "document"} />
                   <span>
                     {r.url ? (
-                      <a
+                      <Link
                         href={r.url}
                         className={styles.textLink}
                         target="_blank"
@@ -53,7 +54,7 @@ export default async function LibraryPage() {
                           {" "}
                           (opens in a new tab)
                         </span>
-                      </a>
+                      </Link>
                     ) : (
                       r.title
                     )}

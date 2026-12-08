@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { createBriefAction } from "@/app/admin/assess-actions";
 import ui from "@/components/ui.module.css";
@@ -5,6 +6,7 @@ import { listBriefs, practicalModules } from "@/lib/server/briefAuthoring";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Practical tasks" };
 
@@ -45,10 +47,10 @@ export default async function PracticalAdminPage({
             {rows.map((b) => (
               <tr key={b.id}>
                 <td>
-                  <a href={`/admin/practical/${b.id}`}>{b.title}</a>
+                  <Link href={`/admin/practical/${b.id}`}>{b.title}</Link>
                 </td>
                 <td>
-                  {b.moduleCode} · {b.component}
+                  {moduleName(b.moduleCode)} · {b.component}
                 </td>
                 <td>
                   {b.mode === "observed"
@@ -82,7 +84,7 @@ export default async function PracticalAdminPage({
           <select id="moduleId" name="moduleId" className={ui.select} required>
             {mods.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.code} {m.title} ({m.qualificationTitle})
+                {moduleHeading(m.code, m.title)} ({m.qualificationTitle})
               </option>
             ))}
           </select>

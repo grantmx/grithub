@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ErrorSummary, RadioGroup, SelectField, TextField } from "@/components/profile/fields";
 import {
@@ -114,9 +115,9 @@ export function ConsentForm({
         </>
       ) : null}
       <div className={ui.spread}>
-        <a href={backHref} className={ui.secondary}>
+        <Link href={backHref} className={ui.secondary}>
           ← Back
-        </a>
+        </Link>
         <SubmitButton type="submit" className={ui.button} disabled={pending}>
           Continue →
         </SubmitButton>
@@ -180,9 +181,9 @@ export function ProfilePartForm({
         <BackgroundFields values={v} lists={lists} errors={errors} />
       )}
       <div className={ui.spread}>
-        <a href={backHref} className={ui.secondary}>
+        <Link href={backHref} className={ui.secondary}>
           ← Back
-        </a>
+        </Link>
         <SubmitButton type="submit" className={ui.button} disabled={pending}>
           {pending ? "Saving…" : "Continue →"}
         </SubmitButton>
@@ -209,9 +210,9 @@ export function ConfirmProfileForm({ backHref }: { backHref: string }) {
         change them.
       </p>
       <div className={ui.spread}>
-        <a href={backHref} className={ui.secondary}>
+        <Link href={backHref} className={ui.secondary}>
           ← Back
-        </a>
+        </Link>
         <SubmitButton type="submit" className={ui.button} disabled={pending}>
           Confirm →
         </SubmitButton>
@@ -302,9 +303,9 @@ export function CertificateDetailsForm({
       </p>
       <div className={backHref ? ui.spread : ui.row}>
         {backHref ? (
-          <a href={backHref} className={ui.secondary}>
+          <Link href={backHref} className={ui.secondary}>
             ← Back
-          </a>
+          </Link>
         ) : null}
         <SubmitButton type="submit" className={ui.button} disabled={pending}>
           {submitLabel}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthPage } from "@/components/AuthPage";
@@ -108,9 +109,9 @@ export default async function PasskeysPage({
       ) : null}
 
       <div className={ui.row}>
-        <a href="/" className={ui.secondary}>
+        <Link href="/" className={ui.secondary}>
           Done
-        </a>
+        </Link>
         <form action={signOut}>
           <SubmitButton type="submit" className={ui.textButton}>
             Sign out

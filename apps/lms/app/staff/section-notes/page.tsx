@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { addNoteAction, archiveNoteAction } from "@/app/staff/comms-actions";
 import { Icon } from "@/components/Icon";
@@ -13,6 +14,7 @@ import { staffCohorts } from "@/lib/server/comms";
 import { requirePage } from "@/lib/server/page";
 import { NOTE_ROLES, listCohortNotes } from "@/lib/server/sectionNotes";
 import { SubmitButton } from "@/components/SubmitButton";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Section notes" };
 export const dynamic = "force-dynamic";
@@ -67,7 +69,7 @@ export default async function SectionNotesPage({
       {modules.map(([moduleId, m]) => (
         <section key={moduleId} aria-labelledby={`mod-${moduleId}`}>
           <h2 id={`mod-${moduleId}`} className={styles.moduleTitle}>
-            {m.code}: {m.title}
+            {moduleHeading(m.code, m.title)}
           </h2>
           {outline
             .filter((s) => s.moduleId === moduleId)
@@ -88,14 +90,14 @@ export default async function SectionNotesPage({
                     {n.body ? <p className={styles.body}>{n.body}</p> : null}
                     {n.recordingUrl ? (
                       <p className={styles.body}>
-                        <a
+                        <Link
                           href={n.recordingUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           {n.recordingLabel ?? "Recording"}{" "}
                           <Icon name="link" size={14} />
-                        </a>
+                        </Link>
                       </p>
                     ) : null}
                     <form action={archiveNoteAction}>

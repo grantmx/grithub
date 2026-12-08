@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import ui from "@/components/ui.module.css";
@@ -315,9 +316,9 @@ export function ImportLearners({
           {state.invited === 1 ? "" : "s"} sent. {state.skipped} row
           {state.skipped === 1 ? "" : "s"} skipped.
         </Alert>
-        <a className={ui.secondary} href={`/admin/people?cohort=${cohortId}`}>
+        <Link className={ui.secondary} href={`/admin/people?cohort=${cohortId}`}>
           Back to people
-        </a>
+        </Link>
       </div>
     );
   }

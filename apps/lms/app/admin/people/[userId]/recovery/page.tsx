@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { users } from "db";
@@ -34,7 +35,7 @@ export default async function RecoveryPage({
   if (!user) return <p className={ui.muted}>User not found.</p>;
   return (
     <>
-      <a href={`/admin/people${tab === "staff" ? "?tab=staff" : cohort ? `?cohort=${cohort}` : ""}`}>← People</a>
+      <Link href={`/admin/people${tab === "staff" ? "?tab=staff" : cohort ? `?cohort=${cohort}` : ""}`}>← People</Link>
       <h1 className={ui.h1}>Recover account: {user.name}</h1>
       <p className={ui.muted}>
         Only continue after you have verified this person&apos;s identity. Never

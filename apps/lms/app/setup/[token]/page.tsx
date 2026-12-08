@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
 import { LinkActionForm } from "@/components/LinkActionForm";
@@ -36,9 +37,9 @@ export default async function InvitationPage({
         <Alert role="alert" tone="error">
           {ERRORS[error] ?? ERRORS.invalid}
         </Alert>
-        <a href="/signin" className={ui.secondary}>
+        <Link href="/signin" className={ui.secondary}>
           Go to sign in
-        </a>
+        </Link>
       </AuthPage>
     );
   }

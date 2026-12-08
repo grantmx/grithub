@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { CourseCard } from "@/components/learn/CourseCard";
 import { ProgrammeCard } from "@/components/learn/ProgrammeCard";
@@ -109,7 +110,7 @@ export default async function LearnPage({
             <ul className={styles.chips}>
               {[{ value: "", name: "All" }, ...topics].map((t) => (
                 <li key={t.value || "all"}>
-                  <a
+                  <Link
                     href={learnHref(q, t.value)}
                     className={
                       t.value === topic ? styles.chipActive : styles.chip
@@ -117,7 +118,7 @@ export default async function LearnPage({
                     aria-current={t.value === topic ? "true" : undefined}
                   >
                     {t.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -126,9 +127,9 @@ export default async function LearnPage({
         {q ? (
           <p className={styles.muted}>
             Courses matching &ldquo;{q}&rdquo; ·{" "}
-            <a href={learnHref("", topic)} className={styles.textLink}>
+            <Link href={learnHref("", topic)} className={styles.textLink}>
               Clear search
-            </a>
+            </Link>
           </p>
         ) : null}
         {catalogue.length === 0 ? (

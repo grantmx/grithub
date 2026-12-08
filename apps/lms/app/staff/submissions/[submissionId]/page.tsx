@@ -8,6 +8,7 @@ import { requirePage } from "@/lib/server/page";
 import { PracticalError } from "@/lib/server/practical";
 import { getSubmissionView } from "@/lib/server/practicalMarking";
 import { Alert } from "@/components/Alert";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Practical evidence" };
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export default async function SubmissionPage({ params }: { params: Promise<{ sub
       <dl className={styles.kv}>
         <dt>Module</dt>
         <dd>
-          {v.moduleCode} · {v.brief.curriculumComponentRef}
+          {moduleName(v.moduleCode)} · {v.brief.curriculumComponentRef}
         </dd>
         <dt>Cohort</dt>
         <dd>{v.cohort.name}</dd>

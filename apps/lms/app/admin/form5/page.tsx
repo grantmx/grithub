@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -173,7 +174,7 @@ export default async function Form5Page({
             {r.guide.issuedOn}, {(r.guide.sizeBytes / 1024 / 1024).toFixed(1)}{" "}
             MB, uploaded by {r.guide.uploadedBy} on{" "}
             {dateFmt.format(r.guide.createdAt)} ·{" "}
-            <a href={`/staff/evidence/form5/guide/${qualificationId}`}>Open</a>
+            <Link prefetch={false} download href={`/staff/evidence/form5/guide/${qualificationId}`}>Open</Link>
           </p>
         ) : null}
         <GuideUploader
@@ -276,7 +277,7 @@ export default async function Form5Page({
       <p className={styles.panel}>
         <span>
           <strong>QCTO submissions:</strong> {panelSummaryLine(panel)} ·{" "}
-          <a href="/admin/qcto">Open QCTO submissions ›</a>
+          <Link href="/admin/qcto">Open QCTO submissions ›</Link>
         </span>
       </p>
       <PackForm

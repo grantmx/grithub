@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { retireQuestionAction } from "@/app/staff/assess-actions";
 import styles from "@/components/assess/staff.module.css";
@@ -32,7 +33,7 @@ export default async function AnalyticsPage({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/staff/analytics">Question analytics</a>
+        <Link href="/staff/analytics">Question analytics</Link>
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Questions
@@ -53,12 +54,12 @@ export default async function AnalyticsPage({
         </Alert>
       ) : null}
       <nav className={ui.chips} aria-label="Filter">
-        <a href={path} className={sp.flagged ? ui.chip : ui.chipActive} aria-current={sp.flagged ? undefined : "true"}>
+        <Link href={path} className={sp.flagged ? ui.chip : ui.chipActive} aria-current={sp.flagged ? undefined : "true"}>
           All ({all.length})
-        </a>
-        <a href={`${path}?flagged=1`} className={sp.flagged ? ui.chipActive : ui.chip} aria-current={sp.flagged ? "true" : undefined}>
+        </Link>
+        <Link href={`${path}?flagged=1`} className={sp.flagged ? ui.chipActive : ui.chip} aria-current={sp.flagged ? "true" : undefined}>
           Flagged ({all.filter((r) => r.flags.length).length})
-        </a>
+        </Link>
       </nav>
       <ol className={styles.paper}>
         {rows.map((r) => {
@@ -113,9 +114,9 @@ export default async function AnalyticsPage({
                   ) : null}
                   {r.isCurrent && canEdit ? (
                     <div className={ui.row}>
-                      <a className={ui.secondary} href={`/staff/questions/${r.questionId}?back=${encodeURIComponent(path)}`}>
+                      <Link className={ui.secondary} href={`/staff/questions/${r.questionId}?back=${encodeURIComponent(path)}`}>
                         Create new version
-                      </a>
+                      </Link>
                       {r.questionStatus !== "retired" ? (
                         <form action={retireQuestionAction}>
                           <input type="hidden" name="questionId" value={r.questionId} />

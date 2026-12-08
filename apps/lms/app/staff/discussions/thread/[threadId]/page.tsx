@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -13,6 +14,7 @@ import { CommsError } from "@/lib/server/comms";
 import { type ThreadPost, getThread } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Discussion" };
 export const dynamic = "force-dynamic";
@@ -148,13 +150,13 @@ export default async function StaffThreadPage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href={`/staff/discussions?cohort=${thread.cohortId}`}>Discussions</a>{" "}
+        <Link href={`/staff/discussions?cohort=${thread.cohortId}`}>Discussions</Link>{" "}
         ›{" "}
-        <a
+        <Link
           href={`/staff/discussions/board?cohort=${thread.cohortId}&module=${thread.moduleId}`}
         >
-          {thread.moduleCode} · {thread.cohortName}
-        </a>
+          {moduleName(thread.moduleCode)} · {thread.cohortName}
+        </Link>
       </p>
       <div className={styles.toolbar}>
         <h1 className={ui.h1}>{thread.title}</h1>

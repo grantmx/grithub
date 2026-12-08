@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import styles from "@/components/comms/staff.module.css";
 import { dateTimeFmt } from "@/components/comms/staff/Shared";
@@ -50,9 +51,9 @@ export default async function StaffMessagesPage() {
                         <span className={ui.srOnly}>Unread: </span>
                       </>
                     ) : null}
-                    <a href={`/staff/messages/${r.id}`} style={r.unread ? { fontWeight: "var(--weight-semibold)" } : undefined}>
+                    <Link href={`/staff/messages/${r.id}`} style={r.unread ? { fontWeight: "var(--weight-semibold)" } : undefined}>
                       {r.otherName}
-                    </a>
+                    </Link>
                   </td>
                   <td>{r.cohortName}</td>
                   <td>{r.preview ? (r.preview.length > 80 ? `${r.preview.slice(0, 80)}…` : r.preview) : "—"}</td>

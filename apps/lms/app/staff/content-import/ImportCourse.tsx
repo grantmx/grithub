@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { type ChangeEvent, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { zipSync } from "fflate";
 import { PublishCourseForm } from "@/app/admin/courses/CourseForms";
 import ui from "@/components/ui.module.css";
@@ -226,6 +228,7 @@ export function ImportCourse({
   canPublish: boolean;
   topics: { id: string; name: string }[];
 }) {
+  const router = useRouter();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [state, setState] = useState<ImportState>({ stage: "upload" });
   const [running, setRunning] = useState<Mode | null>(null);
@@ -309,7 +312,7 @@ export function ImportCourse({
         return next;
       });
     } else if (line.type === "redirect") {
-      window.location.assign(line.to);
+      router.push(line.to);
     } else setState(line.state);
   };
 
@@ -336,7 +339,7 @@ export function ImportCourse({
             : ""}
         </Alert>
         <p>
-          <a href="/staff/content-review">Open Content review</a>
+          <Link href="/staff/content-review">Open Content review</Link>
         </p>
         <h2 className={ui.h2}>Publish</h2>
         {listed ? (

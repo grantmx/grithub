@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -69,7 +70,7 @@ export default async function RegisterPage({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/staff/assessment-days">Assessment days</a> › {reg.day.cohortName}
+        <Link href="/staff/assessment-days">Assessment days</Link> › {reg.day.cohortName}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {dayFmt.format(new Date(`${reg.day.heldOn}T12:00:00Z`))} · {reg.day.venue}
@@ -190,7 +191,7 @@ export default async function RegisterPage({
                     </details>
                   ) : null}
                   {p.attemptId && p.state === "submitted" && actor.roles.has("assessor") ? (
-                    <a href={`/staff/attempts/${p.attemptId}/pdf`}>Print paper (PDF)</a>
+                    <Link prefetch={false} download href={`/staff/attempts/${p.attemptId}/pdf`}>Print paper (PDF)</Link>
                   ) : null}
                 </div>
               );
@@ -215,7 +216,7 @@ export default async function RegisterPage({
                   ) : o.state === "not_started" && !signed ? (
                     <span className={ui.hint}>Mark present and check ID to start.</span>
                   ) : null}
-                  {reg.canAssess && o.submissionId ? <a href={`/staff/marking/practical/${o.submissionId}`}>Open marking</a> : null}
+                  {reg.canAssess && o.submissionId ? <Link href={`/staff/marking/practical/${o.submissionId}`}>Open marking</Link> : null}
                 </div>
               );
             })}

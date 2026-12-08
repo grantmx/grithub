@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { staffStartConversationAction } from "@/app/staff/comms-actions";
@@ -34,7 +35,7 @@ export default async function NewStaffMessagePage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href="/staff/messages">Messages</a> › New message
+        <Link href="/staff/messages">Messages</Link> › New message
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Message {target.name}

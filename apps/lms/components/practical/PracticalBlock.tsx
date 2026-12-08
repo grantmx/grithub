@@ -1,6 +1,8 @@
+import Link from "next/link";
 import type { PracticalStatus, PracticalTask } from "@/lib/server/practical";
 import { Icon } from "../Icon";
 import styles from "../learn/learn.module.css";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Johannesburg" });
 
@@ -31,9 +33,9 @@ export function PracticalBlock({ items }: { items: PracticalTask[] }) {
               <span className={t.status === "competent" ? styles.stateDone : undefined}>
                 <Icon name={t.status === "competent" ? "done" : t.mode === "observed" ? "observe" : "practical"} />
               </span>
-              <a href={`/learn/practical/${t.scheduleId}`} className={styles.textLink}>
-                {t.moduleCode} {t.title}
-              </a>
+              <Link href={`/learn/practical/${t.scheduleId}`} className={styles.textLink}>
+                {moduleHeading(t.moduleCode, t.title)}
+              </Link>
             </span>
             <span className={styles.hint}>
               {PRACTICAL_STATUS[t.status]}

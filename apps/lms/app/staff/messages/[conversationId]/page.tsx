@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -42,7 +43,7 @@ export default async function StaffConversationPage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href="/staff/messages">Messages</a> › {c.cohortName}
+        <Link href="/staff/messages">Messages</Link> › {c.cohortName}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {c.other.name}

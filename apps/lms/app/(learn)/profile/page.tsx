@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { users } from "db";
@@ -144,12 +145,12 @@ export default async function ProfilePage({
             <ul className={ui.stack} style={{ listStyle: "none", padding: 0 }}>
               {certs.map((c) => (
                 <li key={c.id}>
-                  <a href={`/certificates/${c.number}`}>{c.courseTitle}</a>
+                  <Link href={`/certificates/${c.number}`}>{c.courseTitle}</Link>
                   <div className={ui.hint}>
                     {c.number} · {new Intl.DateTimeFormat("en-ZA", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Johannesburg" }).format(c.issuedAt)} ·{" "}
-                    <a href={`/certificates/${c.number}/pdf`} download>
+                    <Link prefetch={false} href={`/certificates/${c.number}/pdf`} download>
                       Download PDF
-                    </a>
+                    </Link>
                   </div>
                 </li>
               ))}

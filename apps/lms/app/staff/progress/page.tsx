@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import ui from "@/components/ui.module.css";
@@ -102,17 +103,17 @@ export default async function ProgressPage({
                             <Icon name="warning" size={16} /> {riskText(r)}
                           </span>
                         ))}
-                        {canMessage ? <a href={`/staff/messages/new?enrolment=${l.enrolmentId}`}>Message learner</a> : null}
+                        {canMessage ? <Link href={`/staff/messages/new?enrolment=${l.enrolmentId}`}>Message learner</Link> : null}
                       </span>
                     ) : (
                       "—"
                     )}
                   </td>
                   <td>
-                    <a href={`/staff/progress/${l.enrolmentId}`}>View</a> ·{" "}
-                    <a href={`/staff/progress/${l.enrolmentId}/csv`} download>
+                    <Link href={`/staff/progress/${l.enrolmentId}`}>View</Link> ·{" "}
+                    <Link prefetch={false} href={`/staff/progress/${l.enrolmentId}/csv`} download>
                       CSV
-                    </a>
+                    </Link>
                   </td>
                 </tr>
               ))

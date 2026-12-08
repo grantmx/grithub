@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -49,9 +50,9 @@ export default async function TicketPage({
         art="messages"
         crumb={
           <>
-            <a href="/messages" className={learn.textLink}>
+            <Link href="/messages" className={learn.textLink}>
               Messages
-            </a>{" "}
+            </Link>{" "}
             › Help
           </>
         }
@@ -120,9 +121,9 @@ export default async function TicketPage({
       {tk.status === "closed" ? (
         <p className={styles.hint}>
           This ticket is closed. If you need more help,{" "}
-          <a href="/messages/help/new" className={learn.textLink}>
+          <Link href="/messages/help/new" className={learn.textLink}>
             ask a new question
-          </a>
+          </Link>
           .
         </p>
       ) : (

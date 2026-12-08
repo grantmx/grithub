@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { enrolAction } from "@/app/(learn)/enrol-actions";
 import {
@@ -109,9 +110,9 @@ export function CourseCard({
         ) : (
           <InterestControl c={c} titleId={titleId} />
         )}
-        <a href={href} className={styles.actionLink} aria-describedby={titleId}>
+        <Link href={href} className={styles.actionLink} aria-describedby={titleId}>
           Learn more
-        </a>
+        </Link>
       </div>
     </article>
   );

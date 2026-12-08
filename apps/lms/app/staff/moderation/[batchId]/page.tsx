@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { closeBatchAction, setSampleAction } from "@/app/staff/assess-actions";
@@ -73,19 +74,19 @@ export default async function BatchPage({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/staff/moderation">Moderation sample</a> › {b.cohortName}
+        <Link href="/staff/moderation">Moderation sample</Link> › {b.cohortName}
       </p>
       <div className={ui.spread}>
         <h1 className={ui.h1} style={{ margin: 0 }}>
           {b.title}
         </h1>
         <span className={ui.row}>
-          <a className={ui.secondary} href={`${path}/report/pdf`}>
+          <Link prefetch={false} download className={ui.secondary} href={`${path}/report/pdf`}>
             Moderation report (PDF)
-          </a>
-          <a className={ui.secondary} href={`${path}/report/csv`}>
+          </Link>
+          <Link prefetch={false} download className={ui.secondary} href={`${path}/report/csv`}>
             CSV
-          </a>
+          </Link>
         </span>
       </div>
 
@@ -153,14 +154,14 @@ export default async function BatchPage({
 
       <nav className={ui.chips} aria-label="Filter">
         {FILTERS.map((f) => (
-          <a
+          <Link
             key={f.key}
             href={f.key === "all" ? path : `${path}?filter=${f.key}`}
             className={`${ui.chip} ${f.key === filter ? ui.chipActive : ""}`}
             aria-current={f.key === filter ? "true" : undefined}
           >
             {f.label}
-          </a>
+          </Link>
         ))}
       </nav>
 
@@ -224,9 +225,9 @@ export default async function BatchPage({
                         {SAMPLE_STATE_LABEL[r.state]}
                       </td>
                       <td>
-                        <a href={`${path}/item/${r.targetId}`} aria-label={`Open ${r.learnerName}`}>
+                        <Link href={`${path}/item/${r.targetId}`} aria-label={`Open ${r.learnerName}`}>
                           {r.sample && open ? "Moderate →" : "View →"}
-                        </a>
+                        </Link>
                       </td>
                     </tr>
                   );

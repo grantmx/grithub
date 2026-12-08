@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { scheduleSessionAction } from "@/app/staff/comms-actions";
 import { Icon } from "@/components/Icon";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Live sessions" };
 export const dynamic = "force-dynamic";
@@ -55,9 +57,9 @@ export default async function SessionsPage({
             list.map((r) => (
               <tr key={r.id}>
                 <td>
-                  <a href={`/staff/sessions/${r.id}`}>{r.title}</a>
+                  <Link href={`/staff/sessions/${r.id}`}>{r.title}</Link>
                   {r.moduleCode ? (
-                    <span className={styles.meta}> · {r.moduleCode}</span>
+                    <span className={styles.meta}> · {moduleName(r.moduleCode)}</span>
                   ) : null}
                 </td>
                 <td>{r.cohortName}</td>
@@ -144,7 +146,7 @@ export default async function SessionsPage({
                 <option value="">Whole programme</option>
                 {opts.modules.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.code}: {m.title}
+                    {moduleHeading(m.code, m.title)}
                   </option>
                 ))}
               </select>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { decisionAction, marksAction } from "@/app/staff/assess-actions";
@@ -54,7 +55,7 @@ export default async function MarkingPage({
     <div className={ui.stack}>
       <KeyNav prev={prevHref} next={nextHref} />
       <p className={ui.hint}>
-        <a href="/staff/marking">Marking queue</a> › {v.learner.name} ·{" "}
+        <Link href="/staff/marking">Marking queue</Link> › {v.learner.name} ·{" "}
         {v.blueprint.title} · attempt {v.attempt.attemptNo}
       </p>
       <div className={ui.spread}>
@@ -62,8 +63,8 @@ export default async function MarkingPage({
           {v.learner.name}
         </h1>
         <span className={ui.row}>
-          <a href={`/staff/attempts/${attemptId}`}>Replay</a>
-          <a href={`/staff/attempts/${attemptId}/pdf`}>Download PDF</a>
+          <Link href={`/staff/attempts/${attemptId}`}>Replay</Link>
+          <Link prefetch={false} download href={`/staff/attempts/${attemptId}/pdf`}>Download PDF</Link>
         </span>
       </div>
       {sp.done && DONE[sp.done] ? (
@@ -323,8 +324,8 @@ export default async function MarkingPage({
         </div>
       </div>
       <nav className={styles.pager} aria-label="Queue">
-        {prevHref ? <a href={prevHref}>← Previous in queue (k)</a> : <span />}
-        {nextHref ? <a href={nextHref}>Next in queue (j) →</a> : <span />}
+        {prevHref ? <Link href={prevHref}>← Previous in queue (k)</Link> : <span />}
+        {nextHref ? <Link href={nextHref}>Next in queue (j) →</Link> : <span />}
       </nav>
     </div>
   );

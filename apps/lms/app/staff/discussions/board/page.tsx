@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createThreadAction } from "@/app/staff/comms-actions";
@@ -9,6 +10,7 @@ import { CommsError } from "@/lib/server/comms";
 import { listBoardThreads } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Discussion board" };
 export const dynamic = "force-dynamic";
@@ -39,11 +41,11 @@ export default async function BoardPage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href={`/staff/discussions?cohort=${sp.cohort}`}>Discussions</a> ›{" "}
+        <Link href={`/staff/discussions?cohort=${sp.cohort}`}>Discussions</Link> ›{" "}
         {data.module.cohortName}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
-        {data.module.code}: {data.module.title}
+        {moduleHeading(data.module.code, data.module.title)}
       </h1>
       <StatusBanner done={sp.done} error={sp.error} messages={{}} />
 
@@ -76,7 +78,7 @@ export default async function BoardPage({
                         <Icon name="pin" size={14} /> Pinned
                       </span>
                     ) : null}
-                    <a href={`/staff/discussions/thread/${t.id}`}>{t.title}</a>
+                    <Link href={`/staff/discussions/thread/${t.id}`}>{t.title}</Link>
                   </td>
                   <td>{t.author}</td>
                   <td>{t.replies}</td>

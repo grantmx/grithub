@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import styles from "@/components/comms/staff.module.css";
 import ui from "@/components/ui.module.css";
@@ -24,7 +25,7 @@ export default async function CommunicationLogPage() {
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href="/staff/evidence">Evidence</a> › Communication log
+        <Link href="/staff/evidence">Evidence</Link> › Communication log
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Communication log

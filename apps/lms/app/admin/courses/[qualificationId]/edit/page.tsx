@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ui from "@/components/ui.module.css";
@@ -51,15 +52,15 @@ export default async function EditCoursePage({
   return (
     <div className={ui.stack} style={{ maxWidth: "96rem" }}>
       <p>
-        <a href="/admin/courses">← Courses</a>
+        <Link href="/admin/courses">← Courses</Link>
       </p>
       <div>
         <div className={ui.row} style={{ justifyContent: "space-between", alignItems: "center" }}>
           <h1 className={ui.h1}>{course.title}</h1>
           {/* Course preview (design.md §14, 2026-12-06). */}
-          <a href={`/preview/${course.id}`} className={ui.secondary}>
+          <Link href={`/preview/${course.id}`} className={ui.secondary}>
             Preview as learner
-          </a>
+          </Link>
         </div>
         <p className={ui.hint}>
           {course.archived
@@ -67,9 +68,9 @@ export default async function EditCoursePage({
             : COURSE_STATUS[course.status]}
           {" · "}
           {seesLearners ? (
-            <a href={`/admin/courses/${course.id}`}>
+            <Link href={`/admin/courses/${course.id}`}>
               {course.interested} interested
-            </a>
+            </Link>
           ) : (
             `${course.interested} interested`
           )}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { enrolAction } from "@/app/(learn)/enrol-actions";
 import { assessmentText, courseFacts } from "@/lib/courseFacts";
@@ -43,7 +44,7 @@ export function CoursePageView({
       <header className={styles.head}>
         {learnCrumb ? (
           <p className={styles.crumb}>
-            <a href="/learn">Learn</a> <span aria-hidden="true">›</span> {c.title}
+            <Link href="/learn">Learn</Link> <span aria-hidden="true">›</span> {c.title}
           </p>
         ) : null}
         {!c.listed ? (
@@ -85,12 +86,12 @@ export function CoursePageView({
           </dl>
           <EnrolAction c={c} />
           {syllabus ? (
-            <a href={syllabus.href} className={styles.download} download>
+            <Link prefetch={false} href={syllabus.href} className={styles.download} download>
               <Icon name="download" />
               <span>
                 Download syllabus <span className={styles.meta}>({syllabus.label})</span>
               </span>
-            </a>
+            </Link>
           ) : null}
         </div>
       </aside>
@@ -178,11 +179,11 @@ function QuestionsValue({ value }: { value: string }) {
   const [email, phone] = value.split(" · ");
   return (
     <>
-      <a href={`mailto:${email}`}>{email}</a>
+      <Link href={`mailto:${email}`}>{email}</Link>
       {phone ? (
         <>
           <br />
-          <a href={`tel:${phone!.replace(/[^\d+]/g, "")}`}>{phone}</a>
+          <Link href={`tel:${phone!.replace(/[^\d+]/g, "")}`}>{phone}</Link>
         </>
       ) : null}
     </>
@@ -194,9 +195,9 @@ function EnrolAction({ c }: { c: PublicCourse }) {
   const back = encodeURIComponent(coursePath(c.id));
   if (c.viewer.enrolled) {
     return (
-      <a href={`/learn/${c.id}`} className={`${learn.button} ${styles.wide}`}>
+      <Link href={`/learn/${c.id}`} className={`${learn.button} ${styles.wide}`}>
         Go to course
-      </a>
+      </Link>
     );
   }
   const offer = courseOffer(c);
@@ -211,11 +212,11 @@ function EnrolAction({ c }: { c: PublicCourse }) {
       </form>
     ) : (
       <div className={styles.action}>
-        <a href={`/signup?next=${back}`} className={`${learn.button} ${styles.wide}`}>
+        <Link href={`/signup?next=${back}`} className={`${learn.button} ${styles.wide}`}>
           Sign up to enrol
-        </a>
+        </Link>
         <p className={styles.actionNote}>
-          Free · Already have an account? <a href={`/signin?next=${back}`}>Sign in</a>
+          Free · Already have an account? <Link href={`/signin?next=${back}`}>Sign in</Link>
         </p>
       </div>
     );
@@ -225,9 +226,9 @@ function EnrolAction({ c }: { c: PublicCourse }) {
     <div className={styles.action}>
       {offer === "closed" ? <p className={styles.actionNote}>Enrolment opens soon</p> : null}
       {!c.viewer.signedIn ? (
-        <a href={`/signin?next=${back}`} className={`${learn.secondary} ${styles.wide}`}>
+        <Link href={`/signin?next=${back}`} className={`${learn.secondary} ${styles.wide}`}>
           Sign in to register interest
-        </a>
+        </Link>
       ) : c.viewer.interested ? (
         <form action={courseInterestAction} className={styles.interested}>
           <input type="hidden" name="qualificationId" value={c.id} />

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -43,9 +44,9 @@ export default async function CertificatePage({ params }: { params: Promise<{ nu
           {c.version > 1 ? " · corrected" : ""}
         </p>
         <p>
-          <a href={certificatePdfPath(c.number)} className={styles.button} download>
+          <Link prefetch={false} href={certificatePdfPath(c.number)} className={styles.button} download>
             Download certificate (PDF)
-          </a>
+          </Link>
         </p>
         {c.mine ? <p className={styles.muted}>We&apos;ve also emailed you a link to this page.</p> : null}
         <p>
@@ -56,9 +57,9 @@ export default async function CertificatePage({ params }: { params: Promise<{ nu
           the course and the date, never your ID number.
         </p>
         <p>
-          <a href="/learn" className={styles.textLink}>
+          <Link href="/learn" className={styles.textLink}>
             Browse more short courses <span aria-hidden="true">›</span>
-          </a>
+          </Link>
         </p>
       </section>
     </div>

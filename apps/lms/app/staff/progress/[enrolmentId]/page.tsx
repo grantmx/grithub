@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import styles from "@/components/learn/learn.module.css";
@@ -7,6 +8,7 @@ import { requirePage } from "@/lib/server/page";
 import { learnerReport } from "@/lib/server/reports";
 import { ReissueForm } from "@/app/admin/certificates/CertificateForms";
 import { PrintButton } from "./PrintButton";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Progress report" };
 
@@ -32,15 +34,15 @@ export default async function LearnerReportPage({
   return (
     <div className={styles.report}>
       <div className={`${ui.row} ${styles.noPrint}`}>
-        <a href="/staff/progress">← Learner progress</a>
+        <Link href="/staff/progress">← Learner progress</Link>
         <PrintButton />
-        <a
+        <Link prefetch={false}
           className={ui.secondary}
           href={`/staff/progress/${enrolmentId}/csv`}
           download
         >
           Download CSV
-        </a>
+        </Link>
       </div>
       <h1 className={ui.h1}>Progress report: {report.learnerName}</h1>
       <p className={ui.muted}>
@@ -64,7 +66,7 @@ export default async function LearnerReportPage({
         <tbody>
           {report.rows.map((r) => (
             <tr key={`${r.moduleCode}-${r.sectionNo}`}>
-              <td>{r.moduleCode}</td>
+              <td>{moduleName(r.moduleCode)}</td>
               <td>
                 {r.sectionNo}. {r.sectionTitle}
               </td>
@@ -123,9 +125,9 @@ export default async function LearnerReportPage({
               </p>
               {actor.roles.has("sdp_admin") ? (
                 <div className={`${ui.row} ${styles.noPrint}`}>
-                  <a className={ui.secondary} href={`/certificates/${report.finalExam.certificate.number}/pdf`} download>
+                  <Link prefetch={false} className={ui.secondary} href={`/certificates/${report.finalExam.certificate.number}/pdf`} download>
                     Download PDF
-                  </a>
+                  </Link>
                   <ReissueForm
                     certificateId={report.finalExam.certificate.id}
                     name={report.finalExam.certificate.nameOnCertificate}

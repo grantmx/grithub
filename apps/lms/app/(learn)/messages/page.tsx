@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/learner.module.css";
@@ -51,9 +52,9 @@ export default async function MessagesPage({
             Announcements
           </h2>
           {announcements.length > 0 ? (
-            <a href="/messages/announcements" className={styles.actionLink}>
+            <Link href="/messages/announcements" className={styles.actionLink}>
               See all <span aria-hidden="true">›</span>
-            </a>
+            </Link>
           ) : null}
         </div>
         {announcements.length === 0 ? (
@@ -62,7 +63,7 @@ export default async function MessagesPage({
           <ul className={styles.items}>
             {announcements.map((a) => (
               <li key={a.id} className={styles.item}>
-                <a
+                <Link
                   href={`/messages/announcements/${a.id}`}
                   className={styles.itemLink}
                 >
@@ -90,7 +91,7 @@ export default async function MessagesPage({
                   <span className={styles.time}>
                     {a.publishedAt ? fmtDateTime(a.publishedAt) : ""}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -102,9 +103,9 @@ export default async function MessagesPage({
           <h2 id="conv" className={styles.sectionTitle}>
             Conversations
           </h2>
-          <a href="/messages/new" className={learn.secondary}>
+          <Link href="/messages/new" className={learn.secondary}>
             <Icon name="send" /> New message
-          </a>
+          </Link>
         </div>
         {conversations.length === 0 ? (
           <p className={styles.empty}>
@@ -114,7 +115,7 @@ export default async function MessagesPage({
           <ul className={styles.items}>
             {conversations.map((c) => (
               <li key={c.id} className={styles.item}>
-                <a href={`/messages/c/${c.id}`} className={styles.itemLink}>
+                <Link href={`/messages/c/${c.id}`} className={styles.itemLink}>
                   {c.unread ? (
                     <span className={styles.dot} aria-hidden="true" />
                   ) : (
@@ -137,7 +138,7 @@ export default async function MessagesPage({
                   <span className={styles.time}>
                     {fmtDateTime(c.lastMessageAt)}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -149,9 +150,9 @@ export default async function MessagesPage({
           <h2 id="help" className={styles.sectionTitle}>
             Help
           </h2>
-          <a href="/messages/help/new" className={learn.secondary}>
+          <Link href="/messages/help/new" className={learn.secondary}>
             <Icon name="help" /> Ask for help
-          </a>
+          </Link>
         </div>
         {tickets.length === 0 ? (
           <p className={styles.empty}>
@@ -166,7 +167,7 @@ export default async function MessagesPage({
                 (tk.status === "open" || tk.status === "in_progress");
               return (
                 <li key={tk.id} className={styles.item}>
-                  <a
+                  <Link
                     href={`/messages/help/${tk.id}`}
                     className={styles.itemLink}
                   >
@@ -200,7 +201,7 @@ export default async function MessagesPage({
                     <span className={styles.time}>
                       {fmtDateTime(tk.lastActivityAt)}
                     </span>
-                  </a>
+                  </Link>
                 </li>
               );
             })}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { replyAction } from "@/app/(learn)/comms-actions";
@@ -13,6 +14,7 @@ import { CommsError } from "@/lib/server/comms";
 import { type ThreadPost, getThread } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Discussion" };
 
@@ -126,19 +128,19 @@ export default async function ThreadPage({
         art="learn"
         crumb={
           <>
-            <a
+            <Link
               href={`/learn/${thread.qualificationId}`}
               className={learn.textLink}
             >
               Programme
-            </a>{" "}
+            </Link>{" "}
             ›{" "}
-            <a
+            <Link
               href={`/learn/discuss/${thread.moduleId}`}
               className={learn.textLink}
             >
-              {thread.moduleCode} discussion
-            </a>
+              {moduleName(thread.moduleCode)} discussion
+            </Link>
           </>
         }
         title={thread.title}

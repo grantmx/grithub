@@ -1,6 +1,8 @@
+import Link from "next/link";
 import type { AssessmentListItem } from "@/lib/server/assessments";
 import { Icon } from "../Icon";
 import styles from "../learn/learn.module.css";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", {
   weekday: "short",
@@ -55,9 +57,9 @@ export function AssessmentsBlock({ items }: { items: AssessmentListItem[] }) {
                 <span className={a.state === "done" ? styles.stateDone : undefined}>
                   <Icon name={icon} />
                 </span>
-                <a href={href} className={styles.textLink}>
-                  {a.moduleCode} {a.title}
-                </a>
+                <Link href={href} className={styles.textLink}>
+                  {moduleHeading(a.moduleCode, a.title)}
+                </Link>
               </span>
               <span className={styles.hint}>
                 {statusLine(a)}

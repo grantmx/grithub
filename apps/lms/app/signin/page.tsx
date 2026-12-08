@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
 import ui from "@/components/ui.module.css";
@@ -31,10 +32,10 @@ export default async function SignInPage({
         initialError={error ? LINK_ERRORS[error] : undefined}
       />
       <p className={ui.hint}>
-        New here? <a href="/signup">Create an account</a>
+        New here? <Link href="/signup">Create an account</Link>
       </p>
       <p className={ui.hint}>
-        <a href="/signin/help">Lost access? Get help ›</a>
+        <Link href="/signin/help">Lost access? Get help ›</Link>
       </p>
     </AuthPage>
   );

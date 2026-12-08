@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { startConversationAction } from "@/app/(learn)/comms-actions";
 import { Icon } from "@/components/Icon";
@@ -35,9 +36,9 @@ export default async function NewMessagePage({
         art="messages"
         crumb={
           <>
-            <a href="/messages" className={learn.textLink}>
+            <Link href="/messages" className={learn.textLink}>
               Messages
-            </a>{" "}
+            </Link>{" "}
             › New message
           </>
         }
@@ -51,9 +52,9 @@ export default async function NewMessagePage({
         <p className={styles.empty}>
           There&apos;s nobody to message yet. Once you&apos;re in a cohort with
           a facilitator, you can write to them here. If you need help now,{" "}
-          <a href="/messages/help/new" className={learn.textLink}>
+          <Link href="/messages/help/new" className={learn.textLink}>
             ask for help
-          </a>
+          </Link>
           .
         </p>
       ) : (

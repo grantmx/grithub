@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import {
@@ -57,9 +58,9 @@ export default async function CoursesPage() {
               courses: t.courses,
             }))}
           />
-          <a href="/staff/content-import" className={ui.button}>
+          <Link href="/staff/content-import" className={ui.button}>
             Import a course
-          </a>
+          </Link>
         </div>
       </div>
       <p className={ui.hint}>
@@ -122,7 +123,7 @@ function CourseTable({
           {courses.map((c) => (
             <tr key={c.id}>
               <td>
-                <a href={`/admin/courses/${c.id}/edit`}>{c.title}</a>
+                <Link href={`/admin/courses/${c.id}/edit`}>{c.title}</Link>
               </td>
               <td>{c.kind === "short_course" ? "Short course" : c.nqfLevel}</td>
               <td>
@@ -130,26 +131,26 @@ function CourseTable({
               </td>
               <td>
                 {seesLearners ? (
-                  <a href={`/admin/courses/${c.id}`}>{c.interested}</a>
+                  <Link href={`/admin/courses/${c.id}`}>{c.interested}</Link>
                 ) : (
                   c.interested
                 )}
               </td>
               <td>
                 <div className={styles.actions}>
-                  <a
+                  <Link
                     href={`/admin/courses/${c.id}/edit`}
                     aria-label={`Edit ${c.title}`}
                   >
                     Edit
-                  </a>
+                  </Link>
                   {/* Course preview (design.md §14, 2026-12-06). */}
-                  <a
+                  <Link
                     href={`/preview/${c.id}`}
                     aria-label={`Preview ${c.title} as a learner`}
                   >
                     Preview as learner
-                  </a>
+                  </Link>
                   {!c.archived && c.status === "active" ? (
                     <UnpublishCourseForm courseId={c.id} title={c.title} />
                   ) : null}

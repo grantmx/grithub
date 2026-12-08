@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { coverageReport } from "@/lib/server/analytics";
@@ -29,7 +30,7 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
   return (
     <>
       <p className={ui.hint}>
-        <a href="/admin/assessments">Assessments</a>
+        <Link href="/admin/assessments">Assessments</Link>
       </p>
       <h1 className={ui.h1}>Coverage report</h1>
       {options.length === 0 ? <p className={ui.muted}>No assessments have been scheduled yet.</p> : null}
@@ -38,14 +39,14 @@ export default async function CoveragePage({ searchParams }: { searchParams: Pro
           {options.map((o) => {
             const active = chosen && o.blueprintId === chosen.blueprintId && o.cohortId === chosen.cohortId;
             return (
-              <a
+              <Link
                 key={`${o.blueprintId}:${o.cohortId}`}
                 href={`/admin/assessments/coverage?blueprint=${o.blueprintId}&cohort=${o.cohortId}`}
                 className={active ? ui.chipActive : ui.chip}
                 aria-current={active ? "true" : undefined}
               >
                 {o.title} · {o.cohortName}
-              </a>
+              </Link>
             );
           })}
         </nav>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { savePreferencesAction } from "@/app/(learn)/actions";
 import { signOut } from "@/app/account/actions";
 import type { Preferences } from "@/lib/server/preferences";
@@ -139,7 +140,7 @@ export function AppShell({
 
   const bar = (
     <>
-      <a
+      <Link
         href={home}
         aria-label={labels.home}
         className={styles.barLogo}
@@ -147,16 +148,16 @@ export function AppShell({
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
         <img className={styles.logo} src={logo} alt="" width={250} />{" "}
         <span>{labels.bar}</span>
-      </a>
+      </Link>
       {/* Search goes here later (design.md §14, 2026-11-14). */}
       <div className={styles.barCenter} />
-      <a href="/notifications" className={styles.iconButton}>
+      <Link href="/notifications" className={styles.iconButton}>
         <span className={styles.iconWrap}>
           <Icon name="notifications" size={24} />
           {dot}
         </span>
         <span className={styles.srOnly}>{unreadLabel}</span>
-      </a>
+      </Link>
       <HeaderMenu label="Display" summary={<Icon name="textSize" size={24} />}>
         <TextSizeControl current={prefs.textSize} />
       </HeaderMenu>
@@ -173,10 +174,10 @@ export function AppShell({
           </li>
           {menuLinks.map((l) => (
             <li key={l.href}>
-              <a href={l.href} className={styles.menuItem}>
+              <Link href={l.href} className={styles.menuItem}>
                 <Icon name={l.icon} size={20} />
                 {l.label}
-              </a>
+              </Link>
             </li>
           ))}
           <li>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { beginAttemptAction } from "@/app/(learn)/assess-actions";
@@ -10,6 +11,7 @@ import { LearningError } from "@/lib/server/learning";
 import { identityFor } from "@/lib/server/learnerIdentity";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Assessment" };
 
@@ -62,18 +64,18 @@ export default async function StartPage({
         art="programme"
         crumb={
           <>
-            <a
+            <Link
               href={`/learn/${info.qualificationId}`}
               className={styles.textLink}
             >
               Programme
-            </a>{" "}
+            </Link>{" "}
             › {info.kind === "final" ? "Final exam" : "Assessments"}
           </>
         }
         title={
           <>
-            {info.moduleCode} {info.title}
+            {moduleHeading(info.moduleCode, info.title)}
           </>
         }
         // TODO(copy): byline to be supplied by GRIT Hub (design.md §13).
@@ -116,9 +118,9 @@ export default async function StartPage({
               {identity ? (
                 <>
                   : it will read <strong>{identity.fullName}</strong>.{" "}
-                  <a href="/profile#certificates" className={styles.textLink}>
+                  <Link href="/profile#certificates" className={styles.textLink}>
                     Change it
-                  </a>
+                  </Link>
                 </>
               ) : (
                 "."

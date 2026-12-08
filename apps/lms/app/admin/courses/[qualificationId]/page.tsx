@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ui from "@/components/ui.module.css";
@@ -34,7 +35,7 @@ export default async function InterestedLearnersPage({
   return (
     <>
       <p>
-        <a href="/admin/courses">← Courses</a>
+        <Link href="/admin/courses">← Courses</Link>
       </p>
       <h1 className={ui.h1}>Interested in {course.title}</h1>
       {learners.length === 0 ? (
@@ -52,7 +53,7 @@ export default async function InterestedLearnersPage({
               {learners.map((l) => (
                 <tr key={l.userId}>
                   <td>
-                    <a href={`/admin/people/${l.userId}/profile`}>{l.name}</a>
+                    <Link href={`/admin/people/${l.userId}/profile`}>{l.name}</Link>
                   </td>
                   <td>{dateFmt.format(l.registeredAt)}</td>
                 </tr>

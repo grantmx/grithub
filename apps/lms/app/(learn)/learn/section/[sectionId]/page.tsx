@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { completeSectionAction } from "@/app/(learn)/actions";
@@ -78,23 +79,23 @@ export default async function SectionPage({
           titleId="section-title"
           crumb={
             <>
-              <a
+              <Link
                 href={`/learn/${page.qualification.id}`}
                 className={styles.textLink}
               >
                 {page.module.title}
-              </a>{" "}
+              </Link>{" "}
               › Section {page.position.index} of {page.position.total}
             </>
           }
           title={page.section.title}
           actions={
-            <a
+            <Link
               href={`/learn/discuss/${page.module.id}`}
               className={styles.textLink}
             >
               Discuss this module <span aria-hidden="true">›</span>
-            </a>
+            </Link>
           }
         />
 
@@ -137,19 +138,19 @@ export default async function SectionPage({
               </form>
             )}
             {page.nextId ? (
-              <a
+              <Link
                 className={styles.button}
                 href={`/learn/section/${page.nextId}`}
               >
                 Go to next item <Icon name="next" />
-              </a>
+              </Link>
             ) : (
-              <a
+              <Link
                 className={styles.button}
                 href={`/learn/${page.qualification.id}`}
               >
                 Back to programme
-              </a>
+              </Link>
             )}
           </div>
         </div>

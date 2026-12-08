@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { ModerationNote } from "@/components/assess/ModerationNote";
 import styles from "@/components/assess/staff.module.css";
@@ -50,7 +51,7 @@ export default async function ModerationFeedbackPage({ searchParams }: { searchP
                 {r.unseen ? <span className={ui.statusWarn}>● New · </span> : null}
                 {r.learnerName} · {r.title}
               </strong>
-              <a href={r.href}>Open decision →</a>
+              <Link href={r.href}>Open decision →</Link>
             </div>
             <div className={ui.hint}>
               {r.cohortName} · your decision: {r.decisionOutcome === "competent" ? "Competent" : "Not yet competent"}

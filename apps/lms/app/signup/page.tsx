@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
 import ui from "@/components/ui.module.css";
@@ -20,7 +21,7 @@ export default function SignupPage() {
       </p>
       <SignupForm />
       <p className={ui.hint}>
-        Already have an account? <a href="/signin">Sign in</a>
+        Already have an account? <Link href="/signin">Sign in</Link>
       </p>
     </AuthPage>
   );

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -18,6 +19,7 @@ import { LearningError } from "@/lib/server/learning";
 import { requirePage } from "@/lib/server/page";
 import { getBriefPage, PracticalError } from "@/lib/server/practical";
 import { SubmitButton } from "@/components/SubmitButton";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Practical task" };
 export const dynamic = "force-dynamic";
@@ -75,10 +77,10 @@ export default async function BriefPage({
         art="practical"
         crumb={
           <>
-            <a href={`/learn/${b.qualificationId}`} className={styles.textLink}>
+            <Link href={`/learn/${b.qualificationId}`} className={styles.textLink}>
               Programme
-            </a>{" "}
-            › {b.moduleCode}
+            </Link>{" "}
+            › {moduleName(b.moduleCode)}
           </>
         }
         title={b.title}
@@ -177,14 +179,14 @@ export default async function BriefPage({
                   className={styles.listItem}
                   style={{ justifyContent: "space-between", flexWrap: "wrap" }}
                 >
-                  <a
+                  <Link prefetch={false}
                     href={`/evidence/${e.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.textLink}
                   >
                     {e.kind === "file" ? e.fileName : e.linkUrl}
-                  </a>
+                  </Link>
                   <span className={styles.hint}>
                     {e.kind === "file"
                       ? `${size(e.sizeBytes)} · ✓ uploaded`

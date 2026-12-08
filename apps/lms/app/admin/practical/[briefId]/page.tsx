@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -11,6 +12,7 @@ import { requirePage } from "@/lib/server/page";
 import { PracticalError } from "@/lib/server/practical";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Practical task" };
 
@@ -61,7 +63,7 @@ export default async function BriefAdminPage({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/admin/practical">Practical tasks</a> › {mod.code}
+        <Link href="/admin/practical">Practical tasks</Link> › {moduleName(mod.code)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {brief.title}

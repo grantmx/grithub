@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { Icon } from "@/components/Icon";
@@ -26,6 +27,7 @@ import { requirePage } from "@/lib/server/page";
 import hero from "public/assets/group-students-watching-online-webinar.png";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName } from "@/lib/moduleLabel";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", {
   weekday: "short",
@@ -166,7 +168,7 @@ export default async function HomePage({
       {actor.activePasskeys === 0 ? (
         <Alert tone="info">
           Sign in faster next time:{" "}
-          <a href="/account/passkeys">add a passkey</a>.
+          <Link href="/account/passkeys">add a passkey</Link>.
         </Alert>
       ) : null}
 
@@ -184,7 +186,7 @@ export default async function HomePage({
           <ul className={home.tabList}>
             {TABS.map((t) => (
               <li key={t.id}>
-                <a
+                <Link
                   href={`/?tab=${t.id}#your-learning`}
                   className={home.tab}
                   aria-current={t.id === tab ? "true" : undefined}
@@ -196,7 +198,7 @@ export default async function HomePage({
                       <span className={ui.srOnly}> items</span>
                     </span>
                   ) : null}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -222,12 +224,12 @@ export default async function HomePage({
                     key={p.enrolmentId}
                     icon="learn"
                     title={
-                      <a
+                      <Link
                         href={`/learn/${p.qualificationId}`}
                         className={styles.textLink}
                       >
                         {p.qualificationTitle}
-                      </a>
+                      </Link>
                     }
                     meta={
                       <>
@@ -252,10 +254,10 @@ export default async function HomePage({
                     }
                     action={
                       p.continueTo ? (
-                        <a className={home.pill} href={href}>
+                        <Link className={home.pill} href={href}>
                           {p.status === "not_started" ? "Start" : "Continue"}
                           <Icon name="next" />
-                        </a>
+                        </Link>
                       ) : null
                     }
                   />
@@ -321,7 +323,7 @@ export default async function HomePage({
                   meta={
                     <>
                       <p className={home.rowMeta}>
-                        {a.programme} · {a.moduleCode}
+                        {a.programme} · {moduleName(a.moduleCode)}
                       </p>
                       {a.outcome ? (
                         <p
@@ -345,13 +347,13 @@ export default async function HomePage({
                   }
                   action={
                     a.latestAttemptId ? (
-                      <a
+                      <Link
                         className={home.pill}
                         href={`/learn/attempt/${a.latestAttemptId}/result`}
                       >
                         View
                         <span className={ui.srOnly}> result: {a.title}</span>
-                      </a>
+                      </Link>
                     ) : null
                   }
                 />
@@ -376,10 +378,10 @@ export default async function HomePage({
                     </p>
                   }
                   action={
-                    <a className={home.pill} href={`/sessions/${s.id}`}>
+                    <Link className={home.pill} href={`/sessions/${s.id}`}>
                       Details
                       <span className={ui.srOnly}>: {s.title}</span>
-                    </a>
+                    </Link>
                   }
                 />
               ))}
@@ -401,7 +403,7 @@ export default async function HomePage({
                   icon="messages"
                   title={`Announcement: ${upcoming.latestAnnouncement.title}`}
                   action={
-                    <a
+                    <Link
                       className={home.pill}
                       href={`/messages/announcements/${upcoming.latestAnnouncement.id}`}
                     >
@@ -409,7 +411,7 @@ export default async function HomePage({
                       <span className={ui.srOnly}>
                         : {upcoming.latestAnnouncement.title}
                       </span>
-                    </a>
+                    </Link>
                   }
                 />
               ) : null}
@@ -419,9 +421,9 @@ export default async function HomePage({
 
         {tab === "in-progress" || tab === "interested" ? (
           <div className={home.tabFoot}>
-            <a href="/learn" className={home.pill}>
+            <Link href="/learn" className={home.pill}>
               Go to Learn
-            </a>
+            </Link>
           </div>
         ) : null}
       </section>
@@ -432,9 +434,9 @@ export default async function HomePage({
             <h2 id="featured" className={page.panelTitle}>
               Featured courses
             </h2>
-            <a href="/learn#browse" className={styles.textLink}>
+            <Link href="/learn#browse" className={styles.textLink}>
               See all courses
-            </a>
+            </Link>
           </div>
           <div className={home.featured}>
             {featured.map((c) => (

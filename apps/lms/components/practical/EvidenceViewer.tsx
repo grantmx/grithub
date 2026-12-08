@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { INLINE_IMAGE_TYPES } from "@/lib/evidenceRules";
 import type { PracticalReplay } from "@/lib/server/practicalMarking";
 import styles from "../assess/staff.module.css";
@@ -28,9 +29,9 @@ export function EvidenceViewer({ evidence }: { evidence: PracticalReplay["eviden
               <>
                 <p className={styles.stem}>
                   🔗{" "}
-                  <a href={`/evidence/${e.id}`} target="_blank" rel="noopener noreferrer">
+                  <Link prefetch={false} href={`/evidence/${e.id}`} target="_blank" rel="noopener noreferrer">
                     {e.linkUrl}
-                  </a>
+                  </Link>
                 </p>
                 <p>
                   {e.linkHost} · added {dateFmt.format(e.createdAt)}
@@ -51,9 +52,9 @@ export function EvidenceViewer({ evidence }: { evidence: PracticalReplay["eviden
                 ) : null}
                 <p>
                   {e.openable ? (
-                    <a href={`/evidence/${e.id}`} target="_blank" rel="noopener noreferrer">
+                    <Link prefetch={false} href={`/evidence/${e.id}`} target="_blank" rel="noopener noreferrer">
                       Open ↗
-                    </a>
+                    </Link>
                   ) : (
                     "Can't be opened yet"
                   )}{" "}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { submitAttemptAction } from "@/app/(learn)/assess-actions";
@@ -67,7 +68,7 @@ export default async function ReviewPage({
         <ol className={styles.reviewList}>
           {view.nav.map((n) => (
             <li key={n.position}>
-              <a
+              <Link
                 href={`/learn/attempt/${attemptId}?q=${n.position}`}
                 className={styles.reviewRow}
               >
@@ -76,7 +77,7 @@ export default async function ReviewPage({
                   {n.flagged ? "⚑ Flagged · " : ""}
                   {n.answered ? "✓ Answered" : "○ Not answered"}
                 </span>
-              </a>
+              </Link>
             </li>
           ))}
         </ol>

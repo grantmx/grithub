@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { listAssessmentDays } from "@/lib/server/register";
@@ -36,7 +37,7 @@ export default async function AssessmentDaysPage() {
               days.map((d) => (
                 <tr key={d.id}>
                   <td>
-                    <a href={`/staff/assessment-days/${d.id}`}>{dateFmt.format(new Date(`${d.heldOn}T12:00:00Z`))}</a>
+                    <Link href={`/staff/assessment-days/${d.id}`}>{dateFmt.format(new Date(`${d.heldOn}T12:00:00Z`))}</Link>
                   </td>
                   <td>{d.cohortName}</td>
                   <td>{d.venue}</td>

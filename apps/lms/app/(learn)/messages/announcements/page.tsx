@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/learner.module.css";
@@ -20,9 +21,9 @@ export default async function AnnouncementsPage() {
         art="messages"
         crumb={
           <>
-            <a href="/messages" className={learn.textLink}>
+            <Link href="/messages" className={learn.textLink}>
               Messages
-            </a>{" "}
+            </Link>{" "}
             › Announcements
           </>
         }
@@ -40,7 +41,7 @@ export default async function AnnouncementsPage() {
           <ul className={styles.items}>
             {items.map((a) => (
               <li key={a.id} className={styles.item}>
-                <a
+                <Link
                   href={`/messages/announcements/${a.id}`}
                   className={styles.itemLink}
                 >
@@ -68,7 +69,7 @@ export default async function AnnouncementsPage() {
                   <span className={styles.time}>
                     {a.publishedAt ? fmtDateTime(a.publishedAt) : ""}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

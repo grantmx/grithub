@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { FinalExamCard as Card } from "@/lib/server/assessments";
 import { Icon } from "../Icon";
 import styles from "../learn/learn.module.css";
@@ -54,9 +55,9 @@ export function FinalExamCard({ exam }: { exam: Card }) {
       ) : null}
       {action ? (
         <p>
-          <a href={action.href} className={exam.state === "passed" ? styles.secondary : styles.button}>
+          <Link href={action.href} className={exam.state === "passed" ? styles.secondary : styles.button}>
             {action.label}
-          </a>
+          </Link>
         </p>
       ) : null}
     </section>

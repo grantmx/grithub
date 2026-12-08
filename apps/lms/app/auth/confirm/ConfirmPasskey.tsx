@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -71,9 +72,9 @@ export function ConfirmPasskey() {
       >
         {busy ? "Waiting for your passkey…" : "Use my passkey"}
       </SubmitButton>
-      <a href="/" className={ui.textButton}>
+      <Link href="/" className={ui.textButton}>
         Continue without passkey
-      </a>
+      </Link>
     </div>
   );
 }

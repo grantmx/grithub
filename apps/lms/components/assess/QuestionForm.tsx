@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { autosaveAction, saveAndGoAction } from "@/app/(learn)/assess-actions";
 import type { LearnerOption } from "@/lib/server/assessments";
 import { Icon } from "../Icon";
@@ -40,6 +41,7 @@ export function QuestionForm({
   flagged: boolean;
   disabled: boolean;
 }) {
+  const router = useRouter();
   const [state, setState] = useState<SaveState>("idle");
   const pending = useRef<Answer | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -62,7 +64,7 @@ export function QuestionForm({
           if (pending.current === answer) pending.current = null;
           setState("saved");
         } else if (res.code === "time_up" || res.code === "submitted") {
-          window.location.assign(`/learn/attempt/${attemptId}/result`);
+          router.push(`/learn/attempt/${attemptId}/result`);
         } else if (res.code === "paused") {
           window.location.reload();
         } else {
@@ -80,7 +82,7 @@ export function QuestionForm({
       window.clearTimeout(timer.current);
       window.clearTimeout(textTimer.current);
     };
-  }, [attemptId, position]);
+  }, [attemptId, position, router]);
 
   const queue = (answer: Answer, delay = 0) => {
     pending.current = answer;

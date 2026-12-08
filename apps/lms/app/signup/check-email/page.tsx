@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
 import ui from "@/components/ui.module.css";
@@ -13,9 +14,9 @@ export default function SignupCheckEmailPage() {
         We&apos;ve sent you an email. Use the link in it to finish creating your account, or to sign in if you already
         have one. The link works once.
       </p>
-      <a href="/signin" className={ui.secondary}>
+      <Link href="/signin" className={ui.secondary}>
         Back to sign in
-      </a>
+      </Link>
     </AuthPage>
   );
 }

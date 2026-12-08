@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useDeferredValue, useState } from "react";
 import { type TextEditState, saveTextAction } from "@/app/staff/content-review/actions";
 import ui from "@/components/ui.module.css";
@@ -85,9 +86,9 @@ export function TextEditor({
         <SubmitButton type="submit" className={ui.button} disabled={pending || !changed || issues.length > 0}>
           {pending ? "Saving…" : `Save as version ${version + 1}`}
         </SubmitButton>
-        <a href={back} className={ui.textButton}>
+        <Link href={back} className={ui.textButton}>
           Cancel
-        </a>
+        </Link>
       </div>
       <p className={ui.hint}>The new version needs approval by an assessor and then a moderator before learners see it.</p>
     </form>

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { OutlineModule, SectionState } from "@/lib/server/learning";
 import { Icon } from "../Icon";
 import { OutlineAutoOpen } from "./OutlineAutoOpen";
 import styles from "./learn.module.css";
+import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 const STATE_LABEL: Record<SectionState, string> = {
   complete: "complete",
@@ -43,12 +45,12 @@ export function Outline({
           return (
             <details key={m.id} className={styles.outlineModule} open={current}>
               <summary>
-                {m.code}: {m.title}
+                {moduleHeading(m.code, m.title)}
               </summary>
               <ol className={styles.list}>
                 {m.sections.map((s, i) => (
                   <li key={s.id}>
-                    <a
+                    <Link
                       href={`${basePath}/${s.id}`}
                       className={styles.outlineLink}
                       aria-current={
@@ -77,7 +79,7 @@ export function Outline({
                           ({STATE_LABEL[s.state]})
                         </span>
                       </span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ol>
@@ -88,7 +90,7 @@ export function Outline({
                 aria-valuemin={0}
                 aria-valuemax={m.sections.length}
                 aria-valuenow={m.completed}
-                aria-label={`${m.code}: ${m.completed} of ${m.sections.length} sections complete`}
+                aria-label={`${moduleName(m.code)}: ${m.completed} of ${m.sections.length} sections complete`}
               >
                 <div
                   className={styles.progressFill}

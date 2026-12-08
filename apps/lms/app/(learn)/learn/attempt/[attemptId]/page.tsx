@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AttemptTimer } from "@/components/assess/AttemptTimer";
@@ -95,7 +96,7 @@ export default async function AttemptPage({
           <ol className={styles.navGrid}>
             {view.nav.map((n) => (
               <li key={n.position}>
-                <a
+                <Link
                   href={`/learn/attempt/${attemptId}?q=${n.position}`}
                   className={`${styles.navCell} ${n.answered ? styles.navAnswered : ""}`}
                   aria-current={n.position === q.position ? "step" : undefined}
@@ -105,7 +106,7 @@ export default async function AttemptPage({
                   <span aria-hidden="true">
                     {n.flagged ? "⚑" : n.answered ? "✓" : "○"}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ol>
@@ -114,12 +115,12 @@ export default async function AttemptPage({
             <span>○ not answered</span>
             <span>⚑ flagged</span>
           </p>
-          <a
+          <Link
             href={`/learn/attempt/${attemptId}/review`}
             className={styles.secondary}
           >
             Review &amp; submit
-          </a>
+          </Link>
         </nav>
       </section>
     </div>

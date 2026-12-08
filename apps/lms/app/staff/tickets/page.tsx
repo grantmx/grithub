@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/comms/staff.module.css";
@@ -47,14 +48,14 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
       </p>
       <nav aria-label="Filter tickets" className={ui.chips}>
         {FILTERS.map((f) => (
-          <a
+          <Link
             key={f.value}
             href={`/staff/tickets?filter=${f.value}`}
             className={`${ui.chip} ${f.value === filter ? ui.chipActive : ""}`}
             aria-current={f.value === filter ? "page" : undefined}
           >
             {f.label}
-          </a>
+          </Link>
         ))}
       </nav>
       <div className={ui.tableWrap}>
@@ -86,7 +87,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
                 return (
                   <tr key={r.id}>
                     <td>
-                      <a href={`/staff/tickets/${r.id}`}>{r.subject}</a>
+                      <Link href={`/staff/tickets/${r.id}`}>{r.subject}</Link>
                     </td>
                     <td>{r.learner}</td>
                     <td>{CATEGORY_SHORT[r.category]}</td>

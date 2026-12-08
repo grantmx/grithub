@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SAST, StatusBanner } from "@/components/comms/staff/Shared";
@@ -48,13 +49,13 @@ export default async function EvidenceForm5Page({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href="/staff/evidence">Evidence</a> › Form 5 readiness
+        <Link href="/staff/evidence">Evidence</Link> › Form 5 readiness
       </p>
       <QualificationPicker title="Form 5 readiness" qualifications={quals} selected={qualificationId} />
       <Alert tone="info">
         {isAdmin ? (
           <>
-            Read-only view, as the external evaluator sees it. Edit references on <a href="/admin/form5">Admin → Form 5 readiness</a>.
+            Read-only view, as the external evaluator sees it. Edit references on <Link href="/admin/form5">Admin → Form 5 readiness</Link>.
           </>
         ) : (
           "Read-only evaluator access. Status is worked out from live LMS data each time this page opens."

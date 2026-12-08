@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PaperView } from "@/components/assess/PaperView";
@@ -8,6 +9,7 @@ import { AssessmentError } from "@/lib/server/assessments";
 import { getReplay } from "@/lib/server/marking";
 import { requirePage } from "@/lib/server/page";
 import { Alert } from "@/components/Alert";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Attempt replay" };
 
@@ -37,14 +39,14 @@ export default async function ReplayPage({ params }: { params: Promise<{ attempt
         <h1 className={ui.h1} style={{ margin: 0 }}>
           {r.learner.name} · {r.blueprint.title}
         </h1>
-        <a className={ui.secondary} href={`/staff/attempts/${attemptId}/pdf`}>
+        <Link prefetch={false} download className={ui.secondary} href={`/staff/attempts/${attemptId}/pdf`}>
           Download PDF
-        </a>
+        </Link>
       </div>
       <dl className={styles.kv}>
         <dt>Module</dt>
         <dd>
-          {r.module.code} {r.module.title}
+          {moduleHeading(r.module.code, r.module.title)}
         </dd>
         <dt>Cohort</dt>
         <dd>{r.cohort.name}</dd>

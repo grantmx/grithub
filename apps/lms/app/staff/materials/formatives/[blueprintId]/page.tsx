@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import styles from "@/components/assess/staff.module.css";
@@ -5,6 +6,7 @@ import ui from "@/components/ui.module.css";
 import { AssessmentError } from "@/lib/server/assessments";
 import { getFormativeMaterials } from "@/lib/server/materials";
 import { requirePage } from "@/lib/server/page";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Formative assessment" };
 
@@ -28,7 +30,7 @@ export default async function FormativeMaterialsPage({ params }: { params: Promi
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/staff/materials">Assessment materials</a> › {f.module.code} {f.module.title}
+        <Link href="/staff/materials">Assessment materials</Link> › {moduleHeading(f.module.code, f.module.title)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {bp.title}
@@ -48,7 +50,7 @@ export default async function FormativeMaterialsPage({ params }: { params: Promi
       <ul className={styles.history}>
         {f.rules.map((r) => (
           <li key={r.id}>
-            {r.count} from <a href={`/staff/materials/banks/${r.bankId}`}>{r.bankTitle}</a> <span className={ui.hint}>({r.component})</span>
+            {r.count} from <Link href={`/staff/materials/banks/${r.bankId}`}>{r.bankTitle}</Link> <span className={ui.hint}>({r.component})</span>
           </li>
         ))}
       </ul>
@@ -75,7 +77,7 @@ export default async function FormativeMaterialsPage({ params }: { params: Promi
               f.attempts.map((a) => (
                 <tr key={a.id}>
                   <td>
-                    <a href={`/staff/attempts/${a.id}`}>{a.learnerName}</a>
+                    <Link href={`/staff/attempts/${a.id}`}>{a.learnerName}</Link>
                   </td>
                   <td>{a.cohortName}</td>
                   <td>{a.attemptNo}</td>

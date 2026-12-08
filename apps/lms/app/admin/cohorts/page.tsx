@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { listCohorts, listQualifications } from "@/lib/server/onboarding";
@@ -48,7 +49,7 @@ export default async function CohortsPage() {
                   <ModerationRateForm cohortId={c.id} cohortName={c.name} percent={c.moderationRatePercent} />
                 </td>
                 <td>
-                  <a href={`/admin/people?cohort=${c.id}`}>People</a>
+                  <Link href={`/admin/people?cohort=${c.id}`}>People</Link>
                 </td>
               </tr>
             ))}

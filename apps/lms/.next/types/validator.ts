@@ -236,6 +236,33 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/(learn)/preview/[qualificationId]/exam/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/preview/[qualificationId]/exam">> = Specific
+  const handler = {} as typeof import("../../app/(learn)/preview/[qualificationId]/exam/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/(learn)/preview/[qualificationId]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/preview/[qualificationId]">> = Specific
+  const handler = {} as typeof import("../../app/(learn)/preview/[qualificationId]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/(learn)/preview/section/[sectionId]/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/preview/section/[sectionId]">> = Specific
+  const handler = {} as typeof import("../../app/(learn)/preview/section/[sectionId]/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/(learn)/profile/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/profile">> = Specific

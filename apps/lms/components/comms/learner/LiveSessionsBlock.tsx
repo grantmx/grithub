@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import learn from "@/components/learn/learn.module.css";
 import type { learnerSessions } from "@/lib/server/liveSessions";
 import styles from "../learner.module.css";
 import { ExternalLink } from "./ExternalLink";
 import { fmtRange } from "./format";
+import { moduleName } from "@/lib/moduleLabel";
 
 type Sessions = Awaited<ReturnType<typeof learnerSessions>>;
 
@@ -34,12 +36,12 @@ export function LiveSessionsBlock({ sessions }: { sessions: Sessions }) {
               <li key={s.id} className={styles.session}>
                 <p className={styles.sessionTitle}>
                   <Icon name="session" />
-                  <a href={`/sessions/${s.id}`} className={learn.textLink}>
+                  <Link href={`/sessions/${s.id}`} className={learn.textLink}>
                     {s.title}
-                  </a>
+                  </Link>
                 </p>
                 <p className={styles.itemMeta}>
-                  {fmtRange(s.startsAt, s.endsAt)} · Zoom{s.moduleCode ? ` · ${s.moduleCode}` : ""}
+                  {fmtRange(s.startsAt, s.endsAt)} · Zoom{s.moduleCode ? ` · ${moduleName(s.moduleCode)}` : ""}
                 </p>
                 {s.cancelledAt ? (
                   <p className={styles.warn}>
@@ -48,9 +50,9 @@ export function LiveSessionsBlock({ sessions }: { sessions: Sessions }) {
                 ) : (
                   <div className={styles.actions}>
                     <ExternalLink href={s.joinUrl}>Join on Zoom</ExternalLink>
-                    <a href={`/sessions/${s.id}/ics`} className={styles.actionLink} download>
+                    <Link prefetch={false} href={`/sessions/${s.id}/ics`} className={styles.actionLink} download>
                       <Icon name="calendar" size={18} /> Add to calendar
-                    </a>
+                    </Link>
                   </div>
                 )}
               </li>
@@ -67,9 +69,9 @@ export function LiveSessionsBlock({ sessions }: { sessions: Sessions }) {
               return (
                 <li key={s.id} className={styles.session}>
                   <p className={styles.sessionTitle}>
-                    <a href={`/sessions/${s.id}`} className={learn.textLink}>
+                    <Link href={`/sessions/${s.id}`} className={learn.textLink}>
                       {s.title}
-                    </a>
+                    </Link>
                   </p>
                   <p className={styles.itemMeta}>
                     {fmtRange(s.startsAt, s.endsAt)}

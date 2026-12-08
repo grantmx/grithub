@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TextEditor } from "@/components/review/TextEditor";
@@ -30,7 +31,7 @@ export default async function EditTextPage({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href={back}>Back to the lesson review</a>
+        <Link href={back}>Back to the lesson review</Link>
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Edit lesson text

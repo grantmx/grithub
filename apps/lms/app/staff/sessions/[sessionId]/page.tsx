@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -20,6 +21,7 @@ import {
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Live session" };
 export const dynamic = "force-dynamic";
@@ -79,7 +81,7 @@ export default async function SessionPage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href="/staff/sessions">Live sessions</a> › {reg.cohortName}
+        <Link href="/staff/sessions">Live sessions</Link> › {reg.cohortName}
       </p>
       <div className={styles.toolbar}>
         <h1 className={ui.h1}>{s.title}</h1>
@@ -91,9 +93,9 @@ export default async function SessionPage({
       </div>
       <p className={styles.meta}>
         {longDateTimeFmt.format(s.startsAt)} · {minutes} min ·{" "}
-        <a href={s.joinUrl} target="_blank" rel="noopener noreferrer">
+        <Link href={s.joinUrl} target="_blank" rel="noopener noreferrer">
           Zoom link <Icon name="link" size={14} />
-        </a>
+        </Link>
       </p>
       <StatusBanner done={sp.done} error={sp.error} messages={DONE} />
 
@@ -155,13 +157,13 @@ export default async function SessionPage({
           {s.recordingUrl ? (
             <p className={styles.meta}>
               Current:{" "}
-              <a
+              <Link
                 href={s.recordingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 {s.recordingUrl} <Icon name="link" size={14} />
-              </a>
+              </Link>
             </p>
           ) : null}
           <input type="hidden" name="sessionId" value={sessionId} />
@@ -208,7 +210,7 @@ export default async function SessionPage({
               <option value="">Whole programme</option>
               {reg.modules.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.code}: {m.title}
+                  {moduleHeading(m.code, m.title)}
                 </option>
               ))}
             </select>

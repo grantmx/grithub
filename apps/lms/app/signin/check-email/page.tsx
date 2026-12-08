@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
 import ui from "@/components/ui.module.css";
@@ -13,9 +14,9 @@ export default function CheckEmailPage() {
         If that address belongs to a GRIT Hub Learning account, we&apos;ve sent
         a sign-in link. It works once and expires in 15 minutes.
       </p>
-      <a href="/signin" className={ui.secondary}>
+      <Link href="/signin" className={ui.secondary}>
         Back to sign in
-      </a>
+      </Link>
     </AuthPage>
   );
 }

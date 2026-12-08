@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -8,6 +9,7 @@ import { PageHero } from "@/components/PageHero";
 import { isUuid } from "@/lib/server/input";
 import { requirePage } from "@/lib/server/page";
 import { PreviewError, previewProgramme } from "@/lib/server/preview";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Preview course" };
 export const dynamic = "force-dynamic";
@@ -43,9 +45,9 @@ export default async function PreviewProgrammePage({
         art="programme"
         crumb={
           <>
-            <a href={exit.href} className={styles.textLink}>
+            <Link href={exit.href} className={styles.textLink}>
               {exit.label}
-            </a>{" "}
+            </Link>{" "}
             › {qualification.title}
           </>
         }
@@ -63,9 +65,9 @@ export default async function PreviewProgrammePage({
         }
         actions={
           firstSectionId ? (
-            <a className={styles.button} href={`/preview/section/${firstSectionId}`}>
+            <Link className={styles.button} href={`/preview/section/${firstSectionId}`}>
               Start <Icon name="next" />
-            </a>
+            </Link>
           ) : null
         }
       />
@@ -73,7 +75,7 @@ export default async function PreviewProgrammePage({
       {outline.map((m) => (
         <section key={m.id} className={page.panel} aria-labelledby={`mod-${m.id}`}>
           <h2 id={`mod-${m.id}`} className={styles.cardTitle}>
-            {m.code}: {m.title}
+            {moduleHeading(m.code, m.title)}
           </h2>
           <p className={styles.muted}>
             {shortCourse ? "Module" : m.type === "knowledge" ? "Knowledge module" : "Practical module"} ·{" "}
@@ -85,9 +87,9 @@ export default async function PreviewProgrammePage({
                 <span>
                   <Icon name="notStarted" />
                 </span>
-                <a href={`/preview/section/${s.id}`} className={styles.textLink}>
+                <Link href={`/preview/section/${s.id}`} className={styles.textLink}>
                   {i + 1}. {s.title}
-                </a>
+                </Link>
               </li>
             ))}
           </ol>
@@ -105,9 +107,9 @@ export default async function PreviewProgrammePage({
           </p>
           <p className={styles.hint}>In preview the exam is open without finishing the lessons, and has no time limit.</p>
           <p>
-            <a href={`/preview/${qualification.id}/exam`} className={styles.button}>
+            <Link href={`/preview/${qualification.id}/exam`} className={styles.button}>
               Start
-            </a>
+            </Link>
           </p>
         </section>
       ) : shortCourse ? (

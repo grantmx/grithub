@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { moderateAction } from "@/app/staff/assess-actions";
@@ -16,6 +17,7 @@ import { PracticalError } from "@/lib/server/practical";
 import { getSubmissionView } from "@/lib/server/practicalMarking";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Moderate" };
 
@@ -65,8 +67,8 @@ export default async function ModerateItemPage({
     <div className={ui.stack}>
       <KeyNav prev={prevHref} next={nextHref} />
       <p className={ui.hint}>
-        <a href="/staff/moderation">Moderation sample</a> ›{" "}
-        <a href={base}>{item.title}</a> · {item.cohortName}
+        <Link href="/staff/moderation">Moderation sample</Link> ›{" "}
+        <Link href={base}>{item.title}</Link> · {item.cohortName}
         {item.position
           ? ` › Learner ${item.position.index} of ${item.position.of} in the sample`
           : " › not in the sample"}
@@ -77,7 +79,7 @@ export default async function ModerateItemPage({
       {sp.done === "moderated" ? (
         <Alert role="status" tone="success">
           Moderation recorded.{nextHref ? " " : ""}
-          {nextHref ? <a href={nextHref}>Next in sample →</a> : null}
+          {nextHref ? <Link href={nextHref}>Next in sample →</Link> : null}
         </Alert>
       ) : null}
       {sp.error ? (
@@ -98,7 +100,7 @@ export default async function ModerateItemPage({
           <dl className={styles.kv}>
             <dt>Module</dt>
             <dd>
-              {paper.module.code} {paper.module.title}
+              {moduleHeading(paper.module.code, paper.module.title)}
             </dd>
             <dt>Attempt</dt>
             <dd>
@@ -143,7 +145,7 @@ export default async function ModerateItemPage({
           <dl className={styles.kv}>
             <dt>Task</dt>
             <dd>
-              {practical.moduleCode} · {practical.brief.title} · variant{" "}
+              {moduleName(practical.moduleCode)} · {practical.brief.title} · variant{" "}
               {practical.variant.label} · attempt{" "}
               {practical.submission.attemptNo} ·{" "}
               {practical.submission.observed ? "observed" : "submitted"}{" "}
@@ -294,11 +296,11 @@ export default async function ModerateItemPage({
         )}
         <nav className={styles.pager} aria-label="Sample">
           {prevHref ? (
-            <a href={prevHref}>← Previous in sample (k)</a>
+            <Link href={prevHref}>← Previous in sample (k)</Link>
           ) : (
             <span />
           )}
-          {nextHref ? <a href={nextHref}>Next in sample (j) →</a> : <span />}
+          {nextHref ? <Link href={nextHref}>Next in sample (j) →</Link> : <span />}
         </nav>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -113,9 +114,9 @@ export default async function SetupPage({
         </p>
         <PasskeyRegister doneHref={next} buttonLabel="Create passkey" />
         {canSkip ? (
-          <a href={next} className={ui.textButton}>
+          <Link href={next} className={ui.textButton}>
             Skip for now (sign in with email links)
-          </a>
+          </Link>
         ) : (
           <p className={ui.hint}>
             Your role needs a passkey to open marking, moderation or admin

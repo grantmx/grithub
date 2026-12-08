@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { QuestionVersions } from "@/components/assess/QuestionVersions";
@@ -5,6 +6,7 @@ import ui from "@/components/ui.module.css";
 import { AssessmentError } from "@/lib/server/assessments";
 import { getSectionCheckMaterials } from "@/lib/server/materials";
 import { requirePage } from "@/lib/server/page";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Section check" };
 
@@ -22,7 +24,7 @@ export default async function SectionCheckMaterialsPage({ params }: { params: Pr
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/staff/materials">Assessment materials</a> › {c.module.code} {c.module.title}
+        <Link href="/staff/materials">Assessment materials</Link> › {moduleHeading(c.module.code, c.module.title)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         Section check: {c.section.title}

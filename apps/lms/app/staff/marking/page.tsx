@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { markingQueue, type QueueStatus } from "@/lib/server/marking";
@@ -102,16 +103,16 @@ export default async function MarkingQueuePage({ searchParams }: { searchParams:
       <h1 className={ui.h1}>Marking queue</h1>
       <nav aria-label="Filter by type" className={ui.chips}>
         {KINDS.map((k) => (
-          <a key={k.key} href={href(k.key, filter)} className={k.key === kind ? ui.chipActive : ui.chip} aria-current={k.key === kind ? "true" : undefined}>
+          <Link key={k.key} href={href(k.key, filter)} className={k.key === kind ? ui.chipActive : ui.chip} aria-current={k.key === kind ? "true" : undefined}>
             {k.label}
-          </a>
+          </Link>
         ))}
       </nav>
       <nav aria-label="Filter by status" className={ui.chips}>
         {FILTERS.map((f) => (
-          <a key={f.key} href={href(kind, f.key)} className={f.key === filter ? ui.chipActive : ui.chip} aria-current={f.key === filter ? "true" : undefined}>
+          <Link key={f.key} href={href(kind, f.key)} className={f.key === filter ? ui.chipActive : ui.chip} aria-current={f.key === filter ? "true" : undefined}>
             {f.label}
-          </a>
+          </Link>
         ))}
       </nav>
       <div className={ui.tableWrap}>
@@ -140,7 +141,7 @@ export default async function MarkingQueuePage({ searchParams }: { searchParams:
               shown.map((r) => (
                 <tr key={r.key}>
                   <td>
-                    <a href={r.href}>{r.learnerName}</a>
+                    <Link href={r.href}>{r.learnerName}</Link>
                   </td>
                   <td>{r.title}</td>
                   <td>{r.kind === "practical" ? "Practical" : "Knowledge"}</td>

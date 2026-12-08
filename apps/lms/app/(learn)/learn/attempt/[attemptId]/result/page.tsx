@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { appealAction } from "@/app/(learn)/assess-actions";
@@ -58,9 +59,9 @@ export default async function ResultPage({
         art="programme"
         crumb={
           <>
-            <a href={`/learn/${r.qualificationId}`} className={styles.textLink}>
+            <Link href={`/learn/${r.qualificationId}`} className={styles.textLink}>
               Programme
-            </a>{" "}
+            </Link>{" "}
             › Assessments
           </>
         }
@@ -95,12 +96,12 @@ export default async function ResultPage({
                     <p>
                       <strong>You passed.</strong>{" "}
                       {r.final.certificateNumber ? (
-                        <a href={`/certificates/${r.final.certificateNumber}`}>View your certificate</a>
+                        <Link href={`/certificates/${r.final.certificateNumber}`}>View your certificate</Link>
                       ) : null}
                     </p>
                   ) : (
                     <p>
-                      Not passed this time. <a href={`/learn/${r.qualificationId}`}>Back to the course</a> to
+                      Not passed this time. <Link href={`/learn/${r.qualificationId}`}>Back to the course</Link> to
                       review the lessons before your next attempt.
                     </p>
                   )}

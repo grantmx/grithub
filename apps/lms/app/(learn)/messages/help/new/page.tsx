@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { raiseTicketAction } from "@/app/(learn)/comms-actions";
 import { Icon } from "@/components/Icon";
@@ -31,9 +32,9 @@ export default async function NewTicketPage({
         art="help"
         crumb={
           <>
-            <a href="/messages" className={learn.textLink}>
+            <Link href="/messages" className={learn.textLink}>
               Messages
-            </a>{" "}
+            </Link>{" "}
             › Ask for help
           </>
         }

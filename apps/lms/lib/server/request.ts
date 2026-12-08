@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { createDb, type Database, type DbHandle } from "db";
 import * as schema from "db/schema";
@@ -44,7 +45,12 @@ export function clientIp(h: Headers): string | null {
   return forwarded || h.get("x-real-ip") || null;
 }
 
-export async function getServerCtx(): Promise<ServerCtx> {
+/**
+ * One ServerCtx per request: React `cache` memoises it for the length of a
+ * server render, so a layout and its page share the same object (and so the
+ * cached `getActor` below). Outside a render (server actions) it is a plain call.
+ */
+export const getServerCtx = cache(async function getServerCtx(): Promise<ServerCtx> {
   // Touch request headers first: this marks the route as dynamic (never
   // prerendered), so config is only read at request time.
   const h = await headers();
@@ -56,16 +62,23 @@ export async function getServerCtx(): Promise<ServerCtx> {
     ipHash: ip ? hmacHex(config.sessionSecret, ip) : null,
     now: () => new Date(),
   };
-}
+});
 
-export async function getActor(ctx?: ServerCtx): Promise<AccessContext | null> {
+/**
+ * The signed-in actor, loaded once per render: the area layout and the page
+ * both ask for it, and without the cache each paid for the session and role
+ * queries again.
+ */
+export const getActor = cache(async function getActor(
+  ctx?: ServerCtx,
+): Promise<AccessContext | null> {
   const c = ctx ?? (await getServerCtx());
   const jar = await cookies();
   return loadAccessContext(
     c,
     jar.get(sessionCookieName(c.config.secureCookies))?.value,
   );
-}
+});
 
 export async function setSessionCookie(
   ctx: ServerCtx,

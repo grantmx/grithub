@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AssessmentsBlock } from "@/components/assess/AssessmentsBlock";
@@ -14,6 +15,7 @@ import { learnerSessions } from "@/lib/server/liveSessions";
 import { LearningError, getProgramme } from "@/lib/server/learning";
 import { listPracticalTasks } from "@/lib/server/practical";
 import { requirePage } from "@/lib/server/page";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Programme" };
 
@@ -54,9 +56,9 @@ export default async function ProgrammePage({
         art="programme"
         crumb={
           <>
-            <a href="/learn" className={styles.textLink}>
+            <Link href="/learn" className={styles.textLink}>
               Learn
-            </a>{" "}
+            </Link>{" "}
             › {qualification.title}
           </>
         }
@@ -69,12 +71,12 @@ export default async function ProgrammePage({
         }
         actions={
           continueTo ? (
-            <a
+            <Link
               className={styles.button}
               href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
             >
               Continue <Icon name="next" />
-            </a>
+            </Link>
           ) : null
         }
       />
@@ -94,7 +96,7 @@ export default async function ProgrammePage({
             aria-labelledby={`mod-${m.id}`}
           >
             <h2 id={`mod-${m.id}`} className={styles.cardTitle}>
-              {m.code}: {m.title}
+              {moduleHeading(m.code, m.title)}
             </h2>
             <p className={styles.muted}>
               {shortCourse ? "Module" : m.type === "knowledge" ? "Knowledge module" : "Practical module"}{" "}
@@ -134,21 +136,21 @@ export default async function ProgrammePage({
                       }
                     />
                   </span>
-                  <a
+                  <Link
                     href={`/learn/section/${s.id}`}
                     className={styles.textLink}
                   >
                     {i + 1}. {s.title}
-                  </a>
+                  </Link>
                   <span className={styles.srOnly}>({STATE_TEXT[s.state]})</span>
                 </li>
               ))}
             </ol>
-            <a href={`/learn/discuss/${m.id}`} className={styles.textLink}>
+            <Link href={`/learn/discuss/${m.id}`} className={styles.textLink}>
               <Icon name="messages" /> Discussion · {boards.get(m.id) ?? 0}{" "}
               {(boards.get(m.id) ?? 0) === 1 ? "thread" : "threads"}{" "}
               <span aria-hidden="true">›</span>
-            </a>
+            </Link>
           </section>
         );
       })}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -58,16 +59,16 @@ export default async function PreviewExamPage({
 
   const crumb = (
     <>
-      <a href={`/preview/${qualificationId}`} className={styles.textLink}>
+      <Link href={`/preview/${qualificationId}`} className={styles.textLink}>
         Course
-      </a>{" "}
+      </Link>{" "}
       › Final exam
     </>
   );
   const again = (
-    <a href={path} className={styles.secondary}>
+    <Link href={path} className={styles.secondary}>
       Draw another paper
-    </a>
+    </Link>
   );
 
   let r: Awaited<ReturnType<typeof gradePreviewPaper>> = null;

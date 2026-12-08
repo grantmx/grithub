@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -13,6 +14,7 @@ import { getBlueprint } from "@/lib/server/authoring";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Assessment" };
 
@@ -57,7 +59,7 @@ export default async function BlueprintPage({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href="/admin/assessments">Assessments</a> › {mod.code}
+        <Link href="/admin/assessments">Assessments</Link> › {moduleName(mod.code)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {bp.title}
@@ -211,11 +213,11 @@ export default async function BlueprintPage({
                 {cohortName}: {dtFmt.format(s.opensAt)} –{" "}
                 {dtFmt.format(s.closesAt)}
                 {heldOn ? ` · assessment day ${heldOn}, ${venue}` : ""} ·{" "}
-                <a
+                <Link
                   href={`/admin/assessments/coverage?blueprint=${bp.id}&cohort=${s.cohortId}`}
                 >
                   Coverage
-                </a>
+                </Link>
               </li>
             ))}
             {schedules.length === 0 ? (

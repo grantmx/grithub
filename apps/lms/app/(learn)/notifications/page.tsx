@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { markAllReadAction } from "@/app/(learn)/comms-actions";
 import { Icon } from "@/components/Icon";
@@ -41,9 +42,9 @@ export default async function NotificationsPage({
         byline={
           <>
             {unread > 0 ? `${unread} unread. ` : "You're all caught up. "}
-            <a href="/profile#email" className={learn.textLink}>
+            <Link href="/profile#email" className={learn.textLink}>
               Choose which emails you get
-            </a>
+            </Link>
           </>
         }
         actions={
@@ -67,7 +68,7 @@ export default async function NotificationsPage({
           <ul className={styles.items}>
             {items.map((n) => (
               <li key={n.id} className={styles.item}>
-                <a href={`/notifications/${n.id}`} className={styles.itemLink}>
+                <Link prefetch={false} href={`/notifications/${n.id}`} className={styles.itemLink}>
                   {n.readAt ? (
                     <span className={styles.dotSpace} />
                   ) : (
@@ -90,7 +91,7 @@ export default async function NotificationsPage({
                   <span className={styles.time}>
                     {fmtDateTime(n.createdAt)}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

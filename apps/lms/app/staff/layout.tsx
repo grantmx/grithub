@@ -57,15 +57,20 @@ export default async function StaffLayout({
   // Super admins get their publishing links in one Publishing group, so they
   // are left out of the other groups (design.md §14, 2026-12-05).
   const publisher = actor.roles.has("super_admin");
-  // Direct messages: facilitators and assessors only (design.md §14, 2026-11-08).
-  const unreadMessages =
-    isFacilitator || actor.roles.has("assessor") ? await unreadStaffConversations(ctx, actor.userId) : 0;
-  if (isFacilitator || actor.roles.has("sdp_admin")) {
-    const [atRisk, overdue, reports] = await Promise.all([
-      atRiskCount(ctx, actor),
-      overdueTicketCount(ctx, actor),
-      openReportCount(ctx, actor),
-    ]);
+  const facilitatorGroup = isFacilitator || actor.roles.has("sdp_admin");
+  const isAssessor = actor.roles.has("assessor");
+  // Every badge count and the shell state run at once: one round of queries,
+  // not one after another (each count is a separate database round trip).
+  const [unreadMessages, atRisk, overdue, reports, unseen, state] = await Promise.all([
+    // Direct messages: facilitators and assessors only (design.md §14, 2026-11-08).
+    isFacilitator || isAssessor ? unreadStaffConversations(ctx, actor.userId) : 0,
+    facilitatorGroup ? atRiskCount(ctx, actor) : 0,
+    facilitatorGroup ? overdueTicketCount(ctx, actor) : 0,
+    facilitatorGroup ? openReportCount(ctx, actor) : 0,
+    isAssessor ? unseenFeedbackCount(ctx, actor.userId) : 0,
+    shellState(ctx, actor),
+  ]);
+  if (facilitatorGroup) {
     groups.push({
       label: "Facilitator",
       items: [
@@ -81,8 +86,7 @@ export default async function StaffLayout({
       ],
     });
   }
-  if (actor.roles.has("assessor")) {
-    const unseen = await unseenFeedbackCount(ctx, actor.userId);
+  if (isAssessor) {
     groups.push({
       label: "Assessor",
       items: [
@@ -148,7 +152,6 @@ export default async function StaffLayout({
     })),
     LEARNER_VIEW_GROUP,
   ];
-  const state = await shellState(ctx, actor);
   return (
     <AppShell {...state} area="staff" nav={nav} menuLinks={areaLinks(actor.roles, "staff")}>
       {children}

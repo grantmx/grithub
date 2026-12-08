@@ -1,6 +1,7 @@
 import { PDFDocument, type PDFFont, type PDFPage, rgb, StandardFonts } from "pdf-lib";
 import { VERDICT_LABEL, verdictOf } from "@/lib/moderation";
 import type { Replay } from "./marking";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 /**
  * Server-generated PDF of one learner's paper in the exact served order,
@@ -127,7 +128,7 @@ export async function buildPaperPdf(r: Replay, opts: { withKeys?: boolean } = {}
   const w = new Writer(doc, font, bold);
 
   w.text(r.blueprint.title, { bold: true, size: 14 });
-  w.text(`${r.module.code} ${r.module.title} · ${r.blueprint.kind}`.replace("·", "-"));
+  w.text(`${moduleHeading(r.module.code, r.module.title)} · ${r.blueprint.kind}`.replace("·", "-"));
   w.gap();
   w.text(`Learner: ${r.learner.name}    Cohort: ${r.cohort.name}`);
   w.text(`Attempt ${r.attempt.attemptNo}    Started: ${fmt(r.attempt.startedAt)}    Submitted: ${fmt(r.attempt.submittedAt)}${r.attempt.autoSubmitted ? " (time limit)" : ""}`);

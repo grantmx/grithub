@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import AutoSubmitSelect from "@/components/AutoSubmitSelect";
 import ui from "@/components/ui.module.css";
@@ -51,14 +52,14 @@ function PeopleTabs({ tab }: { tab: "learners" | "staff" }) {
     <nav aria-label="People">
       <ul className={ui.tabList}>
         <li>
-          <a className={ui.tab} href="/admin/people" aria-current={tab === "learners" ? "page" : undefined}>
+          <Link className={ui.tab} href="/admin/people" aria-current={tab === "learners" ? "page" : undefined}>
             Learners
-          </a>
+          </Link>
         </li>
         <li>
-          <a className={ui.tab} href="/admin/people?tab=staff" aria-current={tab === "staff" ? "page" : undefined}>
+          <Link className={ui.tab} href="/admin/people?tab=staff" aria-current={tab === "staff" ? "page" : undefined}>
             Staff
-          </a>
+          </Link>
         </li>
       </ul>
     </nav>
@@ -119,7 +120,7 @@ export default async function PeoplePage({
         <h1 className={ui.h1}>People</h1>
         <PeopleTabs tab="learners" />
         <p className={ui.muted}>
-          No cohorts yet. <a href="/admin/cohorts">Create a cohort</a> first.
+          No cohorts yet. <Link href="/admin/cohorts">Create a cohort</Link> first.
         </p>
       </>
     );
@@ -140,18 +141,18 @@ export default async function PeoplePage({
           People
         </h1>
         <div className={ui.row}>
-          <a
+          <Link
             className={ui.button}
             href={`/admin/people/invite?cohort=${cohort.id}`}
           >
             Invite learner
-          </a>
-          <a
+          </Link>
+          <Link
             className={ui.secondary}
             href={`/admin/people/import?cohort=${cohort.id}`}
           >
             Import CSV
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -176,14 +177,14 @@ export default async function PeoplePage({
       <div className={ui.spread}>
         <nav aria-label="Filter by status" className={ui.chips}>
           {PERSON_FILTERS.map((f) => (
-            <a
+            <Link
               key={f}
               href={href(f)}
               className={f === filter ? ui.chipActive : ui.chip}
               aria-current={f === filter ? "true" : undefined}
             >
               {FILTER_LABELS[f]}
-            </a>
+            </Link>
           ))}
         </nav>
         <form method="get" className={ui.row}>
@@ -276,18 +277,18 @@ export default async function PeoplePage({
                               </SubmitButton>
                             </form>
                           ) : null}
-                          <a
+                          <Link
                             className={ui.textButton}
                             href={`/admin/people/${p.userId}/profile?cohort=${cohort.id}`}
                           >
                             QCTO profile
-                          </a>
-                          <a
+                          </Link>
+                          <Link
                             className={ui.textButton}
                             href={`/admin/people/${p.userId}/recovery?cohort=${cohort.id}`}
                           >
                             Start account recovery…
-                          </a>
+                          </Link>
                           <form action={deactivateAction}>
                             <input
                               type="hidden"

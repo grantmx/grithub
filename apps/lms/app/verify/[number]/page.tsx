@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
 import ui from "@/components/ui.module.css";
@@ -42,7 +43,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ number:
           There is no {CERTIFICATE_BRAND.issuer} certificate with this number. Check the number on the certificate, or
           scan its QR code again.
         </p>
-        <a href={CERTIFICATE_BRAND.siteUrl}>{CERTIFICATE_BRAND.siteUrl.replace(/^https?:\/\//, "")}</a>
+        <Link href={CERTIFICATE_BRAND.siteUrl}>{CERTIFICATE_BRAND.siteUrl.replace(/^https?:\/\//, "")}</Link>
       </AuthPage>
     );
   }
@@ -72,7 +73,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ number:
         </div>
       </dl>
       <p className={ui.hint}>{CERTIFICATE_BRAND.disclaimer.replace(/^Certificate of completion\. /, "")}</p>
-      <a href={CERTIFICATE_BRAND.siteUrl}>{CERTIFICATE_BRAND.siteUrl.replace(/^https?:\/\//, "")}</a>
+      <Link href={CERTIFICATE_BRAND.siteUrl}>{CERTIFICATE_BRAND.siteUrl.replace(/^https?:\/\//, "")}</Link>
     </AuthPage>
   );
 }

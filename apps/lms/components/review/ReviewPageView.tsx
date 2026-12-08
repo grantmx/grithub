@@ -1,8 +1,10 @@
+import Link from "next/link";
 import ui from "@/components/ui.module.css";
 import type { AccessContext } from "@/lib/access";
 import { type ReviewPage, approvableAll } from "@/lib/server/contentReview";
 import { ApproveAllBar, ReviewItemCard, type Viewer } from "./ReviewItemCard";
 import { Alert } from "@/components/Alert";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 /** Super admins review at both stages (design.md §14, 2026-12-05). */
 const reviewsAs = (actor: AccessContext, role: "assessor" | "moderator") =>
@@ -27,12 +29,12 @@ export function StageSwitch({ actor, as, path }: { actor: AccessContext; as: str
   const mod = as === "moderator";
   return (
     <nav aria-label="Review as" className={ui.chips}>
-      <a href={path} className={mod ? ui.chip : ui.chipActive} aria-current={mod ? undefined : "page"}>
+      <Link href={path} className={mod ? ui.chip : ui.chipActive} aria-current={mod ? undefined : "page"}>
         As assessor
-      </a>
-      <a href={`${path}?as=moderator`} className={mod ? ui.chipActive : ui.chip} aria-current={mod ? "page" : undefined}>
+      </Link>
+      <Link href={`${path}?as=moderator`} className={mod ? ui.chipActive : ui.chip} aria-current={mod ? "page" : undefined}>
         As moderator
-      </a>
+      </Link>
     </nav>
   );
 }
@@ -74,7 +76,7 @@ export function ReviewPageView({
   return (
     <div className={ui.stack}>
       <p className={ui.hint}>
-        <a href={withAs("/staff/content-review", actor, as)}>Content review</a> › {page.module.code} {page.module.title}
+        <Link href={withAs("/staff/content-review", actor, as)}>Content review</Link> › {moduleHeading(page.module.code, page.module.title)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>
         {page.title}

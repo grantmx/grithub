@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -58,7 +59,7 @@ export default async function StaffTicketPage({
   return (
     <div className={styles.page}>
       <p className={ui.hint}>
-        <a href="/staff/tickets">Support tickets</a> › {t.subject}
+        <Link href="/staff/tickets">Support tickets</Link> › {t.subject}
       </p>
       <div className={styles.toolbar}>
         <h1 className={ui.h1}>{t.subject}</h1>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import styles from "@/components/comms/staff.module.css";
 import { CohortPicker, NoCohorts, dateTimeFmt } from "@/components/comms/staff/Shared";
@@ -5,6 +6,7 @@ import ui from "@/components/ui.module.css";
 import { staffCohorts } from "@/lib/server/comms";
 import { DISCUSSION_STAFF, listBoards } from "@/lib/server/discussions";
 import { requirePage } from "@/lib/server/page";
+import { moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Discussions" };
 export const dynamic = "force-dynamic";
@@ -42,9 +44,9 @@ export default async function DiscussionsPage({ searchParams }: { searchParams: 
               boards.map((b) => (
                 <tr key={b.moduleId}>
                   <td>
-                    <a href={`/staff/discussions/board?cohort=${cohort.id}&module=${b.moduleId}`}>
-                      {b.code}: {b.title}
-                    </a>
+                    <Link href={`/staff/discussions/board?cohort=${cohort.id}&module=${b.moduleId}`}>
+                      {moduleHeading(b.code, b.title)}
+                    </Link>
                   </td>
                   <td>{b.threads}</td>
                   <td>{b.lastPostAt ? dateTimeFmt.format(new Date(b.lastPostAt)) : "—"}</td>

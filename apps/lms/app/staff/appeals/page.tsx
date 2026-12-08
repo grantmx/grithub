@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import { listAppeals } from "@/lib/server/moderation";
@@ -38,7 +39,7 @@ export default async function AppealsPage() {
               rows.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <a href={`/staff/appeals/${r.id}`}>{r.learnerName}</a>
+                    <Link href={`/staff/appeals/${r.id}`}>{r.learnerName}</Link>
                   </td>
                   <td>{r.title}</td>
                   <td>{r.cohortName}</td>

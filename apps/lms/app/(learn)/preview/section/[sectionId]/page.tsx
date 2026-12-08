@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { previewNarrationAction, previewPlaybackAction } from "@/app/(learn)/preview/actions";
@@ -76,9 +77,9 @@ export default async function PreviewSectionPage({
           titleId="section-title"
           crumb={
             <>
-              <a href={`/preview/${page.qualification.id}`} className={styles.textLink}>
+              <Link href={`/preview/${page.qualification.id}`} className={styles.textLink}>
                 {page.module.title}
-              </a>{" "}
+              </Link>{" "}
               › Section {page.position.index} of {page.position.total}
             </>
           }
@@ -89,9 +90,9 @@ export default async function PreviewSectionPage({
             </>
           }
           actions={
-            <a href={exit.href} className={styles.textLink}>
+            <Link href={exit.href} className={styles.textLink}>
               {exit.label} <span aria-hidden="true">›</span>
-            </a>
+            </Link>
           }
         />
 
@@ -109,13 +110,13 @@ export default async function PreviewSectionPage({
 
           <div id="complete" className={styles.completeBar}>
             {page.nextId ? (
-              <a className={styles.button} href={`/preview/section/${page.nextId}`}>
+              <Link className={styles.button} href={`/preview/section/${page.nextId}`}>
                 Go to next item <Icon name="next" />
-              </a>
+              </Link>
             ) : (
-              <a className={styles.button} href={`/preview/${page.qualification.id}`}>
+              <Link className={styles.button} href={`/preview/${page.qualification.id}`}>
                 Back to programme
-              </a>
+              </Link>
             )}
           </div>
         </div>

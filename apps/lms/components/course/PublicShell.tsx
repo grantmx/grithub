@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import shell from "../AppShell.module.css";
 import styles from "./course.module.css";
@@ -11,14 +12,14 @@ export function PublicShell({ signInHref, children }: { signInHref: string; chil
   return (
     <div className={shell.shell} data-shell="" data-theme="light" data-text-size="m">
       <header className={shell.header}>
-        <a href="/" aria-label="GRIT Hub Learning home" className={shell.barLogo}>
+        <Link href="/" aria-label="GRIT Hub Learning home" className={shell.barLogo}>
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
           <img className={shell.logo} src="/brand/grithub-logo-horz.svg" alt="" width={250} />
-        </a>
+        </Link>
         <div className={shell.barCenter} />
-        <a href={signInHref} className={styles.signIn}>
+        <Link href={signInHref} className={styles.signIn}>
           Sign in
-        </a>
+        </Link>
       </header>
       <main id="main" className={`${shell.main} ${styles.publicMain}`}>
         {children}

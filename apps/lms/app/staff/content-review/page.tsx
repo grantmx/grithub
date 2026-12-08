@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { approveShortCourseAction, resolveFlagAction } from "@/app/staff/content-review/actions";
 import { Icon } from "@/components/Icon";
@@ -9,6 +10,7 @@ import { shortCourseReviewState } from "@/lib/server/shortCourseApproval";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Content review" };
 
@@ -101,7 +103,7 @@ export default async function ContentReviewPage({
             </h2>
             {/* Course preview (design.md §14, 2026-12-06). */}
             <p>
-              <a href={`/preview/${courseId}`}>Preview as learner</a>
+              <Link href={`/preview/${courseId}`}>Preview as learner</Link>
             </p>
             <Progress c={counts} />
             <p className={styles.counts}>
@@ -146,7 +148,7 @@ export default async function ContentReviewPage({
                     {groups.map((g) => (
                       <tr key={g.href}>
                         <td>
-                          <a href={g.href}>{g.kind === "topic" ? `${g.module.title}` : g.title}</a>
+                          <Link href={g.href}>{g.kind === "topic" ? `${g.module.title}` : g.title}</Link>
                           <div className={ui.hint}>{g.kind === "topic" ? g.module.code : g.ref}</div>
                         </td>
                         <td>{g.kind === "topic" ? "Final exam questions" : "Lesson"}</td>
@@ -175,10 +177,10 @@ export default async function ContentReviewPage({
         return (
           <section key={m.id} className={styles.module} aria-labelledby={`m-${m.id}`}>
             <h2 id={`m-${m.id}`} className={ui.h} style={{ margin: 0 }}>
-              {m.code} {m.title}
+              {moduleHeading(m.code, m.title)}
             </h2>
             <p>
-              <a href={`/preview/${m.course.id}`}>Preview {m.course.title} as learner</a>
+              <Link href={`/preview/${m.course.id}`}>Preview {m.course.title} as learner</Link>
             </p>
             <Progress c={m.counts} />
             <p className={styles.counts}>
@@ -229,7 +231,7 @@ export default async function ContentReviewPage({
               <div className={ui.tableWrap}>
                 <table className={`${ui.table} ${styles.groupTable}`}>
                   <caption className={ui.srOnly}>
-                    {m.code}: lessons, assessment questions and briefs
+                    {moduleName(m.code)}: lessons, assessment questions and briefs
                   </caption>
                   <thead>
                     <tr>
@@ -244,7 +246,7 @@ export default async function ContentReviewPage({
                     {groups.map((g) => (
                       <tr key={g.href}>
                         <td>
-                          <a href={withAs(g.href, actor, sp.as)}>{g.kind === "topic" ? g.ref : g.title}</a>
+                          <Link href={withAs(g.href, actor, sp.as)}>{g.kind === "topic" ? g.ref : g.title}</Link>
                           {g.kind === "section" ? <div className={ui.hint}>{g.ref}</div> : null}
                         </td>
                         <td>{KIND[g.kind]}</td>

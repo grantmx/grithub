@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import {
@@ -98,9 +99,9 @@ export default async function CertificatesPage({
                 {rows.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      <a href={`/certificates/${c.number}/pdf`} download>
+                      <Link prefetch={false} href={`/certificates/${c.number}/pdf`} download>
                         {c.number}
-                      </a>
+                      </Link>
                     </td>
                     <td>
                       {c.nameOnCertificate}

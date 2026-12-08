@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
 import ui from "@/components/ui.module.css";
@@ -12,9 +13,9 @@ export default function ForbiddenPage() {
         If you think you should, ask a GRIT Hub administrator to check your
         role.
       </p>
-      <a href="/" className={ui.secondary}>
+      <Link href="/" className={ui.secondary}>
         Go to home
-      </a>
+      </Link>
     </AuthPage>
   );
 }

@@ -8,6 +8,7 @@ import type { ServerCtx } from "./context";
 import { CommsError, cohortLearnerIds, enforcePostLimit, learnerCohorts, requireText } from "./comms";
 import { markReadByLink, notify } from "./notify";
 import { assertCohortScope, cohortScope, inScope } from "./staffScope";
+import { moduleName } from "@/lib/moduleLabel";
 
 /**
  * Discussion boards (design.md §14, 2026-11-08): one board per module per
@@ -111,11 +112,11 @@ export async function createThread(
   });
   await notify(ctx, await cohortLearnerIds(ctx, input.cohortId), {
     kind: "discussion",
-    title: `New discussion in ${mod.code}: ${title}`,
+    title: `New discussion in ${moduleName(mod.code)}: ${title}`,
     link: threadLink(row!.id, false),
     email: {
-      subject: `New discussion in ${mod.code}`,
-      lines: [`Your facilitator started a discussion in ${mod.code}: "${title}".`],
+      subject: `New discussion in ${moduleName(mod.code)}`,
+      lines: [`Your facilitator started a discussion in ${moduleName(mod.code)}: "${title}".`],
       cta: "Join the discussion",
     },
   });
@@ -300,8 +301,8 @@ export async function replyToThread(
   });
   // Notify the thread's facilitator and the author of the post replied to.
   const email = {
-    subject: `New reply in ${thread.moduleCode}`,
-    lines: [`There is a new reply in the ${thread.moduleCode} discussion "${thread.title}".`],
+    subject: `New reply in ${moduleName(thread.moduleCode)}`,
+    lines: [`There is a new reply in the ${moduleName(thread.moduleCode)} discussion "${thread.title}".`],
     cta: "Read the reply",
   };
   if (thread.authorId !== a.userId) {

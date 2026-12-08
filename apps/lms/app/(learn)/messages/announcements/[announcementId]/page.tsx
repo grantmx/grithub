@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
@@ -30,13 +31,13 @@ export default async function AnnouncementPage({ params }: { params: Promise<{ a
         art="messages"
         crumb={
           <>
-            <a href="/messages" className={learn.textLink}>
+            <Link href="/messages" className={learn.textLink}>
               Messages
-            </a>{" "}
+            </Link>{" "}
             ›{" "}
-            <a href="/messages/announcements" className={learn.textLink}>
+            <Link href="/messages/announcements" className={learn.textLink}>
               Announcements
-            </a>
+            </Link>
           </>
         }
         title={a.title}

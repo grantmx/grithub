@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sendMessageAction } from "@/app/(learn)/comms-actions";
@@ -46,9 +47,9 @@ export default async function ConversationPage({
         art="messages"
         crumb={
           <>
-            <a href="/messages" className={learn.textLink}>
+            <Link href="/messages" className={learn.textLink}>
               Messages
-            </a>{" "}
+            </Link>{" "}
             › Conversation
           </>
         }
