@@ -43,6 +43,7 @@ function withParam(path: string, key: string, value: string) {
 async function run(
   back: string,
   fn: (ctx: Awaited<ReturnType<typeof getServerCtx>>, actor: Awaited<ReturnType<typeof getActor>>) => Promise<string | void>,
+  opts: { stay?: boolean } = {},
 ) {
   const ctx = await getServerCtx();
   const actor = await getActor(ctx);
@@ -67,6 +68,9 @@ async function run(
   // already open (e.g. "Checked" on a note, which adds no ?done=) only
   // scrolls to the anchor and shows the old page until a second click.
   revalidatePath(to.split(/[?#]/)[0]!);
+  // Small in-place changes (ticking a note) refresh the page where it is:
+  // no redirect, so the reviewer keeps their scroll position.
+  if (opts.stay) return;
   redirect(typeof done === "string" ? withParam(to, "done", done) : to);
 }
 
@@ -118,7 +122,7 @@ export async function approveBothAction(form: FormData) {
 export async function resolveFlagAction(form: FormData) {
   await run(text(form, "back"), async (ctx, actor) => {
     await resolveReviewFlag(ctx, actor, id(form, "flagId"));
-  });
+  }, { stay: true });
 }
 
 export type TextEditState = { error?: string };
