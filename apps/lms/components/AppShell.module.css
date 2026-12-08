@@ -535,25 +535,15 @@
     border-radius: 50%;
   }
 
+  /* The label stays in the accessibility tree; sighted users get the
+     tooltip (.railTip) from NavDrawer on hover or keyboard focus. */
   .shell[data-collapsed] .label {
     position: absolute;
-    left: calc(100% + var(--space-2));
-    top: 50%;
-    transform: translateY(-50%);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-input);
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-regular, 400);
-    pointer-events: none;
-    z-index: 50;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
-  }
-
-  .shell[data-collapsed] .navLink:hover .label,
-  .shell[data-collapsed] .navLink:focus-visible .label {
-    clip-path: none;
+    white-space: nowrap;
   }
 
   .shell[data-collapsed] .groupLabel,
@@ -569,16 +559,42 @@
     display: block;
   }
 
-  /* Long (staff) sidebars keep scrolling on the rail; names show as a native
-     tooltip (title) because pop-out labels would be clipped. */
+  /* Long (staff) sidebars keep scrolling on the rail; the tooltip is fixed-
+     positioned, so scrolling can't clip it. */
   .shell[data-collapsed][data-long-nav] .sidebar {
     overflow-y: auto;
   }
+}
 
-  .shell[data-collapsed][data-long-nav] .navLink:hover .label,
-  .shell[data-collapsed][data-long-nav] .navLink:focus-visible .label {
-    clip-path: inset(50%);
-  }
+/* Icon-rail tooltip (design.md §14, 2026-12-08): very dark grey with white
+   text, to the right of the icon, with a small arrow pointing at it. */
+.railTip {
+  position: fixed;
+  z-index: 60;
+  transform: translateY(-50%);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-input);
+  background: #1f1f1f;
+  color: #fff;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.railTip::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 5px solid transparent;
+  border-right-color: #1f1f1f;
+}
+
+[data-theme="dark"] .railTip {
+  outline: 1px solid rgb(255 255 255 / 0.15);
 }
 
 @media print {

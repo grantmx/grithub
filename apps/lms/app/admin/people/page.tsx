@@ -13,7 +13,8 @@ import { requirePage } from "@/lib/server/page";
 import { type ProfileStatus, profileStatuses } from "@/lib/server/qctoProfile";
 import { deactivateAction, resendInviteAction } from "../actions";
 import { SubmitButton } from "@/components/SubmitButton";
-import { InviteStaffDialog } from "./StaffDialogs";
+import { RowMenu } from "@/components/RowMenu";
+import { EditPersonDialog, InviteStaffDialog } from "./StaffDialogs";
 import { StaffTab } from "./StaffTab";
 import { Alert } from "@/components/Alert";
 
@@ -252,11 +253,15 @@ export default async function PeoplePage({
                   </td>
                   <td>
                     {p.status === "deactivated" ? null : (
-                      <details className={ui.menu}>
-                        <summary aria-label={`Actions for ${p.name}`}>
-                          ⋯
-                        </summary>
-                        <div className={ui.menuPanel}>
+                      <RowMenu label={`Actions for ${p.name}`}>
+                          <EditPersonDialog
+                            person={{
+                              userId: p.userId,
+                              name: p.name,
+                              email: p.email,
+                              invited: p.status === "invited" || p.status === "expired",
+                            }}
+                          />
                           {p.status === "invited" || p.status === "expired" ? (
                             <form action={resendInviteAction}>
                               <input
@@ -307,8 +312,7 @@ export default async function PeoplePage({
                               Deactivate (signs them out and blocks access)
                             </SubmitButton>
                           </form>
-                        </div>
-                      </details>
+                      </RowMenu>
                     )}
                   </td>
                 </tr>

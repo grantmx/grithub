@@ -9,12 +9,15 @@ export function NavLink({
   className,
   exact = false,
   title,
+  tip,
   children,
 }: {
   href: string;
   className?: string;
   exact?: boolean;
   title?: string;
+  /** Label for the icon-rail tooltip (NavDrawer shows it on hover or focus). */
+  tip?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -26,6 +29,7 @@ export function NavLink({
       href={href}
       className={className}
       title={title}
+      data-tip={tip}
       aria-current={current ? "page" : undefined}
     >
       {children}

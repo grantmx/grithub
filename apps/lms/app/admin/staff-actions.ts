@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { InputError, has, id, ids, optionalText, text } from "@/lib/server/input";
-import { OnboardingError, deactivateUser, resendInvitation } from "@/lib/server/onboarding";
+import {
+  OnboardingError,
+  deactivateUser,
+  resendInvitation,
+  updatePersonDetails,
+} from "@/lib/server/onboarding";
 import { getActor, getServerCtx } from "@/lib/server/request";
 import {
   type AssessorClash,
@@ -107,6 +112,29 @@ export async function revokeRoleAction(_prev: StaffFormState, form: FormData): P
     );
     revalidatePath("/admin/people");
     return { success: deactivated ? "Role removed and account deactivated." : "Role removed." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** People → ⋯ → Edit details (staff and learners): fix a name or email. */
+export async function updatePersonAction(_prev: StaffFormState, form: FormData): Promise<StaffFormState> {
+  try {
+    const r = await run(async (ctx) =>
+      updatePersonDetails(ctx, await getActor(ctx), id(form, "userId"), {
+        name: text(form, "name", 200),
+        email: text(form, "email", 300),
+      }),
+    );
+    revalidatePath("/admin/people");
+    if (!r.nameChanged && !r.emailChanged) return { success: "Nothing changed." };
+    return {
+      success: r.reinvited
+        ? "Details saved. A new invitation went to the new email address; the old link no longer works."
+        : r.emailChanged
+          ? "Details saved. They now sign in with the new email address."
+          : "Details saved.",
+    };
   } catch (e) {
     return fail(e);
   }

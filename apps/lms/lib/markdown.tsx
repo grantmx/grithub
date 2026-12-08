@@ -14,7 +14,8 @@ export { type MarkdownIssue, parseMarkdown, safeUrl, validateMarkdown } from "./
  * title is the page's h1), paragraphs, - and 1. lists, **bold**, *italic*,
  * `code`, [links](https://… or /…), images on their own line ![alt](src)
  * (alt text REQUIRED), fenced ``` code blocks, callouts > [!NOTE] / [!TIP] /
- * [!WARNING] / [!IMPORTANT] / [!CAUTION], plain > quotes, and --- rules.
+ * [!WARNING] / [!IMPORTANT] / [!CAUTION], plain > quotes, GFM | tables |
+ * (header row, |---| line, optional :--: alignment), and --- rules.
  */
 
 
@@ -156,6 +157,48 @@ export function Markdown({ source }: { source: string }) {
               <blockquote key={key}>
                 {renderInline(b.lines.join(" "), key)}
               </blockquote>
+            );
+          case "table":
+            return (
+              // Wide tables scroll sideways; the wrapper is focusable so
+              // keyboard users can scroll it too (WCAG 2.1.1).
+              <div
+                key={key}
+                className={styles.tableWrap}
+                role="region"
+                aria-label="Table"
+                tabIndex={0}
+              >
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      {b.header.map((h, c) => (
+                        <th
+                          key={`${key}-h${c}`}
+                          scope="col"
+                          style={b.align[c] ? { textAlign: b.align[c]! } : undefined}
+                        >
+                          {renderInline(h, `${key}-h${c}`)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {b.rows.map((row, r) => (
+                      <tr key={`${key}-r${r}`}>
+                        {row.map((cell, c) => (
+                          <td
+                            key={`${key}-r${r}-${c}`}
+                            style={b.align[c] ? { textAlign: b.align[c]! } : undefined}
+                          >
+                            {renderInline(cell, `${key}-r${r}-${c}`)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             );
           case "rule":
             return <hr key={key} />;

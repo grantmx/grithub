@@ -37,6 +37,34 @@ describe("Markdown renderer", () => {
     expect(out).toContain("echo &lt;b&gt;hi&lt;/b&gt;");
   });
 
+  it("renders GFM tables with a header row, alignment and inline formatting", () => {
+    const out = html(
+      "Tools:\n\n| Tool or model | Made by |\n|---|:---:|\n| **ChatGPT** | OpenAI |\n| Claude | Anthropic |\n| Short |\n\nAfter.",
+    );
+    expect(out).toContain('<th scope="col">Tool or model</th>');
+    expect(out).toContain('<th scope="col" style="text-align:center">Made by</th>');
+    expect(out).toContain("<td><strong>ChatGPT</strong></td>");
+    expect(out).toContain('<td style="text-align:center">Anthropic</td>');
+    // A short row is padded to the header's width.
+    expect(out).toContain('<td>Short</td><td style="text-align:center"></td>');
+    expect(out).toContain('role="region"');
+    expect(out).toContain("<p>After.</p>");
+    expect(out).not.toContain("|---|");
+  });
+
+  it("starts a table right after a paragraph line, and keeps escaped bars", () => {
+    const blocks = parseMarkdown("Intro line\n| a | b \\| c |\n| - | - |\n| 1 | 2 |");
+    expect(blocks[0]).toEqual({ type: "paragraph", text: "Intro line" });
+    expect(blocks[1]).toMatchObject({ type: "table", header: ["a", "b | c"], rows: [["1", "2"]] });
+  });
+
+  it("leaves a lone | line that isn't a table as text", () => {
+    expect(parseMarkdown("a | b\n\n---")).toEqual([
+      { type: "paragraph", text: "a | b" },
+      { type: "rule" },
+    ]);
+  });
+
   it("renders images with alt text, lazily", () => {
     const out = html("![A router joining two networks](/content/demo/x.svg)");
     expect(out).toContain('alt="A router joining two networks"');

@@ -258,16 +258,18 @@ describe("content import", () => {
     await expect(actorContextForCli(t.db, "not an email")).rejects.toBeInstanceOf(ImportError);
   });
 
-  it("lets SDP admins and assessors import, nobody else, and only with a passkey", async () => {
+  it("lets SDP admins import, nobody else (not assessors), and only with a passkey", async () => {
     const moderator = await staff("moderator");
     await expect(runImport(syntheticPackage(), moderator)).rejects.toBeInstanceOf(AccessDeniedError);
+    const reviewer = await staff("assessor");
+    await expect(runImport(syntheticPackage(), reviewer, { dryRun: true })).rejects.toBeInstanceOf(AccessDeniedError);
     const learner = await makeUser(t.db, { roles: [], passkeys: 1 });
     const learnerActor = (await actorFor(makeCtx(t.db), learner.id)).actor;
     await expect(runImport(syntheticPackage(), learnerActor)).rejects.toBeInstanceOf(AccessDeniedError);
-    const assessor = await staff("assessor");
-    await expect(runImport(syntheticPackage(), { ...assessor, activePasskeys: 0 }, { dryRun: true })).rejects.toBeInstanceOf(AccessDeniedError);
+    const sdpAdmin = await staff("sdp_admin");
+    await expect(runImport(syntheticPackage(), { ...sdpAdmin, activePasskeys: 0 }, { dryRun: true })).rejects.toBeInstanceOf(AccessDeniedError);
     // Allowed: a dry run, so the import tests below still start from an empty database.
-    await expect(runImport(syntheticPackage(), assessor, { dryRun: true })).resolves.toMatchObject({ dryRun: true });
+    await expect(runImport(syntheticPackage(), sdpAdmin, { dryRun: true })).resolves.toMatchObject({ dryRun: true });
   });
 
   it("the Import a course runner reports every step in order and returns the check report", async () => {

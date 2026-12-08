@@ -166,7 +166,7 @@ export async function previewSection(
   ctx: Ctx,
   actor: AccessContext | null,
   sectionId: string,
-): Promise<SectionContent> {
+): Promise<SectionContent & { unapprovedItems: number }> {
   await authorize(ctx, actor, PREVIEW, "preview.section");
   let row;
   try {
@@ -174,7 +174,7 @@ export async function previewSection(
   } catch {
     throw new PreviewError("not_found", "Section not found.");
   }
-  return loadSectionContent(ctx, row, []);
+  return loadSectionContent(ctx, row, [], { includeDrafts: true });
 }
 
 // ---------------------------------------------------------------------------

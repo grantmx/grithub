@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RowMenu } from "@/components/RowMenu";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -157,9 +158,7 @@ export default async function RegisterPage({
                     <span className={ui.hint}>Mark present and check ID to open the paper.</span>
                   ) : null}
                   {reg.canAssess && p.attemptId && (p.state === "writing" || p.state === "paused") ? (
-                    <details className={ui.menu}>
-                      <summary aria-label={`More actions for ${row.name}`}>⋯</summary>
-                      <div className={ui.menuPanel}>
+                    <RowMenu label={`More actions for ${row.name}`}>
                         <form action={pauseAction}>
                           <input type="hidden" name="attemptId" value={p.attemptId} />
                           <input type="hidden" name="paused" value={p.state === "paused" ? "0" : "1"} />
@@ -187,8 +186,7 @@ export default async function RegisterPage({
                             Add extra time
                           </SubmitButton>
                         </form>
-                      </div>
-                    </details>
+                    </RowMenu>
                   ) : null}
                   {p.attemptId && p.state === "submitted" && actor.roles.has("assessor") ? (
                     <Link prefetch={false} download href={`/staff/attempts/${p.attemptId}/pdf`}>Print paper (PDF)</Link>

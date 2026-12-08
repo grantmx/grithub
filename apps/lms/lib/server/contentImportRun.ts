@@ -11,7 +11,7 @@ import { type ExistingCourse, type ImportResult, importPackage } from "./content
  * Staff → Import a course (design.md §14, 2026-12-03 and 2026-12-05): check
  * (a rolled-back dry run) or import one uploaded package zip, reporting each
  * step. The upload is re-read and re-parsed on every request, so the browser's
- * copy of the report is never trusted. `authorize` (SDP admin or assessor,
+ * copy of the report is never trusted. `authorize` (SDP admin or super admin,
  * with a passkey) runs inside importPackage. Nothing here logs file names or
  * package text.
  */

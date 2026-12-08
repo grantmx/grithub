@@ -1,10 +1,11 @@
-import { eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   answerOptions,
   assessmentAttempts,
   attemptItems,
   auditLog,
+  contentItems,
   enrolments,
   modules,
   qualifications,
@@ -158,6 +159,35 @@ describe("course preview", () => {
     expect(q2.position).toBe(2);
     expect(q2.stem).not.toBe(q1.stem);
     expect(((await previewCheck(ctx, superAdmin, sectionId, { q: "999" })) as Question).position).toBe(1);
+  });
+
+  it("shows not-yet-approved text in preview, but never a draft edit over published text", async () => {
+    const ctx = makeCtx(t.db);
+    const before = await previewSection(ctx, superAdmin, sectionId);
+    expect(before.unapprovedItems).toBe(0);
+    const [item] = await t.db
+      .select()
+      .from(contentItems)
+      .where(and(eq(contentItems.sectionId, sectionId), eq(contentItems.kind, "text")))
+      .limit(1);
+    // A draft edit (newer version) of published text: preview keeps the published one.
+    const [edit] = await t.db
+      .insert(contentItems)
+      .values({ sectionId, kind: "text", title: item!.title, body: "Draft edit (fake)", sortOrder: item!.sortOrder, status: "draft", version: item!.version + 1 })
+      .returning({ id: contentItems.id });
+    try {
+      const withEdit = await previewSection(ctx, superAdmin, sectionId);
+      expect(withEdit.texts.map((x) => x.id)).toEqual(before.texts.map((x) => x.id));
+      // Never approved: the newest draft shows, flagged as unapproved.
+      await t.db.update(contentItems).set({ status: "draft" }).where(eq(contentItems.id, item!.id));
+      const unapproved = await previewSection(ctx, superAdmin, sectionId);
+      expect(unapproved.texts.map((x) => x.id)).toContain(edit!.id);
+      expect(unapproved.texts.map((x) => x.id)).not.toContain(item!.id);
+      expect(unapproved.unapprovedItems).toBe(1);
+    } finally {
+      await t.db.delete(contentItems).where(eq(contentItems.id, edit!.id));
+      await t.db.update(contentItems).set({ status: "published" }).where(eq(contentItems.id, item!.id));
+    }
   });
 
   it("tokens are tied to the viewer: another previewer's tokens don't grade", async () => {

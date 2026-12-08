@@ -119,7 +119,7 @@ export function AppShell({
         href={item.href}
         className={styles.navLink}
         exact={item.href === "/" || item.href === home}
-        title={longNav ? item.label : undefined}
+        tip={item.label}
       >
         <span className={styles.iconWrap}>
           <Icon name={item.icon} size={24} />
@@ -225,25 +225,30 @@ export function AppShell({
     </nav>
   );
 
+  // The shell <div> itself is rendered by NavDrawer (a client component), so
+  // the rail can follow the route: course pages start collapsed.
   return (
-    <div
-      className={styles.shell}
-      data-shell=""
-      data-theme={dark ? "dark" : "light"}
-      data-text-size={prefs.textSize}
-      data-collapsed={navCollapsed || undefined}
-      data-long-nav={longNav || undefined}
-      data-area={area}
+    <NavDrawer
+      bar={bar}
+      sidebar={sidebar}
+      initialCollapsed={navCollapsed}
+      autoCollapse={area === "learner"}
+      shellProps={{
+        className: styles.shell,
+        "data-shell": "",
+        "data-theme": dark ? "dark" : "light",
+        "data-text-size": prefs.textSize,
+        "data-long-nav": longNav ? "" : undefined,
+        "data-area": area,
+      }}
     >
-      <NavDrawer bar={bar} sidebar={sidebar} initialCollapsed={navCollapsed}>
-        {area === "learner" ? (
-          children
-        ) : (
-          // Staff and admin pages sit on one white panel, like the learner
-          // cards (design.md §14, 2026-12-05).
-          <div className={styles.panel}>{children}</div>
-        )}
-      </NavDrawer>
-    </div>
+      {area === "learner" ? (
+        children
+      ) : (
+        // Staff and admin pages sit on one white panel, like the learner
+        // cards (design.md §14, 2026-12-05).
+        <div className={styles.panel}>{children}</div>
+      )}
+    </NavDrawer>
   );
 }

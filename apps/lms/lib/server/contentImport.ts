@@ -64,8 +64,9 @@ import type { ServerCtx } from "./context";
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Ctx = Pick<ServerCtx, "db" | "ipHash" | "now">;
 
-// SDP admins and assessors (design.md §14, 2026-12-03); publishing stays with the admin.
-const IMPORTER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "assessor", "super_admin"], stepUp: true };
+// SDP admins and super admins only (design.md §14, 2026-12-08: staff review
+// courses but don't import them); publishing stays with the admin.
+const IMPORTER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
 
 /** Thrown inside the transaction to roll a dry run back. Never escapes importPackage. */
 class DryRunRollback extends Error {

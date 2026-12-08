@@ -365,18 +365,41 @@ export async function loadSectionContent(
   ctx: Pick<ServerCtx, "db">,
   row: SectionRow,
   progress: ProgressRow[],
-): Promise<SectionContent> {
+  /**
+   * Course preview (design.md §14, 2026-12-08): where a slot (kind +
+   * position) has no published version yet, show its newest draft, so staff
+   * can read a course before its content is approved. A draft edit of text
+   * that is already published stays hidden. Learners only get published items.
+   */
+  { includeDrafts = false }: { includeDrafts?: boolean } = {},
+): Promise<SectionContent & { unapprovedItems: number }> {
   const sectionId = row.sectionId;
-  const items = await ctx.db
+  const rows = await ctx.db
     .select()
     .from(contentItems)
     .where(
-      and(
-        eq(contentItems.sectionId, sectionId),
-        eq(contentItems.status, "published"),
-      ),
+      includeDrafts
+        ? eq(contentItems.sectionId, sectionId)
+        : and(
+            eq(contentItems.sectionId, sectionId),
+            eq(contentItems.status, "published"),
+          ),
     )
-    .orderBy(asc(contentItems.sortOrder));
+    .orderBy(asc(contentItems.sortOrder), desc(contentItems.version));
+  let items = rows;
+  let unapprovedItems = 0;
+  if (includeDrafts) {
+    const slots = new Map<string, (typeof rows)[number]>();
+    for (const r of rows) {
+      const key = `${r.kind}|${r.sortOrder}`;
+      const seen = slots.get(key);
+      // Rows come newest version first: keep that unless a published one turns up.
+      if (!seen || (seen.status !== "published" && r.status === "published"))
+        slots.set(key, r);
+    }
+    items = [...slots.values()].sort((a, b) => a.sortOrder - b.sortOrder);
+    unapprovedItems = items.filter((i) => i.status !== "published").length;
+  }
   const outline = await loadOutline(ctx, row.qualificationId, progress);
   const moduleSections =
     outline.find((m) => m.id === row.moduleId)?.sections ?? [];
@@ -424,6 +447,7 @@ export async function loadSectionContent(
     prevId: idx > 0 ? flat[idx - 1]!.id : null,
     nextId: idx >= 0 && idx < flat.length - 1 ? flat[idx + 1]!.id : null,
     hasCheck: Boolean(pool),
+    unapprovedItems,
   };
 }
 

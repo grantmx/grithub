@@ -20,6 +20,7 @@ import {
   grantRoleAction,
   inviteStaffAction,
   revokeRoleAction,
+  updatePersonAction,
 } from "../staff-actions";
 
 /**
@@ -453,6 +454,98 @@ function AddRoleForm({
           </SubmitButton>
         </DialogActions>
       )}
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Edit details (staff and learners)
+// ---------------------------------------------------------------------------
+
+/**
+ * People → ⋯ → Edit details: fix a name or email address, e.g. a typo in an
+ * invitation. A changed email sends a fresh invitation to people still setting
+ * up; the old link stops working.
+ */
+export function EditPersonDialog({
+  person,
+}: {
+  person: { userId: string; name: string; email: string; invited: boolean };
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={ui.textButton} onClick={() => setOpen(true)}>
+        Edit details
+      </button>
+      {open ? (
+        <Portal>
+          <Dialog title={`Edit details: ${person.name}`} onClose={() => setOpen(false)}>
+            <EditPersonForm person={person} onCancel={() => setOpen(false)} />
+          </Dialog>
+        </Portal>
+      ) : null}
+    </>
+  );
+}
+
+function EditPersonForm({
+  person,
+  onCancel,
+}: {
+  person: { userId: string; name: string; email: string; invited: boolean };
+  onCancel: () => void;
+}) {
+  const { state, pending, onSubmit } = useStaffForm(updatePersonAction);
+  const idp = `edit-${person.userId}`;
+  return (
+    <form onSubmit={onSubmit} className={ui.stack}>
+      <Banner state={state} />
+      <input type="hidden" name="userId" value={person.userId} />
+      <div className={ui.field}>
+        <label className={ui.label} htmlFor={`${idp}-name`}>
+          Full name
+        </label>
+        <input
+          placeholder=" "
+          id={`${idp}-name`}
+          name="name"
+          className={ui.input}
+          maxLength={120}
+          defaultValue={person.name}
+          required
+          autoComplete="off"
+          autoFocus
+        />
+      </div>
+      <div className={ui.field}>
+        <label className={ui.label} htmlFor={`${idp}-email`}>
+          Email
+        </label>
+        <input
+          placeholder=" "
+          id={`${idp}-email`}
+          name="email"
+          type="email"
+          className={ui.input}
+          defaultValue={person.email}
+          required
+          autoComplete="off"
+        />
+      </div>
+      <p className={ui.hint}>
+        {person.invited
+          ? "Changing the email sends a new invitation to the new address. The old link stops working."
+          : "Changing the email changes the address they sign in with. Their passkeys keep working."}
+      </p>
+      <DialogActions>
+        <button type="button" className={ui.secondary} onClick={onCancel}>
+          {state.success ? "Close" : "Cancel"}
+        </button>
+        <SubmitButton className={ui.button} pending={pending}>
+          {pending ? "Saving…" : "Save details"}
+        </SubmitButton>
+      </DialogActions>
     </form>
   );
 }

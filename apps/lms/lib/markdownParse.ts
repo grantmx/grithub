@@ -22,7 +22,39 @@ export type Block =
   | { type: "image"; alt: string; src: string; line: number }
   | { type: "callout"; kind: CalloutKind; lines: string[] }
   | { type: "quote"; lines: string[] }
+  | {
+      type: "table";
+      align: TableAlign[];
+      header: string[];
+      rows: string[][];
+    }
   | { type: "rule" };
+
+export type TableAlign = "left" | "center" | "right" | null;
+
+const TABLE_SEPARATOR = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
+
+/** Split a `| a | b |` row into trimmed cells (`\|` is a literal bar). */
+export function tableCells(line: string): string[] {
+  let row = line.trim();
+  if (row.startsWith("|")) row = row.slice(1);
+  if (row.endsWith("|") && !row.endsWith("\\|")) row = row.slice(0, -1);
+  return row.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+}
+
+/** A GFM table starts with a row containing `|`, then a `|---|---|` line. */
+function isTableStart(lines: string[], i: number): boolean {
+  const head = lines[i];
+  const sep = lines[i + 1];
+  return (
+    head !== undefined &&
+    sep !== undefined &&
+    head.includes("|") &&
+    sep.includes("-") &&
+    TABLE_SEPARATOR.test(sep) &&
+    tableCells(head).length === tableCells(sep).length
+  );
+}
 
 const IMAGE_LINE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)\s*$/;
 
@@ -69,6 +101,32 @@ export function parseMarkdown(source: string): Block[] {
     if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
       blocks.push({ type: "rule" });
       i++;
+      continue;
+    }
+    if (isTableStart(lines, i)) {
+      const header = tableCells(line);
+      const align: TableAlign[] = tableCells(lines[i + 1]!).map((c) =>
+        c.startsWith(":") && c.endsWith(":")
+          ? "center"
+          : c.endsWith(":")
+            ? "right"
+            : c.startsWith(":")
+              ? "left"
+              : null,
+      );
+      i += 2;
+      const rows: string[][] = [];
+      while (
+        i < lines.length &&
+        lines[i]!.trim() !== "" &&
+        lines[i]!.includes("|")
+      ) {
+        // Pad or trim each row to the header's width (GFM rule).
+        const cells = tableCells(lines[i]!);
+        rows.push(header.map((_, c) => cells[c] ?? ""));
+        i++;
+      }
+      blocks.push({ type: "table", align, header, rows });
       continue;
     }
     const image = line.match(IMAGE_LINE);
@@ -120,7 +178,8 @@ export function parseMarkdown(source: string): Block[] {
       i < lines.length &&
       lines[i]!.trim() !== "" &&
       !/^(```|#{1,4}\s|>|(\s*([-*]|\d+[.)])\s))/.test(lines[i]!) &&
-      !IMAGE_LINE.test(lines[i]!)
+      !IMAGE_LINE.test(lines[i]!) &&
+      !isTableStart(lines, i)
     ) {
       para.push(lines[i]!.trim());
       i++;

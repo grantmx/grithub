@@ -97,6 +97,12 @@ export default async function PreviewSectionPage({
         />
 
         <div className={sheet.panel}>
+          {page.unapprovedItems > 0 ? (
+            <p className={styles.hint} role="note">
+              Not approved yet: learners won&apos;t see {page.unapprovedItems === 1 ? "this text" : "some of this content"} until an
+              assessor and a moderator approve it in Content review.
+            </p>
+          ) : null}
           <SectionBody
             media={page.media}
             texts={page.texts}

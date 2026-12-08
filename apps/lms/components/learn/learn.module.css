@@ -141,8 +141,9 @@
 .outline {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
-  background: var(--color-surface-sunken);
+  background: var(--color-surface);
 }
+
 
 .outline > summary {
   list-style: none;
@@ -188,22 +189,38 @@
   padding: var(--space-1) 0;
 }
 
+/* Outline links are pills, like the sidebar links (design.md §14,
+   2026-12-08): pale grey on hover; the current section gets the pale brand
+   tint, a brand icon and semibold text. */
 .outlineLink {
   display: flex;
   gap: var(--space-2);
   align-items: flex-start;
-  padding: var(--space-2);
-  border-radius: var(--radius-input);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
   color: var(--color-text);
   text-decoration: none;
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
 }
 
+.outlineLink > span:first-child {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.outlineLink:hover {
+  background: var(--color-surface-sunken);
+}
+
 .outlineLink[aria-current="page"] {
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-brand) 10%, var(--color-surface));
   font-weight: var(--weight-semibold);
-  box-shadow: inset 3px 0 0 var(--color-brand);
+}
+
+.outlineLink[aria-current="page"] > span:first-child {
+  color: var(--color-brand);
 }
 
 .stateDone {

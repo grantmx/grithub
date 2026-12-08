@@ -90,9 +90,10 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/api/compliance/guide-upload") {
     return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
   }
-  // Import a course: the streaming check/import endpoint (design.md §14, 2026-12-05).
+  // Import a course: the streaming check/import endpoint (design.md §14,
+  // 2026-12-05). Admins only since 2026-12-08; staff review, they don't import.
   if (pathname === "/api/content-import") {
-    return { kind: "roles", anyOf: ["assessor", "sdp_admin", "super_admin"], stepUp: true };
+    return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
   }
   // Admin → Courses: save a course's cover, overview and price (ADR-023).
   if (pathname === "/api/admin/course-page") {
@@ -143,9 +144,10 @@ export function requirementFor(pathname: string): Requirement {
   if (under("/staff/content-review/text")) {
     return { kind: "roles", anyOf: ["assessor", "super_admin"], stepUp: true };
   }
-  // Import a course (design.md §14, 2026-12-03): SDP admins and assessors.
+  // Import a course (design.md §14, 2026-12-08): SDP admins and super admins
+  // only. Assessors and moderators still review and preview courses.
   if (under("/staff/content-import")) {
-    return { kind: "roles", anyOf: ["assessor", "sdp_admin", "super_admin"], stepUp: true };
+    return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
   }
   if (under("/staff/content-review")) {
     return { kind: "roles", anyOf: ["assessor", "moderator", "sdp_admin", "super_admin"], stepUp: true };
@@ -187,6 +189,15 @@ export function requirementFor(pathname: string): Requirement {
     under("/staff/section-notes")
   ) {
     return { kind: "roles", anyOf: ["facilitator", "sdp_admin"], stepUp: false };
+  }
+  // My learners (design.md §14, 2026-12-08): learners in the cohorts a staff
+  // member works with; each list is scoped in lib/server/myLearners.ts.
+  if (under("/staff/learners")) {
+    return {
+      kind: "roles",
+      anyOf: ["facilitator", "assessor", "moderator", "sdp_admin"],
+      stepUp: false,
+    };
   }
   if (under("/staff/messages")) {
     return { kind: "roles", anyOf: ["facilitator", "assessor"], stepUp: false };

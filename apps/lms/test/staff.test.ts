@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { auditLog, authTokens, enrolments, roleGrants, users } from "db";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { memoryOutbox } from "@/lib/server/email";
-import { OnboardingError, resendInvitation } from "@/lib/server/onboarding";
+import { OnboardingError, resendInvitation, updatePersonDetails } from "@/lib/server/onboarding";
 import { grantRole, inviteStaff, listStaff, revokeRole } from "@/lib/server/staff";
 import { grantLabel } from "@/lib/staffRoles";
 import { actorFor, createTestDb, makeCohort, makeCtx, makeUser, type TestDb } from "./helpers";
@@ -360,5 +360,70 @@ describe("grantLabel", () => {
     expect(
       grantLabel({ role: "external_evaluator", cohortName: null, expiresAt: null, expired: true }),
     ).toBe("External evaluator · expired");
+  });
+});
+
+describe("updatePersonDetails (People → Edit details)", () => {
+  it("fixes an invited person's email: old links stop working, a new invitation goes out; audit holds no values", async () => {
+    const { ctx, actor, user: a } = await admin();
+    const cohort = await makeCohort(t.db);
+    const res = await inviteStaff(ctx, actor, {
+      name: "Fake Typo",
+      email: fakeEmail(),
+      role: "facilitator",
+      cohorts: [cohort.id],
+    });
+    if (!res.ok) throw new Error("expected ok");
+    memoryOutbox.length = 0;
+    const newEmail = fakeEmail();
+
+    const r = await updatePersonDetails(ctx, actor, res.userId, { name: "Fake Fixed", email: newEmail });
+    expect(r).toEqual({ nameChanged: true, emailChanged: true, reinvited: true });
+
+    const [u] = await t.db.select().from(users).where(eq(users.id, res.userId));
+    expect(u).toMatchObject({ displayName: "Fake Fixed", email: newEmail, status: "invited" });
+    const tokens = await t.db.select().from(authTokens).where(eq(authTokens.userId, res.userId));
+    expect(tokens.filter((x) => !x.revokedAt && !x.usedAt)).toHaveLength(1);
+    expect(tokens.filter((x) => x.revokedAt)).toHaveLength(1);
+    expect(memoryOutbox).toHaveLength(1);
+    expect(memoryOutbox[0]!.to).toBe(newEmail);
+
+    const audit = await t.db.select().from(auditLog).where(eq(auditLog.actorId, a.id));
+    expect(audit.map((x) => x.action)).toContain("admin.user.details_updated");
+    const payloads = JSON.stringify(audit.map((x) => x.after));
+    expect(payloads).not.toContain(newEmail);
+    expect(payloads).not.toContain("Fake Fixed");
+  });
+
+  it("renames an active person without emails or new links", async () => {
+    const { ctx, actor } = await admin();
+    const person = await makeUser(t.db, { roles: ["assessor"], passkeys: 1 });
+    const r = await updatePersonDetails(ctx, actor, person.id, { name: "Fake Renamed", email: person.email });
+    expect(r).toEqual({ nameChanged: true, emailChanged: false, reinvited: false });
+    expect(memoryOutbox).toHaveLength(0);
+  });
+
+  it("refuses an email someone else uses, bad input, deactivated people and non-admins", async () => {
+    const { ctx, actor } = await admin();
+    const person = await makeUser(t.db, {});
+    const other = await makeUser(t.db, {});
+    await expect(
+      updatePersonDetails(ctx, actor, person.id, { name: "Fake", email: other.email.toUpperCase() }),
+    ).rejects.toThrow(OnboardingError);
+    await expect(
+      updatePersonDetails(ctx, actor, person.id, { name: "Fake", email: "not-an-email" }),
+    ).rejects.toThrow(OnboardingError);
+    await expect(
+      updatePersonDetails(ctx, actor, person.id, { name: " ", email: person.email }),
+    ).rejects.toThrow(OnboardingError);
+    const gone = await makeUser(t.db, { status: "suspended" });
+    await expect(
+      updatePersonDetails(ctx, actor, gone.id, { name: "Fake", email: gone.email }),
+    ).rejects.toThrow(OnboardingError);
+    const facilitator = await makeUser(t.db, { roles: ["facilitator"], passkeys: 1 });
+    const fActor = (await actorFor(ctx, facilitator.id)).actor;
+    await expect(
+      updatePersonDetails(ctx, fActor, person.id, { name: "Fake", email: person.email }),
+    ).rejects.toThrow(AccessDeniedError);
   });
 });

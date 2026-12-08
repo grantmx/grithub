@@ -12,6 +12,7 @@ import {
 import { Dialog, DialogActions } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import ui from "@/components/ui.module.css";
+import { RowMenu } from "@/components/RowMenu";
 import type { FormState } from "../actions";
 import {
   deleteTopicAction,
@@ -240,14 +241,11 @@ export function TopicsPanel({
                   <span className={styles.topicName}>{t.name}</span>
                   <span className={styles.topicCount}>{plural(t.courses)}</span>
                 </span>
-                <details className={ui.menu}>
-                  <summary
-                    id={`topic-menu-${t.id}`}
-                    aria-label={`Actions for ${t.name}`}
-                  >
-                    <Icon name="more" />
-                  </summary>
-                  <div className={ui.menuPanel}>
+                <RowMenu
+                  summaryId={`topic-menu-${t.id}`}
+                  label={`Actions for ${t.name}`}
+                  summary={<Icon name="more" />}
+                >
                     <button
                       type="button"
                       className={styles.menuItem}
@@ -290,8 +288,8 @@ export function TopicsPanel({
                     >
                       Delete
                     </button>
-                  </div>
-                </details>
+                  
+                </RowMenu>
               </li>
             ))}
           </ol>

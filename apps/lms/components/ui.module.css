@@ -582,11 +582,15 @@
   display: none;
 }
 
+/* Row ⋯ menus (components/RowMenu.tsx) switch this to fixed positioning so
+   a scrolling table can't clip the panel; z-index keeps it under the sticky
+   header (20) when the page scrolls. */
 .menuPanel {
   position: absolute;
   right: 0;
-  z-index: 5;
+  z-index: 15;
   min-width: 24rem;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

@@ -14,6 +14,7 @@ import {
 } from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
 import {
+  EMAIL_RE,
   type ExistingAccount,
   type ImportRow,
   validateLearnerCsv,
@@ -369,6 +370,106 @@ export async function resendInvitation(
     entityId: userId,
     after: { cohortId, resend: true },
   });
+}
+
+/**
+ * Admin → People → ⋯ → Edit details: fix a person's name or email (e.g. a typo
+ * in an invitation). A new email revokes every outstanding link sent to the
+ * old address; someone still invited gets a fresh invitation at the new one.
+ * The audit row records only what changed, never the values.
+ */
+export async function updatePersonDetails(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  userId: string,
+  input: { name: string; email: string },
+): Promise<{ nameChanged: boolean; emailChanged: boolean; reinvited: boolean }> {
+  const admin = await authorize(ctx, actor, ADMIN, "admin.updatePersonDetails");
+  const name = input.name.trim();
+  const email = input.email.trim();
+  if (!name || name.length > 120)
+    throw new OnboardingError("Enter their full name (up to 120 characters).");
+  if (email.length > 254 || !EMAIL_RE.test(email))
+    throw new OnboardingError("Enter a valid email address.");
+
+  const [user] = await ctx.db
+    .select({ name: users.displayName, email: users.email, status: users.status })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!user) throw new OnboardingError("Person not found.");
+  if (user.status === "suspended")
+    throw new OnboardingError("That account is deactivated.");
+
+  const nameChanged = name !== user.name;
+  const emailChanged = email !== user.email;
+  const addressChanged = lower(email) !== lower(user.email);
+  if (!nameChanged && !emailChanged) return { nameChanged, emailChanged, reinvited: false };
+
+  if (addressChanged) {
+    const [taken] = await ctx.db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.email}) = ${lower(email)}`)
+      .limit(1);
+    if (taken) throw new OnboardingError("Someone else already uses that email address.");
+  }
+
+  // The cohort of the latest outstanding invitation, so a re-sent learner
+  // invitation still enrols them in the same cohort.
+  const [pendingInvite] =
+    addressChanged && user.status === "invited"
+      ? await ctx.db
+          .select({ cohortId: authTokens.cohortId })
+          .from(authTokens)
+          .where(
+            and(
+              eq(authTokens.userId, userId),
+              eq(authTokens.purpose, "invitation"),
+              isNull(authTokens.usedAt),
+              isNull(authTokens.revokedAt),
+            ),
+          )
+          .orderBy(desc(authTokens.createdAt))
+          .limit(1)
+      : [];
+
+  await ctx.db
+    .update(users)
+    .set({ displayName: name, email })
+    .where(eq(users.id, userId));
+
+  let reinvited = false;
+  if (addressChanged) {
+    await revokeOutstandingTokens(ctx, userId);
+    if (user.status === "invited") {
+      const cohortId = pendingInvite?.cohortId ?? null;
+      const token = await issueToken(ctx, {
+        userId,
+        purpose: "invitation",
+        cohortId: cohortId ?? undefined,
+        createdBy: admin.userId,
+      });
+      await sendEmail(
+        invitationEmail(email, name, `${ctx.config.appUrl}/setup/${token}`),
+      );
+      await writeAudit(ctx, {
+        action: "admin.invite.sent",
+        actorId: admin.userId,
+        entityType: "user",
+        entityId: userId,
+        after: { cohortId, resend: true },
+      });
+      reinvited = true;
+    }
+  }
+  await writeAudit(ctx, {
+    action: "admin.user.details_updated",
+    actorId: admin.userId,
+    entityType: "user",
+    entityId: userId,
+    after: { nameChanged, emailChanged, reinvited },
+  });
+  return { nameChanged, emailChanged, reinvited };
 }
 
 // ---------------------------------------------------------------------------

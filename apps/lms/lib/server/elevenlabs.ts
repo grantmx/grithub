@@ -9,7 +9,8 @@ import { ElevenLabsClient, ElevenLabsError } from "@elevenlabs/elevenlabs-js";
 export function readElevenLabsKey(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
-  return env.ELEVENLABS_API_KEY || null;
+  // ELEVEN_LABS_API_KEY is accepted too: an easy spelling to reach for.
+  return env.ELEVENLABS_API_KEY || env.ELEVEN_LABS_API_KEY || null;
 }
 
 export type SpeechRequest = {

@@ -16,6 +16,7 @@ export const metadata: Metadata = { title: "Staff" };
 
 /** Sidebar icon per destination (design.md §14, 2026-12-05). */
 const ICONS: Record<string, IconName> = {
+  "/staff/learners": "people",
   "/staff/progress": "progress",
   "/staff/announcements": "announcements",
   "/staff/discussions": "discussions",
@@ -70,6 +71,10 @@ export default async function StaffLayout({
     isAssessor ? unseenFeedbackCount(ctx, actor.userId) : 0,
     shellState(ctx, actor),
   ]);
+  // Everyone with cohort work sees their own learners first (2026-12-08);
+  // other staff members are an Admin → People matter, not a staff link.
+  if (isFacilitator || isAssessor || actor.roles.has("moderator") || actor.roles.has("sdp_admin"))
+    groups.push({ label: "", items: [{ href: "/staff/learners", label: "My learners" }] });
   if (facilitatorGroup) {
     groups.push({
       label: "Facilitator",
@@ -91,12 +96,8 @@ export default async function StaffLayout({
       label: "Assessor",
       items: [
         { href: "/staff/marking", label: "Marking queue" },
-        ...(publisher
-          ? []
-          : [
-              { href: "/staff/content-review", label: "Content review" },
-              { href: "/staff/content-import", label: "Import a course" },
-            ]),
+        // Assessors review courses; importing is for admins (2026-12-08).
+        ...(publisher ? [] : [{ href: "/staff/content-review", label: "Content review" }]),
         ...(isFacilitator ? [] : [{ href: "/staff/messages", label: "Messages", badge: unreadMessages || undefined }]),
         { href: "/staff/moderation-feedback", label: "Moderation feedback", badge: unseen || undefined },
         { href: "/staff/assessment-days", label: "Assessment days" },
@@ -138,16 +139,14 @@ export default async function StaffLayout({
     groups.push({
       label: "Admin",
       items: [
-        // From the staff area, People opens on the Staff tab (invite + listing).
-        { href: "/admin/people?tab=staff", label: "People" },
         // Read-only overview; reviewers already have it in their own menu.
         ...(publisher || actor.roles.has("assessor") || actor.roles.has("moderator") ? [] : [{ href: "/staff/content-review", label: "Content review" }]),
-        ...(publisher || actor.roles.has("assessor") ? [] : [{ href: "/staff/content-import", label: "Import a course" }]),
+        ...(publisher ? [] : [{ href: "/staff/content-import", label: "Import a course" }]),
       ],
     });
   const nav: NavGroup[] = [
-    ...groups.map((g) => ({
-      label: g.label,
+    ...groups.filter((g) => g.items.length > 0).map((g) => ({
+      label: g.label || undefined,
       items: g.items.map((i) => ({ ...i, icon: ICONS[i.href.split("?")[0] ?? i.href] ?? "more" })),
     })),
     LEARNER_VIEW_GROUP,

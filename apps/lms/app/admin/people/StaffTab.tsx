@@ -6,7 +6,8 @@ import type { ServerCtx } from "@/lib/server/context";
 import { STAFF_FILTERS, type StaffFilter, listStaff } from "@/lib/server/staff";
 import { grantLabel } from "@/lib/staffRoles";
 import { deactivateStaffAction, resendStaffInviteAction } from "../staff-actions";
-import { type CohortOption, ManageRolesDialog } from "./StaffDialogs";
+import { RowMenu } from "@/components/RowMenu";
+import { type CohortOption, EditPersonDialog, ManageRolesDialog } from "./StaffDialogs";
 
 const FILTER_LABELS: Record<StaffFilter, string> = {
   all: "All",
@@ -127,9 +128,10 @@ export async function StaffTab({
                   </td>
                   <td>
                     {p.deactivated ? null : (
-                      <details className={ui.menu}>
-                        <summary aria-label={`Actions for ${p.name}`}>⋯</summary>
-                        <div className={ui.menuPanel}>
+                      <RowMenu label={`Actions for ${p.name}`}>
+                          <EditPersonDialog
+                            person={{ userId: p.userId, name: p.name, email: p.email, invited: Boolean(p.pending) }}
+                          />
                           <ManageRolesDialog
                             selfId={actor.userId}
                             cohorts={cohorts}
@@ -167,8 +169,7 @@ export async function StaffTab({
                               </form>
                             </>
                           )}
-                        </div>
-                      </details>
+                      </RowMenu>
                     )}
                   </td>
                 </tr>

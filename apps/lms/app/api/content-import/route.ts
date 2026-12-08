@@ -18,7 +18,7 @@ import type { ImportProgress } from "@/lib/contentImport/steps";
  *   {"type":"progress", ...ImportProgress}
  *   {"type":"result", "state": ImportState}   (last line)
  *   {"type":"redirect", "to": "/account/passkeys?…"}   (passkey needed)
- * Route access (assessor or SDP admin, passkey) is checked by the proxy;
+ * Route access (SDP admin or super admin, passkey) is checked by the proxy;
  * importPackage authorizes again. Same-origin only.
  */
 
