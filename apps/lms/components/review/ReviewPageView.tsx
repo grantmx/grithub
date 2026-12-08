@@ -29,10 +29,10 @@ export function StageSwitch({ actor, as, path }: { actor: AccessContext; as: str
   const mod = as === "moderator";
   return (
     <nav aria-label="Review as" className={ui.chips}>
-      <Link href={path} className={mod ? ui.chip : ui.chipActive} aria-current={mod ? undefined : "page"}>
+      <Link prefetch={false} href={path} className={mod ? ui.chip : ui.chipActive} aria-current={mod ? undefined : "page"}>
         As assessor
       </Link>
-      <Link href={`${path}?as=moderator`} className={mod ? ui.chipActive : ui.chip} aria-current={mod ? "page" : undefined}>
+      <Link prefetch={false} href={`${path}?as=moderator`} className={mod ? ui.chipActive : ui.chip} aria-current={mod ? "page" : undefined}>
         As moderator
       </Link>
     </nav>
