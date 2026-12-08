@@ -18,6 +18,7 @@ import { ReviewError, saveSectionText } from "@/lib/server/contentReview";
 import { approveShortCourse } from "@/lib/server/shortCourseApproval";
 import { InputError, checkId, id, text, texts } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
+import { returnUrl, withParam } from "@/lib/returnUrl";
 
 /**
  * Content review actions (design.md §14, 2026-12-03). Every write goes through
@@ -32,12 +33,6 @@ const OUTCOMES: readonly ApprovalOutcome[] = ["approved", "changes_requested"];
 function oneOf<T extends string>(value: string, allowed: readonly T[]): T {
   if (!(allowed as readonly string[]).includes(value)) throw new InputError();
   return value as T;
-}
-
-function withParam(path: string, key: string, value: string) {
-  const [base, hash] = path.split("#");
-  const sep = base!.includes("?") ? "&" : "?";
-  return `${base}${sep}${key}=${encodeURIComponent(value)}${hash ? `#${hash}` : ""}`;
 }
 
 async function run(
@@ -61,7 +56,7 @@ async function run(
             : "/forbidden",
       );
     }
-    if (e instanceof ApprovalError || e instanceof ReviewError || e instanceof InputError) redirect(withParam(to, "error", e.message));
+    if (e instanceof ApprovalError || e instanceof ReviewError || e instanceof InputError) redirect(returnUrl(to, "error", e.message));
     throw e;
   }
   // The page we go back to has changed. Without this, a redirect to the URL
@@ -71,7 +66,9 @@ async function run(
   // Small in-place changes (ticking a note) refresh the page where it is:
   // no redirect, so the reviewer keeps their scroll position.
   if (opts.stay) return;
-  redirect(typeof done === "string" ? withParam(to, "done", done) : to);
+  // Always a URL that differs from the open page (lib/returnUrl.ts), so the
+  // page reloads even when Next falls back to a plain browser redirect.
+  redirect(returnUrl(to, "done", typeof done === "string" ? done : "saved"));
 }
 
 /** Approve one item, or send it back with a note. */
