@@ -1,11 +1,18 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { approveShortCourseAction, resolveFlagAction } from "@/app/staff/content-review/actions";
 import { Icon } from "@/components/Icon";
 import { StageSwitch, viewerFor, withAs } from "@/components/review/ReviewPageView";
 import styles from "@/components/review/review.module.css";
 import ui from "@/components/ui.module.css";
-import { type Counts, type GroupKind, type ModuleReview, reviewOverview } from "@/lib/server/contentReview";
+import {
+  type Counts,
+  type GroupKind,
+  type ModuleReview,
+  moduleFullyApproved,
+  reviewOverview,
+} from "@/lib/server/contentReview";
 import { shortCourseReviewState } from "@/lib/server/shortCourseApproval";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -23,6 +30,50 @@ function Progress({ c }: { c: Counts }) {
       <div className={styles.progressOk} style={{ width: pct(c.approved) }} />
       <div className={styles.progressMod} style={{ width: pct(c.waitingModerator) }} />
     </div>
+  );
+}
+
+/**
+ * One short course or module. Fully approved ones collapse to a single line
+ * (title, "Approved", count) that opens in place; they always start closed
+ * (design.md §14, 2026-12-08).
+ */
+function ReviewBlock({
+  id,
+  heading,
+  approvedOf,
+  collapsed,
+  children,
+}: {
+  id: string;
+  heading: ReactNode;
+  approvedOf: string;
+  collapsed: boolean;
+  children: ReactNode;
+}) {
+  if (!collapsed) {
+    return (
+      <section className={styles.module} aria-labelledby={id}>
+        <h2 id={id} className={ui.h} style={{ margin: 0 }}>
+          {heading}
+        </h2>
+        {children}
+      </section>
+    );
+  }
+  return (
+    <details className={styles.doneBlock}>
+      <summary className={styles.doneSummary}>
+        <h2 id={id} className={`${ui.h} ${styles.doneTitle}`}>
+          {heading}
+        </h2>
+        <span className={`${ui.chip} ${styles.doneChip}`}>
+          <Icon name="correct" size={16} /> Approved
+        </span>
+        <span className={styles.counts}>{approvedOf} approved</span>
+      </summary>
+      <div className={styles.module}>{children}</div>
+    </details>
   );
 }
 
@@ -97,10 +148,17 @@ export default async function ContentReviewPage({
         const groups = c.modules.flatMap((m) => m.groups.map((g) => ({ ...g, module: m })));
         const done = st.pending === 0 && st.examOpen;
         return (
-          <section key={courseId} className={styles.module} aria-labelledby={`c-${courseId}`}>
-            <h2 id={`c-${courseId}`} className={ui.h} style={{ margin: 0 }}>
-              {c.title} <span className={ui.chip}>Short course</span>
-            </h2>
+          <ReviewBlock
+            key={courseId}
+            id={`c-${courseId}`}
+            heading={
+              <>
+                {c.title} <span className={ui.chip}>Short course</span>
+              </>
+            }
+            approvedOf={`${counts.approved} of ${counts.total}`}
+            collapsed={done}
+          >
             {/* Course preview (design.md §14, 2026-12-06). */}
             <p>
               <Link href={`/preview/${courseId}`}>Preview as learner</Link>
@@ -116,9 +174,7 @@ export default async function ContentReviewPage({
               {st.openNotes ? <span className={ui.statusWarn}>{st.openNotes} reviewer notes to check</span> : null}
               <span>Final exam: {st.examOpen ? "open" : "opens when the course is approved"}</span>
             </p>
-            {done ? (
-              <p className={ui.muted}>Everything is approved.</p>
-            ) : (
+            {done ? null : (
               <form action={approveShortCourseAction} className={ui.stack}>
                 <input type="hidden" name="qualificationId" value={courseId} />
                 <input type="hidden" name="back" value={base} />
@@ -161,7 +217,7 @@ export default async function ContentReviewPage({
                 </table>
               </div>
             ) : null}
-          </section>
+          </ReviewBlock>
         );
       })}
 
@@ -175,10 +231,13 @@ export default async function ContentReviewPage({
         const groups = showAll ? m.groups : m.groups.filter((g) => mineOf(g.counts) > 0);
         const openFlags = m.flags.filter((f) => f.status === "open");
         return (
-          <section key={m.id} className={styles.module} aria-labelledby={`m-${m.id}`}>
-            <h2 id={`m-${m.id}`} className={ui.h} style={{ margin: 0 }}>
-              {moduleHeading(m.code, m.title)}
-            </h2>
+          <ReviewBlock
+            key={m.id}
+            id={`m-${m.id}`}
+            heading={moduleHeading(m.code, m.title)}
+            approvedOf={`${m.counts.approved} of ${m.counts.total}`}
+            collapsed={moduleFullyApproved(m)}
+          >
             <p>
               <Link href={`/preview/${m.course.id}`}>Preview {m.course.title} as learner</Link>
             </p>
@@ -263,7 +322,7 @@ export default async function ContentReviewPage({
             ) : (
               <p className={ui.muted}>Nothing in this module is waiting for you.</p>
             )}
-          </section>
+          </ReviewBlock>
         );
       })}
     </div>

@@ -254,3 +254,57 @@
   max-height: calc(100vh - var(--space-8));
   overflow: auto;
 }
+
+/* Fully approved course or module on the Content review page: one line that opens in place. */
+.doneBlock {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.doneSummary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.doneTitle {
+  margin: 0;
+  display: inline;
+}
+
+.doneChip {
+  gap: var(--space-1);
+  color: var(--color-success);
+}
+
+.doneBlock[open] > .doneSummary {
+  margin-bottom: var(--space-3);
+}
+
+.doneSummary {
+  list-style: none;
+}
+
+.doneSummary::-webkit-details-marker {
+  display: none;
+}
+
+.doneSummary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+  transition: transform 0.15s ease;
+}
+
+.doneBlock[open] > .doneSummary::before {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doneSummary::before {
+    transition: none;
+  }
+}

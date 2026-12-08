@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/access";
 import { AccessDeniedError } from "@/lib/server/auth";
@@ -62,6 +63,10 @@ async function run(
     if (e instanceof ApprovalError || e instanceof ReviewError || e instanceof InputError) redirect(withParam(to, "error", e.message));
     throw e;
   }
+  // The page we go back to has changed. Without this, a redirect to the URL
+  // already open (e.g. "Checked" on a note, which adds no ?done=) only
+  // scrolls to the anchor and shows the old page until a second click.
+  revalidatePath(to.split(/[?#]/)[0]!);
   redirect(typeof done === "string" ? withParam(to, "done", done) : to);
 }
 

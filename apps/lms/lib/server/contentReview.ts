@@ -95,6 +95,15 @@ export type ModuleReview = {
   groups: ReviewGroup[];
 };
 
+/**
+ * A module is fully approved when it has content, every item is approved and
+ * no module-wide note is still open. The Content review page collapses these
+ * to one line (design.md §14, 2026-12-08).
+ */
+export function moduleFullyApproved(m: Pick<ModuleReview, "counts" | "flags">): boolean {
+  return m.counts.total > 0 && m.counts.approved === m.counts.total && !m.flags.some((f) => f.status === "open");
+}
+
 const zero = (): Counts => ({ total: 0, waitingAssessor: 0, waitingModerator: 0, sentBack: 0, approved: 0 });
 
 function addTo(c: Counts, s: ReviewStatus) {

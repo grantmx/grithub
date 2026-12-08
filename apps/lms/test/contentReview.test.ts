@@ -11,11 +11,13 @@ import { importPackage } from "@/lib/server/contentImport";
 import {
   approvableAll,
   getTextForEdit,
+  moduleFullyApproved,
   reviewBrief,
   reviewOverview,
   reviewSection,
   reviewTopic,
   ReviewError,
+  type ModuleReview,
   saveSectionText,
   topicOf,
 } from "@/lib/server/contentReview";
@@ -65,6 +67,16 @@ afterAll(async () => {
 });
 
 describe("content review: reading", () => {
+  it("a module is fully approved only with content, every item approved and no open module notes", () => {
+    const counts = { total: 3, waitingAssessor: 0, waitingModerator: 0, sentBack: 0, approved: 3 };
+    const flag = (status: "open" | "resolved") => ({ status }) as ModuleReview["flags"][number];
+    expect(moduleFullyApproved({ counts, flags: [] })).toBe(true);
+    expect(moduleFullyApproved({ counts, flags: [flag("resolved")] })).toBe(true);
+    expect(moduleFullyApproved({ counts, flags: [flag("open")] })).toBe(false);
+    expect(moduleFullyApproved({ counts: { ...counts, approved: 2, waitingModerator: 1 }, flags: [] })).toBe(false);
+    expect(moduleFullyApproved({ counts: { ...counts, total: 0, approved: 0 }, flags: [] })).toBe(false);
+  });
+
   it("groups by topic ref", () => {
     expect(topicOf("KM-02-KT01-KT0101")).toBe("KM-02-KT01");
     expect(topicOf("KM-02-KT11-IAC1101")).toBe("KM-02-KT11");
