@@ -28,7 +28,6 @@ const ICONS: Record<string, IconName> = {
   "/staff/assessment-days": "calendar",
   "/staff/marking": "marking",
   "/staff/content-review": "contentReview",
-  "/staff/content-import": "upload",
   "/staff/moderation-feedback": "feedback",
   "/staff/analytics": "analytics",
   "/staff/moderation": "moderation",
@@ -121,7 +120,7 @@ export default async function StaffLayout({
       label: "Publishing",
       items: [
         { href: "/staff/content-review", label: "Content review" },
-        { href: "/staff/content-import", label: "Import a course" },
+        // Import a course is not in the Staff sidebar; it starts from Admin → Courses (design.md §14, 2026-12-09).
         { href: "/admin/courses", label: "Courses" },
       ],
     });
@@ -141,7 +140,6 @@ export default async function StaffLayout({
       items: [
         // Read-only overview; reviewers already have it in their own menu.
         ...(publisher || actor.roles.has("assessor") || actor.roles.has("moderator") ? [] : [{ href: "/staff/content-review", label: "Content review" }]),
-        ...(publisher ? [] : [{ href: "/staff/content-import", label: "Import a course" }]),
       ],
     });
   const nav: NavGroup[] = [
