@@ -770,10 +770,14 @@ export function approvableAll(items: ReviewItem[], stage: ApprovalStage, userId:
 export async function getTextForEdit(ctx: Ctx, actor: AccessContext | null, itemId: string) {
   await authorize(ctx, actor, TEXT_EDITOR, "content.text.view");
   if (!isUuid(itemId)) throw new ReviewError("not_found", "Lesson text not found.");
-  const [item] = await ctx.db.select().from(contentItems).where(eq(contentItems.id, itemId));
-  if (!item || item.kind !== "text") throw new ReviewError("not_found", "Lesson text not found.");
-  const [s] = await ctx.db.select({ title: sections.title, ref: sections.externalRef }).from(sections).where(eq(sections.id, item.sectionId));
-  return { item, section: { id: item.sectionId, title: s!.title, ref: s!.ref } };
+  // One round trip: the text with its lesson's title and ref.
+  const [row] = await ctx.db
+    .select({ item: contentItems, title: sections.title, ref: sections.externalRef })
+    .from(contentItems)
+    .innerJoin(sections, eq(sections.id, contentItems.sectionId))
+    .where(eq(contentItems.id, itemId));
+  if (!row || row.item.kind !== "text") throw new ReviewError("not_found", "Lesson text not found.");
+  return { item: row.item, section: { id: row.item.sectionId, title: row.title, ref: row.ref } };
 }
 
 /**
@@ -795,8 +799,12 @@ export async function saveSectionText(
   if (!body) throw new ReviewError("invalid", "The lesson text is empty.");
   const issues = validateMarkdown(body);
   if (issues.length) throw new ReviewError("invalid", issues.map((i) => `Line ${i.line}: ${i.message}`).join(" "));
-  const { item: base } = await getTextForEdit(ctx, a, baseItemId);
+  if (!isUuid(baseItemId)) throw new ReviewError("not_found", "Lesson text not found.");
+  // The version being edited is read inside the transaction (fewer round trips
+  // than a separate lookup first; each one is slow to a distant database).
   const result = await ctx.db.transaction(async (tx) => {
+    const [base] = await tx.select().from(contentItems).where(eq(contentItems.id, baseItemId));
+    if (!base || base.kind !== "text") throw new ReviewError("not_found", "Lesson text not found.");
     const [newest] = await tx
       .select({ id: contentItems.id, version: contentItems.version })
       .from(contentItems)
@@ -810,14 +818,14 @@ export async function saveSectionText(
       .insert(contentItems)
       .values({ sectionId: base.sectionId, kind: "text", title, body, sortOrder: base.sortOrder, status: "draft", version: newest!.version + 1, editedInLms: true })
       .returning({ id: contentItems.id, version: contentItems.version });
-    return row!;
+    return { ...row!, sectionId: base.sectionId, fromVersion: base.version };
   });
   await writeAudit(ctx, {
     action: "content.text.edited",
     actorId: a.userId,
     entityType: "content_item",
     entityId: result.id,
-    after: { sectionId: base.sectionId, version: result.version, fromVersion: base.version },
+    after: { sectionId: result.sectionId, version: result.version, fromVersion: result.fromVersion },
   });
   return { itemId: result.id, version: result.version };
 }

@@ -9,6 +9,7 @@ import type { QuestionContent, ReviewItem, SignOff } from "@/lib/server/contentR
 import { DiffField, DiffLegend } from "./DiffText";
 import styles from "./review.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
+import { withParam } from "@/lib/returnUrl";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
 
@@ -198,6 +199,10 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
   const s = item.status;
   const anchor = `item-${item.id}`;
   const here = `${back}#${anchor}`;
+  // Approving goes back to the top of the page (the confirmation is there and
+  // the next item is read from the top; design.md §14, 2026-12-09). The item id
+  // keeps each return URL different, so the page always reloads.
+  const top = withParam(back, "item", item.id);
   const openFlags = item.flags.filter((f) => f.status === "open");
   const myStage = viewer.stage !== null && s.waitingFor === viewer.stage;
   const ownAssessorApproval =
@@ -281,7 +286,7 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
                 <input type="hidden" name="targetId" value={item.id} />
                 <input type="hidden" name="stage" value={viewer.stage!} />
                 <input type="hidden" name="outcome" value="approved" />
-                <input type="hidden" name="back" value={here} />
+                <input type="hidden" name="back" value={top} />
                 <SubmitButton type="submit" className={ui.button} disabled={openFlags.length > 0} aria-describedby={openFlags.length ? `${anchor}-blocked` : undefined}>
                   Approve
                 </SubmitButton>
@@ -289,7 +294,7 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
               {viewer.superAdmin && viewer.stage === "assessor" ? (
                 <form action={approveBothAction}>
                   <input type="hidden" name="item" value={`${item.type}:${item.id}`} />
-                  <input type="hidden" name="back" value={here} />
+                  <input type="hidden" name="back" value={top} />
                   <SubmitButton type="submit" className={ui.secondary} disabled={openFlags.length > 0} aria-describedby={openFlags.length ? `${anchor}-blocked` : undefined}>
                     Approve as assessor and moderator
                   </SubmitButton>
