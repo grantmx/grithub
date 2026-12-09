@@ -198,7 +198,7 @@
   align-items: flex-start;
   min-height: 44px;
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-card);
   color: var(--color-text);
   text-decoration: none;
   font-size: var(--text-sm);
