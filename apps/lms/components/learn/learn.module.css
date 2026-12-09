@@ -448,6 +448,18 @@
 .optionCorrect {
   border-color: var(--color-success);
   border-width: 2px;
+
+  & span{
+    display: flex;
+  }
+
+  & svg{
+    fill: var(--color-success);
+  }
+
+  & .resultTag{
+    color: var(--color-success);
+  }
 }
 
 .optionWrong {
