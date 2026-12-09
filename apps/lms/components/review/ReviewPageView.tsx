@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ui from "@/components/ui.module.css";
+import styles from "./review.module.css";
 import type { AccessContext } from "@/lib/access";
 import { type NextReview, type ReviewPage, approvableAll } from "@/lib/server/contentReview";
 import { ApproveAllBar, ReviewItemCard, type Viewer } from "./ReviewItemCard";
@@ -86,7 +87,8 @@ export function ReviewPageView({
   const approvable = viewer.stage ? approvableAll(page.items, viewer.stage, viewer.userId, viewer.superAdmin) : [];
   return (
     <div className={ui.stack}>
-      <p className={ui.hint}>
+      {/* Approving one item returns here (design.md §14, 2026-12-09). */}
+      <p id="review-top" className={`${ui.hint} ${styles.top}`}>
         <Link href={withAs("/staff/content-review", actor, as)}>Content review</Link> › {moduleHeading(page.module.code, page.module.title)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>

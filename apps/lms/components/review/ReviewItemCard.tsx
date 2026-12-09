@@ -202,7 +202,9 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
   // Approving goes back to the top of the page (the confirmation is there and
   // the next item is read from the top; design.md §14, 2026-12-09). The item id
   // keeps each return URL different, so the page always reloads.
-  const top = withParam(back, "item", item.id);
+  // A server action redirect keeps the scroll position, so the #review-top
+  // anchor (ReviewPageView) is what brings the page back to the top.
+  const top = `${withParam(back, "item", item.id)}#review-top`;
   const openFlags = item.flags.filter((f) => f.status === "open");
   const myStage = viewer.stage !== null && s.waitingFor === viewer.stage;
   const ownAssessorApproval =

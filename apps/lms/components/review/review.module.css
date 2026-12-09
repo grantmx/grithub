@@ -335,3 +335,8 @@
 .panel.doneBlock {
   padding-block: var(--space-2);
 }
+
+/* Anchor at the top of a review page: clear of the sticky 70px header. */
+.top {
+  scroll-margin-top: calc(70px + var(--space-6));
+}
