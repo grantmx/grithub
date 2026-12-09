@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { ScrollTopAfterApprove } from "./ScrollTopAfterApprove";
 import ui from "@/components/ui.module.css";
 import styles from "./review.module.css";
@@ -72,6 +71,7 @@ export function ReviewPageView({
   done,
   error,
   next = null,
+  approvedItem,
 }: {
   page: ReviewPage;
   actor: AccessContext;
@@ -81,6 +81,8 @@ export function ReviewPageView({
   error?: string;
   /** The next page waiting for this reviewer (design.md §14, 2026-12-09). */
   next?: NextReview | null;
+  /** ?item= after approving one item: start at the top (design.md §14, 2026-12-09). */
+  approvedItem?: string;
 }) {
   const viewer = viewerFor(actor, as);
   const back = withAs(path, actor, as);
@@ -90,9 +92,7 @@ export function ReviewPageView({
   return (
     <div className={ui.stack}>
       {/* Approving one item returns here (design.md §14, 2026-12-09). */}
-      <Suspense fallback={null}>
-        <ScrollTopAfterApprove />
-      </Suspense>
+      <ScrollTopAfterApprove signal={approvedItem ? `${approvedItem}:${done ?? ""}` : undefined} />
       <p id="review-top" className={`${ui.hint} ${styles.top}`}>
         <Link href={withAs("/staff/content-review", actor, as)}>Content review</Link> › {moduleHeading(page.module.code, page.module.title)}
       </p>

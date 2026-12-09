@@ -12,7 +12,7 @@ export default async function ReviewTopicPage({
   searchParams,
 }: {
   params: Promise<{ moduleId: string; topicRef: string }>;
-  searchParams: Promise<{ as?: string; done?: string; error?: string }>;
+  searchParams: Promise<{ as?: string; done?: string; error?: string; item?: string }>;
 }) {
   const { moduleId, topicRef } = await params;
   const sp = await searchParams;
@@ -29,5 +29,5 @@ export default async function ReviewTopicPage({
     if (e instanceof ReviewError) notFound();
     throw e;
   }
-  return <ReviewPageView page={page} actor={actor} as={sp.as} path={path} done={sp.done} error={sp.error} next={next} />;
+  return <ReviewPageView page={page} actor={actor} as={sp.as} path={path} done={sp.done} error={sp.error} next={next} approvedItem={sp.item} />;
 }
