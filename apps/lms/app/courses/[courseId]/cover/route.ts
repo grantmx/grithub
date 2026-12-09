@@ -28,7 +28,15 @@ export async function GET(
     }
   }
   if (!cover) return notFound();
-  const bytes = await evidenceStore().read(cover.key);
+  // A storage failure (e.g. a stale or wrong Blob token) is logged and served
+  // as a 404, so a missing image never shows up as a server error.
+  let bytes: Uint8Array | null;
+  try {
+    bytes = await evidenceStore().read(cover.key);
+  } catch (e) {
+    console.error(`[course-cover] read failed for course ${courseId}: ${(e as Error).message}`);
+    return notFound();
+  }
   if (!bytes) return notFound();
   return new Response(Buffer.from(bytes), {
     headers: {

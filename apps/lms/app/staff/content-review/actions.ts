@@ -14,7 +14,7 @@ import {
   recordReview,
   resolveReviewFlag,
 } from "@/lib/server/contentApproval";
-import { ReviewError, saveSectionText } from "@/lib/server/contentReview";
+import { ReviewError, nextToReview, saveSectionText } from "@/lib/server/contentReview";
 import { approveShortCourse } from "@/lib/server/shortCourseApproval";
 import { InputError, checkId, id, text, texts } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
@@ -37,15 +37,24 @@ function oneOf<T extends string>(value: string, allowed: readonly T[]): T {
 
 async function run(
   back: string,
-  fn: (ctx: Awaited<ReturnType<typeof getServerCtx>>, actor: Awaited<ReturnType<typeof getActor>>) => Promise<string | void>,
+  fn: (
+    ctx: Awaited<ReturnType<typeof getServerCtx>>,
+    actor: Awaited<ReturnType<typeof getActor>>,
+  ) => Promise<string | { done: string; to: string } | void>,
   opts: { stay?: boolean } = {},
 ) {
   const ctx = await getServerCtx();
   const actor = await getActor(ctx);
-  const to = safeNext(back, "/staff/content-review");
+  let to = safeNext(back, "/staff/content-review");
   let done: string | void;
   try {
-    done = await fn(ctx, actor);
+    const r = await fn(ctx, actor);
+    // Approve all can send the reviewer on to the next page (design.md §14, 2026-12-09).
+    if (r && typeof r === "object") {
+      revalidatePath(to.split(/[?#]/)[0]!);
+      to = safeNext(r.to, "/staff/content-review");
+      done = r.done;
+    } else done = r;
   } catch (e) {
     if (e instanceof AccessDeniedError) {
       redirect(
@@ -69,6 +78,27 @@ async function run(
   // Always a URL that differs from the open page (lib/returnUrl.ts), so the
   // page reloads even when Next falls back to a plain browser redirect.
   redirect(returnUrl(to, "done", typeof done === "string" ? done : "saved"));
+}
+
+/**
+ * After "Approve all": the next lesson, topic or brief waiting for this stage
+ * (same module first, then the next modules), or the Content review list when
+ * nothing is left (design.md §14, 2026-12-09). `done` gains ":moved:<code>"
+ * when the next page is in another module.
+ */
+async function advanceTo(
+  form: FormData,
+  ctx: Awaited<ReturnType<typeof getServerCtx>>,
+  actor: Awaited<ReturnType<typeof getActor>>,
+  stage: ApprovalStage,
+  done: string,
+): Promise<string | { done: string; to: string }> {
+  const current = text(form, "advance", 500);
+  if (!current) return done;
+  const asModerator = stage === "moderator" ? "?as=moderator" : "";
+  const next = await nextToReview(ctx, actor, stage, current);
+  if (!next) return { done: `all_done:${done}`, to: `/staff/content-review${asModerator}` };
+  return { done: next.module.id === text(form, "moduleId", 100) ? done : `${done}:moved:${text(form, "moduleCode", 100)}`, to: `${next.href}${asModerator}` };
 }
 
 /** Approve one item, or send it back with a note. */
@@ -98,7 +128,7 @@ export async function approveAllAction(form: FormData) {
     });
     if (items.length === 0) throw new InputError("Nothing to approve.");
     const { approved } = await approveAll(ctx, actor, stage, items);
-    return `approved_all:${approved}`;
+    return advanceTo(form, ctx, actor, stage, `approved_all:${approved}`);
   });
 }
 
@@ -111,7 +141,7 @@ export async function approveBothAction(form: FormData) {
     });
     if (items.length === 0) throw new InputError("Nothing to approve.");
     const { approved } = await approveBothStages(ctx, actor, items);
-    return `approved_both:${approved}`;
+    return advanceTo(form, ctx, actor, "assessor", `approved_both:${approved}`);
   });
 }
 

@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { approveShortCourseAction, resolveFlagAction } from "@/app/staff/content-review/actions";
 import { Icon } from "@/components/Icon";
-import { StageSwitch, viewerFor, withAs } from "@/components/review/ReviewPageView";
+import { ReviewGroupsTable } from "@/components/review/ReviewGroupsTable";
+import { StageSwitch, doneMessage, viewerFor, withAs } from "@/components/review/ReviewPageView";
 import styles from "@/components/review/review.module.css";
 import ui from "@/components/ui.module.css";
 import {
   type Counts,
-  type GroupKind,
   type ModuleReview,
   moduleFullyApproved,
   reviewOverview,
@@ -20,8 +20,6 @@ import { Alert } from "@/components/Alert";
 import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Content review" };
-
-const KIND: Record<GroupKind, string> = { section: "Lesson", topic: "Assessment questions", brief: "Practical brief" };
 
 function Progress({ c }: { c: Counts }) {
   const pct = (n: number) => `${c.total ? (n / c.total) * 100 : 0}%`;
@@ -135,6 +133,12 @@ export default async function ContentReviewPage({
           {sp.error}
         </Alert>
       ) : null}
+      {sp.done?.startsWith("all_done:") ? (
+        // Approve all on the last page waiting for this reviewer (design.md §14, 2026-12-09).
+        <Alert role="status" tone="success">
+          {doneMessage(sp.done.slice(9))} Nothing else is waiting for you.
+        </Alert>
+      ) : null}
       {sp.done === "course_approved" ? (
         <Alert role="status" tone="success">
           Course approved. Its final exam is open. Publish it on Admin → Courses to list it on Learn.
@@ -190,32 +194,14 @@ export default async function ContentReviewPage({
               </form>
             )}
             {groups.length ? (
-              <div className={ui.tableWrap}>
-                <table className={`${ui.table} ${styles.groupTable}`}>
-                  <caption className={ui.srOnly}>{c.title}: lessons and final exam questions</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Read</th>
-                      <th scope="col">Kind</th>
-                      <th scope="col">Approved</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {groups.map((g) => (
-                      <tr key={g.href}>
-                        <td>
-                          <Link href={g.href}>{g.kind === "topic" ? `${g.module.title}` : g.title}</Link>
-                          <div className={ui.hint}>{g.kind === "topic" ? g.module.code : g.ref}</div>
-                        </td>
-                        <td>{g.kind === "topic" ? "Final exam questions" : "Lesson"}</td>
-                        <td>
-                          {g.counts.approved} of {g.counts.total}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              // Rows fetched when opened (design.md §14, 2026-12-09).
+              <ReviewGroupsTable
+                moduleIds={c.modules.map((m) => m.id)}
+                summary={`Lessons and final exam questions (${groups.length})`}
+                caption={`${c.title}: lessons and final exam questions`}
+                variant="course"
+                stage={null}
+              />
             ) : null}
           </ReviewBlock>
         );
@@ -238,7 +224,13 @@ export default async function ContentReviewPage({
             approvedOf={`${m.counts.approved} of ${m.counts.total}`}
             collapsed={moduleFullyApproved(m)}
           >
-            <p>
+            <p className={styles.counts} style={{ alignItems: "center" }}>
+              {/* Start on the module's first page waiting for you; Approve all then moves on (design.md §14, 2026-12-09). */}
+              {viewer.stage && groups[0] ? (
+                <Link href={withAs(groups[0].href, actor, sp.as)} className={ui.button}>
+                  Start reviewing
+                </Link>
+              ) : null}
               <Link href={`/preview/${m.course.id}`}>Preview {m.course.title} as learner</Link>
             </p>
             <Progress c={m.counts} />
@@ -287,38 +279,15 @@ export default async function ContentReviewPage({
             ) : null}
 
             {groups.length ? (
-              <div className={ui.tableWrap}>
-                <table className={`${ui.table} ${styles.groupTable}`}>
-                  <caption className={ui.srOnly}>
-                    {moduleName(m.code)}: lessons, assessment questions and briefs
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Review</th>
-                      <th scope="col">Kind</th>
-                      <th scope="col">Approved</th>
-                      <th scope="col">Sent back</th>
-                      {viewer.stage ? <th scope="col">Waiting for you</th> : null}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {groups.map((g) => (
-                      <tr key={g.href}>
-                        <td>
-                          <Link href={withAs(g.href, actor, sp.as)}>{g.kind === "topic" ? g.ref : g.title}</Link>
-                          {g.kind === "section" ? <div className={ui.hint}>{g.ref}</div> : null}
-                        </td>
-                        <td>{KIND[g.kind]}</td>
-                        <td>
-                          {g.counts.approved} of {g.counts.total}
-                        </td>
-                        <td>{g.counts.sentBack || ""}</td>
-                        {viewer.stage ? <td>{mineOf(g.counts) ? <strong>{mineOf(g.counts)}</strong> : "–"}</td> : null}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              // Rows fetched when opened (design.md §14, 2026-12-09).
+              <ReviewGroupsTable
+                moduleIds={[m.id]}
+                summary={`Lessons, questions and briefs (${groups.length}${viewer.stage ? " with items waiting for you" : ""})`}
+                caption={`${moduleName(m.code)}: lessons, assessment questions and briefs`}
+                variant="module"
+                stage={viewer.stage}
+                asSuffix={withAs("", actor, sp.as)}
+              />
             ) : (
               <p className={ui.muted}>Nothing in this module is waiting for you.</p>
             )}

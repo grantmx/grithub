@@ -1,0 +1,71 @@
+/* Icon tooltip (design.md §14, 2026-12-09): the rail tooltip's very dark grey
+   with white text, placed above the icon with a small arrow pointing down. */
+
+.wrap {
+  display: inline-flex;
+}
+
+.tip {
+  position: fixed;
+  z-index: 60;
+  transform: translate(-50%, calc(-100% - 8px));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-input);
+  background: #1f1f1f;
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #1f1f1f;
+}
+
+[data-theme="dark"] .tip {
+  outline: 1px solid rgb(255 255 255 / 0.15);
+}
+
+/* A plain icon action: 36px square, muted icon, pale grey on hover/focus. */
+.iconAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.iconAction:hover:not(:disabled),
+.iconAction:focus-visible {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.iconAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* While a form action runs, the spinner stands in for the icon. */
+.iconAction[aria-busy="true"] > :first-child {
+  margin: 0;
+}
+
+.iconAction[aria-busy="true"] > :not(:first-child) {
+  display: none;
+}

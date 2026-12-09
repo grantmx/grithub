@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
-import { createDb, type Database, type DbHandle } from "db";
+import { createPool, drizzleOn, type Database, type DbPool } from "db";
 import * as schema from "db/schema";
 import type { AccessContext } from "@/lib/access";
 import type { ServerCtx } from "./context";
@@ -13,31 +13,33 @@ import { loadAccessContext, sessionCookieName } from "./session";
  * other lib/server modules and takes an explicit ServerCtx.
  */
 
-// A new key: older dev processes kept a bare Drizzle client under `__lmsDb`
-// (no close()), and that value survives hot reloads on globalThis.
+// New keys: older dev processes kept other shapes under `__lmsDb` and
+// `__lmsDbHandle`, and those values survive hot reloads on globalThis.
 const globalForDb = globalThis as unknown as {
-  __lmsDbHandle?: DbHandle;
-  __lmsDbSchema?: typeof schema;
+  __lmsPool?: DbPool;
+  __lmsDbBySchema?: WeakMap<object, Database>;
 };
 
 /**
- * One pooled client per server process. In dev, hot reload can swap in a new
- * schema module (e.g. after a column is added) while the old client survives
- * on globalThis; Drizzle's column-name cache in that client would then return
- * undefined for the new columns. Rebuild the client when the schema changes.
+ * One connection pool per server process, never closed while serving.
+ *
+ * Several bundles share this process and its globalThis (the proxy, the RSC
+ * and SSR layers, server actions), and each has its own copy of the schema
+ * module. Hot reload can also swap in a new schema module. Drizzle caches
+ * column names per instance, so each schema copy gets its own (cheap) Drizzle
+ * instance on the shared pool. Closing the pool when the schema differed made
+ * the proxy and the pages end each other's connections mid-query
+ * (CONNECTION_ENDED).
  */
 export function getDb(): Database {
-  const cached = globalForDb.__lmsDbHandle;
-  if (cached && globalForDb.__lmsDbSchema !== schema) {
-    // Closing is best effort: queries still running on the old pool finish first.
-    if (typeof cached.close === "function") void cached.close().catch(() => undefined);
-    globalForDb.__lmsDbHandle = undefined;
+  globalForDb.__lmsDbBySchema ??= new WeakMap();
+  let db = globalForDb.__lmsDbBySchema.get(schema);
+  if (!db) {
+    globalForDb.__lmsPool ??= createPool();
+    db = drizzleOn(globalForDb.__lmsPool);
+    globalForDb.__lmsDbBySchema.set(schema, db);
   }
-  if (!globalForDb.__lmsDbHandle) {
-    globalForDb.__lmsDbHandle = createDb();
-    globalForDb.__lmsDbSchema = schema;
-  }
-  return globalForDb.__lmsDbHandle.db;
+  return db;
 }
 
 export function clientIp(h: Headers): string | null {

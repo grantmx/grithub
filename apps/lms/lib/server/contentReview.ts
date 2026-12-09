@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import {
   answerOptions,
   briefCriteria,
@@ -132,6 +132,26 @@ export function topicOf(componentRef: string): string {
 
 const key = (type: ApprovalTargetType, id: string, version: number) => `${type}:${id}:${version}`;
 
+/** One query per chunk of ids, all chunks at once (stays under Postgres' parameter limit). */
+async function byChunks<T>(ids: string[], run: (chunk: string[]) => Promise<T[]>, size = 1000): Promise<T[]> {
+  if (ids.length === 0) return [];
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += size) chunks.push(ids.slice(i, i + size));
+  return (await Promise.all(chunks.map(run))).flat();
+}
+
+/** Rows grouped by key, keeping their order. */
+function groupBy<T>(rows: T[], keyOf: (r: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = keyOf(r);
+    const list = out.get(k);
+    if (list) list.push(r);
+    else out.set(k, [r]);
+  }
+  return out;
+}
+
 /** Latest sign-offs for many target versions in one query. */
 async function statusesFor(ctx: Ctx, targets: { type: ApprovalTargetType; id: string; version: number }[]): Promise<Map<string, ReviewStatus>> {
   const out = new Map<string, ReviewStatus>();
@@ -149,9 +169,9 @@ async function statusesFor(ctx: Ctx, targets: { type: ApprovalTargetType; id: st
     legacy: boolean;
   }[] = [];
   const ids = [...new Set(targets.map((t) => t.id))];
-  for (let i = 0; i < ids.length; i += 500) {
-    rows.push(
-      ...(await ctx.db
+  rows.push(
+    ...(await byChunks(ids, (chunk) =>
+      ctx.db
         .select({
           type: contentApprovals.targetType,
           id: contentApprovals.targetId,
@@ -166,10 +186,10 @@ async function statusesFor(ctx: Ctx, targets: { type: ApprovalTargetType; id: st
         })
         .from(contentApprovals)
         .leftJoin(users, eq(users.id, contentApprovals.reviewerId))
-        .where(inArray(contentApprovals.targetId, ids.slice(i, i + 500)))
-        .orderBy(asc(contentApprovals.createdAt))),
-    );
-  }
+        .where(inArray(contentApprovals.targetId, chunk))
+        .orderBy(asc(contentApprovals.createdAt)),
+    )),
+  );
   const byKey = new Map<string, typeof rows>();
   for (const r of rows) {
     const k = key(r.type, r.id, r.version);
@@ -197,7 +217,7 @@ async function statusesFor(ctx: Ctx, targets: { type: ApprovalTargetType; id: st
 }
 
 /** Newest version of every content item slot (section, kind, position). */
-async function newestItems(ctx: Ctx, sectionIds?: string[]) {
+async function newestItems(ctx: Ctx, sectionIds?: string[], moduleIds?: string[]) {
   if (sectionIds && sectionIds.length === 0) return [];
   const rows = await ctx.db
     .select({
@@ -210,7 +230,13 @@ async function newestItems(ctx: Ctx, sectionIds?: string[]) {
       title: contentItems.title,
     })
     .from(contentItems)
-    .where(sectionIds ? inArray(contentItems.sectionId, sectionIds) : sql`true`)
+    .where(
+      sectionIds
+        ? inArray(contentItems.sectionId, sectionIds)
+        : moduleIds
+          ? inArray(contentItems.sectionId, ctx.db.select({ id: sections.id }).from(sections).where(inArray(sections.moduleId, moduleIds)))
+          : sql`true`,
+    )
     .orderBy(asc(contentItems.sortOrder), desc(contentItems.version));
   const seen = new Set<string>();
   return rows.filter((r) => {
@@ -224,13 +250,16 @@ async function newestItems(ctx: Ctx, sectionIds?: string[]) {
 /** Newest version of each (non-retired) question. */
 async function newestQuestionVersions(ctx: Ctx, questionIds: string[]) {
   const out = new Map<string, { id: string; versionNo: number }>();
-  for (let i = 0; i < questionIds.length; i += 500) {
-    const rows = await ctx.db
+  const rows = await byChunks(questionIds, (chunk) =>
+    ctx.db
       .select({ id: questionVersions.id, questionId: questionVersions.questionId, versionNo: questionVersions.versionNo })
       .from(questionVersions)
-      .where(inArray(questionVersions.questionId, questionIds.slice(i, i + 500)))
-      .orderBy(desc(questionVersions.versionNo));
-    for (const r of rows) if (!out.has(r.questionId)) out.set(r.questionId, { id: r.id, versionNo: r.versionNo });
+      .where(inArray(questionVersions.questionId, chunk))
+      .orderBy(desc(questionVersions.versionNo)),
+  );
+  for (const r of rows) {
+    const seen = out.get(r.questionId);
+    if (!seen || r.versionNo > seen.versionNo) out.set(r.questionId, { id: r.id, versionNo: r.versionNo });
   }
   return out;
 }
@@ -258,37 +287,53 @@ async function openFlagsFor(ctx: Ctx, type: "module", ids: string[]): Promise<Ma
  * Overview: per module, progress per stage, the module-wide reviewer notes,
  * and every lesson, topic and brief with its counts.
  */
-export async function reviewOverview(ctx: Ctx, actor: AccessContext | null): Promise<ModuleReview[]> {
+export async function reviewOverview(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  /** Only these modules: the rows fetched when a module's table is opened (design.md §14, 2026-12-09). */
+  opts: { moduleIds?: string[] } = {},
+): Promise<ModuleReview[]> {
   await authorize(ctx, actor, REVIEWERS, "content.review.overview");
-  const mods = await ctx.db
-    .select({
-      id: modules.id,
-      code: modules.code,
-      ref: modules.externalRef,
-      title: modules.title,
-      sortOrder: modules.sortOrder,
-      courseId: qualifications.id,
-      courseTitle: qualifications.title,
-      courseKind: qualifications.kind,
-    })
-    .from(modules)
-    .innerJoin(qualifications, eq(qualifications.id, modules.qualificationId))
-    .orderBy(asc(modules.sortOrder), asc(modules.code));
-  const secs = await ctx.db
-    .select({ id: sections.id, moduleId: sections.moduleId, title: sections.title, ref: sections.externalRef, sortOrder: sections.sortOrder })
-    .from(sections)
-    .orderBy(asc(sections.sortOrder), asc(sections.externalRef));
-  const items = await newestItems(ctx);
-  const qs = await ctx.db
-    .select({ id: questions.id, sectionId: checkSectionOf, moduleId: questionBanks.moduleId, componentRef: questionBanks.curriculumComponentRef })
-    .from(questions)
-    .innerJoin(questionBanks, eq(questionBanks.id, questions.bankId))
-    .where(ne(questions.status, "retired"));
-  const qv = await newestQuestionVersions(ctx, qs.map((q) => q.id));
-  const briefs = await ctx.db
-    .select({ id: practicalBriefs.id, moduleId: practicalBriefs.moduleId, title: practicalBriefs.title, ref: practicalBriefs.externalRef })
-    .from(practicalBriefs)
-    .orderBy(asc(practicalBriefs.externalRef), asc(practicalBriefs.createdAt));
+  const only = opts.moduleIds;
+  if (only && only.length === 0) return [];
+  // Independent reads run together: each round trip to the database is slow.
+  const [mods, secs, items, qs, briefs] = await Promise.all([
+    ctx.db
+      .select({
+        id: modules.id,
+        code: modules.code,
+        ref: modules.externalRef,
+        title: modules.title,
+        sortOrder: modules.sortOrder,
+        courseId: qualifications.id,
+        courseTitle: qualifications.title,
+        courseKind: qualifications.kind,
+      })
+      .from(modules)
+      .innerJoin(qualifications, eq(qualifications.id, modules.qualificationId))
+      .where(only ? inArray(modules.id, only) : undefined)
+      .orderBy(asc(modules.sortOrder), asc(modules.code)),
+    ctx.db
+      .select({ id: sections.id, moduleId: sections.moduleId, title: sections.title, ref: sections.externalRef, sortOrder: sections.sortOrder })
+      .from(sections)
+      .where(only ? inArray(sections.moduleId, only) : undefined)
+      .orderBy(asc(sections.sortOrder), asc(sections.externalRef)),
+    newestItems(ctx, undefined, only),
+    ctx.db
+      .select({ id: questions.id, sectionId: checkSectionOf, moduleId: questionBanks.moduleId, componentRef: questionBanks.curriculumComponentRef })
+      .from(questions)
+      .innerJoin(questionBanks, eq(questionBanks.id, questions.bankId))
+      .where(and(ne(questions.status, "retired"), only ? inArray(questionBanks.moduleId, only) : undefined)),
+    ctx.db
+      .select({ id: practicalBriefs.id, moduleId: practicalBriefs.moduleId, title: practicalBriefs.title, ref: practicalBriefs.externalRef })
+      .from(practicalBriefs)
+      .where(only ? inArray(practicalBriefs.moduleId, only) : undefined)
+      .orderBy(asc(practicalBriefs.externalRef), asc(practicalBriefs.createdAt)),
+  ]);
+  const [qv, flags] = await Promise.all([
+    newestQuestionVersions(ctx, qs.map((q) => q.id)),
+    openFlagsFor(ctx, "module", mods.map((m) => m.id)),
+  ]);
 
   const targets: { type: ApprovalTargetType; id: string; version: number }[] = [
     ...items.map((i) => ({ type: "content_item" as const, id: i.id, version: i.version })),
@@ -296,7 +341,6 @@ export async function reviewOverview(ctx: Ctx, actor: AccessContext | null): Pro
     ...briefs.map((b) => ({ type: "practical_brief" as const, id: b.id, version: 1 })),
   ];
   const status = await statusesFor(ctx, targets);
-  const flags = await openFlagsFor(ctx, "module", mods.map((m) => m.id));
 
   const secById = new Map(secs.map((s) => [s.id, s]));
   const groups = new Map<string, ReviewGroup & { moduleId: string; order: number }>();
@@ -421,82 +465,100 @@ async function flagsOn(ctx: Ctx, type: "section" | "question" | "practical_brief
   return out;
 }
 
-async function questionContent(ctx: Ctx, versionId: string): Promise<QuestionContent & { difficulty: string | null; cognitiveLevel: string | null; editedInLms: boolean; firstServedAt: Date | null }> {
-  const [v] = await ctx.db.select().from(questionVersions).where(eq(questionVersions.id, versionId));
-  const options = await ctx.db
-    .select({ label: answerOptions.label, correct: answerOptions.isCorrect, pinned: answerOptions.pinnedPosition })
-    .from(answerOptions)
-    .where(eq(answerOptions.questionVersionId, versionId))
-    .orderBy(asc(answerOptions.authorOrder));
-  const criteria = await ctx.db
-    .select({ label: rubricCriteria.label, guidance: rubricCriteria.guidance, maxMarks: rubricCriteria.maxMarks })
-    .from(rubricCriteria)
-    .where(eq(rubricCriteria.questionVersionId, versionId))
-    .orderBy(asc(rubricCriteria.sortOrder));
-  return {
-    stem: v!.stem,
-    type: v!.type,
-    options,
-    explanation: v!.feedback,
-    criteria,
-    difficulty: v!.difficulty,
-    cognitiveLevel: v!.cognitiveLevel,
-    editedInLms: v!.editedInLms,
-    firstServedAt: v!.firstServedAt,
-  };
-}
+type VersionRow = {
+  id: string;
+  questionId: string;
+  versionNo: number;
+  stem: string;
+  type: string;
+  feedback: string | null;
+  difficulty: string | null;
+  cognitiveLevel: string | null;
+  editedInLms: boolean;
+  firstServedAt: Date | null;
+};
 
+/**
+ * Review items for many questions in a fixed number of queries (every version,
+ * options, rubric criteria, sign-offs and notes in bulk), so a module with
+ * hundreds of questions loads as fast as one lesson.
+ */
 async function questionItems(
   ctx: Ctx,
   qs: { id: string; ref: string | null; componentRef: string; currentVersionId: string | null }[],
 ): Promise<ReviewItem[]> {
-  const newest = await newestQuestionVersions(ctx, qs.map((q) => q.id));
-  const status = await statusesFor(
-    ctx,
-    [...newest.values()].map((v) => ({ type: "question_version" as const, id: v.id, version: v.versionNo })),
-  );
-  const flags = await flagsOn(ctx, "question", qs.map((q) => q.id));
-  const out: ReviewItem[] = [];
-  for (const q of qs) {
-    const v = newest.get(q.id);
-    if (!v) continue;
-    const c = await questionContent(ctx, v.id);
-    const [prev] = await ctx.db
-      .select({ id: questionVersions.id, versionNo: questionVersions.versionNo })
+  const qIds = [...new Set(qs.map((q) => q.id))];
+  const versions: VersionRow[] = await byChunks(qIds, (chunk) =>
+    ctx.db
+      .select({
+        id: questionVersions.id,
+        questionId: questionVersions.questionId,
+        versionNo: questionVersions.versionNo,
+        stem: questionVersions.stem,
+        type: questionVersions.type,
+        feedback: questionVersions.feedback,
+        difficulty: questionVersions.difficulty,
+        cognitiveLevel: questionVersions.cognitiveLevel,
+        editedInLms: questionVersions.editedInLms,
+        firstServedAt: questionVersions.firstServedAt,
+      })
       .from(questionVersions)
-      .where(and(eq(questionVersions.questionId, q.id), lt(questionVersions.versionNo, v.versionNo)))
-      .orderBy(desc(questionVersions.versionNo))
-      .limit(1);
-    let previous: ({ version: number } & QuestionContent) | null = null;
-    if (prev) {
-      const p = await questionContent(ctx, prev.id);
-      previous = { version: prev.versionNo, stem: p.stem, type: p.type, options: p.options, explanation: p.explanation, criteria: p.criteria };
-    }
-    out.push({
-      type: "question_version",
-      id: v.id,
-      version: v.versionNo,
-      editedInLms: c.editedInLms,
-      status: status.get(key("question_version", v.id, v.versionNo))!,
-      flags: flags.get(q.id) ?? [],
-      content: {
-        kind: "question",
-        questionId: q.id,
-        ref: q.ref,
-        componentRef: q.componentRef,
-        difficulty: c.difficulty,
-        cognitiveLevel: c.cognitiveLevel,
-        served: Boolean(c.firstServedAt),
-        stem: c.stem,
-        type: c.type,
-        options: c.options,
-        explanation: c.explanation,
-        criteria: c.criteria,
-        previous,
-      },
-    });
-  }
-  return out;
+      .where(inArray(questionVersions.questionId, chunk))
+      .orderBy(desc(questionVersions.versionNo)),
+  );
+  // Newest first per question: [0] is reviewed, [1] is the previous version.
+  const byQuestion = groupBy(versions, (v) => v.questionId);
+  const pairs = qs.flatMap((q) => {
+    const vs = byQuestion.get(q.id) ?? [];
+    return vs[0] ? [{ q, newest: vs[0], prev: vs[1] ?? null }] : [];
+  });
+  const vIds = [...new Set(pairs.flatMap((p) => (p.prev ? [p.newest.id, p.prev.id] : [p.newest.id])))];
+  const [options, criteria, status, flags] = await Promise.all([
+    byChunks(vIds, (chunk) =>
+      ctx.db
+        .select({ v: answerOptions.questionVersionId, label: answerOptions.label, correct: answerOptions.isCorrect, pinned: answerOptions.pinnedPosition })
+        .from(answerOptions)
+        .where(inArray(answerOptions.questionVersionId, chunk))
+        .orderBy(asc(answerOptions.authorOrder)),
+    ),
+    byChunks(vIds, (chunk) =>
+      ctx.db
+        .select({ v: rubricCriteria.questionVersionId, label: rubricCriteria.label, guidance: rubricCriteria.guidance, maxMarks: rubricCriteria.maxMarks })
+        .from(rubricCriteria)
+        .where(inArray(rubricCriteria.questionVersionId, chunk))
+        .orderBy(asc(rubricCriteria.sortOrder)),
+    ),
+    statusesFor(ctx, pairs.map((p) => ({ type: "question_version" as const, id: p.newest.id, version: p.newest.versionNo }))),
+    flagsOn(ctx, "question", qIds),
+  ]);
+  const optionsBy = groupBy(options, (o) => o.v);
+  const criteriaBy = groupBy(criteria, (c) => c.v);
+  const content = (v: VersionRow): QuestionContent => ({
+    stem: v.stem,
+    type: v.type,
+    options: (optionsBy.get(v.id) ?? []).map(({ label, correct, pinned }) => ({ label, correct, pinned })),
+    explanation: v.feedback,
+    criteria: (criteriaBy.get(v.id) ?? []).map(({ label, guidance, maxMarks }) => ({ label, guidance, maxMarks })),
+  });
+  return pairs.map(({ q, newest: v, prev }) => ({
+    type: "question_version" as const,
+    id: v.id,
+    version: v.versionNo,
+    editedInLms: v.editedInLms,
+    status: status.get(key("question_version", v.id, v.versionNo))!,
+    flags: flags.get(q.id) ?? [],
+    content: {
+      kind: "question" as const,
+      questionId: q.id,
+      ref: q.ref,
+      componentRef: q.componentRef,
+      difficulty: v.difficulty,
+      cognitiveLevel: v.cognitiveLevel,
+      served: Boolean(v.firstServedAt),
+      ...content(v),
+      previous: prev ? { version: prev.versionNo, ...content(prev) } : null,
+    },
+  }));
 }
 
 async function moduleOf(ctx: Ctx, moduleId: string) {
@@ -509,53 +571,98 @@ async function moduleOf(ctx: Ctx, moduleId: string) {
 export async function reviewSection(ctx: Ctx, actor: AccessContext | null, sectionId: string): Promise<ReviewPage> {
   await authorize(ctx, actor, REVIEWERS, "content.review.view");
   if (!isUuid(sectionId)) throw new ReviewError("not_found", "Lesson not found.");
-  const [s] = await ctx.db.select().from(sections).where(eq(sections.id, sectionId));
-  if (!s) throw new ReviewError("not_found", "Lesson not found.");
-  const slots = await newestItems(ctx, [sectionId]);
-  const status = await statusesFor(ctx, slots.map((i) => ({ type: "content_item" as const, id: i.id, version: i.version })));
-  const sectionFlags = (await flagsOn(ctx, "section", [sectionId])).get(sectionId) ?? [];
-  const items: ReviewItem[] = [];
-  for (const slot of slots) {
-    const [row] = await ctx.db.select().from(contentItems).where(eq(contentItems.id, slot.id));
-    const st = status.get(key("content_item", slot.id, slot.version))!;
-    if (row!.kind !== "text") {
-      items.push({ type: "content_item", id: row!.id, version: row!.version, editedInLms: row!.editedInLms, status: st, flags: [], content: { kind: "media", itemKind: row!.kind, title: row!.title } });
-      continue;
-    }
-    const [prev] = await ctx.db
-      .select({ version: contentItems.version, title: contentItems.title, body: contentItems.body })
+  return sectionPage(ctx, sectionId);
+}
+
+async function sectionPage(ctx: Ctx, sectionId: string): Promise<ReviewPage> {
+  const [page] = await sectionPages(ctx, [sectionId]);
+  if (!page) throw new ReviewError("not_found", "Lesson not found.");
+  return page;
+}
+
+/** Many lessons in a fixed number of queries (the module page loads every lesson). */
+async function sectionPages(ctx: Ctx, sectionIds: string[]): Promise<(ReviewPage & { sectionId: string })[]> {
+  if (sectionIds.length === 0) return [];
+  const [secs, rows, poolQs, sectionFlags] = await Promise.all([
+    ctx.db
+      .select({ id: sections.id, title: sections.title, ref: sections.externalRef, outcomes: sections.outcomes, moduleId: modules.id, moduleCode: modules.code, moduleTitle: modules.title })
+      .from(sections)
+      .innerJoin(modules, eq(modules.id, sections.moduleId))
+      .where(inArray(sections.id, sectionIds)),
+    ctx.db
+      .select()
       .from(contentItems)
-      .where(and(eq(contentItems.sectionId, sectionId), eq(contentItems.kind, row!.kind), eq(contentItems.sortOrder, row!.sortOrder), lt(contentItems.version, row!.version)))
-      .orderBy(desc(contentItems.version))
-      .limit(1);
-    items.push({
-      type: "content_item",
-      id: row!.id,
-      version: row!.version,
-      editedInLms: row!.editedInLms,
-      status: st,
-      // Section-level notes travel with the lesson text: ticking them off gates its approval.
-      flags: sectionFlags,
-      content: { kind: "text", title: row!.title, body: row!.body ?? "", previous: prev ? { version: prev.version, title: prev.title, body: prev.body ?? "" } : null },
-    });
-  }
-  const qs = await ctx.db
-    .select({ id: questions.id, ref: questions.externalRef, componentRef: sql<string>`coalesce(${questions.curriculumComponentRef}, ${questionBanks.curriculumComponentRef})`, currentVersionId: questions.currentVersionId })
-    .from(questions)
-    .innerJoin(questionBanks, eq(questionBanks.id, questions.bankId))
-    .innerJoin(sectionPoolQuestions, eq(sectionPoolQuestions.questionId, questions.id))
-    .innerJoin(sectionQuestionPools, eq(sectionQuestionPools.id, sectionPoolQuestions.poolId))
-    .where(and(eq(sectionQuestionPools.sectionId, sectionId), ne(questions.status, "retired")))
-    .orderBy(asc(questions.externalRef), asc(questions.createdAt));
-  items.push(...(await questionItems(ctx, qs)));
-  return { kind: "section", title: s.title, ref: s.externalRef ?? "", module: await moduleOf(ctx, s.moduleId), outcomes: s.outcomes, items };
+      .where(inArray(contentItems.sectionId, sectionIds))
+      .orderBy(asc(contentItems.sortOrder), desc(contentItems.version)),
+    ctx.db
+      .select({
+        sectionId: sectionQuestionPools.sectionId,
+        id: questions.id,
+        ref: questions.externalRef,
+        componentRef: sql<string>`coalesce(${questions.curriculumComponentRef}, ${questionBanks.curriculumComponentRef})`,
+        currentVersionId: questions.currentVersionId,
+      })
+      .from(questions)
+      .innerJoin(questionBanks, eq(questionBanks.id, questions.bankId))
+      .innerJoin(sectionPoolQuestions, eq(sectionPoolQuestions.questionId, questions.id))
+      .innerJoin(sectionQuestionPools, eq(sectionQuestionPools.id, sectionPoolQuestions.poolId))
+      .where(and(inArray(sectionQuestionPools.sectionId, sectionIds), ne(questions.status, "retired")))
+      .orderBy(asc(questions.externalRef), asc(questions.createdAt)),
+    flagsOn(ctx, "section", sectionIds),
+  ]);
+  // Each slot (section, kind, position): newest version first, then the one it replaces.
+  const slots = groupBy(rows, (r) => `${r.sectionId}:${r.kind}:${r.sortOrder}`);
+  const newest = [...slots.values()].map((vs) => vs[0]!);
+  const uniqueQs = [...new Map(poolQs.map((q) => [q.id, q])).values()];
+  const [status, qItems] = await Promise.all([
+    statusesFor(ctx, newest.map((i) => ({ type: "content_item" as const, id: i.id, version: i.version }))),
+    questionItems(ctx, uniqueQs),
+  ]);
+  const qItemBy = new Map(qItems.map((i) => [i.content.kind === "question" ? i.content.questionId : i.id, i]));
+  const secBy = new Map(secs.map((x) => [x.id, x]));
+  return sectionIds.flatMap((sectionId) => {
+    const s = secBy.get(sectionId);
+    if (!s) return [];
+    const flags = sectionFlags.get(sectionId) ?? [];
+    const items: ReviewItem[] = [];
+    for (const [slotKey, vs] of slots) {
+      if (!slotKey.startsWith(`${sectionId}:`)) continue;
+      const row = vs[0]!;
+      const st = status.get(key("content_item", row.id, row.version))!;
+      if (row.kind !== "text") {
+        items.push({ type: "content_item", id: row.id, version: row.version, editedInLms: row.editedInLms, status: st, flags: [], content: { kind: "media", itemKind: row.kind, title: row.title } });
+        continue;
+      }
+      const prev = vs[1];
+      items.push({
+        type: "content_item",
+        id: row.id,
+        version: row.version,
+        editedInLms: row.editedInLms,
+        status: st,
+        // Section-level notes travel with the lesson text: ticking them off gates its approval.
+        flags,
+        content: { kind: "text", title: row.title, body: row.body ?? "", previous: prev ? { version: prev.version, title: prev.title, body: prev.body ?? "" } : null },
+      });
+    }
+    for (const q of poolQs) {
+      if (q.sectionId !== sectionId) continue;
+      const item = qItemBy.get(q.id);
+      if (item) items.push(item);
+    }
+    return [{ sectionId, kind: "section" as const, title: s.title, ref: s.ref ?? "", module: { id: s.moduleId, code: s.moduleCode, title: s.moduleTitle }, outcomes: s.outcomes, items }];
+  });
 }
 
 /** Assessment-bank questions of one curriculum topic (questions not tied to a lesson). */
 export async function reviewTopic(ctx: Ctx, actor: AccessContext | null, moduleId: string, topicRef: string): Promise<ReviewPage> {
   await authorize(ctx, actor, REVIEWERS, "content.review.view");
   if (!isUuid(moduleId)) throw new ReviewError("not_found", "Module not found.");
-  const mod = await moduleOf(ctx, moduleId);
+  return topicPage(ctx, await moduleOf(ctx, moduleId), topicRef);
+}
+
+async function topicPage(ctx: Ctx, mod: ReviewPage["module"], topicRef: string): Promise<ReviewPage> {
+  const moduleId = mod.id;
   const rows = await ctx.db
     .select({ id: questions.id, ref: questions.externalRef, componentRef: questionBanks.curriculumComponentRef, currentVersionId: questions.currentVersionId })
     .from(questions)
@@ -571,6 +678,10 @@ export async function reviewTopic(ctx: Ctx, actor: AccessContext | null, moduleI
 export async function reviewBrief(ctx: Ctx, actor: AccessContext | null, briefId: string): Promise<ReviewPage> {
   await authorize(ctx, actor, REVIEWERS, "content.review.view");
   if (!isUuid(briefId)) throw new ReviewError("not_found", "Brief not found.");
+  return briefPage(ctx, briefId);
+}
+
+async function briefPage(ctx: Ctx, briefId: string): Promise<ReviewPage> {
   const [b] = await ctx.db.select().from(practicalBriefs).where(eq(practicalBriefs.id, briefId));
   if (!b) throw new ReviewError("not_found", "Brief not found.");
   const criteria = await ctx.db
@@ -612,6 +723,28 @@ export async function reviewBrief(ctx: Ctx, actor: AccessContext | null, briefId
       },
     ],
   };
+}
+
+/** Where "Approve all" and "Skip to next lesson" go (design.md §14, 2026-12-09). */
+export type NextReview = { href: string; kind: GroupKind; title: string; module: { id: string; code: string; title: string } };
+
+/**
+ * The next lesson, topic or brief with items waiting for this stage, in the
+ * Content review order: later in the same module, then the following modules,
+ * then round to earlier ones (skipped pages). Accredited modules only (short
+ * courses are approved as a whole). Null when nothing else waits.
+ */
+export function nextInQueue(mods: ModuleReview[], stage: ApprovalStage, currentHref: string): NextReview | null {
+  const list = mods.filter((m) => m.course.kind === "accredited").flatMap((m) => m.groups.map((g) => ({ g, m })));
+  const at = list.findIndex((x) => x.g.href === currentHref);
+  const ordered = at < 0 ? list : [...list.slice(at + 1), ...list.slice(0, at)];
+  const waiting = (c: Counts) => (stage === "assessor" ? c.waitingAssessor : c.waitingModerator);
+  const hit = ordered.find((x) => waiting(x.g.counts) > 0);
+  return hit ? { href: hit.g.href, kind: hit.g.kind, title: hit.g.title, module: { id: hit.m.id, code: hit.m.code, title: hit.m.title } } : null;
+}
+
+export async function nextToReview(ctx: Ctx, actor: AccessContext | null, stage: ApprovalStage, currentHref: string): Promise<NextReview | null> {
+  return nextInQueue(await reviewOverview(ctx, actor), stage, currentHref);
 }
 
 /**

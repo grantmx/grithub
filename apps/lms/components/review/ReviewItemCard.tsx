@@ -342,12 +342,15 @@ export function ApproveAllBar({
   waiting,
   back,
   superAdmin = false,
+  advance,
 }: {
   stage: ApprovalStage;
   approvable: ReviewItem[];
   waiting: number;
   back: string;
   superAdmin?: boolean;
+  /** This page's path: after approving, go on to the next page waiting (design.md §14, 2026-12-09). */
+  advance?: { path: string; moduleId: string; moduleCode: string };
 }) {
   const left = waiting - approvable.length;
   return (
@@ -362,6 +365,13 @@ export function ApproveAllBar({
         <form action={approveAllAction}>
           <input type="hidden" name="stage" value={stage} />
           <input type="hidden" name="back" value={back} />
+          {advance ? (
+            <>
+              <input type="hidden" name="advance" value={advance.path} />
+              <input type="hidden" name="moduleId" value={advance.moduleId} />
+              <input type="hidden" name="moduleCode" value={advance.moduleCode} />
+            </>
+          ) : null}
           {approvable.map((i) => (
             <input key={i.id} type="hidden" name="item" value={`${i.type}:${i.id}`} />
           ))}
@@ -373,6 +383,13 @@ export function ApproveAllBar({
       {approvable.length && superAdmin && stage === "assessor" ? (
         <form action={approveBothAction}>
           <input type="hidden" name="back" value={back} />
+          {advance ? (
+            <>
+              <input type="hidden" name="advance" value={advance.path} />
+              <input type="hidden" name="moduleId" value={advance.moduleId} />
+              <input type="hidden" name="moduleCode" value={advance.moduleCode} />
+            </>
+          ) : null}
           {approvable.map((i) => (
             <input key={i.id} type="hidden" name="item" value={`${i.type}:${i.id}`} />
           ))}

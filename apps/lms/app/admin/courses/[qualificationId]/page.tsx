@@ -53,7 +53,9 @@ export default async function InterestedLearnersPage({
               {learners.map((l) => (
                 <tr key={l.userId}>
                   <td>
-                    <Link href={`/admin/people/${l.userId}/profile`}>{l.name}</Link>
+                    <Link href={`/admin/people/${l.userId}/profile`}>
+                      {l.name}
+                    </Link>
                   </td>
                   <td>{dateFmt.format(l.registeredAt)}</td>
                 </tr>

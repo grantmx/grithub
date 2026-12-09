@@ -16,13 +16,12 @@ let t: TestDb;
 beforeAll(async () => {
   t = await createTestDb();
   // The proxy uses the app's DB singleton; point it at the test database
-  // (same schema module, so getDb keeps it).
-  const g = globalThis as { __lmsDbHandle?: unknown; __lmsDbSchema?: unknown };
-  g.__lmsDbHandle = { db: t.db, close: async () => undefined };
-  g.__lmsDbSchema = schema;
+  // (getDb keys its Drizzle instances by schema module).
+  const g = globalThis as { __lmsDbBySchema?: WeakMap<object, unknown> };
+  g.__lmsDbBySchema = new WeakMap([[schema, t.db]]);
 });
 afterAll(async () => {
-  (globalThis as { __lmsDbHandle?: unknown }).__lmsDbHandle = undefined;
+  (globalThis as { __lmsDbBySchema?: unknown }).__lmsDbBySchema = undefined;
   await t?.teardown();
 });
 

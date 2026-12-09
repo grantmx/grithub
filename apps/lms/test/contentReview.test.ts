@@ -12,6 +12,8 @@ import {
   approvableAll,
   getTextForEdit,
   moduleFullyApproved,
+  nextInQueue,
+  nextToReview,
   reviewBrief,
   reviewOverview,
   reviewSection,
@@ -105,6 +107,16 @@ describe("content review: reading", () => {
     expect(pm.groups.find((g) => g.kind === "brief")!.ref).toBe("PM-01-PS01-BRIEF");
   });
 
+  it("one module's rows on their own, as fetched when its table is opened (design.md §14, 2026-12-09)", async () => {
+    const ctx = makeCtx(t.db);
+    const all = await reviewOverview(ctx, assessor);
+    const only = await reviewOverview(ctx, assessor, { moduleIds: [km] });
+    expect(only.map((m) => m.id)).toEqual([km]);
+    expect(only[0]).toEqual(all.find((m) => m.id === km));
+    expect(await reviewOverview(ctx, assessor, { moduleIds: [] })).toEqual([]);
+    await expect(reviewOverview(ctx, facilitator, { moduleIds: [km] })).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
   it("lesson page: text with its reviewer notes, check questions with the key", async () => {
     const page = await reviewSection(makeCtx(t.db), moderator, s1);
     expect(page.items.map((i) => i.type)).toEqual(["content_item", "question_version", "question_version", "question_version"]);
@@ -121,6 +133,43 @@ describe("content review: reading", () => {
     expect(page.items.map((i) => i.content.kind === "question" && i.content.ref)).toEqual(["KM-01-B001", "KM-01-B002"]);
     await expect(reviewTopic(makeCtx(t.db), assessor, km, "KM-01-KT99")).rejects.toBeInstanceOf(ReviewError);
     await expect(reviewSection(makeCtx(t.db), assessor, "not-a-uuid")).rejects.toBeInstanceOf(ReviewError);
+  });
+});
+
+describe("content review: next page after Approve all (design.md §14, 2026-12-09)", () => {
+  const counts = (waitingAssessor: number, waitingModerator = 0) => ({ total: 9, waitingAssessor, waitingModerator, sentBack: 0, approved: 0 });
+  const mod = (id: string, kind: "accredited" | "short_course", groups: [string, number, number?][]): ModuleReview => ({
+    id,
+    course: { id: `c-${id}`, title: "Course", kind },
+    code: `CODE-${id}`,
+    ref: null,
+    title: `Module ${id}`,
+    counts: counts(0),
+    flags: [],
+    groups: groups.map(([href, a, m]) => ({ kind: "section" as const, href, ref: href, title: `Lesson ${href}`, counts: counts(a, m ?? 0) })),
+  });
+  const mods = [
+    mod("short", "short_course", [["s1", 5]]),
+    mod("a", "accredited", [["a1", 1], ["a2", 0], ["a3", 2, 1]]),
+    mod("b", "accredited", [["b1", 0, 3], ["b2", 4]]),
+  ];
+
+  it("same module first, then the next module, then round to skipped pages; never short courses", () => {
+    expect(nextInQueue(mods, "assessor", "a1")).toMatchObject({ href: "a3", module: { id: "a" } });
+    expect(nextInQueue(mods, "assessor", "a3")).toMatchObject({ href: "b2", module: { id: "b" } });
+    expect(nextInQueue(mods, "assessor", "b2")).toMatchObject({ href: "a1" });
+    expect(nextInQueue(mods, "moderator", "a3")).toMatchObject({ href: "b1" });
+  });
+
+  it("null when nothing else waits for this stage; an unknown page starts from the top", () => {
+    expect(nextInQueue(mods, "moderator", "b1")).toMatchObject({ href: "a3" });
+    expect(nextInQueue([mod("a", "accredited", [["a1", 1]])], "assessor", "a1")).toBeNull();
+    expect(nextInQueue(mods, "assessor", "/elsewhere")).toMatchObject({ href: "a1" });
+  });
+
+  it("from the imported package: lesson one leads to lesson two", async () => {
+    const next = await nextToReview(makeCtx(t.db), assessor, "assessor", `/staff/content-review/section/${s1}`);
+    expect(next).toMatchObject({ href: `/staff/content-review/section/${s2}`, kind: "section", module: { id: km } });
   });
 });
 

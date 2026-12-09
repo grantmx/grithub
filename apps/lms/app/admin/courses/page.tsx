@@ -7,6 +7,9 @@ import {
   listTopics,
 } from "@/lib/server/catalogue";
 import { requirePage } from "@/lib/server/page";
+import { Icon } from "@/components/Icon";
+import { IconTip } from "@/components/IconTip";
+import tip from "@/components/IconTip.module.css";
 import { UnpublishCourseForm } from "./CourseForms";
 import { COURSE_STATUS } from "./status";
 import { TopicsDialog } from "./TopicsDialog";
@@ -106,14 +109,30 @@ function CourseTable({
 }) {
   return (
     <div className={ui.tableWrap}>
-      <table className={ui.table}>
+      {/* Fixed column widths so every topic's table lines up (§14, 2026-12-09). */}
+      <table className={`${ui.table} ${styles.courseTable}`}>
         <caption className={ui.srOnly}>Courses: {caption}</caption>
+        <colgroup>
+          <col />
+          <col className={styles.colCode} />
+          <col className={styles.colNqf} />
+          <col className={styles.colCredits} />
+          <col className={styles.colStatus} />
+          <col className={styles.colInterested} />
+          <col className={styles.colActions} />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col">Course</th>
+            <th scope="col">QCTO code</th>
             <th scope="col">NQF</th>
+            <th scope="col" className={styles.num}>
+              Credits
+            </th>
             <th scope="col">Status</th>
-            <th scope="col">Interested</th>
+            <th scope="col" className={styles.num}>
+              Interested
+            </th>
             <th scope="col">
               <span className={ui.srOnly}>Actions</span>
             </th>
@@ -125,11 +144,13 @@ function CourseTable({
               <td>
                 <Link href={`/admin/courses/${c.id}/edit`}>{c.title}</Link>
               </td>
-              <td>{c.kind === "short_course" ? "Short course" : c.nqfLevel}</td>
+              <td>{c.qctoCode ?? "—"}</td>
+              <td>{c.nqfLevel ?? "—"}</td>
+              <td className={styles.num}>{c.credits}</td>
               <td>
                 {c.archived ? COURSE_STATUS.archived : COURSE_STATUS[c.status]}
               </td>
-              <td>
+              <td className={styles.num}>
                 {seesLearners ? (
                   <Link href={`/admin/courses/${c.id}`}>{c.interested}</Link>
                 ) : (
@@ -138,19 +159,26 @@ function CourseTable({
               </td>
               <td>
                 <div className={styles.actions}>
-                  <Link
-                    href={`/admin/courses/${c.id}/edit`}
-                    aria-label={`Edit ${c.title}`}
-                  >
-                    Edit
-                  </Link>
+                  {/* Icon actions with tooltips (design.md §14, 2026-12-09). */}
+                  <IconTip label="Edit">
+                    <Link
+                      href={`/admin/courses/${c.id}/edit`}
+                      className={tip.iconAction}
+                      aria-label={`Edit ${c.title}`}
+                    >
+                      <Icon name="edit" />
+                    </Link>
+                  </IconTip>
                   {/* Course preview (design.md §14, 2026-12-06). */}
-                  <Link
-                    href={`/preview/${c.id}`}
-                    aria-label={`Preview ${c.title} as a learner`}
-                  >
-                    Preview as learner
-                  </Link>
+                  <IconTip label="Preview as learner">
+                    <Link
+                      href={`/preview/${c.id}`}
+                      className={tip.iconAction}
+                      aria-label={`Preview ${c.title} as a learner`}
+                    >
+                      <Icon name="observe" />
+                    </Link>
+                  </IconTip>
                   {!c.archived && c.status === "active" ? (
                     <UnpublishCourseForm courseId={c.id} title={c.title} />
                   ) : null}

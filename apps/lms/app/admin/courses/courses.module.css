@@ -75,14 +75,9 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+  flex-wrap: nowrap;
+  gap: var(--space-1);
   align-items: center;
-}
-
-.actions :global(button) {
-  min-height: 0;
-  padding: 0;
 }
 
 /* ---- Topics column ---- */
@@ -226,4 +221,65 @@
 
 .topicGroup > h2 {
   margin: 0 0 var(--space-3);
+}
+
+/* Course tables: fixed layout so the columns line up across every topic's
+   table (§14, 2026-12-09). Only the course title (first column) may wrap; it
+   takes the remaining width. Every other column is just wide enough for its
+   longest value on one line (Status: "Archived"). Widths are in em so they grow with the S–XL
+   text size; below the min-width the table scrolls sideways. */
+.courseTable {
+  table-layout: fixed;
+  min-width: 63em;
+}
+
+/* Everything in a row sits on the same middle line (the 36px icon buttons
+   are taller than a line of text). */
+.courseTable th,
+.courseTable td {
+  vertical-align: middle;
+}
+
+.courseTable td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.courseTable th,
+.courseTable td:not(:first-child) {
+  white-space: nowrap;
+}
+
+/* An Unpublish error message may still wrap. */
+.courseTable [role="alert"],
+.courseTable [role="status"] {
+  white-space: normal;
+}
+
+.colCode {
+  width: 11em;
+}
+
+.colNqf {
+  width: 4.5em;
+}
+
+.colCredits {
+  width: 5.75em;
+}
+
+.colStatus {
+  width: 6.25em;
+}
+
+.colInterested {
+  width: 6.5em;
+}
+
+.colActions {
+  width: 10em;
+}
+
+.courseTable .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

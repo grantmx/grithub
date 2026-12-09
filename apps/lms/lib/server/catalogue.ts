@@ -490,6 +490,13 @@ export type AdminCourseRow = {
   /** Null for short courses (ADR-022), which show a "Short course" chip instead. */
   nqfLevel: number | null;
   kind: CourseKind;
+  /**
+   * QCTO code shown in the table: the Skills Programme ID (e.g. SP-220373),
+   * else the curriculum code. Null for short courses (design.md §14, 2026-12-09).
+   */
+  qctoCode: string | null;
+  /** QCTO credits; 0 for non-accredited short courses (design.md §14, 2026-12-09). */
+  credits: number;
   status: "draft" | "active" | "archived";
   archived: boolean;
   /** The course's topics, in topic order; empty = "Other courses". */
@@ -512,6 +519,9 @@ export async function listCoursesForAdmin(
       title: qualifications.title,
       nqfLevel: qualifications.nqfLevel,
       kind: qualifications.kind,
+      skillsProgrammeId: qualifications.skillsProgrammeId,
+      curriculumCode: qualifications.curriculumCode,
+      credits: qualifications.credits,
       status: qualifications.status,
       archivedAt: qualifications.archivedAt,
       topicIds: sql<
@@ -530,11 +540,26 @@ export async function listCoursesForAdmin(
     })
     .from(qualifications)
     .orderBy(asc(qualifications.title));
-  return rows.map(({ archivedAt, coverKey, coverAlt, ...r }) => ({
-    ...r,
-    cover: toCover(coverKey, coverAlt),
-    archived: archivedAt !== null,
-  }));
+  return rows.map(
+    ({
+      archivedAt,
+      coverKey,
+      coverAlt,
+      skillsProgrammeId,
+      curriculumCode,
+      credits,
+      ...r
+    }) => {
+      const accredited = r.kind === "accredited";
+      return {
+        ...r,
+        qctoCode: accredited ? (skillsProgrammeId ?? curriculumCode) : null,
+        credits: accredited ? (credits ?? 0) : 0,
+        cover: toCover(coverKey, coverAlt),
+        archived: archivedAt !== null,
+      };
+    },
+  );
 }
 
 /**

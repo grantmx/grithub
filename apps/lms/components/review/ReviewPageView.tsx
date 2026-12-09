@@ -1,10 +1,12 @@
 import Link from "next/link";
 import ui from "@/components/ui.module.css";
 import type { AccessContext } from "@/lib/access";
-import { type ReviewPage, approvableAll } from "@/lib/server/contentReview";
+import { type NextReview, type ReviewPage, approvableAll } from "@/lib/server/contentReview";
 import { ApproveAllBar, ReviewItemCard, type Viewer } from "./ReviewItemCard";
 import { Alert } from "@/components/Alert";
-import { moduleHeading } from "@/lib/moduleLabel";
+import { moduleHeading, moduleName } from "@/lib/moduleLabel";
+
+const KIND_WORD = { section: "lesson", topic: "topic", brief: "brief" } as const;
 
 /** Super admins review at both stages (design.md §14, 2026-12-05). */
 const reviewsAs = (actor: AccessContext, role: "assessor" | "moderator") =>
@@ -40,8 +42,14 @@ export function StageSwitch({ actor, as, path }: { actor: AccessContext; as: str
 }
 
 // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
-function doneMessage(done: string | undefined): string | null {
+export function doneMessage(done: string | undefined): string | null {
   if (!done) return null;
+  // Approve all moved on to another module (design.md §14, 2026-12-09).
+  const moved = done.match(/^(.*):moved:(.+)$/);
+  if (moved) {
+    const first = doneMessage(moved[1]);
+    return `${first ? `${first} ` : ""}Nothing else in ${moduleName(moved[2]!)} waits for you, so this is the next module.`;
+  }
   if (done === "approved") return "Approved.";
   if (done === "sent_back") return "Sent back with your note.";
   if (done.startsWith("approved_all:")) return `Approved ${done.slice(13)} items.`;
@@ -60,6 +68,7 @@ export function ReviewPageView({
   path,
   done,
   error,
+  next = null,
 }: {
   page: ReviewPage;
   actor: AccessContext;
@@ -67,6 +76,8 @@ export function ReviewPageView({
   path: string;
   done?: string;
   error?: string;
+  /** The next page waiting for this reviewer (design.md §14, 2026-12-09). */
+  next?: NextReview | null;
 }) {
   const viewer = viewerFor(actor, as);
   const back = withAs(path, actor, as);
@@ -110,7 +121,24 @@ export function ReviewPageView({
       {page.items.map((item) => (
         <ReviewItemCard key={item.id} item={item} viewer={viewer} back={back} />
       ))}
-      {viewer.stage && waiting > 0 ? <ApproveAllBar stage={viewer.stage} approvable={approvable} waiting={waiting} back={back} superAdmin={viewer.superAdmin} /> : null}
+      {viewer.stage && waiting > 0 ? (
+        <ApproveAllBar
+          stage={viewer.stage}
+          approvable={approvable}
+          waiting={waiting}
+          back={back}
+          superAdmin={viewer.superAdmin}
+          advance={{ path, moduleId: page.module.id, moduleCode: page.module.code }}
+        />
+      ) : null}
+      {next ? (
+        <p style={{ margin: 0, textAlign: "right" }}>
+          <Link href={withAs(next.href, actor, as)}>
+            Skip to next {KIND_WORD[next.kind]}: {next.title}
+            {next.module.id === page.module.id ? "" : ` (${moduleName(next.module.code)})`} ›
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

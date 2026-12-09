@@ -402,6 +402,41 @@ describe("Admin → Courses", () => {
   });
 });
 
+describe("Admin → Courses table columns (design.md §14, 2026-12-09)", () => {
+  it("shows the Skills Programme ID else the curriculum code, and credits (0 for short courses)", async () => {
+    const { ctx } = await admin();
+    const code = `QC-${++n}-${Date.now()}`;
+    const [sp] = await t.db
+      .insert(qualifications)
+      .values({
+        curriculumCode: `${code}-a`,
+        skillsProgrammeId: `SP-${code}`,
+        credits: 60,
+        title: "Q1 Skills programme",
+        nqfLevel: 5,
+      })
+      .returning();
+    const [cc] = await t.db
+      .insert(qualifications)
+      .values({
+        curriculumCode: `${code}-b`,
+        title: "Q1 Curriculum only",
+        nqfLevel: 4,
+      })
+      .returning();
+    const [sc] = await t.db
+      .insert(qualifications)
+      .values({ kind: "short_course", title: "Q1 Short course" })
+      .returning();
+
+    const rows = await listCoursesForAdmin(ctx);
+    const byId = (id: string) => rows.find((r) => r.id === id);
+    expect(byId(sp!.id)).toMatchObject({ qctoCode: `SP-${code}`, credits: 60 });
+    expect(byId(cc!.id)).toMatchObject({ qctoCode: `${code}-b`, credits: 0 });
+    expect(byId(sc!.id)).toMatchObject({ qctoCode: null, credits: 0 });
+  });
+});
+
 describe("Publish and unpublish (design.md §14, 2026-12-03)", () => {
   it("publishing lists the course on Learn with its topic and description; unpublishing hides it", async () => {
     const { ctx, actor, user } = await admin();

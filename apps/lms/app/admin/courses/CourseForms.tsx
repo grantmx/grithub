@@ -11,6 +11,9 @@ import {
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
 import { MultiSelectChips } from "@/components/MultiSelectChips";
+import { Icon } from "@/components/Icon";
+import { IconTip } from "@/components/IconTip";
+import tip from "@/components/IconTip.module.css";
 
 const SUMMARY_MAX = 300;
 
@@ -162,14 +165,17 @@ export function UnpublishCourseForm({
     <form action={action}>
       <Status state={state} />
       <input type="hidden" name="qualificationId" value={courseId} />
-      <SubmitButton
-        type="submit"
-        className={ui.textButton}
-        disabled={pending}
-        aria-label={`Unpublish ${title}`}
-      >
-        Unpublish
-      </SubmitButton>
+      {/* Icon action (design.md §14, 2026-12-09). */}
+      <IconTip label="Unpublish">
+        <SubmitButton
+          type="submit"
+          className={tip.iconAction}
+          disabled={pending}
+          aria-label={`Unpublish ${title}`}
+        >
+          <Icon name="lock" />
+        </SubmitButton>
+      </IconTip>
     </form>
   );
 }

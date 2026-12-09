@@ -246,49 +246,48 @@ export function TopicsPanel({
                   label={`Actions for ${t.name}`}
                   summary={<Icon name="more" />}
                 >
-                    <button
-                      type="button"
-                      className={styles.menuItem}
-                      onClick={(e) => {
-                        closeMenu(e.currentTarget);
-                        setOpen({ kind: "rename", topic: t });
-                      }}
-                    >
-                      Rename
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.menuItem}
-                      disabled={i === 0 || pending}
-                      onClick={(e) => {
-                        closeMenu(e.currentTarget);
-                        move(t, -1);
-                      }}
-                    >
-                      Move up
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.menuItem}
-                      disabled={i === shown.length - 1 || pending}
-                      onClick={(e) => {
-                        closeMenu(e.currentTarget);
-                        move(t, 1);
-                      }}
-                    >
-                      Move down
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.menuItemDanger}
-                      onClick={(e) => {
-                        closeMenu(e.currentTarget);
-                        setOpen({ kind: "delete", topic: t });
-                      }}
-                    >
-                      Delete
-                    </button>
-                  
+                  <button
+                    type="button"
+                    className={styles.menuItem}
+                    onClick={(e) => {
+                      closeMenu(e.currentTarget);
+                      setOpen({ kind: "rename", topic: t });
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.menuItem}
+                    disabled={i === 0 || pending}
+                    onClick={(e) => {
+                      closeMenu(e.currentTarget);
+                      move(t, -1);
+                    }}
+                  >
+                    Move up
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.menuItem}
+                    disabled={i === shown.length - 1 || pending}
+                    onClick={(e) => {
+                      closeMenu(e.currentTarget);
+                      move(t, 1);
+                    }}
+                  >
+                    Move down
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.menuItemDanger}
+                    onClick={(e) => {
+                      closeMenu(e.currentTarget);
+                      setOpen({ kind: "delete", topic: t });
+                    }}
+                  >
+                    Delete
+                  </button>
                 </RowMenu>
               </li>
             ))}

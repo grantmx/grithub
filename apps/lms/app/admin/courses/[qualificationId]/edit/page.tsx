@@ -55,7 +55,10 @@ export default async function EditCoursePage({
         <Link href="/admin/courses">← Courses</Link>
       </p>
       <div>
-        <div className={ui.row} style={{ justifyContent: "space-between", alignItems: "center" }}>
+        <div
+          className={ui.row}
+          style={{ justifyContent: "space-between", alignItems: "center" }}
+        >
           <h1 className={ui.h1}>{course.title}</h1>
           {/* Course preview (design.md §14, 2026-12-06). */}
           <Link href={`/preview/${course.id}`} className={ui.secondary}>
