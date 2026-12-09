@@ -256,10 +256,6 @@
 }
 
 /* Fully approved course or module on the Content review page: one line that opens in place. */
-.doneBlock {
-  border-bottom: 1px solid var(--color-border);
-}
-
 .doneSummary {
   cursor: pointer;
   min-height: 44px;
@@ -292,19 +288,50 @@
   display: none;
 }
 
-.doneSummary::before {
-  content: "▸";
-  display: inline-block;
-  width: 1em;
+/* The open/close arrow (design.md §14, 2026-12-09): a 3rem chevron in a
+   50px square at the right-hand end of the line, drawn as a mask so it takes
+   the text colour. Points right when closed, down when open. */
+.doneSummary::after {
+  content: "";
+  flex: none;
+  margin-left: auto;
+  width: 5rem;
+  height: 5rem;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='188 -760 560 560'%3E%3Cpath d='M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z'/%3E%3C/svg%3E") center / 3rem no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='188 -760 560 560'%3E%3Cpath d='M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z'/%3E%3C/svg%3E") center / 3rem no-repeat;
   transition: transform 0.15s ease;
 }
 
-.doneBlock[open] > .doneSummary::before {
+.doneBlock[open] > .doneSummary::after {
   transform: rotate(90deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .doneSummary::before {
+  .doneSummary::after {
     transition: none;
   }
+}
+
+/* Content review list: each module and short course is a white panel on the
+   grey page with the card shadow (design.md §14, 2026-12-09). Dark: thin
+   card border, no shadow (tokens). */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  /* Same padding as the shell's page panel (AppShell.module.css). */
+  padding: var(--space-6) var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .panel {
+    padding: var(--space-8);
+  }
+}
+
+/* An approved module folded to one line stays a slim panel. */
+.panel.doneBlock {
+  padding-block: var(--space-2);
 }

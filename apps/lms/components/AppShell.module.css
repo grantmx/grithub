@@ -472,6 +472,16 @@
   }
 }
 
+/* A page that draws its own panels (data-own-panels on its root element, e.g.
+   one per module on Content review, design.md §14, 2026-12-09) sits straight
+   on the grey page instead of inside the one white panel. */
+.panel:has(> [data-own-panels]) {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
 /* ---- Laptops: fixed sidebar --------------------------------------------- */
 
 @media (min-width: 900px) {
