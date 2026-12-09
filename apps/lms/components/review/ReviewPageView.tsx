@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ScrollTopAfterApprove } from "./ScrollTopAfterApprove";
 import ui from "@/components/ui.module.css";
 import styles from "./review.module.css";
 import type { AccessContext } from "@/lib/access";
@@ -88,6 +90,9 @@ export function ReviewPageView({
   return (
     <div className={ui.stack}>
       {/* Approving one item returns here (design.md §14, 2026-12-09). */}
+      <Suspense fallback={null}>
+        <ScrollTopAfterApprove />
+      </Suspense>
       <p id="review-top" className={`${ui.hint} ${styles.top}`}>
         <Link href={withAs("/staff/content-review", actor, as)}>Content review</Link> › {moduleHeading(page.module.code, page.module.title)}
       </p>
