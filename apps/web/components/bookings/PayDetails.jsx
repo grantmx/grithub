@@ -17,8 +17,8 @@ function PayDetails(){
     const [ error, setError ] = useState("")
 
     useEffect(() => {
-        if( globalBook.current !== 3 ){
-            router.push("/cowork/book?step=2")
+        if( globalBook.current !== 4 ){
+            router.push("/cowork/book?step=3")
         }
 
     }, [ globalBook ])
@@ -27,10 +27,10 @@ function PayDetails(){
     function goBack(){
         dispatch({
             type: "nextStep",
-            data: 2
+            data: 3
         })
 
-        router.push("/cowork/book?step=2")
+        router.push("/cowork/book?step=3")
     }
 
 

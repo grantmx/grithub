@@ -33,7 +33,12 @@ async function CoWork(){
 					<p className="lead text-muted fs-3">Our office space in George provides a productive and secure work environment giving you the opportunity to network with like minded people.</p>
 					
 					<p>At our core is an inspiring environment for collaboration, experimentation, and exploration. Here, individuals can exchange ideas, share experiences, and learn from one another to unlock new possibilities. We provide a secure and productive work setting for those who wish to take advantage of it. From audio-visual equipment to modern conference rooms and Hot Desks.</p>
-					
+
+					{/* mobile only: the booking widget sits further down the page on small screens */}
+					<Link href="/cowork/book" className="btn rounded-pill btn-success btn-lg py-3 px-4 w-100 d-md-none">
+						Book Now
+					</Link>
+
 					<h2 className="mb-2 mt-5 display-5">Find us at:</h2>
 
 					<address className="vcard">
@@ -161,7 +166,7 @@ async function CoWork(){
 				</a> */}
 
 				<Link
-					href={'/cowork/book?step=1&type=hot_desk&duration=daily'}
+					href={'/cowork/book?step=2&type=hot_desk&duration=daily'}
 					className="btn rounded-pill btn-success btn-lg py-3 px-4 "
 				>
 					Book Now

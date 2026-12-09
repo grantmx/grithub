@@ -61,7 +61,7 @@ function BookingWidget(){
             </button> */}
 
             <Link
-                href={'/cowork/book?step=1&type=' + (rate?.id ?? "hot_desk") + "&duration=" + (rate?.duration ?? "daily")}
+                href={'/cowork/book?step=2&type=' + (rate?.id ?? "hot_desk") + "&duration=" + (rate?.duration ?? "daily")}
                 className="btn rounded-pill btn-success btn-lg py-3 px-4 "
             >
                 Book Now

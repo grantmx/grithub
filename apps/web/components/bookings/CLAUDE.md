@@ -9,13 +9,16 @@ This directory implements the co-working space booking flow rendered at `/cowork
 - **`BookingWidget.jsx`** — the rate-quote form shown on the `/cowork` landing page (`app/(pages)/cowork/page.js`). It's self-contained: picks a workspace/rate from `lib/constants.js`'s `bookingSettings`, then hands off straight to a WhatsApp deep link (`wa.me/...`). It does **not** feed into the stepper below — the `<Link href="/cowork/book">` that would continue into the booking flow is commented out.
 - **`index.jsx` (`Bookings`)** — the actual multi-step booking flow, mounted at `/cowork/book` inside a `StepperContextProvider` (`components/navigation/Stepper/context`).
 
-## Step state has two sources of truth
+## Steps and URLs
 
-The stepper is driven by **both**:
-1. The `?step=` URL query param, read via `useSearchParams()` in `index.jsx` — this is what actually decides which step component renders (`queryStep === "1"` → `BookingDetails`, `"2"` → `CustomerDetails`).
-2. `globalBook.current` in `StepperContext` (a plain `useReducer` context, `components/navigation/Stepper/context/StepperReducer.js`, actions `nextStep`/`setData`/`setName`) — set by each step's submit handler.
+Four steps, decided in `index.jsx` by `resolveStep()` from the URL:
 
-Each step component guards itself by comparing `globalBook.current` against its own step number and `router.push`-ing back if they don't match (e.g. `BookingDetails` expects `current === 1`, `CustomerDetails` expects `current === 2`). Keep both in sync when touching this flow — advancing one without the other re-triggers the redirect guard.
+1. `WorkspaceSelect` — one card per `bookingSettings.workSpaces` entry. Shown for bare `/cowork/book`. Picking a card seeds `globalBook.data` (`seedBookingData` in `hooks/useBookingDefaults.js`) and goes to `?step=2&type=<id>&duration=<d>`.
+2. `BookingDetails` — `?step=2`. Links that skip the cards use `?step=2&type=...` (widget, `/cowork`, home page). Legacy `?step=1&type=...` links are treated as step 2 and the URL is rewritten. `?step=2` with no type and no booking data falls back to step 1.
+3. `CustomerDetails` — `?step=3`.
+4. `PayDetails` — `?step=4` (guards on `globalBook.current === 4`).
+
+The stepper's highlighted step comes from the resolved URL step. Submit handlers still dispatch `nextStep` into `StepperContext` (`globalBook.current`); keep those numbers in step with the URLs.
 
 ## Router hook inconsistency (pre-existing, easy to trip on)
 

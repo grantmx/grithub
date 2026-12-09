@@ -54,21 +54,25 @@ export const bookingSettings = {
         hot_desk: {
             label: "Hot Desk",
             id: "hot_desk",
+            description: "A desk in our shared co-working space, with fast Wi-Fi and coffee.",
             duration: [ "hourly", "daily", "monthly" ]
         },
         board_room: {
             label: "Board Room (Beta Office)",
             id: "board_room",
+            description: "A private room for meetings, interviews and presentations.",
             duration: [ "hourly", "daily" ]
         },
         sandbox: {
             label: "Sandbox",
             id: "sandbox",
+            description: "Our flexible training, workshop and event space for 60+ people.",
             duration: [ "hourly", "daily" ]
         },
         sandbox_lounge: {
-            label: "Sandbox Lounge",
+            label: "Lounge",
             id: "sandbox_lounge",
+            description: "The lounge side of the Sandbox, for smaller groups and informal sessions.",
             duration: [ "hourly", "daily" ]
         }
     },
@@ -78,7 +82,6 @@ export const bookingSettings = {
             { id: "board_room", value: 499 },
             { id: "sandbox", value: 999 },
             { id: "sandbox_lounge", value: 999 }
-
         ],
         daily: [
             { id: "hot_desk", value: 199 },

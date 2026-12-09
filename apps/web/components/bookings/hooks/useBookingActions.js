@@ -62,10 +62,10 @@ export default function useBookingActions(){
 
         dispatch({
             type: "nextStep",
-            data: 2
+            data: 3
         })
 
-        router.push(`/cowork/book?step=2`)
+        router.push(`/cowork/book?step=3`)
     }
 
 

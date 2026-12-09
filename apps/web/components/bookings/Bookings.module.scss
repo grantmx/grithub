@@ -70,3 +70,62 @@
     line-height: 1;
 }
 
+
+
+// workspace cards (step 1): a flat, outlined card in the style of a Material card - the whole card is the button
+.workspaceCard{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .5rem;
+    width: 100%;
+    height: 100%;
+    padding: 1.5rem;
+    text-align: left;
+    color: inherit;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, .12);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease;
+
+    &:hover{
+        background-color: rgba(0, 0, 0, .04);
+    }
+
+    &:active{
+        background-color: rgba(0, 0, 0, .08);
+    }
+
+    &:focus-visible{
+        outline: 2px solid #4c7b9a;
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce){
+        transition: none;
+    }
+}
+
+.workspaceTitle{
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.workspaceDescription{
+    font-size: .875rem;
+    color: rgba(0, 0, 0, .6);
+    margin-bottom: .5rem;
+}
+
+.workspacePrice{
+    color: #212529;
+    white-space: nowrap;
+}
+
+// looks like the standard red pill; it's a label, the whole card is the button
+.workspaceCta{
+    margin-top: auto;
+    pointer-events: none;
+}

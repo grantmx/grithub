@@ -598,7 +598,7 @@ export default async function Home(){
 					</p>
 
 					<Link
-						href="/cowork/book?step=1&type=sandbox&duration=daily"
+						href="/cowork/book?step=2&type=sandbox&duration=daily"
 						title="learn more about the Sandbox"
 						className="btn rounded-pill btn-danger btn-lg px-5"
 					>

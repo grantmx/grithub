@@ -15,20 +15,20 @@ function CustomerDetails(){
     function submitForm(e){
         dispatch({
             type: "nextStep",
-            data: 3
+            data: 4
         })
 
-        router.push(`/cowork/book?step=3`)
+        router.push(`/cowork/book?step=4`)
     }
 
 
     function goBack(){
         dispatch({
             type: "nextStep",
-            data: 1
+            data: 2
         })
 
-        router.push("/cowork/book?step=1")
+        router.push(`/cowork/book?step=2&type=${globalBook?.data?.id ?? ""}`)
     }
 
 
