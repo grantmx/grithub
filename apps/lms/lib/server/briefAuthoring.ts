@@ -13,7 +13,9 @@ import type { AccessContext, Requirement } from "@/lib/access";
 import { writeAudit } from "./audit";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
-import { isApproved } from "./contentApproval";
+import { validateMarkdown } from "@/lib/markdownParse";
+import { isApproved, reviewState } from "./contentApproval";
+import { isUuid } from "./input";
 import { PracticalError } from "./practical";
 
 /**
@@ -204,6 +206,124 @@ export async function removeVariant(ctx: Ctx, actor: AccessContext | null, brief
   await assertDraft(ctx, briefId);
   await ctx.db.delete(briefVariants).where(and(eq(briefVariants.id, variantId), eq(briefVariants.briefId, briefId)));
   await markEditedInLms(ctx, briefId);
+}
+
+// ---------------------------------------------------------------------------
+// Brief wording editor (design.md §14, 2026-12-09)
+// ---------------------------------------------------------------------------
+
+/** Assessors fix a brief's wording while reviewing; SDP admins too (2026-12-09). */
+const WORDING_EDITOR: Requirement = { kind: "roles", anyOf: ["assessor", "sdp_admin", "super_admin"], stepUp: true };
+
+export type BriefWording = {
+  title: string;
+  instructions: string;
+  markingGuide: string;
+  criteria: { id: string; label: string; guidance: string }[];
+  variants: { id: string; instructions: string }[];
+};
+
+/**
+ * Why a brief's wording can't change, or null when it can: a brief has one
+ * version, so after any approval (or publishing) it is fixed (ADR-019; also
+ * database rules in 0011 and 0026).
+ */
+async function wordingLocked(ctx: Ctx, b: { id: string; status: string }): Promise<string | null> {
+  if (b.status !== "draft") return "This task is published and can't change. To change it, create a new task.";
+  const s = await reviewState(ctx, "practical_brief", b.id, 1);
+  if (s.assessor?.outcome === "approved") return "This task has been approved, so its wording is fixed. To change it, create a new task.";
+  return null;
+}
+
+export async function getBriefForWordingEdit(ctx: Ctx, actor: AccessContext | null, briefId: string) {
+  await authorize(ctx, actor, WORDING_EDITOR, "briefs.wording.view");
+  if (!isUuid(briefId)) throw new PracticalError("not_found", "Task not found.");
+  const b = await draftBrief(ctx, briefId);
+  const [mod] = await ctx.db.select({ code: modules.code, title: modules.title }).from(modules).where(eq(modules.id, b.moduleId));
+  const criteria = await ctx.db
+    .select({ id: briefCriteria.id, code: briefCriteria.code, label: briefCriteria.label, guidance: briefCriteria.guidance })
+    .from(briefCriteria)
+    .where(eq(briefCriteria.briefId, briefId))
+    .orderBy(asc(briefCriteria.sortOrder));
+  const variants = await ctx.db
+    .select({ id: briefVariants.id, label: briefVariants.label, instructions: briefVariants.variantInstructions })
+    .from(briefVariants)
+    .where(eq(briefVariants.briefId, briefId))
+    .orderBy(asc(briefVariants.label));
+  return {
+    brief: { id: b.id, title: b.title, ref: b.externalRef, mode: b.mode, instructions: b.instructions, markingGuide: b.markingGuide ?? "" },
+    module: mod!,
+    criteria: criteria.map((c) => ({ ...c, guidance: c.guidance ?? "" })),
+    variants,
+    locked: await wordingLocked(ctx, b),
+  };
+}
+
+/**
+ * Save a brief's wording in place: title, instructions, marking guide, and the
+ * wording of its existing criteria and variants (codes and labels stay). Only
+ * while it is a draft that nobody has approved. Marked as edited in the LMS so
+ * a re-import leaves it alone.
+ */
+export async function saveBriefWording(ctx: Ctx, actor: AccessContext | null, briefId: string, input: BriefWording): Promise<void> {
+  const a = await authorize(ctx, actor, WORDING_EDITOR, "briefs.wording.edit");
+  if (!isUuid(briefId)) throw new PracticalError("not_found", "Task not found.");
+  const b = await draftBrief(ctx, briefId);
+  const locked = await wordingLocked(ctx, b);
+  if (locked) throw new PracticalError("submitted", locked);
+
+  const clean = (s: string) => s.replace(/\r\n/g, "\n").trim();
+  const title = clean(input.title);
+  const instructions = clean(input.instructions);
+  const markingGuide = clean(input.markingGuide);
+  if (!title) throw new PracticalError("invalid", "Give the task a title.");
+  if (title.length > 300) throw new PracticalError("invalid", "The title is too long (300 characters at most).");
+  if (!instructions) throw new PracticalError("invalid", "The instructions can't be empty.");
+  for (const [label, src] of [
+    ["Instructions", instructions],
+    ["Marking guide", markingGuide],
+  ] as const) {
+    const issue = validateMarkdown(src)[0];
+    if (issue) throw new PracticalError("invalid", `${label}, line ${issue.line}: ${issue.message}`);
+  }
+
+  const criteria = await ctx.db.select({ id: briefCriteria.id }).from(briefCriteria).where(eq(briefCriteria.briefId, briefId));
+  const variants = await ctx.db.select({ id: briefVariants.id }).from(briefVariants).where(eq(briefVariants.briefId, briefId));
+  const criterionIds = new Set(criteria.map((c) => c.id));
+  const variantIds = new Set(variants.map((v) => v.id));
+  for (const c of input.criteria) {
+    if (!criterionIds.has(c.id)) throw new PracticalError("invalid", "A criterion was removed meanwhile. Reload the page and try again.");
+    if (!clean(c.label)) throw new PracticalError("invalid", "Each criterion needs a description.");
+  }
+  for (const v of input.variants) {
+    if (!variantIds.has(v.id)) throw new PracticalError("invalid", "A variant was removed meanwhile. Reload the page and try again.");
+    if (!clean(v.instructions)) throw new PracticalError("invalid", "Each variant needs instructions.");
+  }
+
+  await ctx.db.transaction(async (tx) => {
+    for (const c of input.criteria) {
+      await tx
+        .update(briefCriteria)
+        .set({ label: clean(c.label).slice(0, 500), guidance: clean(c.guidance) || null })
+        .where(and(eq(briefCriteria.id, c.id), eq(briefCriteria.briefId, briefId)));
+    }
+    for (const v of input.variants) {
+      await tx
+        .update(briefVariants)
+        .set({ variantInstructions: clean(v.instructions) })
+        .where(and(eq(briefVariants.id, v.id), eq(briefVariants.briefId, briefId)));
+    }
+    await tx.update(practicalBriefs).set({ title, instructions, markingGuide: markingGuide || null }).where(eq(practicalBriefs.id, briefId));
+  });
+  await syncCriteriaSummary(ctx, briefId);
+  await markEditedInLms(ctx, briefId);
+  await writeAudit(ctx, {
+    action: "content.brief.wording_saved",
+    actorId: a.userId,
+    entityType: "practical_brief",
+    entityId: briefId,
+    after: { criteria: input.criteria.length, variants: input.variants.length },
+  });
 }
 
 export async function publishBrief(ctx: Ctx, actor: AccessContext | null, briefId: string) {

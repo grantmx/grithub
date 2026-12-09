@@ -215,8 +215,8 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
       ? `/staff/content-review/text/${item.id}?back=${encodeURIComponent(back)}`
       : viewer.isAssessor && c.kind === "question"
         ? `/staff/questions/${c.questionId}?back=${encodeURIComponent(back)}`
-        : viewer.isAdmin && c.kind === "brief" && !c.published && s.assessor?.outcome !== "approved"
-          ? `/admin/practical/${item.id}`
+        : (viewer.isAssessor || viewer.isAdmin) && c.kind === "brief" && !c.published && s.assessor?.outcome !== "approved"
+          ? `/staff/content-review/brief/${item.id}/edit?back=${encodeURIComponent(back)}`
           : null;
 
   return (

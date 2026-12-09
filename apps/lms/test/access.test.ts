@@ -643,6 +643,8 @@ const CONTENT_REVIEW_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   ["/staff/content-review/topic/m1/KM-02-KT01", [F, F, A, A, A, F]],
   ["/staff/content-review/brief/b1", [F, F, A, A, A, F]],
   ["/staff/content-review/text/c1", [F, F, A, F, F, F]],
+  // Brief wording editor: assessors and SDP admins, not moderators (2026-12-09).
+  ["/staff/content-review/brief/b1/edit", [F, F, A, F, A, F]],
   // Import a course: SDP admins only (2026-12-08; assessors still review).
   ["/staff/content-import", [F, F, F, F, A, F]],
   ["/api/content-import", [F, F, F, F, A, F]],
@@ -661,6 +663,7 @@ describe("content review routes per role", () => {
     "/staff/content-review",
     "/staff/content-review/section/s1",
     "/staff/content-review/text/c1",
+    "/staff/content-review/brief/b1/edit",
     "/staff/content-import",
     "/api/content-import",
     "/staff/questions/q1",

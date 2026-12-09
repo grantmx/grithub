@@ -659,6 +659,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/staff/content-review/brief/[briefId]/edit/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/staff/content-review/brief/[briefId]/edit">> = Specific
+  const handler = {} as typeof import("../../app/staff/content-review/brief/[briefId]/edit/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/staff/content-review/brief/[briefId]/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/staff/content-review/brief/[briefId]">> = Specific

@@ -88,6 +88,7 @@ export type AuditAction =
   | "certificate.settings.saved"
   | "content.flag.resolved"
   | "content.text.edited"
+  | "content.brief.wording_saved"
   | "content.import.completed"
   | "content.audio.generated"
   | "content.audio.failed"

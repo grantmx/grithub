@@ -16,7 +16,9 @@ import {
 } from "@/lib/server/contentApproval";
 import { ReviewError, nextToReview, saveSectionText } from "@/lib/server/contentReview";
 import { approveShortCourse } from "@/lib/server/shortCourseApproval";
-import { InputError, checkId, id, text, texts } from "@/lib/server/input";
+import { saveBriefWording } from "@/lib/server/briefAuthoring";
+import { InputError, MAX_ITEMS, checkId, id, ids, text, texts } from "@/lib/server/input";
+import { PracticalError } from "@/lib/server/practical";
 import { getActor, getServerCtx } from "@/lib/server/request";
 import { returnUrl, withParam } from "@/lib/returnUrl";
 
@@ -181,4 +183,40 @@ export async function approveShortCourseAction(form: FormData) {
     if (r.examProblems.length) throw new ApprovalError("order", `Approved ${r.approved} item(s), but the final exam can't open yet: ${r.examProblems.join(" ")}`);
     return "course_approved";
   });
+}
+
+export type BriefWordingState = { error?: string };
+
+/**
+ * Save a brief's wording in place (design.md §14, 2026-12-09), then return to
+ * the review page. Errors come back to the editor so the typed text is kept.
+ */
+export async function saveBriefWordingAction(_prev: BriefWordingState, form: FormData): Promise<BriefWordingState> {
+  const back = safeNext(text(form, "back"), "/staff/content-review");
+  const ctx = await getServerCtx();
+  const actor = await getActor(ctx);
+  let briefId: string;
+  try {
+    briefId = id(form, "briefId");
+    const criterionIds = ids(form, "criterionId");
+    const criterionLabels = texts(form, "criterionLabel", MAX_ITEMS, 500);
+    const criterionGuidance = texts(form, "criterionGuidance", MAX_ITEMS, 5_000);
+    const variantIds = ids(form, "variantId");
+    const variantText = texts(form, "variantInstructions", MAX_ITEMS, 50_000);
+    if (criterionLabels.length !== criterionIds.length || criterionGuidance.length !== criterionIds.length || variantText.length !== variantIds.length) {
+      throw new InputError();
+    }
+    await saveBriefWording(ctx, actor, briefId, {
+      title: text(form, "title", 300),
+      instructions: text(form, "instructions", 200_000),
+      markingGuide: text(form, "markingGuide", 200_000),
+      criteria: criterionIds.map((cid, i) => ({ id: cid, label: criterionLabels[i]!, guidance: criterionGuidance[i]! })),
+      variants: variantIds.map((vid, i) => ({ id: vid, instructions: variantText[i]! })),
+    });
+  } catch (e) {
+    if (e instanceof AccessDeniedError) redirect(e.decision.result === "stepup" ? `/account/passkeys?required=1&next=${encodeURIComponent(back)}` : "/forbidden");
+    if (e instanceof PracticalError || e instanceof InputError) return { error: e.message };
+    throw e;
+  }
+  redirect(`${withParam(back.split("#")[0]!, "done", "brief_saved")}#item-${briefId}`);
 }

@@ -144,6 +144,10 @@ export function requirementFor(pathname: string): Requirement {
   if (under("/staff/content-review/text")) {
     return { kind: "roles", anyOf: ["assessor", "super_admin"], stepUp: true };
   }
+  // Brief wording editor (2026-12-09): assessors and SDP admins, not moderators.
+  if (/^\/staff\/content-review\/brief\/[^/]+\/edit$/.test(pathname)) {
+    return { kind: "roles", anyOf: ["assessor", "sdp_admin", "super_admin"], stepUp: true };
+  }
   // Import a course (design.md §14, 2026-12-08): SDP admins and super admins
   // only. Assessors and moderators still review and preview courses.
   if (under("/staff/content-import")) {

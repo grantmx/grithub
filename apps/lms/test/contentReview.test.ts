@@ -5,7 +5,7 @@ import type { AccessContext, StaffRole } from "@/lib/access";
 import { parsePackage, type PackageFiles } from "@/lib/contentImport/parse";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { createQuestionVersion } from "@/lib/server/authoring";
-import { addVariant } from "@/lib/server/briefAuthoring";
+import { addVariant, getBriefForWordingEdit, saveBriefWording } from "@/lib/server/briefAuthoring";
 import { approveAll, approveBothStages, recordReview, resolveReviewFlag } from "@/lib/server/contentApproval";
 import { importPackage } from "@/lib/server/contentImport";
 import {
@@ -340,5 +340,68 @@ describe("lesson-text editor and re-import", () => {
     const c = page.items[0]!.content;
     expect(c.kind === "brief" && c.variants.map((v) => v.label)).toEqual(["A", "B", "C"]);
     expect(page.items[0]!.editedInLms).toBe(true);
+  });
+});
+
+describe("brief wording editor (design.md §14, 2026-12-09)", () => {
+  it("assessors and SDP admins edit title, instructions, marking guide and criteria/variant wording in place; moderators can't", async () => {
+    const ctx = makeCtx(t.db);
+    const [b] = await t.db.select().from(practicalBriefs).where(eq(practicalBriefs.externalRef, "PM-01-PS01-BRIEF"));
+    await expect(getBriefForWordingEdit(ctx, moderator, b!.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(getBriefForWordingEdit(ctx, facilitator, b!.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    const d = await getBriefForWordingEdit(ctx, assessor, b!.id);
+    expect(d.locked).toBeNull();
+    expect(d.criteria.length).toBeGreaterThan(0);
+
+    const input = {
+      title: "Fake practical, reworded",
+      instructions: "## Your task\n\nSubmit the reworded evidence.",
+      markingGuide: "Look for the reworded thing.",
+      criteria: d.criteria.map((c) => ({ id: c.id, label: `${c.label} (reworded)`, guidance: "New guidance" })),
+      variants: d.variants.map((v) => ({ id: v.id, instructions: `Variant ${v.label} reworded.` })),
+    };
+    await expect(saveBriefWording(ctx, moderator, b!.id, input)).rejects.toBeInstanceOf(AccessDeniedError);
+    await saveBriefWording(ctx, assessor, b!.id, input);
+
+    const page = await reviewBrief(ctx, assessor, b!.id);
+    const c = page.items[0]!.content;
+    expect(c.kind).toBe("brief");
+    if (c.kind !== "brief") return;
+    expect(c.title).toBe("Fake practical, reworded");
+    expect(c.instructions).toBe(input.instructions);
+    expect(c.markingGuide).toBe("Look for the reworded thing.");
+    expect(c.criteria.every((k) => k.label.endsWith("(reworded)") && k.guidance === "New guidance")).toBe(true);
+    expect(c.criteria.map((k) => k.code)).toEqual(d.criteria.map((k) => k.code));
+    expect(c.variants.map((v) => v.label)).toEqual(d.variants.map((v) => v.label));
+    expect(c.variants.every((v) => v.instructions.endsWith("reworded."))).toBe(true);
+    expect(page.items[0]!.editedInLms).toBe(true);
+
+    // SDP admins may save too.
+    await saveBriefWording(ctx, admin, b!.id, { ...input, title: "Fake practical" });
+  });
+
+  it("refuses empty or unsafe wording and ids from another brief", async () => {
+    const ctx = makeCtx(t.db);
+    const [b] = await t.db.select().from(practicalBriefs).where(eq(practicalBriefs.externalRef, "PM-01-PS01-BRIEF"));
+    const base = { title: "T", instructions: "Do it.", markingGuide: "", criteria: [], variants: [] };
+    await expect(saveBriefWording(ctx, assessor, b!.id, { ...base, title: " " })).rejects.toMatchObject({ code: "invalid" });
+    await expect(saveBriefWording(ctx, assessor, b!.id, { ...base, instructions: "" })).rejects.toMatchObject({ code: "invalid" });
+    await expect(saveBriefWording(ctx, assessor, b!.id, { ...base, instructions: "![](https://example.org/x.png)" })).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      saveBriefWording(ctx, assessor, b!.id, { ...base, criteria: [{ id: "00000000-0000-4000-8000-000000000000", label: "x", guidance: "" }] }),
+    ).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("is locked once the assessor approves it", async () => {
+    const ctx = makeCtx(t.db);
+    const [b] = await t.db.select().from(practicalBriefs).where(eq(practicalBriefs.externalRef, "PM-01-PS01-BRIEF"));
+    const page = await reviewBrief(ctx, assessor, b!.id);
+    for (const f of page.items[0]!.flags) if (f.status === "open") await resolveReviewFlag(ctx, assessor, f.id);
+    await recordReview(ctx, assessor, { type: "practical_brief", targetId: b!.id, stage: "assessor", outcome: "approved" });
+    const d = await getBriefForWordingEdit(ctx, assessor, b!.id);
+    expect(d.locked).toMatch(/approved/);
+    await expect(
+      saveBriefWording(ctx, assessor, b!.id, { title: "x", instructions: "y", markingGuide: "", criteria: [], variants: [] }),
+    ).rejects.toMatchObject({ code: "submitted" });
   });
 });

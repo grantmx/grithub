@@ -59,6 +59,7 @@ export function doneMessage(done: string | undefined): string | null {
     const n = Number(done.slice(14));
     return n === 1 ? "Approved as assessor and moderator." : `Approved ${n} items as assessor and moderator.`;
   }
+  if (done === "brief_saved") return "Brief saved. It still needs approval.";
   if (done.startsWith("text_saved:")) return `Saved as version ${done.slice(11)}. It needs approval again.`;
   return null;
 }
