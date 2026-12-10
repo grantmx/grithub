@@ -8,6 +8,7 @@ import { closeBatch, decideAppeal, getBatch, listAppeals, moderateDecision, setS
 import {
   addLink,
   confirmUpload,
+  evidenceStamp,
   evidenceUrl,
   getBriefPage,
   listPracticalTasks,
@@ -185,6 +186,34 @@ describe("evidence and submission", () => {
     await removeEvidence(d.ctx, d.actor, item.id);
     const page = await getBriefPage(d.ctx, d.actor, w.schedule.id);
     expect(page.draft!.evidence).toHaveLength(0);
+  });
+});
+
+describe("phone uploads reach the laptop (design.md §14, 2026-12-10)", () => {
+  it("the evidence stamp changes when the phone adds or removes a file and on submit; other people are refused", async () => {
+    const w = await makePracticalWorld(t.db);
+    const d = await draftFor(w);
+    const before = await evidenceStamp(d.ctx, d.actor, d.submissionId);
+    expect(await evidenceStamp(d.ctx, d.actor, d.submissionId)).toBe(before); // nothing new, no refresh
+
+    // The phone is the same learner signed in on another device.
+    const phone = (await actorFor(makeCtx(t.db), d.l.user.id)).actor;
+    const item = await (await upload(d.ctx, phone, d.submissionId, "photo.png")).result;
+    const added = await evidenceStamp(d.ctx, d.actor, d.submissionId);
+    expect(added).not.toBe(before);
+
+    await removeEvidence(d.ctx, phone, item.id);
+    const removed = await evidenceStamp(d.ctx, d.actor, d.submissionId);
+    expect(removed).not.toBe(added);
+
+    await (await upload(d.ctx, phone, d.submissionId, "photo2.png")).result;
+    const again = await evidenceStamp(d.ctx, d.actor, d.submissionId);
+    await submitPractical(d.ctx, phone, d.submissionId, false);
+    expect(await evidenceStamp(d.ctx, d.actor, d.submissionId)).not.toBe(again);
+
+    const other = await w.learner();
+    const otherActor = (await actorFor(d.ctx, other.user.id)).actor;
+    await expect(evidenceStamp(d.ctx, otherActor, d.submissionId)).rejects.toMatchObject({ code: "not_found" });
   });
 });
 

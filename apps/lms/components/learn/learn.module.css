@@ -102,6 +102,7 @@
   border-color: var(--color-accent);
   background: transparent;
   color: var(--color-accent);
+  gap: 0.5rem;
 }
 
 .textLink {
@@ -956,4 +957,87 @@
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
+}
+
+/* Evidence uploads (design.md §14, 2026-12-10): laptops get a drop box with the
+   phone QR beside it; phones and tablets get Take photo and Add files. */
+.uploadRow {
+  display: flex;
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.dropZone {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 16rem;
+  padding: var(--space-4);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-card);
+  text-align: center;
+  cursor: pointer;
+  color: var(--color-text-muted);
+}
+
+.dropZone > * {
+  pointer-events: none;
+}
+
+.dropZone label {
+  pointer-events: auto;
+}
+
+.dropZoneOver {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  color: var(--color-accent);
+}
+
+.dropTitle {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.qrBox {
+  flex: 0 0 18rem;
+}
+
+.qrFigure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.qrCode {
+  width: 14rem;
+  height: 14rem;
+}
+
+.phoneButtons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.phoneButtons label[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .phoneButtons {
+    display: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .uploadRow {
+    display: none;
+  }
 }

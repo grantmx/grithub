@@ -42,6 +42,7 @@ const ICONS = {
   assessment: "assignment",
   hide: "visibility_off",
   upload: "upload",
+  camera: "photo_camera",
   observe: "visibility",
   practical: "construction",
   messages: "chat",

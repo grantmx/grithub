@@ -13,6 +13,7 @@ import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import ui from "@/components/ui.module.css";
 import { EvidenceUploader } from "@/components/practical/EvidenceUploader";
+import { PhoneQr } from "@/components/practical/PhoneQr";
 import { PRACTICAL_STATUS } from "@/components/practical/PracticalBlock";
 import { LINK_HOST_SUMMARY, MAX_EVIDENCE_ITEMS } from "@/lib/evidenceRules";
 import { LearningError } from "@/lib/server/learning";
@@ -209,10 +210,12 @@ export default async function BriefPage({
             submissionId={b.draft.submissionId}
             existing={b.draft.evidence.length}
             enabled={b.uploadsEnabled}
+            qr={<PhoneQr url={`${ctx.config.appUrl}${path}`} />}
           />
           <p className={styles.hint}>
             PDF, images, Word, Excel, PowerPoint, TXT or ZIP; up to 20 MB each,{" "}
-            {MAX_EVIDENCE_ITEMS} items in total.
+            {MAX_EVIDENCE_ITEMS} items in total. Photos are made smaller before
+            they upload. Share videos as a link.
           </p>
           <form action={addLinkAction} className={styles.field}>
             <input

@@ -6,6 +6,7 @@ import { InputError, checkId, checkText, id, text } from "@/lib/server/input";
 import {
   addLink,
   confirmUpload,
+  evidenceStamp,
   PracticalError,
   removeEvidence,
   submitPractical,
@@ -49,6 +50,21 @@ export async function confirmUploadAction(submissionId: string, pathname: string
   } catch (e) {
     const m = message(e);
     if (m) return { ok: false, message: m };
+    throw e;
+  }
+}
+
+/**
+ * Polled by the laptop's brief page while it is open, to pick up files added
+ * from the learner's phone (design.md §14, 2026-12-10). Read-only; null when
+ * the submission isn't the learner's own.
+ */
+export async function evidenceStampAction(submissionId: string): Promise<string | null> {
+  const { ctx, actor } = await requireActor();
+  try {
+    return await evidenceStamp(ctx, actor, checkId(submissionId));
+  } catch (e) {
+    if (e instanceof PracticalError || e instanceof InputError) return null;
     throw e;
   }
 }

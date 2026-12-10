@@ -477,6 +477,25 @@ export async function uploaderFor(ctx: Ctx, actor: AccessContext, submissionId: 
   throw new PracticalError("not_found", "Submission not found.");
 }
 
+/**
+ * A short fingerprint of a learner's own submission evidence, so the laptop's
+ * brief page can notice files added from their phone and refresh itself
+ * (design.md §14, 2026-12-10). Only for the learner's own, non-observed work.
+ */
+export async function evidenceStamp(ctx: Ctx, actor: AccessContext, submissionId: string): Promise<string> {
+  const [row] = await ctx.db
+    .select({ status: submissions.status, observed: submissions.observed, userId: enrolments.userId })
+    .from(submissions)
+    .innerJoin(enrolments, eq(enrolments.id, submissions.enrolmentId))
+    .where(eq(submissions.id, submissionId));
+  if (!row || row.observed || row.userId !== actor.userId) throw new PracticalError("not_found", "Submission not found.");
+  const [e] = await ctx.db
+    .select({ n: sql<number>`count(*)::int`, last: sql<string | null>`max(${evidenceItems.createdAt})::text` })
+    .from(evidenceItems)
+    .where(eq(evidenceItems.submissionId, submissionId));
+  return `${row.status}:${Number(e?.n ?? 0)}:${e?.last ?? ""}`;
+}
+
 /** Every upload for a submission lives under this prefix (checked on token and confirm). */
 export const uploadPrefix = (submissionId: string) => `evidence/${submissionId}/`;
 
