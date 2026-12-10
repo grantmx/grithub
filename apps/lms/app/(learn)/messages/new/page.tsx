@@ -47,69 +47,70 @@ export default async function NewMessagePage({
         byline="Write privately to your facilitator or assessor."
       />
       <section className={page.panel} aria-label="Your message">
-      <Notice error={sp.error} />
-      {people.length === 0 ? (
-        <p className={styles.empty}>
-          There&apos;s nobody to message yet. Once you&apos;re in a cohort with
-          a facilitator, you can write to them here. If you need help now,{" "}
-          <Link href="/messages/help/new" className={learn.textLink}>
-            ask for help
-          </Link>
-          .
-        </p>
-      ) : (
-        <form action={startConversationAction} className={styles.form}>
-          <input type="hidden" name="back" value="/messages/new" />
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>
-              Who do you want to write to?
-            </legend>
-            {cohorts.map(([cohortId, cohortName]) => (
-              <div key={cohortId} role="group" aria-label={cohortName}>
-                {cohorts.length > 1 ? (
-                  <p className={styles.groupLabel}>{cohortName}</p>
-                ) : null}
-                {people
-                  .filter((p) => p.cohortId === cohortId)
-                  .map((p, i) => (
-                    <label
-                      key={`${p.cohortId}:${p.userId}`}
-                      className={styles.radio}
-                    >
-                      <input
-                        type="radio"
-                        name="recipient"
-                        value={`${p.cohortId}:${p.userId}`}
-                        required
-                        defaultChecked={people.length === 1 && i === 0}
-                      />
-                      {p.name} · {p.role}
-                    </label>
-                  ))}
-              </div>
-            ))}
-          </fieldset>
-          <label className={styles.field}>
-            <span className={styles.label}>Your message</span>
-            <textarea
-              name="body"
-              placeholder=" "
-              className={styles.textarea}
-              required
-              maxLength={5000}
-            />
-            <span className={styles.hint}>
-              Only the person you choose can read it. You can add links, but not
-              files.
-            </span>
-          </label>
-          <div className={styles.actions}>
-            <SubmitButton type="submit" className={learn.button}>
-              <Icon name="send" /> Send
-            </SubmitButton>
-          </div>
-        </form>
-      )}
+        <Notice error={sp.error} />
+        {people.length === 0 ? (
+          <p className={styles.empty}>
+            There&apos;s nobody to message yet. Once you&apos;re in a cohort
+            with a facilitator, you can write to them here. If you need help
+            now,{" "}
+            <Link href="/messages/help/new" className={learn.textLink}>
+              ask for help
+            </Link>
+            .
+          </p>
+        ) : (
+          <form action={startConversationAction} className={styles.form}>
+            <input type="hidden" name="back" value="/messages/new" />
+            <fieldset className={styles.fieldset}>
+              <legend className={styles.legend}>
+                Who do you want to write to?
+              </legend>
+              {cohorts.map(([cohortId, cohortName]) => (
+                <div key={cohortId} role="group" aria-label={cohortName}>
+                  {cohorts.length > 1 ? (
+                    <p className={styles.groupLabel}>{cohortName}</p>
+                  ) : null}
+                  {people
+                    .filter((p) => p.cohortId === cohortId)
+                    .map((p, i) => (
+                      <label
+                        key={`${p.cohortId}:${p.userId}`}
+                        className={styles.radio}
+                      >
+                        <input
+                          type="radio"
+                          name="recipient"
+                          value={`${p.cohortId}:${p.userId}`}
+                          required
+                          defaultChecked={people.length === 1 && i === 0}
+                        />
+                        {p.name} · {p.role}
+                      </label>
+                    ))}
+                </div>
+              ))}
+            </fieldset>
+            <label className={styles.field}>
+              <span className={styles.label}>Your message</span>
+              <textarea
+                name="body"
+                placeholder=" "
+                className={styles.textarea}
+                required
+                maxLength={5000}
+              />
+              <span className={styles.hint}>
+                Only the person you choose can read it. You can add links, but
+                not files.
+              </span>
+            </label>
+            <div className={styles.actions}>
+              <SubmitButton type="submit" className={learn.button}>
+                <Icon name="send" /> Send
+              </SubmitButton>
+            </div>
+          </form>
+        )}
       </section>
     </div>
   );

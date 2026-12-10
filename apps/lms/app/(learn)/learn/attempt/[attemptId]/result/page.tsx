@@ -59,7 +59,10 @@ export default async function ResultPage({
         art="programme"
         crumb={
           <>
-            <Link href={`/learn/${r.qualificationId}`} className={styles.textLink}>
+            <Link
+              href={`/learn/${r.qualificationId}`}
+              className={styles.textLink}
+            >
               Programme
             </Link>{" "}
             › Assessments
@@ -90,27 +93,35 @@ export default async function ResultPage({
                 <>
                   {/* Short-course final exam (ADR-022). TODO(copy) */}
                   <p className={styles.muted}>
-                    {Math.floor((r.score.raw * 100) / r.score.max)}% · pass mark {r.passMarkPercent}%.
+                    {Math.floor((r.score.raw * 100) / r.score.max)}% · pass mark{" "}
+                    {r.passMarkPercent}%.
                   </p>
                   {r.final.passed ? (
                     <p>
                       <strong>You passed.</strong>{" "}
                       {r.final.certificateNumber ? (
-                        <Link href={`/certificates/${r.final.certificateNumber}`}>View your certificate</Link>
+                        <Link
+                          href={`/certificates/${r.final.certificateNumber}`}
+                        >
+                          View your certificate
+                        </Link>
                       ) : null}
                     </p>
                   ) : (
                     <p>
-                      Not passed this time. <Link href={`/learn/${r.qualificationId}`}>Back to the course</Link> to
-                      review the lessons before your next attempt.
+                      Not passed this time.{" "}
+                      <Link href={`/learn/${r.qualificationId}`}>
+                        Back to the course
+                      </Link>{" "}
+                      to review the lessons before your next attempt.
                     </p>
                   )}
                 </>
               ) : (
                 <p className={styles.muted}>
-                  {Math.round((r.score.raw / r.score.max) * 100)}% · practice pass
-                  mark {r.passMarkPercent}%. Practice assessments don&apos;t count
-                  towards competence.
+                  {Math.round((r.score.raw / r.score.max) * 100)}% · practice
+                  pass mark {r.passMarkPercent}%. Practice assessments
+                  don&apos;t count towards competence.
                 </p>
               )}
             </section>

@@ -10,7 +10,16 @@ import {
   submitAttempt,
 } from "@/lib/server/assessments";
 import { RateLimitError } from "@/lib/server/ratelimit";
-import { InputError, checkId, checkNumber, checkText, checkTexts, id, text, texts } from "@/lib/server/input";
+import {
+  InputError,
+  checkId,
+  checkNumber,
+  checkText,
+  checkTexts,
+  id,
+  text,
+  texts,
+} from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
 /**
@@ -59,7 +68,10 @@ export async function beginAttemptAction(form: FormData): Promise<void> {
     attemptId = await beginAttempt(ctx, actor, scheduleId);
   } catch (e) {
     const code = errorCode(e);
-    if (code) redirect(`/learn/assessment/${encodeURIComponent(scheduleId)}?error=${code}`);
+    if (code)
+      redirect(
+        `/learn/assessment/${encodeURIComponent(scheduleId)}?error=${code}`,
+      );
     throw e;
   }
   redirect(attemptUrl(attemptId, "", { q: 1 }));
@@ -86,16 +98,24 @@ export async function saveAndGoAction(form: FormData): Promise<void> {
     }
   } catch (e) {
     const code = errorCode(e);
-    if (code === "time_up" || code === "submitted") redirect(attemptUrl(attemptId, "/result"));
+    if (code === "time_up" || code === "submitted")
+      redirect(attemptUrl(attemptId, "/result"));
     if (code) redirect(attemptUrl(attemptId, "", { q: position, error: code }));
     throw e;
   }
   if (go === "review") redirect(attemptUrl(attemptId, "/review"));
-  const target = go === "flag" || go === "unflag" ? position : Number.parseInt(go, 10);
-  redirect(attemptUrl(attemptId, "", { q: Number.isFinite(target) && target > 0 ? target : position }));
+  const target =
+    go === "flag" || go === "unflag" ? position : Number.parseInt(go, 10);
+  redirect(
+    attemptUrl(attemptId, "", {
+      q: Number.isFinite(target) && target > 0 ? target : position,
+    }),
+  );
 }
 
-export type AutosaveResult = { ok: true; savedAt: string } | { ok: false; code: string };
+export type AutosaveResult =
+  | { ok: true; savedAt: string }
+  | { ok: false; code: string };
 
 /** Called by the attempt page on every change. Never returns answers or keys. */
 export async function autosaveAction(
@@ -106,10 +126,19 @@ export async function autosaveAction(
   const { ctx, actor } = await requireActor();
   try {
     if (typeof answer !== "object" || answer === null) throw new InputError();
-    const { savedAt } = await saveAnswer(ctx, actor, checkId(attemptId), checkNumber(position), {
-      tokens: Array.isArray(answer.tokens) ? checkTexts(answer.tokens, 100, 200) : undefined,
-      text: typeof answer.text === "string" ? checkText(answer.text) : undefined,
-    });
+    const { savedAt } = await saveAnswer(
+      ctx,
+      actor,
+      checkId(attemptId),
+      checkNumber(position),
+      {
+        tokens: Array.isArray(answer.tokens)
+          ? checkTexts(answer.tokens, 100, 200)
+          : undefined,
+        text:
+          typeof answer.text === "string" ? checkText(answer.text) : undefined,
+      },
+    );
     return { ok: true, savedAt };
   } catch (e) {
     const code = errorCode(e);
@@ -138,7 +167,8 @@ export async function appealAction(form: FormData): Promise<void> {
     await submitAppeal(ctx, actor, attemptId, text(form, "reason"));
   } catch (e) {
     const code = errorCode(e);
-    if (code) redirect(`${attemptUrl(attemptId, "/result", { error: code })}#appeal`);
+    if (code)
+      redirect(`${attemptUrl(attemptId, "/result", { error: code })}#appeal`);
     throw e;
   }
   redirect(`${attemptUrl(attemptId, "/result", { appealed: 1 })}#appeal`);

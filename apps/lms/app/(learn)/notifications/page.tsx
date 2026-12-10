@@ -68,7 +68,11 @@ export default async function NotificationsPage({
           <ul className={styles.items}>
             {items.map((n) => (
               <li key={n.id} className={styles.item}>
-                <Link prefetch={false} href={`/notifications/${n.id}`} className={styles.itemLink}>
+                <Link
+                  prefetch={false}
+                  href={`/notifications/${n.id}`}
+                  className={styles.itemLink}
+                >
                   {n.readAt ? (
                     <span className={styles.dotSpace} />
                   ) : (

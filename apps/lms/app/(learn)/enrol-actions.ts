@@ -22,14 +22,17 @@ export async function enrolAction(form: FormData) {
     qualificationId = id(form, "qualificationId");
     await enrolInShortCourse(ctx, actor, qualificationId);
   } catch (e) {
-    if (e instanceof AccessDeniedError) redirect(e.decision.result === "setup" ? "/setup" : "/signin");
-    if (e instanceof EnrolError || e instanceof InputError) redirect("/learn?enrol=error#browse");
+    if (e instanceof AccessDeniedError)
+      redirect(e.decision.result === "setup" ? "/setup" : "/signin");
+    if (e instanceof EnrolError || e instanceof InputError)
+      redirect("/learn?enrol=error#browse");
     throw e;
   }
   revalidatePath("/learn");
   revalidatePath("/");
   const course = `/learn/${qualificationId}`;
   const state = await getSetupState(ctx, actor.userId);
-  if (state && !setupComplete(state)) redirect(`/setup?next=${encodeURIComponent(course)}`);
+  if (state && !setupComplete(state))
+    redirect(`/setup?next=${encodeURIComponent(course)}`);
   redirect(course);
 }

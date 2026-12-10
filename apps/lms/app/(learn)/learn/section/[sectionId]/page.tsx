@@ -159,6 +159,7 @@ export default async function SectionPage({
 
       {page.narration ? (
         <FundisaOrb
+          autoplay
           source={{ kind: "narration", narrationId: page.narration.id }}
           label={`Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`}
           transcript={page.narration.transcript}

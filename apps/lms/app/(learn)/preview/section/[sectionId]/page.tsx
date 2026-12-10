@@ -151,6 +151,7 @@ export default async function PreviewSectionPage({
 
       {page.narration ? (
         <FundisaOrb
+          autoplay
           source={{
             kind: "narration",
             narrationId: page.narration.id,

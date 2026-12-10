@@ -15,9 +15,15 @@ import { requirePage } from "@/lib/server/page";
 export const metadata: Metadata = { title: "Announcement" };
 
 /** One announcement (L13 detail). Opening it marks its notification read. */
-export default async function AnnouncementPage({ params }: { params: Promise<{ announcementId: string }> }) {
+export default async function AnnouncementPage({
+  params,
+}: {
+  params: Promise<{ announcementId: string }>;
+}) {
   const { announcementId } = await params;
-  const { ctx, actor } = await requirePage(`/messages/announcements/${announcementId}`);
+  const { ctx, actor } = await requirePage(
+    `/messages/announcements/${announcementId}`,
+  );
   let a;
   try {
     a = await getLearnerAnnouncement(ctx, actor, announcementId);
@@ -51,7 +57,8 @@ export default async function AnnouncementPage({ params }: { params: Promise<{ a
                 </span>{" "}
               </>
             ) : null}
-            {a.author} · {a.cohortName} · {a.publishedAt ? fmtWhen(a.publishedAt) : ""}
+            {a.author} · {a.cohortName} ·{" "}
+            {a.publishedAt ? fmtWhen(a.publishedAt) : ""}
           </span>
         }
       />

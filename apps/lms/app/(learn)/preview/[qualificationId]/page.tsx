@@ -151,8 +151,9 @@ export default async function PreviewProgrammePage({
         ) : null}
       </div>
 
-      {/* Fundisa's welcome (design.md §14, 2026-12-10): never autoplays. */}
+      {/* Fundisa's welcome (design.md §14, 2026-12-10): starts by itself when the browser allows. */}
       <FundisaOrb
+        autoplay
         source={{ kind: "file", src: FUNDISA_INTRO.src }}
         label={`Listen to a welcome, ${spokenDuration(FUNDISA_INTRO.durationSeconds)}`}
         transcript={FUNDISA_INTRO.transcript}

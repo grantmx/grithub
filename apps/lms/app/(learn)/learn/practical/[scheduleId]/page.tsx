@@ -78,7 +78,10 @@ export default async function BriefPage({
         art="practical"
         crumb={
           <>
-            <Link href={`/learn/${b.qualificationId}`} className={styles.textLink}>
+            <Link
+              href={`/learn/${b.qualificationId}`}
+              className={styles.textLink}
+            >
               Programme
             </Link>{" "}
             › {moduleName(b.moduleCode)}
@@ -180,7 +183,8 @@ export default async function BriefPage({
                   className={styles.listItem}
                   style={{ justifyContent: "space-between", flexWrap: "wrap" }}
                 >
-                  <Link prefetch={false}
+                  <Link
+                    prefetch={false}
                     href={`/evidence/${e.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -353,7 +357,10 @@ export default async function BriefPage({
                             You can appeal until{" "}
                             {dateFmt.format(h.result.appeal.closesAt)}.
                           </p>
-                          <SubmitButton type="submit" className={styles.secondary}>
+                          <SubmitButton
+                            type="submit"
+                            className={styles.secondary}
+                          >
                             Send appeal
                           </SubmitButton>
                         </form>

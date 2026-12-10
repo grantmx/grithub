@@ -41,6 +41,12 @@ export type FundisaOrbProps = {
   transcript: string | null;
   /** One line beside the orb until the learner has played it on this device. */
   invite?: { text: string; storageKey: string };
+  /**
+   * Start talking when the page opens (design.md §14, 2026-12-10). Browsers
+   * allow it with sound only after the learner has clicked in the app (a
+   * client-side navigation keeps that click); otherwise the orb waits for a tap.
+   */
+  autoplay?: boolean;
 };
 
 function subscribeColumn(onChange: () => void): () => void {
@@ -54,13 +60,14 @@ function subscribeColumn(onChange: () => void): () => void {
  * moves with the voice, floating fixed in the bottom-right corner (300px on
  * laptops, 72px on phones). Click/tap plays and pauses; hover or
  * keyboard focus (laptop) or a pausing touch (phone) shows ↺ 10 s and
- * Transcript. Nothing is downloaded until the learner starts it.
+ * Transcript. With `autoplay` it starts by itself when the browser allows.
  */
 export function FundisaOrb({
   source,
   label,
   transcript,
   invite,
+  autoplay = false,
 }: FundisaOrbProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const drawerRef = useRef<HTMLDialogElement>(null);
@@ -73,6 +80,8 @@ export function FundisaOrb({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pointerType = useRef<string>("mouse");
   const retried = useRef(false);
+  /** True while the current play() was not started by the learner. */
+  const autoAttempt = useRef(false);
   const phaseRef = useRef<OrbPhase>("rest");
   phaseRef.current = phase;
 
@@ -154,10 +163,17 @@ export function FundisaOrb({
     }
   }
 
-  function connectAnalyser(el: HTMLAudioElement) {
+  /**
+   * Route the audio through an analyser to measure its loudness. Only when
+   * the audio engine is running: a routed element plays through it, so a
+   * suspended engine (no click yet) would make the voice silent.
+   */
+  async function connectAnalyser(el: HTMLAudioElement) {
     if (!measured || analyser.current) return;
     try {
       const ctx = (audioCtx.current ??= new AudioContext());
+      if (ctx.state !== "running") await ctx.resume().catch(() => {});
+      if (ctx.state !== "running") return; // simulated pulse for now
       const node = ctx.createAnalyser();
       node.fftSize = 1024;
       ctx.createMediaElementSource(el).connect(node);
@@ -175,30 +191,46 @@ export function FundisaOrb({
       setPhase("unavailable");
       return;
     }
-    if (invite) {
-      localStorage.setItem(invite.storageKey, "1");
-      setShowInvite(false);
-    }
     setMeasured(got.measurable);
     setSrc(got.url);
   }
 
-  // Play once the element has the new link (this follows the learner's press).
+  // Play once the element has the new link (after a press, or on open).
   useEffect(() => {
     const el = audioRef.current;
     if (!el || !src) return;
-    connectAnalyser(el);
-    void audioCtx.current?.resume();
-    el.play().catch(() => setPhase("paused"));
+    void playElement(el);
     // Only when a new link arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
+  // Autoplay: fetch and try to play as soon as the page opens.
+  useEffect(() => {
+    if (!autoplay) return;
+    autoAttempt.current = true;
+    void start();
+    // Once per page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function playElement(el: HTMLAudioElement) {
+    await connectAnalyser(el);
+    try {
+      await el.play();
+    } catch {
+      // Blocked autoplay rests quietly (the intro shows its invite line);
+      // anything else is a pause the learner can undo.
+      setPhase(autoAttempt.current ? "rest" : "paused");
+    } finally {
+      autoAttempt.current = false;
+    }
+  }
+
   function play() {
+    autoAttempt.current = false;
     const el = audioRef.current;
     if (!el || !src) return void start();
-    void audioCtx.current?.resume();
-    el.play().catch(() => setPhase("paused"));
+    void playElement(el);
   }
 
   function resume() {
@@ -263,7 +295,7 @@ export function FundisaOrb({
       aria-label="Listen"
     >
       <div className={styles.orbRow}>
-        <div className={styles.orbControls}>
+        {/* <div className={styles.orbControls}>
           {touchOpen ? (
             <button
               type="button"
@@ -274,7 +306,7 @@ export function FundisaOrb({
               <Icon name="play" />
             </button>
           ) : null}
-          {/* <button
+          <button
             type="button"
             className={styles.orbControl}
             onClick={back}
@@ -282,7 +314,7 @@ export function FundisaOrb({
             aria-label="Back 10 seconds"
           >
             <Icon name="replay10" />
-          </button> */}
+          </button>
           {transcript ? (
             <button
               type="button"
@@ -292,7 +324,7 @@ export function FundisaOrb({
               Transcript
             </button>
           ) : null}
-        </div>
+        </div> */}
 
         <button
           type="button"
@@ -331,7 +363,13 @@ export function FundisaOrb({
           src={src}
           preload="auto"
           crossOrigin={measured ? "anonymous" : undefined}
-          onPlay={() => setPhase("playing")}
+          onPlay={() => {
+            setPhase("playing");
+            if (inviteKey) {
+              localStorage.setItem(inviteKey, "1");
+              setShowInvite(false);
+            }
+          }}
           onPause={() => setPhase("paused")}
           onEnded={() => setPhase("paused")}
           onError={onError}

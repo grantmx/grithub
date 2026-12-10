@@ -14,7 +14,10 @@ import ui from "@/components/ui.module.css";
 import { CertificateDetailsForm } from "@/app/setup/SetupForms";
 import { passportCountryOptions } from "@/lib/countries";
 import { listPasskeys } from "@/lib/server/auth";
-import { CERTIFICATE_BRAND, listOwnCertificates } from "@/lib/server/certificates";
+import {
+  CERTIFICATE_BRAND,
+  listOwnCertificates,
+} from "@/lib/server/certificates";
 import { readOwnIdentity } from "@/lib/server/learnerIdentity";
 import {
   type EmailPrefs,
@@ -80,7 +83,10 @@ export default async function ProfilePage({
     listPasskeys(ctx, actor.userId),
   ]);
   // Short courses (ADR-022): certificates and the details printed on them.
-  const [certs, identity] = await Promise.all([listOwnCertificates(ctx, actor), readOwnIdentity(ctx, actor)]);
+  const [certs, identity] = await Promise.all([
+    listOwnCertificates(ctx, actor),
+    readOwnIdentity(ctx, actor),
+  ]);
   const area = profile.exists
     ? await areaById(ctx, profile.values.statssaAreaCode)
     : null;
@@ -134,21 +140,41 @@ export default async function ProfilePage({
       </section>
 
       {certs.length > 0 || identity ? (
-        <section id="certificates" aria-labelledby="certificates-h" className={page.panel}>
+        <section
+          id="certificates"
+          aria-labelledby="certificates-h"
+          className={page.panel}
+        >
           {/* TODO(copy) */}
           <h2 id="certificates-h" className={ui.h2}>
             My certificates
           </h2>
           {certs.length === 0 ? (
-            <p className={ui.muted}>Pass a short course&apos;s final exam to earn a certificate of completion.</p>
+            <p className={ui.muted}>
+              Pass a short course&apos;s final exam to earn a certificate of
+              completion.
+            </p>
           ) : (
             <ul className={ui.stack} style={{ listStyle: "none", padding: 0 }}>
               {certs.map((c) => (
                 <li key={c.id}>
-                  <Link href={`/certificates/${c.number}`}>{c.courseTitle}</Link>
+                  <Link href={`/certificates/${c.number}`}>
+                    {c.courseTitle}
+                  </Link>
                   <div className={ui.hint}>
-                    {c.number} · {new Intl.DateTimeFormat("en-ZA", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Johannesburg" }).format(c.issuedAt)} ·{" "}
-                    <Link prefetch={false} href={`/certificates/${c.number}/pdf`} download>
+                    {c.number} ·{" "}
+                    {new Intl.DateTimeFormat("en-ZA", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                      timeZone: "Africa/Johannesburg",
+                    }).format(c.issuedAt)}{" "}
+                    ·{" "}
+                    <Link
+                      prefetch={false}
+                      href={`/certificates/${c.number}/pdf`}
+                      download
+                    >
                       Download PDF
                     </Link>
                   </div>
@@ -160,7 +186,8 @@ export default async function ProfilePage({
             <details>
               <summary>Certificate details: {identity.fullName}</summary>
               <p className={ui.hint}>
-                New certificates use these details. To correct a certificate you already have, contact {CERTIFICATE_BRAND.issuer}.
+                New certificates use these details. To correct a certificate you
+                already have, contact {CERTIFICATE_BRAND.issuer}.
               </p>
               <CertificateDetailsForm
                 initial={{

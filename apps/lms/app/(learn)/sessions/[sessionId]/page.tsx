@@ -29,7 +29,11 @@ const ATTENDANCE: Record<string, string> = {
  * visible unless cancelled), calendar file, recording afterwards, and the
  * learner's attendance. TODO(copy): wording to be supplied by GRIT Hub.
  */
-export default async function SessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
+export default async function SessionPage({
+  params,
+}: {
+  params: Promise<{ sessionId: string }>;
+}) {
   const { sessionId } = await params;
   const path = `/sessions/${sessionId}`;
   const { ctx, actor } = await requirePage(path);
@@ -51,7 +55,10 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         art="messages"
         crumb={
           <>
-            <Link href={`/learn/${v.qualificationId}`} className={learn.textLink}>
+            <Link
+              href={`/learn/${v.qualificationId}`}
+              className={learn.textLink}
+            >
               Programme
             </Link>{" "}
             › Live session
@@ -60,7 +67,8 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
         title={s.title}
         byline={
           <>
-            <Icon name="session" /> {fmtRange(s.startsAt, s.endsAt)} (South African time) · Zoom
+            <Icon name="session" /> {fmtRange(s.startsAt, s.endsAt)} (South
+            African time) · Zoom
           </>
         }
         actions={
@@ -69,7 +77,12 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
               <ExternalLink href={s.joinUrl} className={learn.button}>
                 Join on Zoom
               </ExternalLink>
-              <Link prefetch={false} href={`${path}/ics`} className={learn.secondary} download>
+              <Link
+                prefetch={false}
+                href={`${path}/ics`}
+                className={learn.secondary}
+                download
+              >
                 <Icon name="calendar" /> Add to calendar
               </Link>
             </>
@@ -100,11 +113,17 @@ export default async function SessionPage({ params }: { params: Promise<{ sessio
           </h2>
           {v.attendance ? (
             <p className={v.attendance === "absent" ? styles.warn : styles.ok}>
-              <Icon name={v.attendance === "absent" ? "warning" : "done"} size={18} /> {ATTENDANCE[v.attendance]}
+              <Icon
+                name={v.attendance === "absent" ? "warning" : "done"}
+                size={18}
+              />{" "}
+              {ATTENDANCE[v.attendance]}
             </p>
           ) : null}
           {s.recordingUrl ? (
-            <ExternalLink href={s.recordingUrl}>Watch the recording</ExternalLink>
+            <ExternalLink href={s.recordingUrl}>
+              Watch the recording
+            </ExternalLink>
           ) : (
             <p className={styles.hint}>No recording has been added yet.</p>
           )}

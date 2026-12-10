@@ -19,7 +19,13 @@ import {
 import { CatalogueError, setInterest } from "@/lib/server/catalogue";
 import { savePreferences } from "@/lib/server/preferences";
 import { RATE_LIMITS, enforceRateLimit } from "@/lib/server/ratelimit";
-import { InputError, checkId, checkText, id, optionalText } from "@/lib/server/input";
+import {
+  InputError,
+  checkId,
+  checkText,
+  id,
+  optionalText,
+} from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 import { retryCheck, submitCheckAnswer } from "@/lib/server/sectionCheck";
 
@@ -65,7 +71,9 @@ export async function savePreferencesAction(form: FormData): Promise<void> {
  */
 export async function saveTextSizeAction(textSize: string): Promise<void> {
   const { ctx, actor } = await requireActor();
-  await savePreferences(ctx, actor.userId, { textSize: checkText(textSize, 4) });
+  await savePreferences(ctx, actor.userId, {
+    textSize: checkText(textSize, 4),
+  });
   revalidatePath("/", "layout");
 }
 
@@ -95,12 +103,7 @@ export async function submitCheckAction(form: FormData): Promise<void> {
   const token = optionalText(form, "token", 200);
   if (!token) redirect(sectionUrl(sectionId, "?check=choose#check"));
   try {
-    await submitCheckAnswer(
-      ctx,
-      actor,
-      id(form, "attemptId"),
-      token,
-    );
+    await submitCheckAnswer(ctx, actor, id(form, "attemptId"), token);
   } catch (e) {
     if (e instanceof LearningError || e instanceof InputError)
       redirect(sectionUrl(sectionId, "?check=error#check"));
@@ -132,7 +135,9 @@ export async function completeSectionAction(form: FormData): Promise<void> {
 /** How long a narration link works: long enough to listen, pause and come back. */
 const NARRATION_LINK_TTL_MS = 2 * 60 * 60 * 1000;
 
-export type NarrationGrant = { available: true; url: string } | { available: false };
+export type NarrationGrant =
+  | { available: true; url: string }
+  | { available: false };
 
 /**
  * Called only when the learner presses Listen on a section's narration:
@@ -144,12 +149,20 @@ export async function getNarrationAction(
   const { ctx, actor } = await requireActor();
   await enforceRateLimit(ctx, RATE_LIMITS.mediaPlayback, actor.userId);
   try {
-    const { pathname } = await getNarrationForLearner(ctx, actor, checkId(narrationId));
+    const { pathname } = await getNarrationForLearner(
+      ctx,
+      actor,
+      checkId(narrationId),
+    );
     const store = evidenceStore();
     if (store.kind === "none") return { available: false };
-    return { available: true, url: await store.signedGetUrl(pathname, NARRATION_LINK_TTL_MS) };
+    return {
+      available: true,
+      url: await store.signedGetUrl(pathname, NARRATION_LINK_TTL_MS),
+    };
   } catch (e) {
-    if (e instanceof LearningError || e instanceof InputError) return { available: false };
+    if (e instanceof LearningError || e instanceof InputError)
+      return { available: false };
     throw e;
   }
 }
@@ -167,7 +180,8 @@ export async function getPlaybackAction(
     const item = await getMediaForLearner(ctx, actor, checkId(contentItemId));
     return playbackGrant(readMuxConfig(), item.playbackId);
   } catch (e) {
-    if (e instanceof LearningError || e instanceof InputError) return { available: false };
+    if (e instanceof LearningError || e instanceof InputError)
+      return { available: false };
     throw e;
   }
 }

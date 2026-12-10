@@ -14,7 +14,9 @@ export default function Loading() {
     <SkeletonPage>
       <SkHero titleWidth={55} />
       <SkPanel title={false}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)" }}>
+        <div
+          style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)" }}
+        >
           <Sk width="32rem" height="4.4rem" style={{ flex: "1 1 20rem" }} />
           <Sk width="18rem" height="4.4rem" />
           <Sk width="12rem" height="4.4rem" />

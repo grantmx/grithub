@@ -6,7 +6,11 @@ import { AccessDeniedError } from "@/lib/server/auth";
 import { CommsError } from "@/lib/server/comms";
 import { reportContent } from "@/lib/server/contentReports";
 import { editPost, replyToThread } from "@/lib/server/discussions";
-import { editMessage, sendMessage, startConversation } from "@/lib/server/messages";
+import {
+  editMessage,
+  sendMessage,
+  startConversation,
+} from "@/lib/server/messages";
 import { markAllRead, saveEmailPrefs } from "@/lib/server/notify";
 import { RateLimitError } from "@/lib/server/ratelimit";
 import { InputError, checkId, id, optionalId, text } from "@/lib/server/input";
@@ -22,7 +26,6 @@ import { raiseTicket, reopenTicket, replyToTicket } from "@/lib/server/tickets";
 type Ctx = Awaited<ReturnType<typeof getServerCtx>>;
 type Actor = NonNullable<Awaited<ReturnType<typeof getActor>>>;
 
-
 function withParam(path: string, key: string, value: string) {
   const [base, hash] = path.split("#");
   const sep = base!.includes("?") ? "&" : "?";
@@ -31,7 +34,8 @@ function withParam(path: string, key: string, value: string) {
 
 function message(e: unknown): string | null {
   if (e instanceof CommsError || e instanceof InputError) return e.message;
-  if (e instanceof RateLimitError) return "You're sending messages quickly. Try again in a few minutes.";
+  if (e instanceof RateLimitError)
+    return "You're sending messages quickly. Try again in a few minutes.";
   return null;
 }
 
@@ -42,7 +46,10 @@ function message(e: unknown): string | null {
 async function run(
   back: string,
   fallback: string,
-  fn: (ctx: Ctx, actor: Actor) => Promise<{ to?: string; done?: string } | void>,
+  fn: (
+    ctx: Ctx,
+    actor: Actor,
+  ) => Promise<{ to?: string; done?: string } | void>,
 ): Promise<void> {
   const ctx = await getServerCtx();
   const actor = await getActor(ctx);
@@ -54,7 +61,8 @@ async function run(
     const to = r.to ?? from;
     target = r.done ? withParam(to, "done", r.done) : to;
   } catch (e) {
-    if (e instanceof AccessDeniedError) redirect(e.decision.result === "signin" ? "/signin" : "/forbidden");
+    if (e instanceof AccessDeniedError)
+      redirect(e.decision.result === "signin" ? "/signin" : "/forbidden");
     const m = message(e);
     if (!m) throw e;
     target = withParam(from, "error", m);
@@ -66,10 +74,21 @@ async function run(
 
 export async function replyAction(form: FormData) {
   const threadId = id(form, "threadId");
-  await run(text(form, "back"), `/learn/discuss/thread/${threadId}`, async (ctx, actor) => {
-    const postId = await replyToThread(ctx, actor, { threadId, body: text(form, "body"), parentId: optionalId(form, "parentId") ?? null });
-    return { to: `${safeNext(text(form, "back"), `/learn/discuss/thread/${threadId}`).split("?")[0]}#post-${postId}`, done: "posted" };
-  });
+  await run(
+    text(form, "back"),
+    `/learn/discuss/thread/${threadId}`,
+    async (ctx, actor) => {
+      const postId = await replyToThread(ctx, actor, {
+        threadId,
+        body: text(form, "body"),
+        parentId: optionalId(form, "parentId") ?? null,
+      });
+      return {
+        to: `${safeNext(text(form, "back"), `/learn/discuss/thread/${threadId}`).split("?")[0]}#post-${postId}`,
+        done: "posted",
+      };
+    },
+  );
 }
 
 export async function editPostAction(form: FormData) {
@@ -98,18 +117,27 @@ export async function reportAction(form: FormData) {
 export async function startConversationAction(form: FormData) {
   await run(text(form, "back"), "/messages/new", async (ctx, actor) => {
     const [cohortId = "", staffId = ""] = text(form, "recipient").split(":");
-    if (!cohortId || !staffId) throw new CommsError("invalid", "Choose who to send your message to.");
-    const conversationId = await startConversation(ctx, actor, { cohortId: checkId(cohortId), staffId: checkId(staffId), body: text(form, "body") });
+    if (!cohortId || !staffId)
+      throw new CommsError("invalid", "Choose who to send your message to.");
+    const conversationId = await startConversation(ctx, actor, {
+      cohortId: checkId(cohortId),
+      staffId: checkId(staffId),
+      body: text(form, "body"),
+    });
     return { to: `/messages/c/${conversationId}`, done: "sent" };
   });
 }
 
 export async function sendMessageAction(form: FormData) {
   const conversationId = id(form, "conversationId");
-  await run(text(form, "back"), `/messages/c/${conversationId}`, async (ctx, actor) => {
-    await sendMessage(ctx, actor, conversationId, text(form, "body"));
-    return { done: "sent" };
-  });
+  await run(
+    text(form, "back"),
+    `/messages/c/${conversationId}`,
+    async (ctx, actor) => {
+      await sendMessage(ctx, actor, conversationId, text(form, "body"));
+      return { done: "sent" };
+    },
+  );
 }
 
 export async function editMessageAction(form: FormData) {
@@ -135,18 +163,26 @@ export async function raiseTicketAction(form: FormData) {
 
 export async function ticketReplyAction(form: FormData) {
   const ticketId = id(form, "ticketId");
-  await run(text(form, "back"), `/messages/help/${ticketId}`, async (ctx, actor) => {
-    await replyToTicket(ctx, actor, ticketId, text(form, "body"), "learner");
-    return { done: "replied" };
-  });
+  await run(
+    text(form, "back"),
+    `/messages/help/${ticketId}`,
+    async (ctx, actor) => {
+      await replyToTicket(ctx, actor, ticketId, text(form, "body"), "learner");
+      return { done: "replied" };
+    },
+  );
 }
 
 export async function reopenTicketAction(form: FormData) {
   const ticketId = id(form, "ticketId");
-  await run(text(form, "back"), `/messages/help/${ticketId}`, async (ctx, actor) => {
-    await reopenTicket(ctx, actor, ticketId);
-    return { done: "reopened" };
-  });
+  await run(
+    text(form, "back"),
+    `/messages/help/${ticketId}`,
+    async (ctx, actor) => {
+      await reopenTicket(ctx, actor, ticketId);
+      return { done: "reopened" };
+    },
+  );
 }
 
 // --- Notifications and email preferences ---------------------------------------------

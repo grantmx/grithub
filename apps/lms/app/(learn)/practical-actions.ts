@@ -29,24 +29,44 @@ async function requireActor() {
   return { ctx, actor };
 }
 
-const briefUrl = (scheduleId: string, params: Record<string, string> = {}, hash = "") => {
+const briefUrl = (
+  scheduleId: string,
+  params: Record<string, string> = {},
+  hash = "",
+) => {
   const qs = new URLSearchParams(params).toString();
   return `/learn/practical/${encodeURIComponent(scheduleId)}${qs ? `?${qs}` : ""}${hash}`;
 };
 
 function message(e: unknown): string | null {
   if (e instanceof PracticalError || e instanceof InputError) return e.message;
-  if (e instanceof RateLimitError) return "Too many tries. Please wait a few minutes.";
+  if (e instanceof RateLimitError)
+    return "Too many tries. Please wait a few minutes.";
   return null;
 }
 
-export type ConfirmResult = { ok: true; item: EvidenceView } | { ok: false; message: string };
+export type ConfirmResult =
+  | { ok: true; item: EvidenceView }
+  | { ok: false; message: string };
 
 /** Called by the uploader after each direct upload finishes. */
-export async function confirmUploadAction(submissionId: string, pathname: string, fileName: string): Promise<ConfirmResult> {
+export async function confirmUploadAction(
+  submissionId: string,
+  pathname: string,
+  fileName: string,
+): Promise<ConfirmResult> {
   const { ctx, actor } = await requireActor();
   try {
-    return { ok: true, item: await confirmUpload(ctx, actor, checkId(submissionId), checkText(pathname, 1000), checkText(fileName, 1000)) };
+    return {
+      ok: true,
+      item: await confirmUpload(
+        ctx,
+        actor,
+        checkId(submissionId),
+        checkText(pathname, 1000),
+        checkText(fileName, 1000),
+      ),
+    };
   } catch (e) {
     const m = message(e);
     if (m) return { ok: false, message: m };
@@ -59,7 +79,9 @@ export async function confirmUploadAction(submissionId: string, pathname: string
  * from the learner's phone (design.md §14, 2026-12-10). Read-only; null when
  * the submission isn't the learner's own.
  */
-export async function evidenceStampAction(submissionId: string): Promise<string | null> {
+export async function evidenceStampAction(
+  submissionId: string,
+): Promise<string | null> {
   const { ctx, actor } = await requireActor();
   try {
     return await evidenceStamp(ctx, actor, checkId(submissionId));
@@ -77,7 +99,10 @@ export async function addLinkAction(form: FormData): Promise<void> {
     await addLink(ctx, actor, id(form, "submissionId"), text(form, "url"));
   } catch (e) {
     const m = message(e);
-    if (m) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}#evidence`);
+    if (m)
+      redirect(
+        `${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}#evidence`,
+      );
     throw e;
   }
   redirect(`${back}#evidence`);
@@ -90,7 +115,10 @@ export async function removeEvidenceAction(form: FormData): Promise<void> {
     await removeEvidence(ctx, actor, id(form, "evidenceId"));
   } catch (e) {
     const m = message(e);
-    if (m) redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}#evidence`);
+    if (m)
+      redirect(
+        `${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}#evidence`,
+      );
     throw e;
   }
   redirect(`${back}#evidence`);
@@ -100,7 +128,12 @@ export async function submitPracticalAction(form: FormData): Promise<void> {
   const { ctx, actor } = await requireActor();
   const scheduleId = id(form, "scheduleId");
   try {
-    await submitPractical(ctx, actor, id(form, "submissionId"), text(form, "linksConfirmed") === "1");
+    await submitPractical(
+      ctx,
+      actor,
+      id(form, "submissionId"),
+      text(form, "linksConfirmed") === "1",
+    );
   } catch (e) {
     const m = message(e);
     if (m) redirect(briefUrl(scheduleId, { error: m }, "#submit"));
@@ -113,7 +146,12 @@ export async function practicalAppealAction(form: FormData): Promise<void> {
   const { ctx, actor } = await requireActor();
   const scheduleId = id(form, "scheduleId");
   try {
-    await submitPracticalAppeal(ctx, actor, id(form, "submissionId"), text(form, "reason"));
+    await submitPracticalAppeal(
+      ctx,
+      actor,
+      id(form, "submissionId"),
+      text(form, "reason"),
+    );
   } catch (e) {
     const m = message(e);
     if (m) redirect(briefUrl(scheduleId, { error: m }, "#history"));

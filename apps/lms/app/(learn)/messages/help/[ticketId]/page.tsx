@@ -73,83 +73,85 @@ export default async function TicketPage({
       />
 
       <section className={page.panel} aria-label="Ticket">
-      <Notice done={sp.done} error={sp.error} />
+        <Notice done={sp.done} error={sp.error} />
 
-      {tk.status === "resolved" ? (
-        <form action={reopenTicketAction} className={styles.noteCard}>
-          <input type="hidden" name="ticketId" value={tk.id} />
-          <input type="hidden" name="back" value={path} />
-          <p className={styles.postText}>
-            We think this is sorted. If you still need help, tell us and
-            we&apos;ll reopen it.
-          </p>
-          <div className={styles.actions}>
-            <SubmitButton type="submit" className={learn.secondary}>
-              Still need help
-            </SubmitButton>
-          </div>
-        </form>
-      ) : null}
-
-      <ol className={styles.thread} aria-label="Ticket history">
-        <li className={styles.postMine}>
-          <p className={styles.postHead}>
-            <span className={styles.author}>You</span>
-            <span className={styles.time}>{fmtDateTime(tk.createdAt)}</span>
-          </p>
-          <p className={styles.postText}>{tk.body}</p>
-        </li>
-        {replies.map((r) => (
-          <li
-            key={r.id}
-            className={r.fromLearner ? styles.postMine : styles.post}
-          >
-            <p className={styles.postHead}>
-              <span className={styles.author}>
-                {r.fromLearner ? "You" : r.author}
-              </span>
-              {!r.fromLearner ? (
-                <span className={styles.tag}>Support</span>
-              ) : null}
-              <span className={styles.time}>{fmtDateTime(r.createdAt)}</span>
+        {tk.status === "resolved" ? (
+          <form action={reopenTicketAction} className={styles.noteCard}>
+            <input type="hidden" name="ticketId" value={tk.id} />
+            <input type="hidden" name="back" value={path} />
+            <p className={styles.postText}>
+              We think this is sorted. If you still need help, tell us and
+              we&apos;ll reopen it.
             </p>
-            <p className={styles.postText}>{r.body}</p>
-          </li>
-        ))}
-      </ol>
+            <div className={styles.actions}>
+              <SubmitButton type="submit" className={learn.secondary}>
+                Still need help
+              </SubmitButton>
+            </div>
+          </form>
+        ) : null}
 
-      {tk.status === "closed" ? (
-        <p className={styles.hint}>
-          This ticket is closed. If you need more help,{" "}
-          <Link href="/messages/help/new" className={learn.textLink}>
-            ask a new question
-          </Link>
-          .
-        </p>
-      ) : (
-        <form action={ticketReplyAction} className={styles.form}>
-          <input type="hidden" name="ticketId" value={tk.id} />
-          <input type="hidden" name="back" value={path} />
-          <label className={styles.field}>
-            <span className={styles.label}>Add a reply</span>
-            <textarea
-              name="body"
-              placeholder=" "
-              className={styles.textarea}
-              required
-              maxLength={5000}
-            />
-            {tk.status === "resolved" ? (
-              <span className={styles.hint}>Replying reopens the ticket.</span>
-            ) : null}
-          </label>
-          <div className={styles.actions}>
-            <SubmitButton type="submit" className={learn.button}>
-              <Icon name="send" /> Send
-            </SubmitButton>
-          </div>
-        </form>
-      )}
+        <ol className={styles.thread} aria-label="Ticket history">
+          <li className={styles.postMine}>
+            <p className={styles.postHead}>
+              <span className={styles.author}>You</span>
+              <span className={styles.time}>{fmtDateTime(tk.createdAt)}</span>
+            </p>
+            <p className={styles.postText}>{tk.body}</p>
+          </li>
+          {replies.map((r) => (
+            <li
+              key={r.id}
+              className={r.fromLearner ? styles.postMine : styles.post}
+            >
+              <p className={styles.postHead}>
+                <span className={styles.author}>
+                  {r.fromLearner ? "You" : r.author}
+                </span>
+                {!r.fromLearner ? (
+                  <span className={styles.tag}>Support</span>
+                ) : null}
+                <span className={styles.time}>{fmtDateTime(r.createdAt)}</span>
+              </p>
+              <p className={styles.postText}>{r.body}</p>
+            </li>
+          ))}
+        </ol>
+
+        {tk.status === "closed" ? (
+          <p className={styles.hint}>
+            This ticket is closed. If you need more help,{" "}
+            <Link href="/messages/help/new" className={learn.textLink}>
+              ask a new question
+            </Link>
+            .
+          </p>
+        ) : (
+          <form action={ticketReplyAction} className={styles.form}>
+            <input type="hidden" name="ticketId" value={tk.id} />
+            <input type="hidden" name="back" value={path} />
+            <label className={styles.field}>
+              <span className={styles.label}>Add a reply</span>
+              <textarea
+                name="body"
+                placeholder=" "
+                className={styles.textarea}
+                required
+                maxLength={5000}
+              />
+              {tk.status === "resolved" ? (
+                <span className={styles.hint}>
+                  Replying reopens the ticket.
+                </span>
+              ) : null}
+            </label>
+            <div className={styles.actions}>
+              <SubmitButton type="submit" className={learn.button}>
+                <Icon name="send" /> Send
+              </SubmitButton>
+            </div>
+          </form>
+        )}
       </section>
     </div>
   );
