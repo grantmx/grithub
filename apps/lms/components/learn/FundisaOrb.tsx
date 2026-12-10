@@ -295,7 +295,7 @@ export function FundisaOrb({
       aria-label="Listen"
     >
       <div className={styles.orbRow}>
-        {/* <div className={styles.orbControls}>
+        <div className={styles.orbControls}>
           {touchOpen ? (
             <button
               type="button"
@@ -306,15 +306,7 @@ export function FundisaOrb({
               <Icon name="play" />
             </button>
           ) : null}
-          <button
-            type="button"
-            className={styles.orbControl}
-            onClick={back}
-            disabled={!src}
-            aria-label="Back 10 seconds"
-          >
-            <Icon name="replay10" />
-          </button>
+          
           {transcript ? (
             <button
               type="button"
@@ -324,7 +316,7 @@ export function FundisaOrb({
               Transcript
             </button>
           ) : null}
-        </div> */}
+        </div>
 
         <button
           type="button"
