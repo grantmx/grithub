@@ -86,6 +86,10 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/api/qcto/areas")
     return { kind: "user", allowDuringSetup: true };
 
+  // Fundisa's welcome clip (design.md §14, 2026-12-10): a static file in
+  // public/, for anyone signed in (it plays on the course home page).
+  if (pathname === "/audio/fundisa-intro.mp3") return { kind: "user" };
+
   // Learner guide direct upload token (Form 5 dashboard, design.md §14, 2026-11-09).
   if (pathname === "/api/compliance/guide-upload") {
     return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };

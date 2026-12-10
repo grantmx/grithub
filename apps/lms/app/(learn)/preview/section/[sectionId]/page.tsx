@@ -1,19 +1,28 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { previewNarrationAction, previewPlaybackAction } from "@/app/(learn)/preview/actions";
+import {
+  previewNarrationAction,
+  previewPlaybackAction,
+} from "@/app/(learn)/preview/actions";
 import { Icon } from "@/components/Icon";
 import { Outline } from "@/components/learn/Outline";
 import { PreviewCheckCard } from "@/components/learn/PreviewCheckCard";
 import { PreviewChip, previewExit } from "@/components/learn/PreviewChip";
+import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import { SectionBody } from "@/components/learn/SectionBody";
 import styles from "@/components/learn/learn.module.css";
+import { spokenDuration } from "@/lib/fundisa";
 import sheet from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { isUuid } from "@/lib/server/input";
 import { posterUrl, readMuxConfig } from "@/lib/server/mux";
 import { requirePage } from "@/lib/server/page";
-import { PreviewError, previewCheck, previewSection } from "@/lib/server/preview";
+import {
+  PreviewError,
+  previewCheck,
+  previewSection,
+} from "@/lib/server/preview";
 
 export const metadata: Metadata = { title: "Preview lesson" };
 export const dynamic = "force-dynamic";
@@ -57,7 +66,9 @@ export default async function PreviewSectionPage({
   const posters = Object.fromEntries(
     page.media.map((m) => [
       m.id,
-      m.kind === "video" && mux && m.playbackId ? posterUrl(mux, m.playbackId) : null,
+      m.kind === "video" && mux && m.playbackId
+        ? posterUrl(mux, m.playbackId)
+        : null,
     ]),
   );
   const exit = previewExit(actor, page.qualification.id);
@@ -77,7 +88,10 @@ export default async function PreviewSectionPage({
           titleId="section-title"
           crumb={
             <>
-              <Link href={`/preview/${page.qualification.id}`} className={styles.textLink}>
+              <Link
+                href={`/preview/${page.qualification.id}`}
+                className={styles.textLink}
+              >
                 {page.module.title}
               </Link>{" "}
               › Section {page.position.index} of {page.position.total}
@@ -99,34 +113,53 @@ export default async function PreviewSectionPage({
         <div className={sheet.panel}>
           {page.unapprovedItems > 0 ? (
             <p className={styles.hint} role="note">
-              Not approved yet: learners won&apos;t see {page.unapprovedItems === 1 ? "this text" : "some of this content"} until an
-              assessor and a moderator approve it in Content review.
+              Not approved yet: learners won&apos;t see{" "}
+              {page.unapprovedItems === 1
+                ? "this text"
+                : "some of this content"}{" "}
+              until an assessor and a moderator approve it in Content review.
             </p>
           ) : null}
           <SectionBody
             media={page.media}
             texts={page.texts}
             posterUrls={posters}
-            narration={page.narration}
             playbackAction={previewPlaybackAction}
-            narrationAction={previewNarrationAction}
           />
 
           <PreviewCheckCard sectionId={sectionId} view={check} />
 
           <div id="complete" className={styles.completeBar}>
             {page.nextId ? (
-              <Link className={styles.button} href={`/preview/section/${page.nextId}`}>
+              <Link
+                className={styles.button}
+                href={`/preview/section/${page.nextId}`}
+              >
                 Go to next item <Icon name="next" />
               </Link>
             ) : (
-              <Link className={styles.button} href={`/preview/${page.qualification.id}`}>
+              <Link
+                className={styles.button}
+                href={`/preview/${page.qualification.id}`}
+              >
                 Back to programme
               </Link>
             )}
           </div>
         </div>
       </article>
+
+      {page.narration ? (
+        <FundisaOrb
+          source={{
+            kind: "narration",
+            narrationId: page.narration.id,
+            action: previewNarrationAction,
+          }}
+          label={`Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`}
+          transcript={page.narration.transcript}
+        />
+      ) : null}
     </div>
   );
 }

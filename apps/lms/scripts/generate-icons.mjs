@@ -83,6 +83,8 @@ const ICONS = {
   // Admin → Courses topics column (design.md §14, 2026-12-06).
   drag: "drag_indicator",
   add: "add",
+  // Narration orb: back 10 seconds (design.md §14, 2026-12-10).
+  replay10: "replay_10",
 };
 
 const require = createRequire(import.meta.url);

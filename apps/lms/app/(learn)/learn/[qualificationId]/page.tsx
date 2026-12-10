@@ -6,7 +6,9 @@ import { FinalExamCard } from "@/components/assess/FinalExamCard";
 import { LiveSessionsBlock } from "@/components/comms/learner/LiveSessionsBlock";
 import { PracticalBlock } from "@/components/practical/PracticalBlock";
 import { Icon } from "@/components/Icon";
+import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import styles from "@/components/learn/learn.module.css";
+import { FUNDISA_INTRO, spokenDuration } from "@/lib/fundisa";
 import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { getFinalExam, listAssessments } from "@/lib/server/assessments";
@@ -42,7 +44,9 @@ export default async function ProgrammePage({
   }
   const { qualification, outline, continueTo } = data;
   const shortCourse = qualification.kind === "short_course";
-  const finalExam = shortCourse ? await getFinalExam(ctx, actor, qualificationId) : null;
+  const finalExam = shortCourse
+    ? await getFinalExam(ctx, actor, qualificationId)
+    : null;
   const assessments = await listAssessments(ctx, actor, qualificationId);
   const practicalTasks = await listPracticalTasks(ctx, actor, qualificationId);
   const [boards, sessions] = await Promise.all([
@@ -51,112 +55,131 @@ export default async function ProgrammePage({
   ]);
 
   return (
-    <div className={page.page}>
-      <PageHero
-        art="programme"
-        crumb={
-          <>
-            <Link href="/learn" className={styles.textLink}>
-              Learn
-            </Link>{" "}
-            › {qualification.title}
-          </>
-        }
-        title={qualification.title}
-        // TODO(copy): byline to be supplied by GRIT Hub (design.md §13).
-        byline={
-          shortCourse
-            ? "Work through each lesson, then write the final exam to earn your certificate."
-            : "Work through each module, then your assessments and practical tasks."
-        }
-        actions={
-          continueTo ? (
-            <Link
-              className={styles.button}
-              href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
-            >
-              Continue <Icon name="next" />
-            </Link>
-          ) : null
-        }
-      />
+    <>
+      <div className={page.page}>
+        <PageHero
+          art="programme"
+          crumb={
+            <>
+              <Link href="/learn" className={styles.textLink}>
+                Learn
+              </Link>{" "}
+              › {qualification.title}
+            </>
+          }
+          title={qualification.title}
+          // TODO(copy): byline to be supplied by GRIT Hub (design.md §13).
+          byline={
+            shortCourse
+              ? "Work through each lesson, then write the final exam to earn your certificate."
+              : "Work through each module, then your assessments and practical tasks."
+          }
+          actions={
+            continueTo ? (
+              <Link
+                className={styles.button}
+                href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
+              >
+                Continue <Icon name="next" />
+              </Link>
+            ) : null
+          }
+        />
 
-      <AssessmentsBlock items={assessments} />
-      <PracticalBlock items={practicalTasks} />
-      <LiveSessionsBlock sessions={sessions} />
+        <AssessmentsBlock items={assessments} />
+        <PracticalBlock items={practicalTasks} />
+        <LiveSessionsBlock sessions={sessions} />
 
-      {outline.map((m) => {
-        const pct = m.sections.length
-          ? Math.round((m.completed / m.sections.length) * 100)
-          : 0;
-        return (
-          <section
-            key={m.id}
-            className={page.panel}
-            aria-labelledby={`mod-${m.id}`}
-          >
-            <h2 id={`mod-${m.id}`} className={styles.cardTitle}>
-              {moduleHeading(m.code, m.title)}
-            </h2>
-            <p className={styles.muted}>
-              {shortCourse ? "Module" : m.type === "knowledge" ? "Knowledge module" : "Practical module"}{" "}
-              · {m.completed} of {m.sections.length} sections
-              {m.sections.length > 0 && m.completed === m.sections.length
-                ? " · Learning complete"
-                : ""}
-            </p>
-            <div
-              className={styles.progress}
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={m.sections.length}
-              aria-valuenow={m.completed}
-              aria-label={`${m.completed} of ${m.sections.length} sections complete`}
+        {outline.map((m) => {
+          const pct = m.sections.length
+            ? Math.round((m.completed / m.sections.length) * 100)
+            : 0;
+          return (
+            <section
+              key={m.id}
+              className={page.panel}
+              aria-labelledby={`mod-${m.id}`}
             >
+              <h2 id={`mod-${m.id}`} className={styles.cardTitle}>
+                {moduleHeading(m.code, m.title)}
+              </h2>
+              <p className={styles.muted}>
+                {shortCourse
+                  ? "Module"
+                  : m.type === "knowledge"
+                    ? "Knowledge module"
+                    : "Practical module"}{" "}
+                · {m.completed} of {m.sections.length} sections
+                {m.sections.length > 0 && m.completed === m.sections.length
+                  ? " · Learning complete"
+                  : ""}
+              </p>
               <div
-                className={styles.progressFill}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-            <ol className={styles.list}>
-              {m.sections.map((s, i) => (
-                <li key={s.id} className={styles.listItem}>
-                  <span
-                    className={
-                      s.state === "complete" ? styles.stateDone : undefined
-                    }
-                  >
-                    <Icon
-                      name={
-                        s.state === "complete"
-                          ? "done"
-                          : s.state === "in_progress"
-                            ? "inProgress"
-                            : "notStarted"
+                className={styles.progress}
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={m.sections.length}
+                aria-valuenow={m.completed}
+                aria-label={`${m.completed} of ${m.sections.length} sections complete`}
+              >
+                <div
+                  className={styles.progressFill}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <ol className={styles.list}>
+                {m.sections.map((s, i) => (
+                  <li key={s.id} className={styles.listItem}>
+                    <span
+                      className={
+                        s.state === "complete" ? styles.stateDone : undefined
                       }
-                    />
-                  </span>
-                  <Link
-                    href={`/learn/section/${s.id}`}
-                    className={styles.textLink}
-                  >
-                    {i + 1}. {s.title}
-                  </Link>
-                  <span className={styles.srOnly}>({STATE_TEXT[s.state]})</span>
-                </li>
-              ))}
-            </ol>
-            <Link href={`/learn/discuss/${m.id}`} className={styles.textLink}>
-              <Icon name="messages" /> Discussion · {boards.get(m.id) ?? 0}{" "}
-              {(boards.get(m.id) ?? 0) === 1 ? "thread" : "threads"}{" "}
-              <span aria-hidden="true">›</span>
-            </Link>
-          </section>
-        );
-      })}
+                    >
+                      <Icon
+                        name={
+                          s.state === "complete"
+                            ? "done"
+                            : s.state === "in_progress"
+                              ? "inProgress"
+                              : "notStarted"
+                        }
+                      />
+                    </span>
+                    <Link
+                      href={`/learn/section/${s.id}`}
+                      className={styles.textLink}
+                    >
+                      {i + 1}. {s.title}
+                    </Link>
+                    <span className={styles.srOnly}>
+                      ({STATE_TEXT[s.state]})
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <Link href={`/learn/discuss/${m.id}`} className={styles.textLink}>
+                <Icon name="messages" /> Discussion · {boards.get(m.id) ?? 0}{" "}
+                {(boards.get(m.id) ?? 0) === 1 ? "thread" : "threads"}{" "}
+                <span aria-hidden="true">›</span>
+              </Link>
+            </section>
+          );
+        })}
 
-      {/* Short courses: the final exam is the last item (design.md §14, 2026-12-06). */}
-      {finalExam ? <FinalExamCard exam={finalExam} /> : null}
-    </div>
+        {/* Short courses: the final exam is the last item (design.md §14, 2026-12-06). */}
+        {finalExam ? <FinalExamCard exam={finalExam} /> : null}
+      </div>
+
+      {/* Fundisa's welcome (design.md §14, 2026-12-10): never autoplays. */}
+      <FundisaOrb
+        source={{ kind: "file", src: FUNDISA_INTRO.src }}
+        label={`Listen to a welcome, ${spokenDuration(FUNDISA_INTRO.durationSeconds)}`}
+        transcript={FUNDISA_INTRO.transcript}
+        invite={{
+          text: "Tap to hear a welcome",
+          storageKey: FUNDISA_INTRO.playedKey,
+        }}
+      />
+    </>
   );
 }

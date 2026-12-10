@@ -7,8 +7,10 @@ import { FacilitatorNotes } from "@/components/comms/learner/FacilitatorNotes";
 import { CheckCard } from "@/components/learn/CheckCard";
 import { Outline } from "@/components/learn/Outline";
 import { ScrollMemory } from "@/components/learn/ScrollMemory";
+import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import { SectionBody } from "@/components/learn/SectionBody";
 import styles from "@/components/learn/learn.module.css";
+import { spokenDuration } from "@/lib/fundisa";
 import sheet from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { LearningError, getSectionPage } from "@/lib/server/learning";
@@ -104,7 +106,6 @@ export default async function SectionPage({
             media={page.media}
             texts={page.texts}
             posterUrls={posters}
-            narration={page.narration}
           />
 
           <FacilitatorNotes notes={notes} />
@@ -155,6 +156,14 @@ export default async function SectionPage({
           </div>
         </div>
       </article>
+
+      {page.narration ? (
+        <FundisaOrb
+          source={{ kind: "narration", narrationId: page.narration.id }}
+          label={`Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`}
+          transcript={page.narration.transcript}
+        />
+      ) : null}
     </div>
   );
 }
