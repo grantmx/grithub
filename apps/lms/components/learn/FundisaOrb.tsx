@@ -170,9 +170,18 @@ export function FundisaOrb({
    */
   async function connectAnalyser(el: HTMLAudioElement) {
     if (!measured || analyser.current) return;
+    // Before any click on the page, Chrome leaves resume() pending until one
+    // happens, which would hold up play(): skip measuring until then.
+    if (autoAttempt.current && !navigator.userActivation?.hasBeenActive) return;
     try {
       const ctx = (audioCtx.current ??= new AudioContext());
-      if (ctx.state !== "running") await ctx.resume().catch(() => {});
+      if (ctx.state !== "running") {
+        // Never wait long on the engine: the voice matters more than the pulse.
+        await Promise.race([
+          ctx.resume().catch(() => {}),
+          new Promise((r) => setTimeout(r, 300)),
+        ]);
+      }
       if (ctx.state !== "running") return; // simulated pulse for now
       const node = ctx.createAnalyser();
       node.fftSize = 1024;
@@ -240,7 +249,12 @@ export function FundisaOrb({
 
   function onOrbPress() {
     const touch = pointerType.current === "touch";
-    if (phase === "loading") return;
+    // Still fetching the link: the press waits for it. Link here (autoplay
+    // stalled or blocked): treat the press as the learner's own play.
+    if (phase === "loading" && !src) {
+      autoAttempt.current = false;
+      return;
+    }
     if (phase === "playing") {
       audioRef.current?.pause();
       if (touch) setTouchOpen(true);
