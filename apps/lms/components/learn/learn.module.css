@@ -296,9 +296,9 @@
 
 /* Narration orb (FundisaOrb, design.md §14, 2026-12-10): floats fixed in
    the bottom-right corner over the page, never in a column of its own.
-   Laptops (900px+): 300px, controls above it. Phones: 72px, controls to its
-   left. Controls (↺ 10 s, Transcript) show on hover or keyboard focus, or
-   after a pausing touch (data-open). */
+   Laptops (900px+): 300px; phones: 72px. Below the orb: its message, then one
+   row of controls (↺ 10 s, Play/Pause, Transcript; 2026-12-11) that shows on
+   hover or keyboard focus, or after a pausing touch (data-open). */
 .orbDock {
   position: fixed;
   right: var(--space-4);
@@ -316,18 +316,6 @@
     right: var(--space-6);
     bottom: var(--space-6);
     align-items: center;
-  }
-}
-
-.orbRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-@media (min-width: 900px) {
-  .orbRow {
-    flex-direction: column;
   }
 }
 
@@ -465,6 +453,32 @@
 .orbDrawerPanel {
   min-height: 100%;
   padding: var(--space-4) 0;
+}
+
+/* Fundisa's panel in the drawer (design.md §14, 2026-12-11): the panel
+   fills the drawer's height so its chat and editor scroll inside it. */
+.orbDrawerFill {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.orbPanelBody {
+  flex: 1;
+  min-height: 0;
+}
+
+.orbPanelLoading {
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.orbLaptopNote {
+  margin: 0 var(--space-4) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .orbDrawerHead {

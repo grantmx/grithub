@@ -229,6 +229,7 @@ Any other file is reported and not imported.
 - id (required), title (required), summary (optional, at most 300 characters: the course card description).
 - final_exam (required): questions (paper size, 1 to 200), pass_mark_percent (default 70), max_attempts (default 3; after that the learner waits 7 days and gets the same number again), time_limit_minutes (leave out for no limit).
 - subtitle (optional): one line under the title on the course page and syllabus, at most 120 characters.
+- coding_partner (optional): true for a coding course (HTML, CSS, JavaScript): its lessons get Fundisa's coding panel (chat and code editor), opened from the narration orb, so give every lesson an audio_script. Leave it out for other courses.
 - price_rand (optional): the price in rand, e.g. 450 or 450.50. Leave it out (or 0) for a free course. Paid courses can't be enrolled in until payment is set up.
 - cover_image (optional): cover.webp, cover.jpg or cover.png at the package root, up to 4 MB, any shape (it is cropped to 16:9). cover_alt (required with cover_image): a short description of the image for people who can't see it.
 No other keys.

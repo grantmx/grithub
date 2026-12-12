@@ -61,12 +61,29 @@ describe("parseCoursePage", () => {
       subtitle: "Unlocking the power of AI",
       priceCents: 45000,
       cover: { file: "cover.jpg", alt: "A microphone on a desk" },
+      codingPartner: null,
     });
   });
 
   it("is all optional", () => {
     const r = parseCoursePage(files(), new Set(), {}, "course.yaml", { priced: true });
-    expect(r).toEqual({ data: { overview: null, subtitle: null, priceCents: null, cover: null }, findings: [] });
+    expect(r).toEqual({
+      data: { overview: null, subtitle: null, priceCents: null, cover: null, codingPartner: null },
+      findings: [],
+    });
+  });
+
+  it("reads coding_partner as true or false, and refuses anything else (design.md §14, 2026-12-11)", () => {
+    const parse = (yaml: Record<string, unknown>, file = "course.yaml") =>
+      parseCoursePage(files(), new Set(), yaml, file, { priced: file === "course.yaml" });
+    expect(parse({ coding_partner: true }).data.codingPartner).toBe(true);
+    expect(parse({ coding_partner: false }, "qualification.yaml").data.codingPartner).toBe(false);
+    expect(parse({}).data.codingPartner).toBeNull();
+    for (const bad of ["yes", 1, "true"]) {
+      const r = parse({ coding_partner: bad });
+      expect(codes(r)).toEqual(["coding_partner"]);
+      expect(r.data.codingPartner).toBeNull();
+    }
   });
 
   it("needs the named image to exist, have a cover name and carry alt text", () => {

@@ -48,6 +48,24 @@
   max-width: 24rem;
 }
 
+/* ---- Edit page: course page left, Learn card right (§14, 2026-12-11) ----
+   Stacked below 1024px with the course page first; the right column is a
+   fixed 320px (like the list page's Topics) and is not sticky. */
+
+.editLayout {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+/* Media queries ignore the 62.5% root: 64rem here is 1024px. */
+@media (min-width: 64rem) {
+  .editLayout {
+    grid-template-columns: minmax(0, 1fr) 32rem;
+  }
+}
+
 /* ---- List page: heading row, table + topics column (§14, 2026-12-06) ---- */
 
 .header {

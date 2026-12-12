@@ -119,8 +119,9 @@ Both package types may carry the course page fields; the parser is `apps/lms/lib
 | Cover image | `cover_image` + `cover_alt` in `course.yaml` or `qualification.yaml` | `cover.webp`, `cover.jpg` or `cover.png` at the package root (the only binary file a package may hold), up to 4 MB. Cropped from the centre to 16:9 and re-encoded as a 640×360 WebP with no metadata; stored privately under `course-covers/` and served only through `/courses/:id/cover`. `cover_alt` (1–200 characters) is required. A broken or disguised image is an error on the check report. Left out: the current cover is kept. |
 | Subtitle | `subtitle` in `course.yaml` or `qualification.yaml` | One line, at most 120 characters, under the title on the course page and syllabus. An LMS edit to the overview or subtitle keeps both on re-import. |
 | Price | `price_rand` in `course.yaml` (short courses only) | Rand, up to two decimals (`450`, `450.50`). Left out or 0 = free. QCTO programmes never show a price; `price_rand` in `qualification.yaml` is ignored with a warning. |
+| Coding partner | `coding_partner` in `course.yaml` or `qualification.yaml` | `true` for a coding programme (HTML, CSS, JavaScript): its lessons get Fundisa's panel, a chat and code editor (design.md §14, 2026-12-11). Must be `true` or `false`. Left out: the current setting is kept. |
 
-SDP admins can change all of these in Admin → Courses. A field changed there is marked as edited in the LMS (`cover_edited_at`, `overview_edited_at`, `price_edited_at`), and later re-imports leave it alone, reporting "kept, changed in the LMS" (design.md §14, 2026-12-06).
+SDP admins can change all of these in Admin → Courses. A field changed there is marked as edited in the LMS (`cover_edited_at`, `overview_edited_at`, `price_edited_at`, `coding_partner_edited_at`), and later re-imports leave it alone, reporting "kept, changed in the LMS" (design.md §14, 2026-12-06).
 
 ## After importing
 

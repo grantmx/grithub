@@ -65,7 +65,9 @@ describe("security headers", () => {
   });
 
   it("never renders raw HTML (the CSP allows inline scripts, so this must hold)", () => {
-    const offenders = ["app", "components", "lib"]
+    // Fundisa's panel package too (design.md §14, 2026-12-11): it renders
+    // inside LMS pages under the same policy.
+    const offenders = ["app", "components", "lib", "../../packages/fundisa-ui/src"]
       .flatMap((d) => sourceFiles(path.join(root, d)))
       .filter((f) =>
         readFileSync(f, "utf8").includes("dangerouslySetInnerHTML"),

@@ -114,6 +114,24 @@ describe("saveCoursePage", () => {
     expect((await row(q.id)).priceCents).toBeNull();
   });
 
+  it("turns the coding partner on and off, marks it edited and audits the setting only (2026-12-11)", async () => {
+    const q = await course("accredited");
+    const { user, ctx, actor } = await person(["sdp_admin"]);
+    expect((await row(q.id)).codingPartner).toBe(false);
+    const on = await saveCoursePage(ctx, actor, { ...base, qualificationId: q.id, codingPartner: true });
+    expect(on.changed).toEqual(["codingPartner"]);
+    expect(await row(q.id)).toMatchObject({ codingPartner: true, overviewEditedAt: null });
+    expect((await row(q.id)).codingPartnerEditedAt).toBeTruthy();
+
+    // Left out (an older form) = unchanged.
+    expect((await saveCoursePage(ctx, actor, { ...base, qualificationId: q.id })).changed).toEqual([]);
+    expect((await saveCoursePage(ctx, actor, { ...base, qualificationId: q.id, codingPartner: false })).changed).toEqual(["codingPartner"]);
+    expect((await row(q.id)).codingPartner).toBe(false);
+
+    const audits = await t.db.select().from(auditLog).where(eq(auditLog.actorId, user.id));
+    expect(audits.map((a) => (a.after as { codingPartner?: boolean }).codingPartner)).toEqual([true, false]);
+  });
+
   it("refuses bad input with a plain message and saves nothing", async () => {
     const q = await course("short_course");
     const { ctx, actor } = await person(["sdp_admin"]);
@@ -195,6 +213,24 @@ describe("re-imports and LMS edits", () => {
     );
     // Overview kept (edited in the LMS); price updated (never edited); same cover.
     expect(await row(id)).toMatchObject({ overview: "## Admin version", priceCents: 30000, coverBlobKey: imported.coverBlobKey });
+  });
+
+  it("imports coding_partner, then keeps an admin's change to it (2026-12-11)", async () => {
+    const { ctx, actor } = await person(["sdp_admin"]);
+    const pkg = async (on: boolean) =>
+      zip(yaml(`coding_partner: ${on}`).replace("SC-customer-service-basics", "SC-coding-partner"), "## Hi\n");
+    const first = await runPackageImport(ctx, actor, await pkg(true), "import", () => undefined);
+    expect(first.stage).toBe("done");
+    const id = first.stage === "done" ? first.qualificationId : "";
+    expect(await row(id)).toMatchObject({ codingPartner: true, codingPartnerEditedAt: null });
+
+    // The admin turns it off in the LMS; a re-import asking for "on" keeps "off".
+    await saveCoursePage(ctx, actor, { ...base, qualificationId: id, overview: "## Hi", codingPartner: false });
+    const again = await runPackageImport(ctx, actor, await pkg(true), "import", () => undefined);
+    expect(again.stage === "done" && again.findings.map((f) => f.message)).toContain(
+      "Coding partner: kept, changed in the LMS. Update the package to match the LMS.",
+    );
+    expect((await row(id)).codingPartner).toBe(false);
   });
 
   it("reports a broken cover image on the check, before anything is written", async () => {

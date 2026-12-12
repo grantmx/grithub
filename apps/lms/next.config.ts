@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // Workspace packages ship TypeScript/JSX source; let Next compile them.
-  transpilePackages: ["db"],
+  transpilePackages: ["db", "fundisa-ui"],
   // Monorepo root (two levels up), so stray lockfiles elsewhere on a machine
   // can't change how workspace packages resolve.
   turbopack: { root: path.join(__dirname, "..", "..") },

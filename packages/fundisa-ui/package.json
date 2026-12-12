@@ -1,0 +1,60 @@
+{
+  "name": "fundisa-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./dist/fundisa.css",
+    "./panel": "./src/panel/FundisaPanel.tsx",
+    "./reply": "./src/panel/reply.ts",
+    "./preview": "./src/panel/preview.ts",
+    "./components/*": "./src/components/*.tsx",
+    "./lib/*": "./src/lib/*.ts",
+    "./hooks/*": "./src/hooks/*.ts"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i src/styles.css -o dist/fundisa.css --minify",
+    "dev": "tailwindcss -i src/styles.css -o dist/fundisa.css --minify --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4",
+    "@types/react": "19.2.9",
+    "@types/react-dom": "19.2.3",
+    "eslint": "^9.9.0",
+    "eslint-config-custom": "*",
+    "tailwindcss": "^4",
+    "tsconfig": "*",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@types/hast": "^3.0.5",
+    "ai": "^7.1.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "codemirror": "^6.0.2",
+    "hast-util-to-jsx-runtime": "^2.3.7",
+    "lucide-react": "^1.90.0",
+    "nanoid": "^6.0.2",
+    "radix-ui": "^1.8.4",
+    "shiki": "^4.6.1",
+    "streamdown": "^2.8.2",
+    "tailwind-merge": "^3.7.3",
+    "use-stick-to-bottom": "^1.1.6"
+  }
+}

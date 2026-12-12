@@ -163,6 +163,11 @@ export default async function SectionPage({
           source={{ kind: "narration", narrationId: page.narration.id }}
           label={`Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`}
           transcript={page.narration.transcript}
+          codingPartner={
+            page.qualification.codingPartner
+              ? { scope: page.section.id }
+              : undefined
+          }
         />
       ) : null}
     </div>

@@ -1,6 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Orb, type OrbAdapter, type OrbSignalListener } from "orb-ui";
+import type { FundisaTab } from "fundisa-ui/panel";
 import {
   useEffect,
   useId,
@@ -22,6 +24,12 @@ import {
 } from "@/lib/fundisa";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+
+// Fundisa's panel (chat + code editor) and its styles load only when opened.
+const FundisaPanel = dynamic(() => import("./FundisaPanelClient"), {
+  ssr: false,
+  loading: () => <p className={styles.orbPanelLoading}>Loading…</p>,
+});
 
 /** Where the audio comes from: a file on this site, or a lesson's private narration. */
 export type OrbSource =
@@ -47,6 +55,13 @@ export type FundisaOrbProps = {
    * client-side navigation keeps that click); otherwise the orb waits for a tap.
    */
   autoplay?: boolean;
+  /**
+   * Coding programmes (design.md §14, 2026-12-11): on laptops a Code button
+   * opens Fundisa's panel (Chat · Editor) in the side drawer, and Transcript
+   * opens its Chat, where the transcript is Fundisa's first message. `scope`
+   * keeps the editor's files per lesson in this browser.
+   */
+  codingPartner?: { scope: string };
 };
 
 function subscribeColumn(onChange: () => void): () => void {
@@ -59,8 +74,9 @@ function subscribeColumn(onChange: () => void): () => void {
  * The narration player (design.md §14, 2026-12-10): an orb-ui cloud orb that
  * moves with the voice, floating fixed in the bottom-right corner (300px on
  * laptops, 72px on phones). Click/tap plays and pauses; hover or
- * keyboard focus (laptop) or a pausing touch (phone) shows ↺ 10 s and
- * Transcript. With `autoplay` it starts by itself when the browser allows.
+ * keyboard focus (laptop) or a pausing touch (phone) shows one row under the
+ * orb: ↺ 10 s, Play/Pause, Transcript and (coding programmes, laptops) Code.
+ * With `autoplay` it starts by itself when the browser allows.
  */
 export function FundisaOrb({
   source,
@@ -68,6 +84,7 @@ export function FundisaOrb({
   transcript,
   invite,
   autoplay = false,
+  codingPartner,
 }: FundisaOrbProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const drawerRef = useRef<HTMLDialogElement>(null);
@@ -78,6 +95,8 @@ export function FundisaOrb({
   const [touchOpen, setTouchOpen] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** Set while the drawer shows Fundisa's panel instead of the plain transcript. */
+  const [panelTab, setPanelTab] = useState<FundisaTab | null>(null);
   const pointerType = useRef<string>("mouse");
   const retried = useRef(false);
   /** True while the current play() was not started by the learner. */
@@ -242,6 +261,10 @@ export function FundisaOrb({
     void playElement(el);
   }
 
+  function pause() {
+    audioRef.current?.pause();
+  }
+
   function resume() {
     setTouchOpen(false);
     play();
@@ -288,9 +311,17 @@ export function FundisaOrb({
     if (el) el.currentTime = skipBack(el.currentTime);
   }
 
-  function openDrawer() {
+  // The panel is laptop-only (design.md §14, 2026-12-11).
+  const panel = codingPartner && wide === true;
+
+  function openDrawer(tab: FundisaTab | null = null) {
+    setPanelTab(tab);
     setDrawerOpen(true);
     requestAnimationFrame(() => drawerRef.current?.showModal());
+  }
+
+  function openTranscript() {
+    openDrawer(panel ? "chat" : null);
   }
 
   const orbLabel =
@@ -308,50 +339,25 @@ export function FundisaOrb({
       data-open={touchOpen ? "true" : undefined}
       aria-label="Listen"
     >
-      <div className={styles.orbRow}>
-        <div className={styles.orbControls}>
-          {touchOpen ? (
-            <button
-              type="button"
-              className={styles.orbControl}
-              onClick={resume}
-              aria-label="Play"
-            >
-              <Icon name="play" />
-            </button>
-          ) : null}
-          
-          {transcript ? (
-            <button
-              type="button"
-              className={styles.orbControl}
-              onClick={openDrawer}
-            >
-              Transcript
-            </button>
-          ) : null}
-        </div>
-
-        <button
-          type="button"
-          className={styles.orbButton}
-          onPointerDown={(e) => (pointerType.current = e.pointerType)}
-          onClick={onOrbPress}
-          aria-label={orbLabel}
-        >
-          {wide === null ? (
-            <span className={styles.orbPlaceholder} aria-hidden="true" />
-          ) : (
-            <Orb
-              adapter={adapter}
-              theme={FUNDISA_ORB_THEME}
-              size={wide ? ORB_SIZE.wide : ORB_SIZE.corner}
-              interactive={false}
-              aria-hidden="true"
-            />
-          )}
-        </button>
-      </div>
+      <button
+        type="button"
+        className={styles.orbButton}
+        onPointerDown={(e) => (pointerType.current = e.pointerType)}
+        onClick={onOrbPress}
+        aria-label={orbLabel}
+      >
+        {wide === null ? (
+          <span className={styles.orbPlaceholder} aria-hidden="true" />
+        ) : (
+          <Orb
+            adapter={adapter}
+            theme={FUNDISA_ORB_THEME}
+            size={wide ? ORB_SIZE.wide : ORB_SIZE.corner}
+            interactive={false}
+            aria-hidden="true"
+          />
+        )}
+      </button>
 
       {showInvite && invite && phase === "rest" ? (
         <p className={styles.orbInvite}>{invite.text}</p>
@@ -362,6 +368,47 @@ export function FundisaOrb({
           the text.
         </p>
       ) : null}
+
+      {/* One row at the bottom (design.md §14, 2026-12-11). */}
+      <div className={styles.orbControls}>
+        <button
+          type="button"
+          className={styles.orbControl}
+          onClick={back}
+          disabled={!src}
+          aria-label="Back 10 seconds"
+        >
+          <Icon name="replay10" />
+        </button>
+        <button
+          type="button"
+          className={styles.orbControl}
+          onClick={phase === "playing" ? pause : resume}
+          disabled={phase === "loading" || phase === "unavailable"}
+          aria-label={phase === "playing" ? "Pause" : "Play"}
+        >
+          <Icon name={phase === "playing" ? "pause" : "play"} />
+        </button>
+        {transcript ? (
+          <button
+            type="button"
+            className={styles.orbControl}
+            onClick={openTranscript}
+          >
+            Transcript
+          </button>
+        ) : null}
+        {panel ? (
+          <button
+            type="button"
+            className={styles.orbControl}
+            onClick={() => openDrawer("editor")}
+            aria-haspopup="dialog"
+          >
+            <Icon name="code" /> Code
+          </button>
+        ) : null}
+      </div>
 
       {src ? (
         <audio
@@ -382,32 +429,55 @@ export function FundisaOrb({
         />
       ) : null}
 
-      {transcript && drawerOpen ? (
+      {drawerOpen && (panelTab || transcript) ? (
         <dialog
           ref={drawerRef}
           className={styles.orbDrawer}
           aria-labelledby={drawerTitleId}
-          onClose={() => setDrawerOpen(false)}
+          onClose={() => {
+            setDrawerOpen(false);
+            setPanelTab(null);
+          }}
           onClick={(e) => {
             // A click on the backdrop (the dialog itself, outside its panel) closes it.
             if (e.target === e.currentTarget) drawerRef.current?.close();
           }}
         >
-          <div className={styles.orbDrawerPanel}>
+          <div
+            className={`${styles.orbDrawerPanel} ${panelTab ? styles.orbDrawerFill : ""}`}
+          >
             <div className={styles.orbDrawerHead}>
               <h2 id={drawerTitleId} className={styles.cardTitle}>
-                Transcript
+                {panelTab ? "Fundisa" : "Transcript"}
               </h2>
               <button
                 type="button"
                 className={styles.orbControl}
                 onClick={() => drawerRef.current?.close()}
-                aria-label="Close transcript"
+                aria-label={panelTab ? "Close Fundisa" : "Close transcript"}
               >
                 <Icon name="close" />
               </button>
             </div>
-            <div className={styles.transcriptBody}>{transcript}</div>
+            {panelTab && codingPartner ? (
+              <div className={styles.orbPanelBody}>
+                <FundisaPanel
+                  transcript={transcript}
+                  storageScope={codingPartner.scope}
+                  tab={panelTab}
+                  onTabChange={setPanelTab}
+                />
+              </div>
+            ) : (
+              <>
+                {codingPartner ? (
+                  <p className={styles.orbLaptopNote}>
+                    To code with Fundisa, open this lesson on a laptop.
+                  </p>
+                ) : null}
+                <div className={styles.transcriptBody}>{transcript}</div>
+              </>
+            )}
           </div>
         </dialog>
       ) : null}

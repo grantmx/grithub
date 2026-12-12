@@ -87,6 +87,11 @@ export const qualifications = pgTable(
     // Price in cents (rand). Null = free. Paid courses cannot be enrolled in
     // until the purchase flow exists (design.md §14, 2026-12-06).
     priceCents: integer(),
+    // Coding programmes get Fundisa's panel (chat + code editor) on their
+    // lessons (design.md §14, 2026-12-11). Set on the admin course edit page
+    // or from `coding_partner` in the package; an LMS edit wins over re-imports.
+    codingPartner: boolean().notNull().default(false),
+    codingPartnerEditedAt: timestamp({ withTimezone: true }),
     // Set when an SDP admin edits the field in the LMS: re-imports then leave
     // that field alone (design.md §14, 2026-12-06).
     coverEditedAt: timestamp({ withTimezone: true }),

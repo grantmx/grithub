@@ -24,7 +24,8 @@ type Status =
 /**
  * Admin → Courses → Edit, under the course's topic and description (design.md
  * §14, 2026-12-06): cover image, overview (Markdown with a live preview, as
- * in the lesson-text editor) and, for short courses, the price. Posts to
+ * in the lesson-text editor), for short courses the price, and the coding
+ * partner setting (2026-12-11). Posts to
  * /api/admin/course-page (covers are larger than a server action allows).
  * Works without JavaScript: the form posts and the page reloads with the
  * outcome in `initial`.
@@ -40,6 +41,7 @@ export function CoursePageForm({
     overview: string | null;
     subtitle: string | null;
     priceCents: number | null;
+    codingPartner: boolean;
     cover: { alt: string; version: string } | null;
   };
   initial: Status;
@@ -308,6 +310,26 @@ export function CoursePageForm({
           ) : null}
         </fieldset>
       ) : null}
+
+      {/* ---- Coding partner (design.md §14, 2026-12-11) ---------------------- */}
+      <fieldset className={styles.group}>
+        <legend className={ui.label}>Coding partner</legend>
+        <input type="hidden" name="codingPartnerShown" value="1" />
+        <label className={ui.checkbox}>
+          <input
+            type="checkbox"
+            name="codingPartner"
+            value="1"
+            defaultChecked={course.codingPartner}
+            aria-describedby={`coding-hint-${id}`}
+          />
+          <span>Coding course: show Fundisa&apos;s chat and code editor</span>
+        </label>
+        <p id={`coding-hint-${id}`} className={ui.hint}>
+          For HTML, CSS and JavaScript courses. Learners open it from the
+          narration orb on a laptop.
+        </p>
+      </fieldset>
 
       {status ? (
         <Alert

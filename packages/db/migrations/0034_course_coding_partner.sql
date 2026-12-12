@@ -1,0 +1,2 @@
+ALTER TABLE "qualifications" ADD COLUMN "coding_partner" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "qualifications" ADD COLUMN "coding_partner_edited_at" timestamp with time zone;

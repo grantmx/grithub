@@ -41,12 +41,13 @@
 
 .hero {
   composes: panel;
-  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-6);
   overflow: hidden;
 }
+
+
 
 .heroText {
   display: flex;
@@ -113,6 +114,13 @@
   .heroArt img {
     width: 60rem;
     max-height: 40rem;
+  }
+}
+
+
+@media (min-width: 1200px) {
+  .hero {
+    flex-direction: row !important;
   }
 }
 

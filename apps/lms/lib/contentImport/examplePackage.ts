@@ -224,7 +224,9 @@ sections:
 
 /** The folder tree, with what each file is for. */
 export const EXAMPLE_TREE = `${EXAMPLE_FOLDER}/
-├─ qualification.yaml          Course: name, SP id, curriculum code, NQF, credits, modules, FISA
+├─ qualification.yaml          Course: name, SP id, curriculum code, NQF, credits, modules, FISA, cover
+├─ overview.md                 Optional: the course page overview (Markdown)
+├─ cover.webp                  Optional: the course card / page image (or cover.jpg, cover.png)
 ├─ curriculum-components.csv   Every topic, topic element and practical activity (with weights)
 ├─ coverage-map.csv            Where each component is covered (reference; header required)
 ├─ traceability-matrix.csv     Component → sections, questions, briefs (checked against the content)
@@ -247,7 +249,7 @@ export const EXAMPLE_TREE = `${EXAMPLE_FOLDER}/
 /** The package format, written for an LLM to follow when generating a course. */
 export const PACKAGE_SPEC = `# GRIT Hub LMS course package format
 
-Produce one folder named SP-<skills programme id>-<short-name>/ containing UTF-8 text files only (.md, .csv, .yaml). No images, binaries or hidden files. No personal data: no real names, email addresses (use @example.com), phone numbers or ID numbers. Use South African English.
+Produce one folder named SP-<skills programme id>-<short-name>/ containing UTF-8 text files only (.md, .csv, .yaml), plus an optional cover image (cover.webp, cover.jpg or cover.png) at the root. No other images, binaries or hidden files. No personal data: no real names, email addresses (use @example.com), phone numbers or ID numbers. Use South African English.
 
 ## Ids
 - Modules: KM-01, KM-02 … (knowledge) and PM-01 … (practical). Full module codes in qualification.yaml end in -KM-nn or -PM-nn.
@@ -260,6 +262,14 @@ qualification.yaml, curriculum-components.csv, coverage-map.csv, traceability-ma
 
 ## qualification.yaml
 Required: name, skills_programme_id, curriculum_code, nqf_level, components.knowledge and/or components.practical (each module: {id, title, credits > 0}). Optional: saqa_id, credits, duration_days, fisa.max_time_hours, fisa.pass_mark_percent. Unknown values may be written as TODO (they import as empty and are listed).
+Course page (optional):
+- subtitle: one line under the title on the course page and syllabus, at most 120 characters.
+- coding_partner: true for a coding programme (HTML, CSS, JavaScript): its sections get Fundisa's coding panel (chat and code editor), opened from the narration orb, so every section needs an audio_script. Leave it out for other programmes.
+- cover_image: cover.webp, cover.jpg or cover.png at the package root, up to 4 MB, any shape (it is cropped to 16:9). cover_alt (required with cover_image): a short description of the image for people who can't see it.
+QCTO programmes are never priced: do not add price_rand.
+
+## overview.md (optional)
+Markdown, same rules as section bodies, no front matter, at most 20 000 characters. Shown on the course page: who the programme is for, what they'll learn and what they need. Start with "##" headings.
 
 ## curriculum-components.csv
 Columns: component_id,module,type,parent_topic,weight_percent,text,sub_items,source_ref

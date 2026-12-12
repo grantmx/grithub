@@ -159,6 +159,11 @@ export default async function PreviewSectionPage({
           }}
           label={`Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`}
           transcript={page.narration.transcript}
+          codingPartner={
+            page.qualification.codingPartner
+              ? { scope: page.section.id }
+              : undefined
+          }
         />
       ) : null}
     </div>

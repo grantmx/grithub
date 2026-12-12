@@ -301,7 +301,13 @@ export type SectionMedia = {
 
 export type SectionPage = {
   enrolmentId: string;
-  qualification: { id: string; title: string; kind?: "accredited" | "short_course" };
+  qualification: {
+    id: string;
+    title: string;
+    kind?: "accredited" | "short_course";
+    /** Fundisa's coding panel on this programme's lessons (design.md §14, 2026-12-11). */
+    codingPartner: boolean;
+  };
   module: { id: string; code: string; title: string };
   section: { id: string; title: string };
   /** Markdown of the section's published text items, in order. */
@@ -326,6 +332,7 @@ type SectionRow = {
   moduleTitle: string;
   qualificationId: string;
   qualificationTitle: string;
+  codingPartner: boolean;
 };
 
 /** The section with its module and programme, or throw not_found. */
@@ -342,6 +349,7 @@ export async function loadSectionRow(
       moduleTitle: modules.title,
       qualificationId: qualifications.id,
       qualificationTitle: qualifications.title,
+      codingPartner: qualifications.codingPartner,
     })
     .from(sections)
     .innerJoin(modules, eq(modules.id, sections.moduleId))
@@ -416,7 +424,11 @@ export async function loadSectionContent(
   );
 
   return {
-    qualification: { id: row.qualificationId, title: row.qualificationTitle },
+    qualification: {
+      id: row.qualificationId,
+      title: row.qualificationTitle,
+      codingPartner: row.codingPartner,
+    },
     module: { id: row.moduleId, code: row.moduleCode, title: row.moduleTitle },
     section: { id: row.sectionId, title: row.sectionTitle },
     texts: items

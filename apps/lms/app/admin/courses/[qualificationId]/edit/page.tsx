@@ -7,14 +7,15 @@ import { isUuid } from "@/lib/server/input";
 import { requirePage } from "@/lib/server/page";
 import { CourseListingForm, PublishCourseForm } from "../../CourseForms";
 import { CoursePageForm } from "../../CoursePageForm";
+import styles from "../../courses.module.css";
 import { COURSE_STATUS } from "../../status";
 
 export const metadata: Metadata = { title: "Edit course" };
 
 /**
- * Admin → Courses → one course (design.md §14, 2026-12-06): publish (drafts)
- * or its Learn card's topic and description, then the course page's cover,
- * overview and price. Reached from the course title or "Edit" in the list.
+ * Admin → Courses → one course (design.md §14, 2026-12-06): the course
+ * page's cover, overview and price on the left, and publish (drafts) or its
+ * Learn card's topic and description on the right (2026-12-11). Reached from the course title or "Edit" in the list.
  */
 export default async function EditCoursePage({
   params,
@@ -50,7 +51,7 @@ export default async function EditCoursePage({
   // Interested learners are personal data: SDP admins only (not super admins).
   const seesLearners = actor.roles.has("sdp_admin");
   return (
-    <div className={ui.stack} style={{ maxWidth: "96rem" }}>
+    <div className={ui.stack}>
       <p>
         <Link href="/admin/courses">← Courses</Link>
       </p>
@@ -80,18 +81,22 @@ export default async function EditCoursePage({
         </p>
       </div>
 
-      <section className={ui.stack} aria-labelledby="listing-heading">
-        <h2 id="listing-heading" className={ui.h2}>
-          {publishable ? "Publish" : "Learn card"}
-        </h2>
-        {publishable ? (
-          <PublishCourseForm course={course} topics={topics} />
-        ) : (
-          <CourseListingForm course={course} topics={topics} />
-        )}
-      </section>
+      {/* Two columns from 1024px: course page left, Learn card right
+          (design.md §14, 2026-12-11); stacked, course page first. */}
+      <div className={styles.editLayout}>
+        <CoursePageForm course={course} initial={pageStatus} />
 
-      <CoursePageForm course={course} initial={pageStatus} />
+        <section className={ui.stack} aria-labelledby="listing-heading">
+          <h2 id="listing-heading" className={ui.h2}>
+            {publishable ? "Publish" : "Learn card"}
+          </h2>
+          {publishable ? (
+            <PublishCourseForm course={course} topics={topics} />
+          ) : (
+            <CourseListingForm course={course} topics={topics} />
+          )}
+        </section>
+      </div>
     </div>
   );
 }

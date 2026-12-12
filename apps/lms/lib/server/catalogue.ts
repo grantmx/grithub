@@ -508,6 +508,8 @@ export type AdminCourseRow = {
   subtitle: string | null;
   priceCents: number | null;
   cover: CourseCover | null;
+  /** Fundisa's coding panel on its lessons (design.md §14, 2026-12-11). */
+  codingPartner: boolean;
 };
 
 export async function listCoursesForAdmin(
@@ -533,6 +535,7 @@ export async function listCoursesForAdmin(
       overview: qualifications.overview,
       subtitle: qualifications.subtitle,
       priceCents: qualifications.priceCents,
+      codingPartner: qualifications.codingPartner,
       coverKey: qualifications.coverBlobKey,
       coverAlt: qualifications.coverAlt,
       interested: sql<number>`(select count(*)::int from course_interests ci

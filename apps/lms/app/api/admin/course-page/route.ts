@@ -67,6 +67,8 @@ export async function POST(request: Request): Promise<Response> {
       coverAlt: String(form.get("coverAlt") ?? ""),
       coverFile,
       removeCover: form.get("removeCover") === "1",
+      // Older forms without the field leave the setting unchanged.
+      codingPartner: form.has("codingPartnerShown") ? form.get("codingPartner") === "1" : undefined,
       price:
         priceChoice === "free" || priceChoice === "paid"
           ? { paid: priceChoice === "paid", rand: String(form.get("priceRand") ?? "") }

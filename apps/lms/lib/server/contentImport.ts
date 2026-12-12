@@ -359,6 +359,10 @@ export async function importPackage(
       if (existingQ?.priceEditedAt) keptPage("Price");
       else pageFields.priceCents = page.priceCents;
     }
+    if (page.codingPartner !== null && page.codingPartner !== (existingQ?.codingPartner ?? false)) {
+      if (existingQ?.codingPartnerEditedAt) keptPage("Coding partner");
+      else pageFields.codingPartner = page.codingPartner;
+    }
     if (page.cover && options.cover) {
       const key = coverKey(qid, options.cover.hash);
       if (key !== existingQ?.coverBlobKey || page.cover.alt !== existingQ?.coverAlt) {

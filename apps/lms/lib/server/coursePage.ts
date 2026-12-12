@@ -12,7 +12,8 @@ import { type EvidenceStore, evidenceStore } from "./evidenceStore";
 
 /**
  * Admin → Courses: a course's page fields (ADR-023; design.md §14,
- * 2026-12-06): cover image, overview and (short courses only) price. SDP
+ * 2026-12-06): cover image, overview, (short courses only) price and the
+ * coding partner setting (2026-12-11). SDP
  * admins and super admins with a passkey. Every field changed here is marked
  * as edited in the LMS, so later re-imports leave it alone. The audit holds
  * ids and the names of the changed fields only, never the text or image.
@@ -41,9 +42,11 @@ export type CoursePageInput = {
   removeCover: boolean;
   /** Short courses only: "free", or "paid" with an amount in rand. Ignored for QCTO programmes. */
   price?: { paid: boolean; rand: string };
+  /** Fundisa's coding panel on the lessons. Left out = unchanged. */
+  codingPartner?: boolean;
 };
 
-export type CoursePageField = "cover" | "overview" | "price";
+export type CoursePageField = "cover" | "overview" | "price" | "codingPartner";
 
 export async function saveCoursePage(
   ctx: ServerCtx,
@@ -59,6 +62,7 @@ export async function saveCoursePage(
       overview: qualifications.overview,
       subtitle: qualifications.subtitle,
       priceCents: qualifications.priceCents,
+      codingPartner: qualifications.codingPartner,
       coverBlobKey: qualifications.coverBlobKey,
       coverAlt: qualifications.coverAlt,
     })
@@ -120,6 +124,8 @@ export async function saveCoursePage(
   const changed: CoursePageField[] = [];
   if (overview !== course.overview || subtitle !== course.subtitle) changed.push("overview");
   if (priceCents !== course.priceCents) changed.push("price");
+  const codingPartner = input.codingPartner ?? course.codingPartner;
+  if (codingPartner !== course.codingPartner) changed.push("codingPartner");
   if (coverBlobKey !== course.coverBlobKey || coverAlt !== course.coverAlt) changed.push("cover");
   if (changed.length === 0) return { changed };
 
@@ -130,8 +136,10 @@ export async function saveCoursePage(
       overview,
       subtitle,
       priceCents,
+      codingPartner,
       coverBlobKey,
       coverAlt,
+      ...(changed.includes("codingPartner") ? { codingPartnerEditedAt: now } : {}),
       ...(changed.includes("overview") ? { overviewEditedAt: now } : {}),
       ...(changed.includes("price") ? { priceEditedAt: now } : {}),
       ...(changed.includes("cover") ? { coverEditedAt: now } : {}),
@@ -153,6 +161,7 @@ export async function saveCoursePage(
       hasCover: coverBlobKey !== null,
       hasOverview: overview !== null,
       paid: priceCents !== null,
+      codingPartner,
     },
   });
   return { changed };
