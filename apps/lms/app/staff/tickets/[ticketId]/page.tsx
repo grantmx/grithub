@@ -17,6 +17,7 @@ import { CATEGORY_LABEL, getTicket } from "@/lib/server/tickets";
 import { dueLabel } from "@/lib/workingTime";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Support ticket" };
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export default async function StaffTicketPage({
         <h1 className={ui.h1}>{t.subject}</h1>
         <TicketStatus status={t.status} />
         {t.overdue ? (
-          <span className={`${styles.status} ${styles.bad}`}>
+          <span className={clsx(styles.status, styles.bad)}>
             <Icon name="warning" size={16} /> Overdue (
             {t.overdue === "first_reply" ? "first reply" : "resolution"})
           </span>
@@ -89,7 +90,7 @@ export default async function StaffTicketPage({
       <StatusBanner done={sp.done} error={sp.error} messages={DONE} />
 
       <ol
-        className={`${styles.list} ${styles.thread}`}
+        className={clsx(styles.list, styles.thread)}
         aria-label="Ticket conversation"
       >
         <li className={styles.bubble}>
@@ -105,7 +106,7 @@ export default async function StaffTicketPage({
         {replies.map((r) => (
           <li
             key={r.id}
-            className={`${styles.bubble} ${r.fromLearner ? "" : styles.bubbleMine}`}
+            className={clsx(styles.bubble, !r.fromLearner && styles.bubbleMine)}
           >
             <div className={styles.itemHead}>
               <strong>{r.authorId === actor.userId ? "You" : r.author}</strong>

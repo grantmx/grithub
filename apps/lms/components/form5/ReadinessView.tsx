@@ -12,6 +12,7 @@ import type { BackupLogRow } from "@/lib/server/backup";
 import type { Readiness, ReadinessItem } from "@/lib/server/readiness";
 import styles from "./form5.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 /**
  * Form 5 readiness table (design.md §14, 2026-11-09, approved layout):
@@ -43,7 +44,7 @@ const STATUS_CLASS: Record<ItemStatus, string> = {
 export function StatusTag({ status }: { status: ItemStatus }) {
   const s = STATUS_LABEL[status];
   return (
-    <span className={`${styles.status} ${STATUS_CLASS[status]}`}>
+    <span className={clsx(styles.status, STATUS_CLASS[status])}>
       <span aria-hidden="true">{s.icon}</span> {s.word}
     </span>
   );
@@ -274,11 +275,11 @@ export function BackupsSection({
                   <td>{KIND_LABEL[b.kind]}</td>
                   <td>
                     {b.status === "ok" ? (
-                      <span className={`${styles.status} ${styles.ready}`}>
+                      <span className={clsx(styles.status, styles.ready)}>
                         <span aria-hidden="true">✓</span> OK
                       </span>
                     ) : (
-                      <span className={`${styles.status} ${styles.bad}`}>
+                      <span className={clsx(styles.status, styles.bad)}>
                         <span aria-hidden="true">✗</span> Failed
                       </span>
                     )}

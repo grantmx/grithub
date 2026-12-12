@@ -8,6 +8,7 @@ import { requirePage } from "@/lib/server/page";
 import { TicketStatus } from "@/components/comms/staff/TicketStatus";
 import { type StaffTicketFilter, type TicketCategory, listStaffTickets, ticketSummary } from "@/lib/server/tickets";
 import { dueLabel } from "@/lib/workingTime";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Support tickets" };
 export const dynamic = "force-dynamic";
@@ -51,7 +52,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
           <Link
             key={f.value}
             href={`/staff/tickets?filter=${f.value}`}
-            className={`${ui.chip} ${f.value === filter ? ui.chipActive : ""}`}
+            className={clsx(ui.chip, f.value === filter && ui.chipActive)}
             aria-current={f.value === filter ? "page" : undefined}
           >
             {f.label}
@@ -97,7 +98,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Prom
                     </td>
                     <td>
                       {open ? (
-                        <span className={`${styles.status} ${label.overdue ? styles.bad : ""}`}>
+                        <span className={clsx(styles.status, label.overdue && styles.bad)}>
                           <Icon name={label.overdue ? "warning" : "timer"} size={16} />
                           {label.text}
                           <span className={styles.meta}>&nbsp;({r.firstRespondedAt ? "resolve" : "first reply"})</span>

@@ -7,6 +7,7 @@ import { Alert } from "@/components/Alert";
 import ui from "@/components/ui.module.css";
 import { moduleName } from "@/lib/moduleLabel";
 import styles from "./review.module.css";
+import clsx from "clsx";
 
 const KIND = { section: "Lesson", topic: "Assessment questions", brief: "Practical brief" } as const;
 
@@ -95,7 +96,7 @@ function Rows({
   if (variant === "course") {
     return (
       <div className={ui.tableWrap}>
-        <table className={`${ui.table} ${styles.groupTable}`}>
+        <table className={clsx(ui.table, styles.groupTable)}>
           <caption className={ui.srOnly}>{caption}</caption>
           <thead>
             <tr>
@@ -128,7 +129,7 @@ function Rows({
   if (shown.length === 0) return <p className={ui.muted}>Nothing in this module is waiting for you.</p>;
   return (
     <div className={ui.tableWrap}>
-      <table className={`${ui.table} ${styles.groupTable}`}>
+      <table className={clsx(ui.table, styles.groupTable)}>
         <caption className={ui.srOnly}>{caption}</caption>
         <thead>
           <tr>

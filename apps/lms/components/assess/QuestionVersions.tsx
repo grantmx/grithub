@@ -1,6 +1,7 @@
 import styles from "@/components/assess/staff.module.css";
 import ui from "@/components/ui.module.css";
 import type { MaterialQuestion } from "@/lib/server/materials";
+import clsx from "clsx";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeZone: "Africa/Johannesburg" });
 
@@ -26,7 +27,7 @@ export function QuestionVersions({ questions }: { questions: MaterialQuestion[] 
                 {v.options.length ? (
                   <ul className={styles.options}>
                     {v.options.map((o) => (
-                      <li key={o.id} className={`${styles.opt} ${o.correct ? styles.optKey : ""}`}>
+                      <li key={o.id} className={clsx(styles.opt, o.correct && styles.optKey)}>
                         {o.label}
                         <span className={ui.hint}>
                           {o.correct ? " · Key" : ""}

@@ -1,5 +1,6 @@
 import type { ReplayItem } from "@/lib/server/marking";
 import styles from "./staff.module.css";
+import clsx from "clsx";
 
 /**
  * A paper exactly as served (design.md S6): served order, the learner's
@@ -15,7 +16,7 @@ export function PaperView({ items, openAll = false }: { items: ReplayItem[]; ope
         const verdict = short ? (it.marksAwarded === null ? "● to mark" : marks) : it.isCorrect ? `✓ ${marks}` : `✗ ${marks}`;
         return (
           <li key={it.itemId}>
-            <details className={`${styles.item} ${short && it.marksAwarded === null ? styles.toMark : ""}`} open={openAll || short}>
+            <details className={clsx(styles.item, short && it.marksAwarded === null && styles.toMark)} open={openAll || short}>
               <summary>
                 <span>
                   Q{it.position} · {short ? "short answer" : it.type === "multi" ? "multiple answers" : "multiple choice"} · v{it.versionNo}
@@ -45,7 +46,7 @@ export function PaperView({ items, openAll = false }: { items: ReplayItem[]; ope
                 ) : (
                   <ul className={styles.options}>
                     {it.options.map((o, i) => (
-                      <li key={i} className={`${styles.opt} ${o.correct ? styles.optKey : ""}`}>
+                      <li key={i} className={clsx(styles.opt, o.correct && styles.optKey)}>
                         <span aria-hidden="true">{o.chosen ? "◉" : "○"}</span>
                         <span>
                           {String.fromCharCode(65 + i)}. {o.label}

@@ -26,6 +26,7 @@ import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
 import { moduleName, moduleHeading } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Content review" };
 
@@ -63,7 +64,7 @@ function ReviewBlock({
   if (!collapsed) {
     return (
       <section
-        className={`${styles.module} ${styles.panel}`}
+        className={clsx(styles.module, styles.panel)}
         aria-labelledby={id}
       >
         <h2 id={id} className={ui.h} style={{ margin: 0 }}>
@@ -74,12 +75,12 @@ function ReviewBlock({
     );
   }
   return (
-    <details className={`${styles.doneBlock} ${styles.panel}`}>
+    <details className={clsx(styles.doneBlock, styles.panel)}>
       <summary className={styles.doneSummary}>
-        <h2 id={id} className={`${ui.h} ${styles.doneTitle}`}>
+        <h2 id={id} className={clsx(ui.h, styles.doneTitle)}>
           {heading}
         </h2>
-        <span className={`${ui.chip} ${styles.doneChip}`}>
+        <span className={clsx(ui.chip, styles.doneChip)}>
           <Icon name="correct" size={16} /> Approved
         </span>
         <span className={styles.counts}>{approvedOf} approved</span>
@@ -160,7 +161,7 @@ export default async function ContentReviewPage({
       data-own-panels=""
     >
       {/* Title, intro and messages in their own panel at the top. */}
-      <header className={`${ui.stack} ${styles.panel}`}>
+      <header className={clsx(ui.stack, styles.panel)}>
         <h1 className={ui.h1} style={{ margin: 0 }}>
           Content review
         </h1>
@@ -276,12 +277,12 @@ export default async function ContentReviewPage({
       })}
 
       {mods.length === 0 && shortCourses.size === 0 ? (
-        <p className={`${ui.muted} ${styles.panel}`}>
+        <p className={clsx(ui.muted, styles.panel)}>
           Nothing to review yet. Content appears here once it is imported or
           written.
         </p>
       ) : shown.length === 0 ? (
-        <p className={`${ui.muted} ${styles.panel}`}>Nothing to review.</p>
+        <p className={clsx(ui.muted, styles.panel)}>Nothing to review.</p>
       ) : null}
 
       {shown.map((m) => {
@@ -340,7 +341,7 @@ export default async function ContentReviewPage({
                   {m.flags.map((f) => (
                     <li key={f.id} className={styles.flag}>
                       <p
-                        className={`${styles.flagText} ${f.status === "resolved" ? styles.flagDone : ""}`}
+                        className={clsx(styles.flagText, f.status === "resolved" && styles.flagDone)}
                       >
                         {f.status === "resolved" ? (
                           <>

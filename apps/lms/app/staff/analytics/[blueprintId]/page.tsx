@@ -8,6 +8,7 @@ import { requirePage } from "@/lib/server/page";
 import { FLAG_LABELS, FLAG_RULES } from "@/lib/questionStats";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Question analytics" };
 
@@ -104,7 +105,7 @@ export default async function AnalyticsPage({
                           <span>{o.count}</span>
                           <span className={styles.barTrack} aria-hidden="true">
                             <span
-                              className={`${styles.barFill} ${o.isCorrect ? styles.barKey : ""}`}
+                              className={clsx(styles.barFill, o.isCorrect && styles.barKey)}
                               style={{ width: `${(o.count / max) * 100}%`, display: "block" }}
                             />
                           </span>

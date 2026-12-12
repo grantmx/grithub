@@ -8,6 +8,7 @@ import { grantLabel } from "@/lib/staffRoles";
 import { deactivateStaffAction, resendStaffInviteAction } from "../staff-actions";
 import { RowMenu } from "@/components/RowMenu";
 import { type CohortOption, EditPersonDialog, ManageRolesDialog } from "./StaffDialogs";
+import clsx from "clsx";
 
 const FILTER_LABELS: Record<StaffFilter, string> = {
   all: "All",
@@ -107,12 +108,12 @@ export async function StaffTab({
                     ) : p.pending === "expired" ? (
                       <>
                         {" "}
-                        <span className={`${ui.chip} ${ui.statusWarn}`}>! Invite expired</span>
+                        <span className={clsx(ui.chip, ui.statusWarn)}>! Invite expired</span>
                       </>
                     ) : p.deactivated ? (
                       <>
                         {" "}
-                        <span className={`${ui.chip} ${ui.statusBad}`}>✗ Deactivated</span>
+                        <span className={clsx(ui.chip, ui.statusBad)}>✗ Deactivated</span>
                       </>
                     ) : null}
                   </td>
@@ -120,7 +121,7 @@ export async function StaffTab({
                   <td>
                     <span className={ui.chips}>
                       {p.grants.map((g) => (
-                        <span key={g.id} className={g.expired ? `${ui.chip} ${ui.muted}` : ui.chip}>
+                        <span key={g.id} className={clsx(ui.chip, g.expired && ui.muted)}>
                           {grantLabel(g)}
                         </span>
                       ))}

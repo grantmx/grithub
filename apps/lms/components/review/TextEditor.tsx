@@ -8,6 +8,7 @@ import { Markdown, validateMarkdown } from "@/lib/markdown";
 import styles from "./review.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 /**
  * Lesson-text editor (design.md §14, 2026-12-03): Markdown on the left, a live
@@ -56,7 +57,7 @@ export function TextEditor({
           <textarea
             id="body"
             name="body"
-            className={`${ui.input} ${styles.source}`}
+            className={clsx(ui.input, styles.source)}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             spellCheck
@@ -67,7 +68,7 @@ export function TextEditor({
             Headings with ##, lists with -, code in ``` fences, images as ![description](https://…). Raw HTML is shown as text.
           </p>
         </div>
-        <section className={`${styles.preview} ${styles.stickyPreview}`} aria-label="Preview">
+        <section className={clsx(styles.preview, styles.stickyPreview)} aria-label="Preview">
           <p className={styles.previewLabel}>Preview: as the learner sees it</p>
           <h2 style={{ marginTop: 0 }}>{title}</h2>
           <Markdown source={preview} />

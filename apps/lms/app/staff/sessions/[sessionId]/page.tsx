@@ -22,6 +22,7 @@ import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
 import { moduleHeading } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Live session" };
 export const dynamic = "force-dynamic";
@@ -86,7 +87,7 @@ export default async function SessionPage({
       <div className={styles.toolbar}>
         <h1 className={ui.h1}>{s.title}</h1>
         {cancelled ? (
-          <span className={`${styles.status} ${styles.bad}`}>
+          <span className={clsx(styles.status, styles.bad)}>
             <Icon name="wrong" size={16} /> Cancelled
           </span>
         ) : null}

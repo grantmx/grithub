@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import shell from "../AppShell.module.css";
 import styles from "./course.module.css";
+import clsx from "clsx";
 
 /**
  * Slim public header for signed-out visitors (design.md §14, 2026-12-06):
@@ -21,7 +22,7 @@ export function PublicShell({ signInHref, children }: { signInHref: string; chil
           Sign in
         </Link>
       </header>
-      <main id="main" className={`${shell.main} ${styles.publicMain}`}>
+      <main id="main" className={clsx(shell.main, styles.publicMain)}>
         {children}
       </main>
     </div>

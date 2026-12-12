@@ -14,6 +14,7 @@ import { getAppeal } from "@/lib/server/moderation";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Appeal" };
 
@@ -115,7 +116,7 @@ export default async function AppealPage({
             </>
           )}
         </section>
-        <div className={`${styles.side} ${ui.stack}`}>
+        <div className={clsx(styles.side, ui.stack)}>
           <section className={styles.panel} aria-labelledby="reason-title">
             <h2 id="reason-title" className={styles.panelTitle}>
               Learner&apos;s reason

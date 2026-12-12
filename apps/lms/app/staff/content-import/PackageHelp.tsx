@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import { zipSync } from "fflate";
 import ui from "@/components/ui.module.css";
+import { CopyCode } from "@/components/CopyCode";
 import {
   CHECK_PROMPT,
   EXAMPLE_FOLDER,
@@ -19,34 +19,11 @@ import {
   SHORT_WRITE_PROMPT,
 } from "@/lib/contentImport/exampleShortCourse";
 import styles from "./import.module.css";
+import clsx from "clsx";
 
-/** A text block with a Copy button; without JavaScript the text can still be selected. */
+/** A prompt or spec that copies on click (design.md §14, 2026-12-12). */
 function CopyBlock({ label, text }: { label: string; text: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <div className={styles.copyBlock}>
-      <div className={ui.row}>
-        <button type="button" className={ui.secondary} onClick={copy}>
-          {copied ? "Copied" : label}
-        </button>
-        <span role="status" className={ui.srOnly}>
-          {copied ? "Copied to the clipboard" : ""}
-        </span>
-      </div>
-      <pre className={styles.code} tabIndex={0}>
-        {text}
-      </pre>
-    </div>
-  );
+  return <CopyCode text={text} className={styles.code} buttonLabel={label} />;
 }
 
 /** Zip an example package (plus its spec) in the browser and download it. */
@@ -117,9 +94,11 @@ export function PackageHelp() {
             </button>
           </div>
           <h3 className={ui.h2}>Folder tree</h3>
-          <pre className={`${styles.code} ${styles.tree}`} tabIndex={0}>
-            {SHORT_EXAMPLE_TREE}
-          </pre>
+          <CopyCode
+            text={SHORT_EXAMPLE_TREE}
+            className={clsx(styles.code, styles.tree)}
+            buttonLabel="Copy folder tree"
+          />
           <h3 className={ui.h2}>Package spec (for Claude)</h3>
           <p className={ui.hint}>Also included in the .zip as PACKAGE-SPEC.md.</p>
           <CopyBlock label="Copy spec" text={SHORT_PACKAGE_SPEC} />
@@ -143,8 +122,7 @@ export function PackageHelp() {
           <p className={ui.hint}>
             A made-up two-section course that passes the check. Give the .zip
             and the spec to Claude as a template when you generate a new course.
-          </p>
-          <div>
+          
             <button
               type="button"
               className={ui.button}
@@ -152,11 +130,13 @@ export function PackageHelp() {
             >
               Download example package (.zip)
             </button>
-          </div>
+          </p>
           <h3 className={ui.h2}>Folder tree</h3>
-          <pre className={`${styles.code} ${styles.tree}`} tabIndex={0}>
-            {EXAMPLE_TREE}
-          </pre>
+          <CopyCode
+            text={EXAMPLE_TREE}
+            className={clsx(styles.code, styles.tree)}
+            buttonLabel="Copy folder tree"
+          />
           <h3 className={ui.h2}>Package spec (for Claude)</h3>
           <p className={ui.hint}>Also included in the .zip as PACKAGE-SPEC.md.</p>
           <CopyBlock label="Copy spec" text={PACKAGE_SPEC} />

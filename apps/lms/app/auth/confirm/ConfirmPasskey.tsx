@@ -11,6 +11,7 @@ import ui from "@/components/ui.module.css";
 import { completePasskeyConfirm, getPasskeyConfirmOptions } from "../actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 /**
  * Opens the passkey dialog as soon as the page loads (design decision
@@ -66,7 +67,7 @@ export function ConfirmPasskey() {
       ) : null}
       <SubmitButton
         type="button"
-        className={`${ui.button} ${ui.full}`}
+        className={clsx(ui.button, ui.full)}
         onClick={() => void confirm()}
         pending={busy}
       >

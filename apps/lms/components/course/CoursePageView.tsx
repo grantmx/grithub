@@ -10,6 +10,7 @@ import learn from "../learn/learn.module.css";
 import page from "../page.module.css";
 import styles from "./course.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 /**
  * Course page (L30; design.md §14, 2026-12-06). Two columns on laptops:
@@ -195,7 +196,7 @@ function EnrolAction({ c }: { c: PublicCourse }) {
   const back = encodeURIComponent(coursePath(c.id));
   if (c.viewer.enrolled) {
     return (
-      <Link href={`/learn/${c.id}`} className={`${learn.button} ${styles.wide}`}>
+      <Link href={`/learn/${c.id}`} className={clsx(learn.button, styles.wide)}>
         Go to course
       </Link>
     );
@@ -205,14 +206,14 @@ function EnrolAction({ c }: { c: PublicCourse }) {
     return c.viewer.signedIn ? (
       <form action={enrolAction} className={styles.action}>
         <input type="hidden" name="qualificationId" value={c.id} />
-        <SubmitButton type="submit" className={`${learn.button} ${styles.wide}`}>
+        <SubmitButton type="submit" className={clsx(learn.button, styles.wide)}>
           Enrol
         </SubmitButton>
         <p className={styles.actionNote}>{isFree(c) ? "Free · start right away" : null}</p>
       </form>
     ) : (
       <div className={styles.action}>
-        <Link href={`/signup?next=${back}`} className={`${learn.button} ${styles.wide}`}>
+        <Link href={`/signup?next=${back}`} className={clsx(learn.button, styles.wide)}>
           Sign up to enrol
         </Link>
         <p className={styles.actionNote}>
@@ -226,14 +227,14 @@ function EnrolAction({ c }: { c: PublicCourse }) {
     <div className={styles.action}>
       {offer === "closed" ? <p className={styles.actionNote}>Enrolment opens soon</p> : null}
       {!c.viewer.signedIn ? (
-        <Link href={`/signin?next=${back}`} className={`${learn.secondary} ${styles.wide}`}>
+        <Link href={`/signin?next=${back}`} className={clsx(learn.secondary, styles.wide)}>
           Sign in to register interest
         </Link>
       ) : c.viewer.interested ? (
         <form action={courseInterestAction} className={styles.interested}>
           <input type="hidden" name="qualificationId" value={c.id} />
           <input type="hidden" name="interested" value="0" />
-          <span className={`${learn.status} ${learn.statusDone}`}>
+          <span className={clsx(learn.status, learn.statusDone)}>
             <Icon name="done" />
             Interested
           </span>
@@ -245,7 +246,7 @@ function EnrolAction({ c }: { c: PublicCourse }) {
         <form action={courseInterestAction}>
           <input type="hidden" name="qualificationId" value={c.id} />
           <input type="hidden" name="interested" value="1" />
-          <SubmitButton type="submit" className={`${learn.secondary} ${styles.wide}`}>
+          <SubmitButton type="submit" className={clsx(learn.secondary, styles.wide)}>
             I&apos;m interested
           </SubmitButton>
         </form>

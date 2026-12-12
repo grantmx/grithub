@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import styles from "../learn/learn.module.css";
+import clsx from "clsx";
 
 /**
  * Display-only countdown (the server enforces the deadline). Hideable
@@ -85,7 +86,7 @@ export function AttemptTimer({
     <>
       <button
         type="button"
-        className={`${styles.timer} ${low ? styles.timerLow : ""}`}
+        className={clsx(styles.timer, low && styles.timerLow)}
         onClick={toggle}
         aria-label={hidden ? "Show time left" : `Time left ${fmt(left)}. Hide timer`}
       >

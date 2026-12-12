@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./styles/globals.css";
+import clsx from "clsx";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-ZA" className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="en-ZA" className={clsx(inter.variable, playfair.variable)}>
       <body>
         <a className="skip-link" href="#main">
           Skip to content

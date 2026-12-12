@@ -11,6 +11,7 @@ import type { CatalogueCourse } from "@/lib/server/catalogue";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 /**
  * One course card on Learn and Home's Featured row (design.md §14,
@@ -45,7 +46,7 @@ export function CourseCard({
 
   return (
     <article
-      className={`${styles.card} ${styles.courseCard}`}
+      className={clsx(styles.card, styles.courseCard)}
       aria-labelledby={titleId}
     >
       <div className={styles.cardMedia}>
@@ -131,7 +132,7 @@ function InterestControl({
       <input type="hidden" name="qualificationId" value={c.id} />
       {c.interested ? (
         <>
-          <span className={`${styles.status} ${styles.statusDone}`}>
+          <span className={clsx(styles.status, styles.statusDone)}>
             <Icon name="done" />
             Interested
           </span>

@@ -14,6 +14,7 @@ import { UnpublishCourseForm } from "./CourseForms";
 import { COURSE_STATUS } from "./status";
 import { TopicsDialog } from "./TopicsDialog";
 import styles from "./courses.module.css";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Courses" };
 
@@ -110,7 +111,7 @@ function CourseTable({
   return (
     <div className={ui.tableWrap}>
       {/* Fixed column widths so every topic's table lines up (§14, 2026-12-09). */}
-      <table className={`${ui.table} ${styles.courseTable}`}>
+      <table className={clsx(ui.table, styles.courseTable)}>
         <caption className={ui.srOnly}>Courses: {caption}</caption>
         <colgroup>
           <col />

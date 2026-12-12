@@ -9,6 +9,7 @@ import { learnerReport } from "@/lib/server/reports";
 import { ReissueForm } from "@/app/admin/certificates/CertificateForms";
 import { PrintButton } from "./PrintButton";
 import { moduleName } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Progress report" };
 
@@ -33,7 +34,7 @@ export default async function LearnerReportPage({
 
   return (
     <div className={styles.report}>
-      <div className={`${ui.row} ${styles.noPrint}`}>
+      <div className={clsx(ui.row, styles.noPrint)}>
         <Link href="/staff/progress">← Learner progress</Link>
         <PrintButton />
         <Link prefetch={false}
@@ -124,7 +125,7 @@ export default async function LearnerReportPage({
                 {report.finalExam.certificate.version > 1 ? ` · corrected (version ${report.finalExam.certificate.version})` : ""}
               </p>
               {actor.roles.has("sdp_admin") ? (
-                <div className={`${ui.row} ${styles.noPrint}`}>
+                <div className={clsx(ui.row, styles.noPrint)}>
                   <Link prefetch={false} className={ui.secondary} href={`/certificates/${report.finalExam.certificate.number}/pdf`} download>
                     Download PDF
                   </Link>

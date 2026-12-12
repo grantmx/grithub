@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import clsx from "clsx";
+import { CopyCode } from "@/components/CopyCode";
 import styles from "./markdown.module.css";
 import { CALLOUTS, parseMarkdown, safeUrl } from "./markdownParse";
 
@@ -107,14 +109,15 @@ export function Markdown({ source }: { source: string }) {
           }
           case "code":
             return (
-              <pre
+              <CopyCode
                 key={key}
+                text={b.code}
                 className={styles.code}
-                tabIndex={0}
-                aria-label={b.lang ? `${b.lang} code` : "Code"}
+                label={b.lang ? `${b.lang} code` : "Code"}
+                buttonLabel="Copy code"
               >
                 <code>{b.code}</code>
-              </pre>
+              </CopyCode>
             );
           case "image": {
             const src = safeUrl(b.src, { images: true });
@@ -137,7 +140,7 @@ export function Markdown({ source }: { source: string }) {
             return (
               <aside
                 key={key}
-                className={`${styles.callout} ${styles[b.kind.toLowerCase()] ?? ""}`}
+                className={clsx(styles.callout, styles[b.kind.toLowerCase()])}
                 role="note"
               >
                 <p className={styles.calloutTitle}>{CALLOUTS[b.kind]}</p>

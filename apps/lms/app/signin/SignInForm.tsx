@@ -16,6 +16,7 @@ import {
 } from "./actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 /**
  * Sign-in (design decision 2026-11-11): email field + primary "Send me a
@@ -120,7 +121,7 @@ export function SignInForm({
 
         <SubmitButton
           type="submit"
-          className={`${ui.button} ${ui.full}`}
+          className={clsx(ui.button, ui.full)}
           disabled={linkPending}
         >
           {linkPending ? "Sending…" : "Send me a magic link"}
@@ -132,7 +133,7 @@ export function SignInForm({
           <p className={ui.orDivider}>or</p>
           <SubmitButton
             type="button"
-            className={`${ui.secondary} ${ui.full}`}
+            className={clsx(ui.secondary, ui.full)}
             onClick={onPasskeyClick}
             pending={busy}
           >

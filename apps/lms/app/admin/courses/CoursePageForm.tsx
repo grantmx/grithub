@@ -11,6 +11,7 @@ import { Markdown, validateMarkdown } from "@/lib/markdown";
 import styles from "./courses.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 const OVERVIEW_MAX = 20_000;
 const ALT_MAX = 200;
@@ -117,7 +118,7 @@ export function CoursePageForm({
       <fieldset className={styles.group}>
         <legend className={ui.label}>Cover image</legend>
         <div className={styles.coverRow}>
-          <div className={`${learn.cardMedia} ${styles.coverPreview}`}>
+          <div className={clsx(learn.cardMedia, styles.coverPreview)}>
             {chosen ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -225,7 +226,7 @@ export function CoursePageForm({
           <textarea
             id={`overview-${id}`}
             name="overview"
-            className={`${ui.textarea} ${styles.overview}`}
+            className={clsx(ui.textarea, styles.overview)}
             placeholder=" "
             value={overview}
             maxLength={OVERVIEW_MAX}
@@ -285,7 +286,7 @@ export function CoursePageForm({
             <span>Paid</span>
           </label>
           {paid ? (
-            <div className={`${ui.field} ${styles.price}`}>
+            <div className={clsx(ui.field, styles.price)}>
               <label className={ui.label} htmlFor={`rand-${id}`}>
                 Amount in rand
               </label>

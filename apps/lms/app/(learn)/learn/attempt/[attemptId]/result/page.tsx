@@ -10,6 +10,7 @@ import ui from "@/components/ui.module.css";
 import { AssessmentError, getAttemptResult } from "@/lib/server/assessments";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Result" };
 export const dynamic = "force-dynamic";
@@ -148,7 +149,7 @@ export default async function ResultPage({
                       {it.options.map((o, i) => (
                         <div
                           key={i}
-                          className={`${styles.optionResult} ${o.correct ? styles.optionCorrect : o.chosen ? styles.optionWrong : ""}`}
+                          className={clsx(styles.optionResult, o.correct && styles.optionCorrect, !o.correct && o.chosen && styles.optionWrong)}
                         >
                           <span aria-hidden="true">
                             {o.correct ? (
@@ -235,7 +236,7 @@ export default async function ResultPage({
                     id="reason"
                     name="reason"
                     placeholder=" "
-                    className={`${ui.input} ${ui.multiline}`}
+                    className={clsx(ui.input, ui.multiline)}
                     required
                     maxLength={4000}
                   />

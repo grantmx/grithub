@@ -1,0 +1,73 @@
+/* Click-to-copy code block (design.md §14, 2026-12-12). */
+.wrap {
+  position: relative;
+}
+
+.pre {
+  cursor: pointer;
+}
+
+.button {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+
+  & svg{
+    margin: 0 !important
+  }
+}
+
+/* Shown on hover and keyboard focus (mouse and keyboard). */
+.wrap:hover .button,
+.wrap:focus-within .button,
+.wrap[data-copied] .button {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Touch screens have no hover: always shown, faded. */
+@media (hover: none) {
+  .button {
+    opacity: 0.75;
+    pointer-events: auto;
+  }
+}
+
+.button:hover {
+  color: var(--color-text);
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.wrap[data-copied] .button {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.copiedText {
+  font-weight: var(--weight-semibold);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button {
+    transition: opacity 120ms ease;
+  }
+}

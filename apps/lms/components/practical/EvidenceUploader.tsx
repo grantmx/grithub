@@ -8,6 +8,7 @@ import { ACCEPT_ATTRIBUTE, fileProblem, MAX_EVIDENCE_ITEMS } from "@/lib/evidenc
 import { shrinkPhoto } from "@/lib/photoShrink";
 import { Icon } from "../Icon";
 import styles from "../learn/learn.module.css";
+import clsx from "clsx";
 
 type Row = { key: string; name: string; percent: number; state: "preparing" | "uploading" | "done" | "error"; message?: string };
 
@@ -138,7 +139,7 @@ export function EvidenceUploader({
       {/* Laptops: drop box, with the phone QR beside it. */}
       <div className={styles.uploadRow}>
         <div
-          className={`${styles.dropZone} ${over ? styles.dropZoneOver : ""}`}
+          className={clsx(styles.dropZone, over && styles.dropZoneOver)}
           onDragOver={(e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = full ? "none" : "copy";

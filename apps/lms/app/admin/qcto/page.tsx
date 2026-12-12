@@ -5,6 +5,7 @@ import styles from "@/components/form5/form5.module.css";
 import ui from "@/components/ui.module.css";
 import { requirePage } from "@/lib/server/page";
 import { ENROLMENT_WORKING_DAYS, READINESS_WINDOW_DAYS, qctoPanel } from "@/lib/server/qctoPanel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "QCTO submissions" };
 export const dynamic = "force-dynamic";
@@ -16,12 +17,12 @@ const day = (ymd: string) => dateFmt.format(new Date(`${ymd}T12:00:00Z`));
 function Due({ daysLeft }: { daysLeft: number }) {
   if (daysLeft < 0)
     return (
-      <span className={`${styles.status} ${styles.bad}`}>
+      <span className={clsx(styles.status, styles.bad)}>
         <span aria-hidden="true">!</span> Overdue {-daysLeft} day{daysLeft === -1 ? "" : "s"}
       </span>
     );
   return (
-    <span className={daysLeft <= 7 ? `${styles.status} ${styles.attention}` : undefined}>
+    <span className={daysLeft <= 7 ? clsx(styles.status, styles.attention) : undefined}>
       {daysLeft === 0 ? "Due today" : `Due in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}
     </span>
   );

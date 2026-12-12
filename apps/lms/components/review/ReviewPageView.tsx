@@ -7,6 +7,7 @@ import { type NextReview, type ReviewPage, approvableAll } from "@/lib/server/co
 import { ApproveAllBar, ReviewItemCard, type Viewer } from "./ReviewItemCard";
 import { Alert } from "@/components/Alert";
 import { moduleHeading, moduleName } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 const KIND_WORD = { section: "lesson", topic: "topic", brief: "brief" } as const;
 
@@ -94,7 +95,7 @@ export function ReviewPageView({
     <div className={ui.stack}>
       {/* Approving one item returns here (design.md §14, 2026-12-09). */}
       <ScrollTopAfterApprove signal={approvedItem ? `${approvedItem}:${done ?? ""}` : undefined} />
-      <p id="review-top" className={`${ui.hint} ${styles.top}`}>
+      <p id="review-top" className={clsx(ui.hint, styles.top)}>
         <Link href={withAs("/staff/content-review", actor, as)}>Content review</Link> › {moduleHeading(page.module.code, page.module.title)}
       </p>
       <h1 className={ui.h1} style={{ margin: 0 }}>

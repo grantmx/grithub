@@ -10,6 +10,7 @@ import { DiffField, DiffLegend } from "./DiffText";
 import styles from "./review.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import { withParam } from "@/lib/returnUrl";
+import clsx from "clsx";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Johannesburg" });
 
@@ -64,7 +65,7 @@ function QuestionAsLearner({ q }: { q: QuestionContent }) {
       <div className={learn.fieldset} role="group" aria-label="Question">
         <p className={learn.stem}>{q.stem}</p>
         {q.options.map((o, i) => (
-          <div key={i} className={`${learn.optionResult} ${o.correct ? learn.optionCorrect : ""}`}>
+          <div key={i} className={clsx(learn.optionResult, o.correct && learn.optionCorrect)}>
             <span aria-hidden="true">{o.correct ? <Icon name="correct" /> : null}</span>
             <span>{o.label}</span>
             {o.correct || o.pinned !== null ? (
@@ -252,7 +253,7 @@ export function ReviewItemCard({ item, viewer, back }: { item: ReviewItem; viewe
           <ul className={styles.flagList}>
             {item.flags.map((f) => (
               <li key={f.id} className={styles.flag}>
-                <p className={`${styles.flagText} ${f.status === "resolved" ? styles.flagDone : ""}`}>
+                <p className={clsx(styles.flagText, f.status === "resolved" && styles.flagDone)}>
                   {f.status === "resolved" ? (
                     <>
                       <Icon name="correct" size={16} /> <span className={ui.srOnly}>Checked: </span>

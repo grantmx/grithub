@@ -24,6 +24,7 @@ import {
 } from "@/lib/fundisa";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+import clsx from "clsx";
 
 // Fundisa's panel (chat + code editor) and its styles load only when opened.
 const FundisaPanel = dynamic(() => import("./FundisaPanelClient"), {
@@ -444,7 +445,7 @@ export function FundisaOrb({
           }}
         >
           <div
-            className={`${styles.orbDrawerPanel} ${panelTab ? styles.orbDrawerFill : ""}`}
+            className={clsx(styles.orbDrawerPanel, panelTab && styles.orbDrawerFill)}
           >
             <div className={styles.orbDrawerHead}>
               <h2 id={drawerTitleId} className={styles.cardTitle}>

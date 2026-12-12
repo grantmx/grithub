@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 import { NAV_COLLAPSED_COOKIE, isCourseView } from "@/lib/navCookie";
 import { Icon } from "./Icon";
 import styles from "./AppShell.module.css";
+import clsx from "clsx";
 
 const SIDEBAR_ID = "sidebar";
 
@@ -161,7 +162,7 @@ export function NavDrawer({
           ref={toggleRef}
           href={`#${SIDEBAR_ID}`}
           role="button"
-          className={`${styles.iconButton} ${styles.drawerToggle}`}
+          className={clsx(styles.iconButton, styles.drawerToggle)}
           aria-controls={SIDEBAR_ID}
           aria-expanded={open}
           onClick={(e) => {
@@ -185,7 +186,7 @@ export function NavDrawer({
         <a
           href="#main"
           role="button"
-          className={`${styles.iconButton} ${styles.drawerClose}`}
+          className={clsx(styles.iconButton, styles.drawerClose)}
           onClick={(e) => {
             e.preventDefault();
             close(true);
@@ -196,7 +197,7 @@ export function NavDrawer({
         </a>
         {sidebar}
         {/* Laptops only: collapse to the icon rail (design.md §14, 2026-12-03). */}
-        <div className={`${styles.sideFoot} ${styles.collapseFoot}`}>
+        <div className={clsx(styles.sideFoot, styles.collapseFoot)}>
           <button
             type="button"
             className={styles.navLink}

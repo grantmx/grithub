@@ -5,6 +5,7 @@ import type { LinkFormState } from "@/app/auth/actions";
 import ui from "./ui.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 /**
  * The one-button form on emailed sign-in and invitation links. Shows that
@@ -36,7 +37,7 @@ export function LinkActionForm({
       <input type="hidden" name="token" value={token} />
       <SubmitButton
         type="submit"
-        className={`${ui.button} ${ui.full}`}
+        className={clsx(ui.button, ui.full)}
         disabled={pending}
         aria-busy={pending}
       >

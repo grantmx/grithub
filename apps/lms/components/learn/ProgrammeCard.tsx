@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ProgrammeSummary } from "@/lib/server/learning";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+import clsx from "clsx";
 
 const STATUS: Record<ProgrammeSummary["status"], string> = {
   not_started: "Not started",
@@ -34,7 +35,7 @@ export function ProgrammeCard({
       </Heading>
       <p className={styles.muted}>{p.cohortName}</p>
       <p
-        className={`${styles.status} ${p.status === "learning_complete" ? styles.statusDone : ""}`}
+        className={clsx(styles.status, p.status === "learning_complete" && styles.statusDone)}
       >
         <Icon
           name={

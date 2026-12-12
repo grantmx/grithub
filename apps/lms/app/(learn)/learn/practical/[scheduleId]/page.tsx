@@ -21,6 +21,7 @@ import { requirePage } from "@/lib/server/page";
 import { getBriefPage, PracticalError } from "@/lib/server/practical";
 import { SubmitButton } from "@/components/SubmitButton";
 import { moduleName } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Practical task" };
 export const dynamic = "force-dynamic";
@@ -348,7 +349,7 @@ export default async function BriefPage({
                               id={`reason-${h.submissionId}`}
                               name="reason"
                               placeholder=" "
-                              className={`${ui.input} ${ui.multiline}`}
+                              className={clsx(ui.input, ui.multiline)}
                               required
                               maxLength={4000}
                             />

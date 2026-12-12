@@ -86,6 +86,7 @@ const ICONS = {
   // Narration orb: back 10 seconds (design.md §14, 2026-12-10).
   replay10: "replay_10",
   code: "code",
+  copy: "content_copy",
 };
 
 const require = createRequire(import.meta.url);

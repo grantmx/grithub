@@ -18,6 +18,7 @@ import type { EntityCount } from "@/lib/server/contentImport";
 import type { ImportState } from "@/lib/server/contentImportRun";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 type Mode = "check" | "import";
 type StepState = Partial<Record<ImportStep, ImportProgress>>;
@@ -386,7 +387,7 @@ export function ImportCourse({
             {summary.kind === "short_course" ? (
               <p className={ui.muted}>
                 {summary.ref}{" "}
-                <span className={`${ui.chip} ${styles.kindChip}`}>Short course</span>{" "}
+                <span className={clsx(ui.chip, styles.kindChip)}>Short course</span>{" "}
                 {summary.modules} modules · {summary.sections} lessons ·{" "}
                 {summary.checkQuestions} lesson questions
                 {summary.finalExam

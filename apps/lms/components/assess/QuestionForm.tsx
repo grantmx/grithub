@@ -7,6 +7,7 @@ import type { LearnerOption } from "@/lib/server/assessments";
 import { Icon } from "../Icon";
 import styles from "../learn/learn.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 type Answer = { tokens?: string[]; text?: string };
 type SaveState = "idle" | "saving" | "saved" | "retrying";
@@ -166,7 +167,7 @@ export function QuestionForm({
             <Icon name="saved" /> Saved
           </span>
         ) : state === "retrying" ? (
-          <span className={`${styles.saveState} ${styles.saveBad}`}>
+          <span className={clsx(styles.saveState, styles.saveBad)}>
             <Icon name="offline" /> Not saved – reconnecting. Keep this page open.
           </span>
         ) : null}

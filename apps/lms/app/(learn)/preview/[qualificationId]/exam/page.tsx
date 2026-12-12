@@ -16,6 +16,7 @@ import {
   newPaperSeed,
   previewPaper,
 } from "@/lib/server/preview";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Preview final exam" };
 export const dynamic = "force-dynamic";
@@ -139,7 +140,7 @@ export default async function PreviewExamPage({
                   {it.options.map((o, i) => (
                     <div
                       key={i}
-                      className={`${styles.optionResult} ${o.correct ? styles.optionCorrect : o.chosen ? styles.optionWrong : ""}`}
+                      className={clsx(styles.optionResult, o.correct && styles.optionCorrect, !o.correct && o.chosen && styles.optionWrong)}
                     >
                       <span aria-hidden="true">
                         {o.correct ? (

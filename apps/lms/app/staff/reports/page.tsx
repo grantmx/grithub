@@ -8,6 +8,7 @@ import ui from "@/components/ui.module.css";
 import { listReports } from "@/lib/server/contentReports";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             ["closed", "Reviewed"],
           ] as const
         ).map(([v, label]) => (
-          <Link key={v} href={`/staff/reports?status=${v}`} className={`${ui.chip} ${v === status ? ui.chipActive : ""}`} aria-current={v === status ? "page" : undefined}>
+          <Link key={v} href={`/staff/reports?status=${v}`} className={clsx(ui.chip, v === status && ui.chipActive)} aria-current={v === status ? "page" : undefined}>
             {label}
           </Link>
         ))}
@@ -59,7 +60,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           {rows.map((r) => (
             <li key={r.id} className={styles.item}>
               <div className={styles.itemHead}>
-                <span className={`${styles.status} ${styles.warn}`}>
+                <span className={clsx(styles.status, styles.warn)}>
                   <Icon name="report" size={16} /> {r.reasonLabel}
                 </span>
                 <span className={styles.meta}>

@@ -37,6 +37,15 @@ describe("Markdown renderer", () => {
     expect(out).toContain("echo &lt;b&gt;hi&lt;/b&gt;");
   });
 
+  it("gives fenced code blocks a copy button (design.md §14, 2026-12-12)", () => {
+    const out = html("```bash\necho hi\n```");
+    expect(out).toContain('aria-label="bash code"');
+    expect(out).toContain('aria-label="Copy code"');
+    expect(out).toContain('role="status"');
+    // Inline `code` stays plain: no copy button.
+    expect(html("Run `ls` now.")).not.toContain("Copy code");
+  });
+
   it("renders GFM tables with a header row, alignment and inline formatting", () => {
     const out = html(
       "Tools:\n\n| Tool or model | Made by |\n|---|:---:|\n| **ChatGPT** | OpenAI |\n| Claude | Anthropic |\n| Short |\n\nAfter.",

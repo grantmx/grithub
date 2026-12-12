@@ -12,6 +12,7 @@ import { ModerationNote } from "@/components/assess/ModerationNote";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Marking" };
 
@@ -109,7 +110,7 @@ export default async function MarkingPage({
           <PaperView items={v.items} />
         </section>
 
-        <div className={`${styles.side} ${ui.stack}`}>
+        <div className={clsx(styles.side, ui.stack)}>
           {shorts.map((it) => (
             <form key={it.itemId} action={marksAction} className={styles.panel}>
               <h2 className={styles.panelTitle}>Rubric · Q{it.position}</h2>

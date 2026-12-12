@@ -9,6 +9,7 @@ import { PracticalError } from "@/lib/server/practical";
 import { getSubmissionView } from "@/lib/server/practicalMarking";
 import { Alert } from "@/components/Alert";
 import { moduleName } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Practical evidence" };
 export const dynamic = "force-dynamic";
@@ -67,7 +68,7 @@ export default async function SubmissionPage({ params }: { params: Promise<{ sub
           <EvidenceViewer evidence={v.evidence} />
           {v.submission.observationNotes ? <p>Observation notes: {v.submission.observationNotes}</p> : null}
         </section>
-        <div className={`${styles.side} ${ui.stack}`}>
+        <div className={clsx(styles.side, ui.stack)}>
           <section className={styles.panel} aria-labelledby="criteria-title">
             <h2 id="criteria-title" className={styles.panelTitle}>
               Criteria

@@ -10,6 +10,7 @@ import { getBatch } from "@/lib/server/moderation";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Moderation batch" };
 
@@ -157,7 +158,7 @@ export default async function BatchPage({
           <Link
             key={f.key}
             href={f.key === "all" ? path : `${path}?filter=${f.key}`}
-            className={`${ui.chip} ${f.key === filter ? ui.chipActive : ""}`}
+            className={clsx(ui.chip, f.key === filter && ui.chipActive)}
             aria-current={f.key === filter ? "true" : undefined}
           >
             {f.label}

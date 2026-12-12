@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import ui from "@/components/ui.module.css";
 import type { CodeOption, FieldErrors } from "@/lib/qctoProfile";
 import styles from "./profile.module.css";
+import clsx from "clsx";
 
 /**
  * Form fields for the QCTO profile (design.md §10: labels always visible,
@@ -69,7 +70,7 @@ export function ErrorSummary({
       ref={ref}
       role="alert"
       tabIndex={-1}
-      className={`${ui.bannerError} ${styles.summary}`}
+      className={clsx(ui.bannerError, styles.summary)}
     >
       <p style={{ margin: 0 }}>{message}</p>
       {entries.length > 0 ? (
@@ -117,7 +118,7 @@ export function TextField({
         id={fieldId(name)}
         name={name}
         defaultValue={defaultValue}
-        className={`${ui.input} ${error ? styles.invalid : ""}`}
+        className={clsx(ui.input, error && styles.invalid)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(name, hint, error)}
         placeholder=" "
@@ -220,7 +221,7 @@ export function SelectField({
       <select
         id={fieldId(name)}
         name={name}
-        className={`${ui.select} ${error ? styles.invalid : ""}`}
+        className={clsx(ui.select, error && styles.invalid)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(name, hint, error)}
         {...controlled}
@@ -318,7 +319,7 @@ export function AreaPicker({
 
   return (
     <div className={ui.field}>
-      <div className={`${ui.field} ${styles.combo}`}>
+      <div className={clsx(ui.field, styles.combo)}>
         <label htmlFor={fieldId(name)} className={ui.label}>
           Area where you live
         </label>
@@ -336,7 +337,7 @@ export function AreaPicker({
           }
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(name, "hint", error)}
-          className={`${ui.input} ${error ? styles.invalid : ""}`}
+          className={clsx(ui.input, error && styles.invalid)}
           placeholder=" "
           value={query}
           onChange={(e) => {

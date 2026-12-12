@@ -2,6 +2,7 @@ import type { PreviewCheckView } from "@/lib/server/preview";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+import clsx from "clsx";
 
 /**
  * The section check in course preview (design.md §14, 2026-12-06): the
@@ -75,7 +76,7 @@ export function PreviewCheckCard({
               return (
                 <div
                   key={o.token}
-                  className={`${styles.optionResult} ${isCorrect ? styles.optionCorrect : isChosen ? styles.optionWrong : ""}`}
+                  className={clsx(styles.optionResult, isCorrect && styles.optionCorrect, !isCorrect && isChosen && styles.optionWrong)}
                 >
                   <span aria-hidden="true">
                     {isCorrect ? <Icon name="correct" /> : isChosen ? <Icon name="wrong" /> : null}

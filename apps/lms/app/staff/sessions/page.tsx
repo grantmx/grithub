@@ -12,6 +12,7 @@ import {
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { moduleName, moduleHeading } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Live sessions" };
 export const dynamic = "force-dynamic";
@@ -66,11 +67,11 @@ export default async function SessionsPage({
                 <td>{longDateTimeFmt.format(r.startsAt)}</td>
                 <td>
                   {r.cancelledAt ? (
-                    <span className={`${styles.status} ${styles.bad}`}>
+                    <span className={clsx(styles.status, styles.bad)}>
                       <Icon name="wrong" size={16} /> Cancelled
                     </span>
                   ) : r.recordingUrl ? (
-                    <span className={`${styles.status} ${styles.ok}`}>
+                    <span className={clsx(styles.status, styles.ok)}>
                       <Icon name="done" size={16} /> Recording added
                     </span>
                   ) : isPast ? (
@@ -88,7 +89,7 @@ export default async function SessionsPage({
                     ) : r.marked > 0 ? (
                       `${r.marked} marked`
                     ) : (
-                      <span className={`${styles.status} ${styles.warn}`}>
+                      <span className={clsx(styles.status, styles.warn)}>
                         <Icon name="warning" size={16} /> Attendance not marked
                       </span>
                     )}

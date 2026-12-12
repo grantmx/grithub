@@ -28,6 +28,7 @@ import hero from "public/assets/group-students-watching-online-webinar.png";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
 import { moduleName } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", {
   weekday: "short",
@@ -327,7 +328,7 @@ export default async function HomePage({
                       </p>
                       {a.outcome ? (
                         <p
-                          className={`${styles.status} ${a.outcome === "competent" ? styles.statusDone : ""}`}
+                          className={clsx(styles.status, a.outcome === "competent" && styles.statusDone)}
                         >
                           <Icon
                             name={

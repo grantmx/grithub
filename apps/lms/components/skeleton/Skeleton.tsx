@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import page from "../page.module.css";
 import ui from "../ui.module.css";
 import styles from "./skeleton.module.css";
+import clsx from "clsx";
 
 /**
  * Loading skeletons for `loading.tsx` files (design.md §14, 2026-12-04).
@@ -96,7 +97,7 @@ export function SkHero({
           </div>
         ) : null}
       </div>
-      <span className={`${styles.block} ${styles.art}`} />
+      <span className={clsx(styles.block, styles.art)} />
     </div>
   );
 }
@@ -185,7 +186,7 @@ export function SkRows({
           ) : lead === "tile" ? (
             <Sk width="4.8rem" height="4.8rem" />
           ) : null}
-          <div className={`${styles.stack} ${styles.grow}`}>
+          <div className={clsx(styles.stack, styles.grow)}>
             <Sk size="text" width={70 - (i % 3) * 10} />
             {meta ? <Sk size="small" width={40 - (i % 2) * 10} /> : null}
           </div>
@@ -278,7 +279,7 @@ export function SkTable({
   const grid = { gridTemplateColumns: `2fr repeat(${cols - 1}, 1fr)` };
   return (
     <div className={styles.table}>
-      <div className={`${styles.tableRow} ${styles.tableHead}`} style={grid}>
+      <div className={clsx(styles.tableRow, styles.tableHead)} style={grid}>
         {Array.from({ length: cols }, (_, c) => (
           <Sk key={c} size="small" width={c === 0 ? 50 : 60} />
         ))}

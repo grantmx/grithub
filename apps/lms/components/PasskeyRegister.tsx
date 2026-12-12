@@ -13,6 +13,7 @@ import {
 import ui from "./ui.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import clsx from "clsx";
 
 function guessLabel(): string {
   if (typeof navigator === "undefined") return "Passkey";
@@ -103,7 +104,7 @@ export function PasskeyRegister({
       </div>
       <SubmitButton
         type="button"
-        className={`${ui.button} ${ui.full}`}
+        className={clsx(ui.button, ui.full)}
         onClick={register}
         pending={busy}
       >

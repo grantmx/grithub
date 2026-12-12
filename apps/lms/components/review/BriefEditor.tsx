@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import ui from "@/components/ui.module.css";
 import { Markdown, validateMarkdown } from "@/lib/markdown";
 import styles from "./review.module.css";
+import clsx from "clsx";
 
 type Criterion = { id: string; code: string; label: string; guidance: string };
 type Variant = { id: string; label: string; instructions: string };
@@ -81,7 +82,7 @@ export function BriefEditor({
             <textarea
               id="instructions"
               name="instructions"
-              className={`${ui.input} ${styles.source}`}
+              className={clsx(ui.input, styles.source)}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               spellCheck
@@ -111,7 +112,7 @@ export function BriefEditor({
             </div>
           ))}
         </div>
-        <section className={`${styles.preview} ${styles.stickyPreview}`} aria-label="Preview">
+        <section className={clsx(styles.preview, styles.stickyPreview)} aria-label="Preview">
           <p className={styles.previewLabel}>Preview: as the learner sees it</p>
           <h2 style={{ marginTop: 0 }}>{title}</h2>
           <Markdown source={preview} />
@@ -171,7 +172,7 @@ export function BriefEditor({
         <textarea
           id="markingGuide"
           name="markingGuide"
-          className={`${ui.input} ${styles.source}`}
+          className={clsx(ui.input, styles.source)}
           style={{ minHeight: "16rem" }}
           value={guide}
           onChange={(e) => setGuide(e.target.value)}

@@ -13,6 +13,7 @@ import { CommsError } from "@/lib/server/comms";
 import { getConversation } from "@/lib/server/messages";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Conversation" };
 export const dynamic = "force-dynamic";
@@ -54,11 +55,11 @@ export default async function StaffConversationPage({
       </p>
       <StatusBanner done={sp.done} error={sp.error} messages={DONE} />
 
-      <ol className={`${styles.list} ${styles.thread}`} aria-label="Messages">
+      <ol className={clsx(styles.list, styles.thread)} aria-label="Messages">
         {c.messages.map((m) => (
           <li
             key={m.id}
-            className={`${styles.bubble} ${m.mine ? styles.bubbleMine : ""}`}
+            className={clsx(styles.bubble, m.mine && styles.bubbleMine)}
           >
             <div className={styles.itemHead}>
               <strong>{m.mine ? "You" : m.author}</strong>

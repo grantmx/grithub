@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import ui from "./ui.module.css";
+import clsx from "clsx";
 
 /** Narrow, centred page used by sign-in, links and setup (holding-page style). */
 export function AuthPage({
@@ -20,7 +21,7 @@ export function AuthPage({
           width={250}
           height={70}
         />
-        <h1 className={`${ui.h1} ${ui.display}`}>{title}</h1>
+        <h1 className={clsx(ui.h1, ui.display)}>{title}</h1>
         {children}
       </div>
     </main>

@@ -3,6 +3,7 @@ import type { CheckView } from "@/lib/server/sectionCheck";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
 const NOTICES: Record<string, string> = {
@@ -75,7 +76,7 @@ export function CheckCard({
               return (
                 <div
                   key={o.token}
-                  className={`${styles.optionResult} ${isCorrect ? styles.optionCorrect : isChosen ? styles.optionWrong : ""}`}
+                  className={clsx(styles.optionResult, isCorrect && styles.optionCorrect, !isCorrect && isChosen && styles.optionWrong)}
                 >
                   <span aria-hidden="true">
                     {isCorrect ? (

@@ -19,6 +19,7 @@ import { evidenceStore } from "@/lib/server/evidenceStore";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
 import { moduleName } from "@/lib/moduleLabel";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Practical marking" };
 export const dynamic = "force-dynamic";
@@ -157,7 +158,7 @@ export default async function PracticalMarkingPage({
           ) : null}
         </section>
 
-        <div className={`${styles.side} ${ui.stack}`}>
+        <div className={clsx(styles.side, ui.stack)}>
           <form action={judgementsAction} className={styles.panel}>
             <h2 className={styles.panelTitle}>Criteria</h2>
             <input type="hidden" name="submissionId" value={submissionId} />

@@ -9,6 +9,7 @@ import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { AssessmentError, getAttemptView } from "@/lib/server/assessments";
 import { requirePage } from "@/lib/server/page";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Assessment" };
 export const dynamic = "force-dynamic";
@@ -98,7 +99,7 @@ export default async function AttemptPage({
               <li key={n.position}>
                 <Link
                   href={`/learn/attempt/${attemptId}?q=${n.position}`}
-                  className={`${styles.navCell} ${n.answered ? styles.navAnswered : ""}`}
+                  className={clsx(styles.navCell, n.answered && styles.navAnswered)}
                   aria-current={n.position === q.position ? "step" : undefined}
                   aria-label={`Question ${n.position}${n.answered ? ", answered" : ", not answered"}${n.flagged ? ", flagged" : ""}`}
                 >

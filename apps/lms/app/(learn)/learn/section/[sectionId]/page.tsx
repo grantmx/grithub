@@ -19,6 +19,7 @@ import { requirePage } from "@/lib/server/page";
 import { getCheckView } from "@/lib/server/sectionCheck";
 import { notesForSection } from "@/lib/server/sectionNotes";
 import { SubmitButton } from "@/components/SubmitButton";
+import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Section" };
 
@@ -115,7 +116,7 @@ export default async function SectionPage({
           <div id="complete" className={styles.completeBar}>
             {page.completedAt ? (
               <p
-                className={`${styles.status} ${styles.statusDone}`}
+                className={clsx(styles.status, styles.statusDone)}
                 role={sp.completed ? "status" : undefined}
               >
                 <Icon name="done" /> Section complete
