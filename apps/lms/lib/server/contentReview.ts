@@ -398,6 +398,42 @@ export async function reviewOverview(
     .filter((m) => m.counts.total > 0 || m.flags.length > 0);
 }
 
+/**
+ * Open review notes on single items (lessons, questions, briefs) in these
+ * modules, counted per review page that shows the item. Module-wide notes
+ * come with the overview and aren't counted here.
+ */
+export async function openNotesByHref(ctx: Ctx, moduleIds: string[]): Promise<Map<string, number>> {
+  const notesAt = new Map<string, number>();
+  if (moduleIds.length === 0) return notesAt;
+  const open = eq(reviewFlags.status, "open");
+  const [sectionNotes, briefNotes, questionNotes] = await Promise.all([
+    ctx.db
+      .select({ moduleId: sections.moduleId, id: sections.id })
+      .from(reviewFlags)
+      .innerJoin(sections, and(eq(reviewFlags.targetType, "section"), eq(sections.id, reviewFlags.targetId)))
+      .where(and(open, inArray(sections.moduleId, moduleIds))),
+    ctx.db
+      .select({ moduleId: practicalBriefs.moduleId, id: practicalBriefs.id })
+      .from(reviewFlags)
+      .innerJoin(practicalBriefs, and(eq(reviewFlags.targetType, "practical_brief"), eq(practicalBriefs.id, reviewFlags.targetId)))
+      .where(and(open, inArray(practicalBriefs.moduleId, moduleIds))),
+    ctx.db
+      .select({ moduleId: questionBanks.moduleId, sectionId: checkSectionOf, componentRef: questionBanks.curriculumComponentRef })
+      .from(reviewFlags)
+      .innerJoin(questions, and(eq(reviewFlags.targetType, "question"), eq(questions.id, reviewFlags.targetId)))
+      .innerJoin(questionBanks, eq(questionBanks.id, questions.bankId))
+      .where(and(open, ne(questions.status, "retired"), inArray(questionBanks.moduleId, moduleIds))),
+  ]);
+  const note = (href: string) => notesAt.set(href, (notesAt.get(href) ?? 0) + 1);
+  for (const n of sectionNotes) note(`/staff/content-review/section/${n.id}`);
+  for (const n of briefNotes) note(`/staff/content-review/brief/${n.id}`);
+  for (const n of questionNotes) {
+    note(n.sectionId ? `/staff/content-review/section/${n.sectionId}` : `/staff/content-review/topic/${n.moduleId}/${encodeURIComponent(topicOf(n.componentRef))}`);
+  }
+  return notesAt;
+}
+
 /** One course's review state for Admin → Courses (design.md §14, 2026-12-13). */
 export type CourseReviewSummary = {
   /** Lesson texts, questions and briefs whose newest version isn't approved by a moderator yet. */
@@ -418,33 +454,7 @@ export async function courseReviewSummaries(ctx: Ctx, actor: AccessContext | nul
   const moduleIds = mods.map((m) => m.id);
   const out = new Map<string, CourseReviewSummary>();
   if (moduleIds.length === 0) return out;
-  const open = eq(reviewFlags.status, "open");
-  // Notes on single items (module-wide notes come with the overview). Each maps to the review page that shows its item.
-  const [sectionNotes, briefNotes, questionNotes] = await Promise.all([
-    ctx.db
-      .select({ moduleId: sections.moduleId, id: sections.id })
-      .from(reviewFlags)
-      .innerJoin(sections, and(eq(reviewFlags.targetType, "section"), eq(sections.id, reviewFlags.targetId)))
-      .where(and(open, inArray(sections.moduleId, moduleIds))),
-    ctx.db
-      .select({ moduleId: practicalBriefs.moduleId, id: practicalBriefs.id })
-      .from(reviewFlags)
-      .innerJoin(practicalBriefs, and(eq(reviewFlags.targetType, "practical_brief"), eq(practicalBriefs.id, reviewFlags.targetId)))
-      .where(and(open, inArray(practicalBriefs.moduleId, moduleIds))),
-    ctx.db
-      .select({ moduleId: questionBanks.moduleId, sectionId: checkSectionOf, componentRef: questionBanks.curriculumComponentRef })
-      .from(reviewFlags)
-      .innerJoin(questions, and(eq(reviewFlags.targetType, "question"), eq(questions.id, reviewFlags.targetId)))
-      .innerJoin(questionBanks, eq(questionBanks.id, questions.bankId))
-      .where(and(open, ne(questions.status, "retired"), inArray(questionBanks.moduleId, moduleIds))),
-  ]);
-  const notesAt = new Map<string, number>();
-  const note = (href: string) => notesAt.set(href, (notesAt.get(href) ?? 0) + 1);
-  for (const n of sectionNotes) note(`/staff/content-review/section/${n.id}`);
-  for (const n of briefNotes) note(`/staff/content-review/brief/${n.id}`);
-  for (const n of questionNotes) {
-    note(n.sectionId ? `/staff/content-review/section/${n.sectionId}` : `/staff/content-review/topic/${n.moduleId}/${encodeURIComponent(topicOf(n.componentRef))}`);
-  }
+  const notesAt = await openNotesByHref(ctx, moduleIds);
 
   // Modules arrive in Content review order; a course's first hit is where review starts.
   for (const m of mods) {
@@ -793,22 +803,40 @@ async function briefPage(ctx: Ctx, briefId: string): Promise<ReviewPage> {
 export type NextReview = { href: string; kind: GroupKind; title: string; module: { id: string; code: string; title: string } };
 
 /**
- * The next lesson, topic or brief with items waiting for this stage, in the
- * Content review order: later in the same module, then the following modules,
- * then round to earlier ones (skipped pages). Accredited modules only (short
+ * The next lesson, topic or brief with items waiting for this stage or open
+ * review notes, in the Content review order. The rest of the current course
+ * comes first (design.md §14, 2026-12-13); then other courses in list order,
+ * then pages skipped earlier in this course. Accredited modules only (short
  * courses are approved as a whole). Null when nothing else waits.
  */
-export function nextInQueue(mods: ModuleReview[], stage: ApprovalStage, currentHref: string): NextReview | null {
+export function nextInQueue(
+  mods: ModuleReview[],
+  stage: ApprovalStage,
+  currentHref: string,
+  /** Open notes per review page, from openNotesByHref. */
+  notesAt: ReadonlyMap<string, number> = new Map(),
+): NextReview | null {
   const list = mods.filter((m) => m.course.kind === "accredited").flatMap((m) => m.groups.map((g) => ({ g, m })));
   const at = list.findIndex((x) => x.g.href === currentHref);
-  const ordered = at < 0 ? list : [...list.slice(at + 1), ...list.slice(0, at)];
-  const waiting = (c: Counts) => (stage === "assessor" ? c.waitingAssessor : c.waitingModerator);
-  const hit = ordered.find((x) => waiting(x.g.counts) > 0);
+  const later = at < 0 ? list : list.slice(at + 1);
+  const ordered = at < 0 ? list : [...later, ...list.slice(0, at)];
+  const waiting = (g: ReviewGroup) => (stage === "assessor" ? g.counts.waitingAssessor : g.counts.waitingModerator) > 0 || (notesAt.get(g.href) ?? 0) > 0;
+  const course = at < 0 ? null : list[at]!.m.course.id;
+  // Later in this course, then other courses, then pages skipped earlier in this course.
+  const hit =
+    (course ? later.find((x) => x.m.course.id === course && waiting(x.g)) : undefined) ??
+    ordered.find((x) => x.m.course.id !== course && waiting(x.g)) ??
+    ordered.find((x) => waiting(x.g));
   return hit ? { href: hit.g.href, kind: hit.g.kind, title: hit.g.title, module: { id: hit.m.id, code: hit.m.code, title: hit.m.title } } : null;
 }
 
 export async function nextToReview(ctx: Ctx, actor: AccessContext | null, stage: ApprovalStage, currentHref: string): Promise<NextReview | null> {
-  return nextInQueue(await reviewOverview(ctx, actor), stage, currentHref);
+  const mods = await reviewOverview(ctx, actor);
+  const notesAt = await openNotesByHref(
+    ctx,
+    mods.filter((m) => m.course.kind === "accredited").map((m) => m.id),
+  );
+  return nextInQueue(mods, stage, currentHref, notesAt);
 }
 
 /**

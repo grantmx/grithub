@@ -146,9 +146,9 @@ describe("Admin → Courses review column (design.md §14, 2026-12-13)", () => {
     const waiting = mods.filter((m) => m.course.id === courseId).reduce((n, m) => n + m.counts.total - m.counts.approved, 0);
     expect(summary.pending).toBe(waiting);
     expect(summary.pending).toBeGreaterThan(0);
-    const [{ n: openNotes }] = await t.sql<{ n: number }[]>`
+    const [notesRow] = await t.sql<{ n: number }[]>`
       SELECT count(*)::int AS n FROM review_flags WHERE status = 'open'`;
-    expect(summary.notes).toBe(openNotes);
+    expect(summary.notes).toBe(notesRow!.n);
     expect(summary.href).toBe(`/staff/content-review/section/${s1}`);
   });
 
@@ -187,6 +187,24 @@ describe("content review: next page after Approve all (design.md §14, 2026-12-0
     expect(nextInQueue(mods, "moderator", "b1")).toMatchObject({ href: "a3" });
     expect(nextInQueue([mod("a", "accredited", [["a1", 1]])], "assessor", "a1")).toBeNull();
     expect(nextInQueue(mods, "assessor", "/elsewhere")).toMatchObject({ href: "a1" });
+  });
+
+  it("pages with open notes count too, and the rest of the current course comes first (design.md §14, 2026-12-13)", () => {
+    // Courses interleave in module order: x (course X), y (course Y), x2 (course X again).
+    const inCourse = (m: ModuleReview, courseId: string): ModuleReview => ({ ...m, course: { ...m.course, id: courseId } });
+    const list = [
+      inCourse(mod("x", "accredited", [["x1", 0], ["x2", 0]]), "X"),
+      inCourse(mod("y", "accredited", [["y1", 2]]), "Y"),
+      inCourse(mod("x2", "accredited", [["x3", 0], ["x4", 0]]), "X"),
+    ];
+    // Nothing waits in course X, only notes: Skip follows the notes, past course Y's waiting lesson.
+    const notes = new Map([["x2", 1], ["x4", 3]]);
+    expect(nextInQueue(list, "assessor", "x1", notes)).toMatchObject({ href: "x2" });
+    expect(nextInQueue(list, "assessor", "x2", notes)).toMatchObject({ href: "x4", module: { id: "x2" } });
+    // Course X done: on to the next page with work, in list order.
+    expect(nextInQueue(list, "assessor", "x4", notes)).toMatchObject({ href: "y1" });
+    // Without notes, pages with nothing waiting are passed over as before.
+    expect(nextInQueue(list, "assessor", "x1")).toMatchObject({ href: "y1" });
   });
 
   it("from the imported package: lesson one leads to lesson two", async () => {
