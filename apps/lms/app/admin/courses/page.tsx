@@ -6,6 +6,10 @@ import {
   listCoursesForAdmin,
   listTopics,
 } from "@/lib/server/catalogue";
+import {
+  type CourseReviewSummary,
+  courseReviewSummaries,
+} from "@/lib/server/contentReview";
 import { requirePage } from "@/lib/server/page";
 import { Icon } from "@/components/Icon";
 import { IconTip } from "@/components/IconTip";
@@ -24,14 +28,17 @@ export const metadata: Metadata = { title: "Courses" };
  * topic, in the order learners see them on Learn (a course with several
  * topics is in each of their tables), and "Other courses" (no topic) last. Open a course to edit and publish it; each course's topic,
  * description and course page are edited on /admin/courses/:id/edit.
+ * The Review column (2026-12-13) says what still needs review and links to
+ * the first lesson, topic or brief that needs it.
  */
 export default async function CoursesPage() {
   const { ctx, actor } = await requirePage("/admin/courses");
   // Interested learners are personal data: SDP admins only (not super admins).
   const seesLearners = actor.roles.has("sdp_admin");
-  const [topics, courses] = await Promise.all([
+  const [topics, courses, reviews] = await Promise.all([
     listTopics(ctx),
     listCoursesForAdmin(ctx),
+    courseReviewSummaries(ctx, actor),
   ]);
 
   const known = new Set(topics.map((t) => t.id));
@@ -90,6 +97,7 @@ export default async function CoursesPage() {
           </h2>
           <CourseTable
             courses={g.courses}
+            reviews={reviews}
             seesLearners={seesLearners}
             caption={g.name}
           />
@@ -99,12 +107,39 @@ export default async function CoursesPage() {
   );
 }
 
+/**
+ * What still needs review (design.md §14, 2026-12-13): items not approved
+ * first, else open notes; an Approved chip when nothing is left; a dash for a
+ * course with no reviewable content.
+ */
+function ReviewCell({ title, review }: { title: string; review: CourseReviewSummary | undefined }) {
+  if (!review) return <span className={ui.muted}>—</span>;
+  if (review.href && (review.pending > 0 || review.notes > 0)) {
+    const label =
+      review.pending > 0
+        ? `${review.pending} to review`
+        : `${review.notes} ${review.notes === 1 ? "note" : "notes"}`;
+    return (
+      <Link href={review.href} aria-label={`${label}: ${title}`}>
+        {label}
+      </Link>
+    );
+  }
+  return (
+    <span className={ui.chip}>
+      <Icon name="correct" size={16} /> Approved
+    </span>
+  );
+}
+
 function CourseTable({
   courses,
+  reviews,
   seesLearners,
   caption,
 }: {
   courses: AdminCourseRow[];
+  reviews: Map<string, CourseReviewSummary>;
   seesLearners: boolean;
   caption: string;
 }) {
@@ -119,6 +154,7 @@ function CourseTable({
           <col className={styles.colNqf} />
           <col className={styles.colCredits} />
           <col className={styles.colStatus} />
+          <col className={styles.colReview} />
           <col className={styles.colInterested} />
           <col className={styles.colActions} />
         </colgroup>
@@ -131,6 +167,7 @@ function CourseTable({
               Credits
             </th>
             <th scope="col">Status</th>
+            <th scope="col">Review</th>
             <th scope="col" className={styles.num}>
               Interested
             </th>
@@ -150,6 +187,9 @@ function CourseTable({
               <td className={styles.num}>{c.credits}</td>
               <td>
                 {c.archived ? COURSE_STATUS.archived : COURSE_STATUS[c.status]}
+              </td>
+              <td>
+                <ReviewCell title={c.title} review={reviews.get(c.id)} />
               </td>
               <td className={styles.num}>
                 {seesLearners ? (

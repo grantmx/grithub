@@ -10,6 +10,7 @@ import { approveAll, approveBothStages, recordReview, resolveReviewFlag } from "
 import { importPackage } from "@/lib/server/contentImport";
 import {
   approvableAll,
+  courseReviewSummaries,
   getTextForEdit,
   moduleFullyApproved,
   nextInQueue,
@@ -133,6 +134,27 @@ describe("content review: reading", () => {
     expect(page.items.map((i) => i.content.kind === "question" && i.content.ref)).toEqual(["KM-01-B001", "KM-01-B002"]);
     await expect(reviewTopic(makeCtx(t.db), assessor, km, "KM-01-KT99")).rejects.toBeInstanceOf(ReviewError);
     await expect(reviewSection(makeCtx(t.db), assessor, "not-a-uuid")).rejects.toBeInstanceOf(ReviewError);
+  });
+});
+
+describe("Admin → Courses review column (design.md §14, 2026-12-13)", () => {
+  it("counts what isn't approved and the open notes, and links to the first page needing review", async () => {
+    const ctx = makeCtx(t.db);
+    const mods = await reviewOverview(ctx, admin);
+    const courseId = mods.find((m) => m.id === km)!.course.id;
+    const summary = (await courseReviewSummaries(ctx, admin)).get(courseId)!;
+    const waiting = mods.filter((m) => m.course.id === courseId).reduce((n, m) => n + m.counts.total - m.counts.approved, 0);
+    expect(summary.pending).toBe(waiting);
+    expect(summary.pending).toBeGreaterThan(0);
+    const [{ n: openNotes }] = await t.sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM review_flags WHERE status = 'open'`;
+    expect(summary.notes).toBe(openNotes);
+    expect(summary.href).toBe(`/staff/content-review/section/${s1}`);
+  });
+
+  it("is for the people who can open Content review", async () => {
+    await expect(courseReviewSummaries(makeCtx(t.db), facilitator)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(courseReviewSummaries(makeCtx(t.db), superAdmin)).resolves.toBeInstanceOf(Map);
   });
 });
 

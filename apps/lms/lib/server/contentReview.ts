@@ -398,6 +398,70 @@ export async function reviewOverview(
     .filter((m) => m.counts.total > 0 || m.flags.length > 0);
 }
 
+/** One course's review state for Admin → Courses (design.md §14, 2026-12-13). */
+export type CourseReviewSummary = {
+  /** Lesson texts, questions and briefs whose newest version isn't approved by a moderator yet. */
+  pending: number;
+  /** Open review notes on the course's modules, lessons, questions and briefs. */
+  notes: number;
+  /** The first lesson, topic or brief (in Content review order) with something pending or a note; null when nothing needs review. */
+  href: string | null;
+};
+
+/**
+ * Per course with reviewable content: what still needs review and where to
+ * start. A course needs review while anything isn't approved or any note is
+ * open (design.md §14, 2026-12-13).
+ */
+export async function courseReviewSummaries(ctx: Ctx, actor: AccessContext | null): Promise<Map<string, CourseReviewSummary>> {
+  const mods = await reviewOverview(ctx, actor);
+  const moduleIds = mods.map((m) => m.id);
+  const out = new Map<string, CourseReviewSummary>();
+  if (moduleIds.length === 0) return out;
+  const open = eq(reviewFlags.status, "open");
+  // Notes on single items (module-wide notes come with the overview). Each maps to the review page that shows its item.
+  const [sectionNotes, briefNotes, questionNotes] = await Promise.all([
+    ctx.db
+      .select({ moduleId: sections.moduleId, id: sections.id })
+      .from(reviewFlags)
+      .innerJoin(sections, and(eq(reviewFlags.targetType, "section"), eq(sections.id, reviewFlags.targetId)))
+      .where(and(open, inArray(sections.moduleId, moduleIds))),
+    ctx.db
+      .select({ moduleId: practicalBriefs.moduleId, id: practicalBriefs.id })
+      .from(reviewFlags)
+      .innerJoin(practicalBriefs, and(eq(reviewFlags.targetType, "practical_brief"), eq(practicalBriefs.id, reviewFlags.targetId)))
+      .where(and(open, inArray(practicalBriefs.moduleId, moduleIds))),
+    ctx.db
+      .select({ moduleId: questionBanks.moduleId, sectionId: checkSectionOf, componentRef: questionBanks.curriculumComponentRef })
+      .from(reviewFlags)
+      .innerJoin(questions, and(eq(reviewFlags.targetType, "question"), eq(questions.id, reviewFlags.targetId)))
+      .innerJoin(questionBanks, eq(questionBanks.id, questions.bankId))
+      .where(and(open, ne(questions.status, "retired"), inArray(questionBanks.moduleId, moduleIds))),
+  ]);
+  const notesAt = new Map<string, number>();
+  const note = (href: string) => notesAt.set(href, (notesAt.get(href) ?? 0) + 1);
+  for (const n of sectionNotes) note(`/staff/content-review/section/${n.id}`);
+  for (const n of briefNotes) note(`/staff/content-review/brief/${n.id}`);
+  for (const n of questionNotes) {
+    note(n.sectionId ? `/staff/content-review/section/${n.sectionId}` : `/staff/content-review/topic/${n.moduleId}/${encodeURIComponent(topicOf(n.componentRef))}`);
+  }
+
+  // Modules arrive in Content review order; a course's first hit is where review starts.
+  for (const m of mods) {
+    const c = out.get(m.course.id) ?? { pending: 0, notes: 0, href: null };
+    const moduleNotes = m.flags.filter((f) => f.status === "open").length;
+    c.pending += m.counts.total - m.counts.approved;
+    c.notes += moduleNotes + m.groups.reduce((n, g) => n + (notesAt.get(g.href) ?? 0), 0);
+    if (!c.href) {
+      const g = m.groups.find((x) => x.counts.approved < x.counts.total || notesAt.has(x.href));
+      // Module-wide notes are ticked off on the Content review list, under the module's heading.
+      c.href = g?.href ?? (moduleNotes > 0 ? `/staff/content-review#m-${m.id}` : null);
+    }
+    out.set(m.course.id, c);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // One review page: a lesson, a curriculum topic, or a practical brief
 // ---------------------------------------------------------------------------
