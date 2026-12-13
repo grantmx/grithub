@@ -73,12 +73,13 @@ export async function createBrief(
   if (!title || !component || !instructions) throw new PracticalError("invalid", "Title, curriculum component and instructions are required.");
   const maxAttempts = input.maxAttempts ?? 2;
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 10) throw new PracticalError("invalid", "Attempts must be 1 to 10.");
-  const [mod] = await ctx.db.select({ type: modules.type }).from(modules).where(eq(modules.id, input.moduleId));
+  const [mod] = await ctx.db.select({ type: modules.type, qualificationId: modules.qualificationId }).from(modules).where(eq(modules.id, input.moduleId));
   if (mod?.type !== "practical") throw new PracticalError("invalid", "Choose a practical module.");
   const [b] = await ctx.db
     .insert(practicalBriefs)
     .values({
       moduleId: input.moduleId,
+      qualificationId: mod.qualificationId,
       title,
       curriculumComponentRef: component,
       instructions,

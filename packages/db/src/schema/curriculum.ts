@@ -324,6 +324,8 @@ export const practicalBriefs = pgTable(
     moduleId: uuid()
       .notNull()
       .references(() => modules.id),
+    // The course the brief belongs to: package ids repeat between courses.
+    qualificationId: uuid().references(() => qualifications.id),
     curriculumComponentRef: text().notNull(),
     // Package id, e.g. "PM-02-PS07-BRIEF".
     externalRef: text(),
@@ -348,9 +350,13 @@ export const practicalBriefs = pgTable(
   },
   (t) => [
     index("practical_briefs_module_idx").on(t.moduleId),
-    uniqueIndex("practical_briefs_tenant_external_ref_uq")
-      .on(tenantKey(t.tenantId), t.externalRef)
+    uniqueIndex("practical_briefs_tenant_qualification_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.qualificationId, t.externalRef)
       .where(sql`${t.externalRef} IS NOT NULL`),
+    check(
+      "practical_briefs_external_ref_has_qualification",
+      sql`${t.externalRef} IS NULL OR ${t.qualificationId} IS NOT NULL`,
+    ),
     check(
       "practical_briefs_max_attempts",
       sql`${t.maxAttempts} BETWEEN 1 AND 10`,

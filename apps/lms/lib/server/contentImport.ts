@@ -53,7 +53,9 @@ import type { ServerCtx } from "./context";
  * Write a validated content package into the LMS (docs/lms/content-import.md).
  *
  * - Idempotent: everything is matched by the package's stable ids (external_ref)
- *   within the current tenant, so re-running updates and never duplicates.
+ *   within the current tenant and course, so re-running updates and never
+ *   duplicates. Package ids repeat between courses (every QCTO programme has a
+ *   KM-01-S01-Q01): never match a question, brief or anything else across courses.
  * - Never bypasses approval (ADR-019): sections and questions import as draft.
  *   Approved content is never edited: a changed question becomes a new version,
  *   changed section text a new content item version, both waiting for approval.
@@ -67,6 +69,14 @@ type Ctx = Pick<ServerCtx, "db" | "ipHash" | "now">;
 // SDP admins and super admins only (design.md §14, 2026-12-08: staff review
 // courses but don't import them); publishing stays with the admin.
 const IMPORTER: Requirement = { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+
+/**
+ * A review flag's identity, so a re-import doesn't repeat it. Package ids (KM-01-S01,
+ * M01-L01) repeat between courses, so the course's package id is part of it.
+ */
+export function flagFingerprint(tenant: string, targetType: string, courseRef: string, targetRef: string, source: string, note: string): string {
+  return sha256([tenant, targetType, `${courseRef}/${targetRef}`, source, note].join("|"));
+}
 
 /** Thrown inside the transaction to roll a dry run back. Never escapes importPackage. */
 class DryRunRollback extends Error {
@@ -670,7 +680,7 @@ export async function importPackage(
       (await tx
         .select()
         .from(questions)
-        .where(and(tenantIs(questions.tenantId, tenant), inList(questions.externalRef, pkg.questions.map((x) => x.ref))))).map((r) => [r.externalRef!, r]),
+        .where(and(tenantIs(questions.tenantId, tenant), eq(questions.qualificationId, qid), inList(questions.externalRef, pkg.questions.map((x) => x.ref))))).map((r) => [r.externalRef!, r]),
     );
     const versionRows = await tx
       .select()
@@ -713,7 +723,7 @@ export async function importPackage(
       if (!ex) {
         questionId = randomUUID();
         const versionId = randomUUID();
-        newQuestions.push({ id: questionId, ...meta, externalRef: x.ref, status: "draft", tenantId: tenant });
+        newQuestions.push({ id: questionId, ...meta, qualificationId: qid, externalRef: x.ref, status: "draft", tenantId: tenant });
         newVersions.push({ id: versionId, questionId, versionNo: 1, maxMarks: 1, ...versionContent(x) });
         newOptions.push(...optionRows(versionId, x));
         currentVersion.push([questionId, versionId]);
@@ -851,7 +861,7 @@ export async function importPackage(
       (await tx
         .select()
         .from(practicalBriefs)
-        .where(and(tenantIs(practicalBriefs.tenantId, tenant), inList(practicalBriefs.externalRef, pkg.briefs.map((b) => b.ref))))).map((b) => [b.externalRef!, b]),
+        .where(and(tenantIs(practicalBriefs.tenantId, tenant), eq(practicalBriefs.qualificationId, qid), inList(practicalBriefs.externalRef, pkg.briefs.map((b) => b.ref))))).map((b) => [b.externalRef!, b]),
     );
     const oldBriefIds = [...existingBriefs.values()].map((b) => b.id);
     const criteriaByBrief = new Map<string, (typeof briefCriteria.$inferSelect)[]>();
@@ -880,7 +890,7 @@ export async function importPackage(
       const ex = existingBriefs.get(b.ref);
       let bid: string;
       if (!ex) {
-        const [row] = await tx.insert(practicalBriefs).values({ ...fields, externalRef: b.ref, tenantId: tenant, status: "draft", importHash }).returning({ id: practicalBriefs.id });
+        const [row] = await tx.insert(practicalBriefs).values({ ...fields, qualificationId: qid, externalRef: b.ref, tenantId: tenant, status: "draft", importHash }).returning({ id: practicalBriefs.id });
         bid = row!.id;
         await tx.insert(briefCriteria).values(wantCriteria.map((c) => ({ ...c, briefId: bid, tenantId: tenant })));
         await tx.insert(briefVariants).values(wantVariants.map((v) => ({ ...v, briefId: bid, status: "active" as const })));
@@ -939,9 +949,7 @@ export async function importPackage(
         note("warning", "flag_target", f.sourceRef, `No ${f.targetType} ${f.targetRef} to attach the review flag to.`);
         continue;
       }
-      // Short-course lesson ids (M01-L01) repeat between courses, so their notes carry the course id too.
-      const ref = pkg.kind === "short_course" ? `${q.externalRef}/${f.targetRef}` : f.targetRef;
-      const fingerprint = sha256([tenant, f.targetType, ref, f.source, f.note].join("|"));
+      const fingerprint = flagFingerprint(tenant, f.targetType, q.externalRef, f.targetRef, f.source, f.note);
       flagRows.push({ tenantId: tenant, targetType: f.targetType, targetId, source: f.source, sourceRef: f.sourceRef, note: f.note, fingerprint });
     }
     for (let i = 0; i < flagRows.length; i += CHUNK) {

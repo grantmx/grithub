@@ -21,7 +21,7 @@ import {
   publishStatus,
   questionType,
 } from "./enums";
-import { modules, sections } from "./curriculum";
+import { modules, qualifications, sections } from "./curriculum";
 
 export const questionBanks = pgTable(
   "question_banks",
@@ -58,6 +58,9 @@ export const questions = pgTable(
     // becomes current only when a moderator approves it (ADR-019).
     currentVersionId: uuid().references((): AnyPgColumn => questionVersions.id),
     status: lifecycleStatus().notNull().default("draft"),
+    // The course the question belongs to. Package ids repeat between courses
+    // (every QCTO programme has a KM-01-S01-Q01), so they are unique per course.
+    qualificationId: uuid().references(() => qualifications.id),
     // Package id, e.g. "KM-02-S01-Q01" or "KM-02-B001".
     externalRef: text(),
     curriculumComponentRef: text(),
@@ -67,9 +70,13 @@ export const questions = pgTable(
   },
   (t) => [
     index("questions_bank_idx").on(t.bankId),
-    uniqueIndex("questions_tenant_external_ref_uq")
-      .on(tenantKey(t.tenantId), t.externalRef)
+    uniqueIndex("questions_tenant_qualification_external_ref_uq")
+      .on(tenantKey(t.tenantId), t.qualificationId, t.externalRef)
       .where(sql`${t.externalRef} IS NOT NULL`),
+    check(
+      "questions_external_ref_has_qualification",
+      sql`${t.externalRef} IS NULL OR ${t.qualificationId} IS NOT NULL`,
+    ),
   ],
 );
 

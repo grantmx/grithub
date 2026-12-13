@@ -478,3 +478,81 @@ describe("content import", () => {
     });
   });
 });
+
+// Package ids repeat between programmes (every QCTO programme has a KM-01-S01-Q01).
+// 2026-12-12: importing a second programme matched the first one's questions and
+// briefs by id, moved them and gave them the second programme's text.
+describe("a second programme that reuses the same package ids", () => {
+  const secondProgramme = () => {
+    const f = syntheticPackage();
+    f.set(
+      "qualification.yaml",
+      f.get("qualification.yaml")!.replace('"SP-000001"', '"SP-000002"').replace('"000000-000-00-00"', '"000000-000-00-01"').replace('"Fake Programme"', '"Second Fake Programme"'),
+    );
+    const other = (rows: Record<string, string>[]) => rows.map((r) => ({ ...r, stem: `Second programme: ${r.stem}` }));
+    f.set("question-bank/section-checks.csv", questionCsv(other(checkRows())));
+    f.set("question-bank/assessment-bank.csv", questionCsv(other(bankRows())));
+    f.set("practical/briefs/pm-01-ps01.md", f.get("practical/briefs/pm-01-ps01.md")!.replace("Practical brief: Fake task", "Practical brief: Second fake task"));
+    return f;
+  };
+  const snapshot = (qualificationId: string) => t.sql`
+    SELECT q.id, q.external_ref, q.bank_id, q.section_id, q.current_version_id, q.status, q.qualification_id,
+      (SELECT count(*)::int FROM question_versions v WHERE v.question_id = q.id) AS versions
+    FROM questions q WHERE q.qualification_id = ${qualificationId} ORDER BY q.external_ref`;
+  const briefSnapshot = (qualificationId: string) => t.sql`
+    SELECT id, external_ref, module_id, title, status FROM practical_briefs WHERE qualification_id = ${qualificationId} ORDER BY external_ref`;
+
+  it("imports as its own questions and briefs and leaves the first programme exactly as it was", async () => {
+    const admin = await staff("sdp_admin");
+    const [first] = await t.sql<{ id: string }[]>`SELECT id FROM qualifications WHERE external_ref = 'SP-000001'`;
+    const before = await snapshot(first!.id);
+    const briefsBefore = await briefSnapshot(first!.id);
+    const flagsBefore = await t.sql`SELECT id, target_id FROM review_flags ORDER BY id`;
+    expect(before.length).toBe(8);
+    // The first programme has approved questions (from the tests above): the old bug gave them new versions.
+    expect(before.some((q) => q.status === "active")).toBe(true);
+
+    const r = await runImport(secondProgramme(), admin);
+    expect(r.counts.qualification.created).toBe(1);
+    expect(r.counts.questions).toMatchObject({ created: 8, updated: 0, unchanged: 0, newVersions: 0 });
+    expect(r.counts.briefs).toMatchObject({ created: 1, updated: 0, unchanged: 0 });
+    expect(r.counts.flagsCreated).toBe(3);
+    expect(r.counts.flagsExisting).toBe(0);
+
+    expect(await snapshot(first!.id)).toEqual(before);
+    expect(await briefSnapshot(first!.id)).toEqual(briefsBefore);
+    // The first programme's review flags are untouched; the new ones point at the second programme.
+    const flagsAfter = await t.sql<{ id: string; target_id: string }[]>`SELECT id, target_id FROM review_flags ORDER BY id`;
+    expect(flagsAfter.filter((f) => flagsBefore.some((b) => b.id === f.id))).toEqual(flagsBefore);
+
+    const second = r.qualificationId;
+    const mine = await snapshot(second);
+    expect(mine.map((q) => q.external_ref)).toEqual(before.map((q) => q.external_ref));
+    expect(mine.every((q) => q.versions === 1 && q.status === "draft" && !before.some((b) => b.id === q.id))).toBe(true);
+    const stems = await t.sql<{ stem: string }[]>`
+      SELECT v.stem FROM questions q JOIN question_versions v ON v.id = q.current_version_id WHERE q.qualification_id = ${second}`;
+    expect(stems.every((s) => s.stem.startsWith("Second programme: "))).toBe(true);
+    const [brief] = await briefSnapshot(second);
+    expect(brief).toMatchObject({ external_ref: "PM-01-PS01-BRIEF", title: "Second fake task" });
+    // Every question and brief sits in its own programme's modules.
+    const [stray] = await t.sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM questions q JOIN question_banks b ON b.id = q.bank_id JOIN modules m ON m.id = b.module_id
+      WHERE m.qualification_id <> q.qualification_id`;
+    expect(stray!.n).toBe(0);
+  });
+
+  it("re-importing either programme changes and duplicates nothing", async () => {
+    const admin = await staff("sdp_admin");
+    const again = await runImport(secondProgramme(), admin);
+    expect(again.counts.questions).toMatchObject({ created: 0, updated: 0, newVersions: 0 });
+    expect(again.counts.briefs).toMatchObject({ created: 0, updated: 0 });
+    expect(again.counts.flagsCreated).toBe(0);
+  });
+
+  it("the database refuses an imported question or brief without a course", async () => {
+    const [q] = await t.sql<{ id: string }[]>`SELECT id FROM questions WHERE external_ref IS NOT NULL LIMIT 1`;
+    await expect(t.sql`UPDATE questions SET qualification_id = NULL WHERE id = ${q!.id}`).rejects.toThrow(/questions_external_ref_has_qualification/);
+    const [b] = await t.sql<{ id: string }[]>`SELECT id FROM practical_briefs WHERE external_ref IS NOT NULL LIMIT 1`;
+    await expect(t.sql`UPDATE practical_briefs SET qualification_id = NULL WHERE id = ${b!.id}`).rejects.toThrow(/practical_briefs_external_ref_has_qualification/);
+  });
+});
