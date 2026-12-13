@@ -1,0 +1,124 @@
+/* Buying for others: the Who page, the people on an order, places waiting (design.md §14, 2026-12-13). Tokens only. */
+
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* One person on the Who page: name and email side by side on wider screens. */
+.person {
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.person legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+  .person {
+    grid-template-columns: 1fr 1fr;
+  }
+  .person > :is(.rowNote, .rowError) {
+    grid-column: 1 / -1;
+  }
+}
+
+.rowNote,
+.rowError {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.rowNote {
+  color: var(--color-text-muted);
+}
+
+.rowError {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.placesForm {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-card-border);
+  font-size: var(--text-lg);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* The buyer's order page: one block per person. */
+.personHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.personName {
+  margin: 0;
+  font-weight: 600;
+}
+
+.places {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.places li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.personActions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+/* "Thandi Mokoena bought you a place on …" on Home and Learn. */
+.waiting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.waiting p {
+  margin: 0;
+}

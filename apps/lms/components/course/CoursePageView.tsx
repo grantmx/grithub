@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { enrolAction } from "@/app/(learn)/enrol-actions";
-import { buyCourseAction } from "@/app/(learn)/order-actions";
 import { Alert } from "@/components/Alert";
 import { bundlePath, courseCount } from "@/lib/bundleOffer";
+import { checkoutPath } from "@/lib/checkout";
 import { assessmentText, courseFacts } from "@/lib/courseFacts";
 import { courseCoverPath, courseOffer, coursePath, formatPrice, isFree } from "@/lib/courseOffer";
 import { Markdown } from "@/lib/markdown";
@@ -215,19 +215,31 @@ function QuestionsValue({ value }: { value: string }) {
 /** The panel's primary action by course and viewer (design.md §14, 2026-12-06 and 2026-12-13). */
 function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null }) {
   const back = encodeURIComponent(coursePath(c.id));
+  // Phase 3: someone who has the course can still buy places for others.
+  const forOthers = c.buyable ? (
+    <Link href={checkoutPath("course", c.id)} className={learn.actionLink}>
+      Buy for others
+    </Link>
+  ) : null;
   if (c.viewer.enrolled) {
     return (
-      <Link href={`/learn/${c.id}`} className={clsx(learn.button, styles.wide)}>
-        Go to course
-      </Link>
+      <div className={styles.action}>
+        <Link href={`/learn/${c.id}`} className={clsx(learn.button, styles.wide)}>
+          Go to course
+        </Link>
+        {forOthers}
+      </div>
     );
   }
   if (c.viewer.paidSeat) {
     return (
-      <p className={clsx(learn.status, learn.statusDone)} role="status">
-        <Icon name="done" />
-        Paid — we&apos;ll be in touch to complete your registration.
-      </p>
+      <div className={styles.action}>
+        <p className={clsx(learn.status, learn.statusDone)} role="status">
+          <Icon name="done" />
+          Paid — we&apos;ll be in touch to complete your registration.
+        </p>
+        {forOthers}
+      </div>
     );
   }
   const offer = courseOffer(c);
@@ -264,12 +276,9 @@ function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null
       <div className={styles.action}>
         {error}
         {c.viewer.signedIn ? (
-          <form action={buyCourseAction}>
-            <input type="hidden" name="qualificationId" value={c.id} />
-            <SubmitButton type="submit" className={clsx(learn.button, styles.wide)}>
-              {buyLabel}
-            </SubmitButton>
-          </form>
+          <Link href={checkoutPath("course", c.id)} className={clsx(learn.button, styles.wide)}>
+            {buyLabel}
+          </Link>
         ) : (
           <Link href={`/signin?next=${back}`} className={clsx(learn.button, styles.wide)}>
             Sign in to buy
@@ -277,7 +286,7 @@ function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null
         )}
         <p className={styles.actionNote}>
           {c.viewer.signedIn ? (
-            "Secure payment on PayFast · start right away"
+            "For you or others · secure payment on PayFast"
           ) : (
             <>
               New here? <Link href={`/signup?next=${back}`}>Sign up</Link>
@@ -299,13 +308,12 @@ function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null
       <p className={styles.actionNote}>We&apos;ll be in touch when the next intake opens.</p>
       {c.buyable ? (
         c.viewer.signedIn ? (
-          <form action={buyCourseAction}>
-            <input type="hidden" name="qualificationId" value={c.id} />
-            <SubmitButton type="submit" className={learn.actionLink}>
+          <div>
+            <Link href={checkoutPath("course", c.id)} className={learn.actionLink}>
               {buyLabel}
-            </SubmitButton>
-            <p className={styles.actionNote}>Pay now for a seat; we&apos;ll complete your registration with you.</p>
-          </form>
+            </Link>
+            <p className={styles.actionNote}>Pay now for a seat, for you or others; we&apos;ll complete registration with each person.</p>
+          </div>
         ) : (
           <Link href={`/signin?next=${back}`} className={learn.actionLink}>
             Sign in to buy

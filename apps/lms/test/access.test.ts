@@ -755,6 +755,9 @@ const ORDER_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   ["/admin/courses/bundles/new", [F, F, F, F, A, F]],
   ["/admin/courses/bundles/b1/edit", [F, F, F, F, A, F]],
   ["/api/admin/bundle", [F, F, F, F, A, F]],
+  ["/checkout/course/c1", [A, A, A, A, A, A]],
+  ["/checkout/bundle/b1", [A, A, A, A, A, A]],
+  ["/claimed/r1", [A, A, A, A, A, A]],
 ];
 
 describe("order routes per role", () => {
@@ -775,6 +778,19 @@ describe("order routes per role", () => {
       expect(decide(requirementFor(p), ctx([], { setupComplete: false })).result).toBe("allow");
     }
     expect(decide(requirementFor("/orders/o1/other"), ctx([], { setupComplete: false })).result).toBe("setup");
+  });
+
+  it("buying for others: the Who page needs a finished account; /claimed is open during setup", () => {
+    const midSetup = ctx([], { setupComplete: false });
+    expect(decide(requirementFor("/checkout/course/c1"), midSetup).result).toBe("setup");
+    expect(decide(requirementFor("/claimed/r1"), midSetup).result).toBe("allow");
+  });
+
+  it("claim links are public (the token is the secret; claiming checks the account's email)", () => {
+    const token = "Abc_def-1234567890XYZabcdefghijklmnopqrstuv";
+    expect(decide(requirementFor(`/claim/${token}`), null).result).toBe("allow");
+    expect(decide(requirementFor("/claim/short"), null).result).toBe("signin");
+    expect(decide(requirementFor(`/claim/${token}/x`), null).result).toBe("signin");
   });
 
   it("bundle pages and covers are public (the page and the cover hide drafts themselves)", () => {

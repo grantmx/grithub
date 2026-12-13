@@ -18,7 +18,8 @@ import type { ServerCtx } from "./context";
 import { CoverError, cleanAlt, processCover } from "./courseCover";
 import { type EvidenceStore, evidenceStore } from "./evidenceStore";
 import { type PayfastConfig, readPayfastConfig } from "@/lib/payfast";
-import { BUY_MESSAGES, OrderError, ownedCourseIds, placeOrder, purchasesOn } from "./orders";
+import { type Person, planLines } from "@/lib/checkout";
+import { BUY_MESSAGES, OrderError, ownedCourseIds, placeOrder, purchasesOn, resolvePeople, toOrderLine } from "./orders";
 
 /**
  * Bundles (phase 2 of docs/lms/bundles-and-payments.md; design.md §14,
@@ -63,7 +64,7 @@ const toCover = (key: string | null, alt: string | null): CourseCover | null =>
   key && alt ? { alt, version: coverVersion(key) } : null;
 
 /** Bundles with their courses, in one round trip per table. */
-async function loadBundles(db: Database, ids?: string[]): Promise<Bundle[]> {
+export async function loadBundles(db: Database, ids?: string[]): Promise<Bundle[]> {
   if (ids && ids.length === 0) return [];
   const rows = await db
     .select()
@@ -356,27 +357,33 @@ export async function bundleCoverForRequest(ctx: Pick<ServerCtx, "db">, bundleId
 }
 
 /**
- * Buy a bundle for yourself: one order line per course still to get, at the
- * courses' listed prices (no discount), tagged with the bundle. Courses the
- * buyer already has are left out ("pay only for the rest").
+ * Buy a bundle for yourself and/or others (`people` from the Who page; null =
+ * just you): one order line per course, at the courses' listed prices (no
+ * discount), tagged with the bundle. The buyer pays only for the courses they
+ * don't have yet; everyone else gets every course (design.md §14, 2026-12-13).
  */
 export async function startBundleOrder(
   ctx: ServerCtx,
   actor: AccessContext | null,
   bundleId: string,
   config: PayfastConfig | null = readPayfastConfig(),
+  people: readonly Person[] | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
   const a = await authorize(ctx, actor, { kind: "user" }, "order.start_bundle");
   if (!config) throw new OrderError(BUY_MESSAGES.closed, "closed");
   const [b] = await loadBundles(ctx.db, [bundleId]);
   if (!b || !b.onSale) throw new OrderError(BUY_MESSAGES.unavailable, "unavailable");
-  const owned = await ownedCourseIds(ctx.db, a.userId, b.sellable.map((c) => c.id));
-  const { toBuy, yourCents } = bundlePrice(b.courses, owned);
-  if (toBuy.length === 0) throw new OrderError(BUY_MESSAGES.owned, "owned");
-  if (yourCents <= 0) throw new OrderError(BUY_MESSAGES.free, "free");
-  return placeOrder(
-    ctx,
-    a.userId,
-    toBuy.map((c) => ({ qualificationId: c.id, title: c.title, unitCents: c.priceCents ?? 0, bundle: { id: b.id, title: b.title } })),
+  const who = await resolvePeople(ctx.db, a.userId, people);
+  const owned = who.buyer ? await ownedCourseIds(ctx.db, a.userId, b.sellable.map((c) => c.id)) : new Set<string>();
+  if (who.others.length === 0) {
+    const { toBuy, yourCents } = bundlePrice(b.courses, owned);
+    if (toBuy.length === 0) throw new OrderError(BUY_MESSAGES.owned, "owned");
+    if (yourCents <= 0) throw new OrderError(BUY_MESSAGES.free, "free");
+  }
+  const { lines, totalCents } = planLines(
+    b.sellable.map((c) => ({ id: c.id, title: c.title, unitCents: c.priceCents ?? 0 })),
+    { buyer: who.buyer, othersCount: who.others.length, buyerOwns: owned },
   );
+  if (totalCents <= 0) throw new OrderError(BUY_MESSAGES.free, "free");
+  return placeOrder(ctx, a.userId, lines.map((l) => toOrderLine(l, { id: b.id, title: b.title })), who.others);
 }

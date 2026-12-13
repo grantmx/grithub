@@ -86,6 +86,10 @@ const PUBLIC_PATHS: RegExp[] = [
   // Bundle pages and covers (design.md §14, 2026-12-13): public while on
   // sale; the page and the cover show anything else to SDP admins only.
   /^\/bundles\/[^/]+(\/cover)?$/,
+  // A claim link for a place someone bought you (design.md §14, 2026-12-13):
+  // the token is the secret; claiming needs the invited email's account
+  // (lib/server/claims.ts).
+  /^\/claim\/[A-Za-z0-9_-]{20,100}$/,
 ];
 
 export function requirementFor(pathname: string): Requirement {
@@ -260,6 +264,11 @@ export function requirementFor(pathname: string): Requirement {
   if (/^\/orders\/[^/]+(\/pay|\/cancel)?$/.test(pathname)) {
     return { kind: "user", allowDuringSetup: true };
   }
+  // Buying for others (design.md §14, 2026-12-13): the Who page needs a
+  // finished account, like Buy; the page after claiming a place someone
+  // bought you is open during setup (checked against the claimer).
+  if (/^\/checkout\/(course|bundle)\/[^/]+$/.test(pathname)) return { kind: "user" };
+  if (/^\/claimed\/[^/]+$/.test(pathname)) return { kind: "user", allowDuringSetup: true };
   // Passkey confirmation after a magic link (design.md 2026-11-11): any
   // signed-in user; it never grants or limits access.
   if (pathname === "/auth/confirm") return { kind: "user" };

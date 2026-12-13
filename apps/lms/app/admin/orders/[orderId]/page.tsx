@@ -7,6 +7,8 @@ import { formatPrice } from "@/lib/courseOffer";
 import { isUuid } from "@/lib/server/input";
 import { getOrderForAdmin } from "@/lib/server/orders";
 import { requirePage } from "@/lib/server/page";
+import { PeopleList } from "@/components/orders/PeopleList";
+import { MoveDialog } from "../MoveDialog";
 import { RefundDialog } from "../RefundDialog";
 
 export const metadata: Metadata = { title: "Order" };
@@ -18,7 +20,10 @@ const SEAT_LABEL = {
   withdrawn: "Withdrawn",
 } as const;
 
-/** One order for SDP admins: what was bought, PayFast's reference, seats, and Mark refunded. */
+/**
+ * One order for SDP admins: what was bought, PayFast's reference, seats, who
+ * each place is for (Move on claimed places), and Mark refunded.
+ */
 export default async function AdminOrderPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isUuid(orderId)) notFound();
@@ -119,6 +124,40 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
           </tbody>
         </table>
       </div>
+
+      {o.myPlaces.length ? (
+        <section aria-labelledby="buyer-places" className={ui.stack}>
+          <h2 id="buyer-places" className={ui.h2}>
+            {o.buyer.name}&apos;s own places
+          </h2>
+          <ul className={ui.stack}>
+            {o.myPlaces.map((pl) => (
+              <li key={pl.seatId}>
+                {pl.title} · {SEAT_LABEL[pl.status]}
+                {o.status === "paid" && (pl.status === "claimed" || pl.status === "placed") ? (
+                  <> <MoveDialog seatId={pl.seatId} course={pl.title} holder={o.buyer.name} /></>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {o.people.length ? (
+        <section aria-labelledby="people-h" className={ui.stack}>
+          <h2 id="people-h" className={ui.h2}>
+            Bought for
+          </h2>
+          <PeopleList
+            people={o.people}
+            now={ctx.now()}
+            showReason
+            placeAction={(pl, p) =>
+              o.status === "paid" && pl.status === "claimed" ? <MoveDialog seatId={pl.seatId} course={pl.title} holder={p.name} /> : null
+            }
+          />
+        </section>
+      ) : null}
     </>
   );
 }

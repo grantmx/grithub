@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -150,6 +151,9 @@ export const orderLines = pgTable(
     title: text().notNull(),
     bundleId: uuid().references(() => bundles.id),
     bundleTitle: text(),
+    // Phase 3: is one of the places on this line for the buyer? The rest of
+    // the quantity is one place for each person in order_recipients.
+    buyerIncluded: boolean().notNull().default(true),
     createdAt: createdAt(),
   },
   (t) => [
@@ -166,11 +170,63 @@ export const orderLines = pgTable(
 );
 
 /**
+ * Someone the buyer is buying for (phase 3; design.md §14, 2026-12-13). They
+ * get one place on every line of the order and a claim link by email: only
+ * an account with this email can claim it. The link (a random token, only its
+ * SHA-256 is stored) works for 30 days; Resend issues a new one. Give to
+ * someone else adds a new recipient for the unclaimed places and sets
+ * replaced_at here, which stops this link at once.
+ */
+export const orderRecipients = pgTable(
+  "order_recipients",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id),
+    name: text().notNull(),
+    email: text().notNull(),
+    tokenHash: text(),
+    tokenExpiresAt: timestamp({ withTimezone: true }),
+    emailSentAt: timestamp({ withTimezone: true }),
+    claimedAt: timestamp({ withTimezone: true }),
+    claimedUserId: uuid().references(() => users.id),
+    replacedAt: timestamp({ withTimezone: true }),
+    // Set when an SDP admin moved a place to this person: why (admin order page only).
+    moveReason: text(),
+    sortOrder: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("order_recipients_order_idx").on(t.orderId),
+    uniqueIndex("order_recipients_token_uq")
+      .on(t.tokenHash)
+      .where(sql`${t.tokenHash} IS NOT NULL`),
+    index("order_recipients_waiting_idx")
+      .on(sql`lower(${t.email})`)
+      .where(sql`${t.claimedAt} IS NULL AND ${t.replacedAt} IS NULL`),
+    check("order_recipients_name_length", sql`char_length(${t.name}) BETWEEN 1 AND 120`),
+    check("order_recipients_email_length", sql`char_length(${t.email}) BETWEEN 3 AND 254`),
+    check("order_recipients_claimed", sql`(${t.claimedAt} IS NULL) = (${t.claimedUserId} IS NULL)`),
+    check(
+      "order_recipients_move_reason",
+      sql`${t.moveReason} IS NULL OR char_length(${t.moveReason}) BETWEEN 3 AND 500`,
+    ),
+    check("order_recipients_token", sql`(${t.tokenHash} IS NULL) = (${t.tokenExpiresAt} IS NULL)`),
+  ],
+);
+
+/**
  * One place on a course, per person, created when an order is paid. A short
  * course seat is placed at once (the holder is enrolled on the open cohort).
  * An accredited seat stays "claimed" until staff enrol the holder in a
  * cohort of that programme; a trigger on enrolments (migration 0038) then
  * marks it placed. Refunding the order withdraws the seat.
+ *
+ * Phase 3: a place bought for someone else starts "unclaimed" with no
+ * holder, linked to its recipient, until they claim it.
  */
 export const seats = pgTable(
   "seats",
@@ -183,9 +239,8 @@ export const seats = pgTable(
     qualificationId: uuid()
       .notNull()
       .references(() => qualifications.id),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id),
+    userId: uuid().references(() => users.id),
+    recipientId: uuid().references(() => orderRecipients.id),
     status: seatStatus().notNull().default("claimed"),
     enrolmentId: uuid().references(() => enrolments.id),
     placedAt: timestamp({ withTimezone: true }),
@@ -196,12 +251,17 @@ export const seats = pgTable(
   (t) => [
     index("seats_order_line_idx").on(t.orderLineId),
     index("seats_user_idx").on(t.userId),
+    index("seats_recipient_idx").on(t.recipientId),
     index("seats_waiting_idx")
       .on(t.qualificationId)
       .where(sql`${t.status} = 'claimed'`),
     check(
       "seats_placed_has_enrolment",
       sql`${t.status} <> 'placed' OR (${t.enrolmentId} IS NOT NULL AND ${t.placedAt} IS NOT NULL)`,
+    ),
+    check(
+      "seats_holder",
+      sql`${t.status} = 'withdrawn' OR (${t.status} = 'unclaimed') = (${t.userId} IS NULL)`,
     ),
     check(
       "seats_withdrawn_at_status",

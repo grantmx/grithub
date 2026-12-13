@@ -24,6 +24,8 @@ import {
 } from "@/lib/server/learning";
 import { nextSessions } from "@/lib/server/liveSessions";
 import { requirePage } from "@/lib/server/page";
+import { PlacesWaiting, claimProblem } from "@/components/orders/PlacesWaiting";
+import { listWaitingPlaces } from "@/lib/server/claims";
 import hero from "public/assets/group-students-watching-online-webinar.png";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
@@ -108,20 +110,21 @@ function Row({
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; claim?: string }>;
 }) {
   const { ctx, actor } = await requirePage("/");
-  const { tab: tabParam } = await searchParams;
+  const { tab: tabParam, claim } = await searchParams;
   const tab: TabId = TABS.some((t) => t.id === tabParam)
     ? (tabParam as TabId)
     : "in-progress";
 
-  const [name, programmes, upcoming, sessions, catalogue] = await Promise.all([
+  const [name, programmes, upcoming, sessions, catalogue, waiting] = await Promise.all([
     firstName(ctx, actor.userId),
     listProgrammes(ctx, actor),
     comingUp(ctx, actor),
     nextSessions(ctx, actor),
     listCatalogue(ctx, actor),
+    listWaitingPlaces(ctx, actor),
   ]);
   const interested = interestedCourses(catalogue);
   const featured = newestCourses(catalogue, FEATURED_COUNT);
@@ -172,6 +175,8 @@ export default async function HomePage({
           <Link href="/account/passkeys">add a passkey</Link>.
         </Alert>
       ) : null}
+
+      <PlacesWaiting places={waiting} from="/" problem={claimProblem(claim)} />
 
       <CourseSearch topics={catalogueTopics(catalogue)} />
 

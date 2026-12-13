@@ -2,15 +2,16 @@ import { resolve4 } from "node:dns/promises";
 import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   type Database,
-  cohorts,
   enrolments,
   orderLines,
+  orderRecipients,
   orders,
   qualifications,
   seats,
   users,
 } from "db";
-import type { AccessContext, Requirement } from "@/lib/access";
+import type { AccessContext } from "@/lib/access";
+import { type Person, type PlannedLine, checkPeople, normaliseEmail } from "@/lib/checkout";
 import { canBuy, formatPrice } from "@/lib/courseOffer";
 import {
   type PayfastConfig,
@@ -31,8 +32,21 @@ import {
 import { ORG } from "@/lib/tenant";
 import { writeAudit } from "./audit";
 import { authorize } from "./auth";
+import { CLAIM_TTL_MS, retryClaimEmails, sendClaimEmails } from "./claims";
 import type { ServerCtx } from "./context";
 import { renderEmail, sendEmail } from "./email";
+import {
+  BUYER,
+  LEARNER,
+  ORDER_ADMIN as ADMIN,
+  asDb,
+  enrolOnOpenCohort,
+  orderPath,
+  orderReference,
+  ownedCourseIds,
+} from "./seats";
+
+export { orderPath, orderReference, ownedCourseIds };
 
 /**
  * Buying single courses with PayFast (phase 1 of
@@ -52,10 +66,6 @@ import { renderEmail, sendEmail } from "./email";
  * Audits hold ids, amounts and counts only: never names, emails or the ITN
  * body (it carries the buyer's name and email).
  */
-
-const LEARNER: Requirement = { kind: "user" };
-const BUYER: Requirement = { kind: "user", allowDuringSetup: true };
-const ADMIN: Requirement = { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
 
 /** Unpaid orders are cancelled after this long (design.md §14, 2026-12-13). */
 export const ORDER_EXPIRY_MS = 24 * 60 * 60 * 1000;
@@ -89,32 +99,42 @@ export class OrderError extends Error {
 
 const buyError = (code: BuyProblem) => new OrderError(BUY_MESSAGES[code], code);
 
-/** "GRIT-1001" */
-export const orderReference = (n: number) => `${ORG.orderPrefix}-${n}`;
-export const orderPath = (id: string) => `/orders/${id}`;
-
 /** Purchases are on when PayFast is configured (lib/payfast.ts). */
 export const purchasesOn = (env: Record<string, string | undefined> = process.env) =>
   readPayfastConfig(env) !== null;
-
-// A transaction is used exactly like the database for these queries.
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-const asDb = (tx: Tx) => tx as unknown as Database; // same query API; only $client differs
 
 // ---------------------------------------------------------------------------
 // Buying
 // ---------------------------------------------------------------------------
 
 /**
- * Buy one course for yourself. Reuses the buyer's pending order for the same
- * course (pressing Buy twice never makes two orders). The price is read from
- * the course here; nothing about the amount comes from the browser.
+ * The people on the Who page, checked again on the server. `null` means just
+ * the buyer (phase 1 and 2 callers). Throws OrderError with the page's message.
+ */
+export async function resolvePeople(
+  db: Database,
+  buyerUserId: string,
+  people: readonly Person[] | null,
+): Promise<{ buyer: boolean; others: Person[] }> {
+  if (people === null) return { buyer: true, others: [] };
+  const [me] = await db.select({ email: users.email }).from(users).where(eq(users.id, buyerUserId));
+  const checked = checkPeople(people, me?.email ?? "");
+  if (!checked.ok) throw new OrderError(checked.message);
+  return { buyer: checked.buyer, others: checked.others };
+}
+
+/**
+ * Buy one course, for yourself and/or others (`people` from the Who page;
+ * null = just you). Reuses the buyer's identical pending order (pressing Buy
+ * twice never makes two orders). The price is read from the course here;
+ * nothing about the amount comes from the browser.
  */
 export async function startCourseOrder(
   ctx: ServerCtx,
   actor: AccessContext | null,
   qualificationId: string,
   config: PayfastConfig | null = readPayfastConfig(),
+  people: readonly Person[] | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
   const a = await authorize(ctx, actor, LEARNER, "order.start");
   if (!config) throw buyError("closed");
@@ -132,27 +152,22 @@ export async function startCourseOrder(
   if (!course || course.status !== "active" || course.archivedAt !== null || !canBuy(course))
     throw buyError("unavailable");
 
-  const owned = await ownedCourseIds(ctx.db, a.userId, [course.id]);
-  if (owned.size) throw buyError((await hasWaitingSeat(ctx.db, a.userId, course.id)) ? "paid" : "enrolled");
-  return placeOrder(ctx, a.userId, [{ qualificationId: course.id, title: course.title, unitCents: course.priceCents! }]);
-}
-
-/**
- * The courses among `qualificationIds` this person already has: an active or
- * completed enrolment in any cohort of it, or a paid seat waiting for staff.
- */
-export async function ownedCourseIds(db: Database, userId: string, qualificationIds: string[]): Promise<Set<string>> {
-  if (qualificationIds.length === 0) return new Set();
-  const enrolled = await db
-    .select({ id: cohorts.qualificationId })
-    .from(enrolments)
-    .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
-    .where(and(eq(enrolments.userId, userId), inArray(cohorts.qualificationId, qualificationIds), inArray(enrolments.status, ["active", "completed"])));
-  const waiting = await db
-    .select({ id: seats.qualificationId })
-    .from(seats)
-    .where(and(eq(seats.userId, userId), inArray(seats.qualificationId, qualificationIds), eq(seats.status, "claimed")));
-  return new Set([...enrolled, ...waiting].map((r) => r.id));
+  const who = await resolvePeople(ctx.db, a.userId, people);
+  if (who.buyer) {
+    const owned = await ownedCourseIds(ctx.db, a.userId, [course.id]);
+    if (owned.size) {
+      if (people !== null && who.others.length) {
+        throw new OrderError("You already have this course: change your own row to the person you're buying for, or remove it.");
+      }
+      throw buyError((await hasWaitingSeat(ctx.db, a.userId, course.id)) ? "paid" : "enrolled");
+    }
+  }
+  return placeOrder(
+    ctx,
+    a.userId,
+    [{ qualificationId: course.id, title: course.title, unitCents: course.priceCents!, quantity: (who.buyer ? 1 : 0) + who.others.length, buyerIncluded: who.buyer }],
+    who.others,
+  );
 }
 
 /**
@@ -170,12 +185,28 @@ export type NewOrderLine = {
   qualificationId: string;
   title: string;
   unitCents: number;
+  /** Places on this line: the buyer (if included) plus one per other person. Default 1. */
+  quantity?: number;
+  /** Is one of the places the buyer's? Default true. */
+  buyerIncluded?: boolean;
   /** Set when the course is bought as part of a bundle. */
   bundle?: { id: string; title: string };
 };
 
-const lineKey = (l: { qualificationId: string; unitCents: number; bundleId: string | null }) =>
-  `${l.qualificationId}:${l.unitCents}:${l.bundleId ?? ""}`;
+/** A planned line (lib/checkout.ts) as an order line. */
+export const toOrderLine = (l: PlannedLine, bundle?: { id: string; title: string }): NewOrderLine => ({
+  qualificationId: l.id,
+  title: l.title,
+  unitCents: l.unitCents,
+  quantity: l.quantity,
+  buyerIncluded: l.buyerIncluded,
+  bundle,
+});
+
+type LineKeyParts = { qualificationId: string; unitCents: number; bundleId: string | null; quantity: number; buyerIncluded: boolean };
+const lineKey = (l: LineKeyParts) => `${l.qualificationId}:${l.unitCents}:${l.bundleId ?? ""}:${l.quantity}:${l.buyerIncluded}`;
+const peopleKey = (people: readonly Person[]) =>
+  people.map((p) => `${normaliseEmail(p.email)}\u0000${p.name}`).sort().join("\u0001");
 
 /**
  * Create a pending order, or return the buyer's pending order from the last
@@ -183,10 +214,19 @@ const lineKey = (l: { qualificationId: string; unitCents: number; bundleId: stri
  * makes two orders). Prices come from the caller, which read them from the
  * database; nothing about the amount comes from the browser.
  */
-export async function placeOrder(ctx: ServerCtx, buyerUserId: string, lines: NewOrderLine[]): Promise<{ orderId: string; reused: boolean }> {
-  const totalCents = lines.reduce((t, l) => t + l.unitCents, 0);
+export async function placeOrder(
+  ctx: ServerCtx,
+  buyerUserId: string,
+  newLines: NewOrderLine[],
+  others: readonly Person[] = [],
+): Promise<{ orderId: string; reused: boolean }> {
+  const lines = newLines.map((l) => ({ ...l, quantity: l.quantity ?? 1, buyerIncluded: l.buyerIncluded ?? true, bundleId: l.bundle?.id ?? null }));
+  const totalCents = lines.reduce((t, l) => t + l.unitCents * l.quantity, 0);
   if (lines.length === 0 || totalCents <= 0) throw buyError("unavailable");
-  const want = lines.map((l) => lineKey({ ...l, bundleId: l.bundle?.id ?? null })).sort().join("|");
+  for (const l of lines) {
+    if (l.quantity !== (l.buyerIncluded ? 1 : 0) + others.length) throw new OrderError("The order doesn't add up: start again.");
+  }
+  const want = `${lines.map(lineKey).sort().join("|")}#${peopleKey(others)}`;
 
   const since = new Date(ctx.now().getTime() - ORDER_EXPIRY_MS);
   const candidates = await ctx.db
@@ -196,12 +236,24 @@ export async function placeOrder(ctx: ServerCtx, buyerUserId: string, lines: New
     .orderBy(desc(orders.createdAt))
     .limit(20);
   if (candidates.length) {
+    const ids = candidates.map((c) => c.id);
     const existing = await ctx.db
-      .select({ orderId: orderLines.orderId, qualificationId: orderLines.qualificationId, unitCents: orderLines.unitCents, bundleId: orderLines.bundleId })
+      .select({
+        orderId: orderLines.orderId,
+        qualificationId: orderLines.qualificationId,
+        unitCents: orderLines.unitCents,
+        bundleId: orderLines.bundleId,
+        quantity: orderLines.quantity,
+        buyerIncluded: orderLines.buyerIncluded,
+      })
       .from(orderLines)
-      .where(inArray(orderLines.orderId, candidates.map((c) => c.id)));
+      .where(inArray(orderLines.orderId, ids));
+    const people = await ctx.db
+      .select({ orderId: orderRecipients.orderId, name: orderRecipients.name, email: orderRecipients.email })
+      .from(orderRecipients)
+      .where(inArray(orderRecipients.orderId, ids));
     for (const c of candidates) {
-      const got = existing.filter((l) => l.orderId === c.id).map(lineKey).sort().join("|");
+      const got = `${existing.filter((l) => l.orderId === c.id).map(lineKey).sort().join("|")}#${peopleKey(people.filter((p) => p.orderId === c.id))}`;
       if (got === want) return { orderId: c.id, reused: true };
     }
   }
@@ -213,12 +265,19 @@ export async function placeOrder(ctx: ServerCtx, buyerUserId: string, lines: New
         orderId: order!.id,
         kind: l.bundle ? ("bundle" as const) : ("course" as const),
         qualificationId: l.qualificationId,
+        quantity: l.quantity,
+        buyerIncluded: l.buyerIncluded,
         unitCents: l.unitCents,
         title: l.title.slice(0, 300),
-        bundleId: l.bundle?.id ?? null,
+        bundleId: l.bundleId,
         bundleTitle: l.bundle?.title.slice(0, 300) ?? null,
       })),
     );
+    if (others.length) {
+      await tx.insert(orderRecipients).values(
+        others.map((p, i) => ({ orderId: order!.id, name: p.name, email: normaliseEmail(p.email), sortOrder: i })),
+      );
+    }
     return order!.id;
   });
   await writeAudit(ctx, {
@@ -226,7 +285,7 @@ export async function placeOrder(ctx: ServerCtx, buyerUserId: string, lines: New
     actorId: buyerUserId,
     entityType: "order",
     entityId: orderId,
-    after: { courses: lines.length, bundleId: lines[0]?.bundle?.id ?? null, totalCents },
+    after: { courses: lines.length, bundleId: lines[0]?.bundleId ?? null, people: others.length, totalCents },
   });
   return { orderId, reused: false };
 }
@@ -290,7 +349,29 @@ export type OrderLineView = {
   title: string;
   quantity: number;
   unitCents: number;
-  seats: { id: string; status: SeatStatus; enrolmentId: string | null }[];
+  seats: { id: string; status: SeatStatus; enrolmentId: string | null; recipientId: string | null; userId: string | null }[];
+};
+
+/** A place as the buyer sees it (design.md §14, 2026-12-13, phase 3). */
+export type PlaceStatus = "waiting" | "expired" | "claimed" | "returned" | "withdrawn";
+
+export type PersonPlace = { seatId: string; qualificationId: string; title: string; status: PlaceStatus };
+
+/** Someone the buyer bought for, and their places on this order. */
+export type PersonView = {
+  recipientId: string;
+  name: string;
+  email: string;
+  emailSentAt: Date | null;
+  linkExpiresAt: Date | null;
+  claimedAt: Date | null;
+  /** Set when an SDP admin moved a place to them (admin page only). */
+  moveReason: string | null;
+  places: PersonPlace[];
+  /** Waiting, not claimed: send a fresh link. */
+  canResend: boolean;
+  /** Has unclaimed places: give them to someone else. */
+  canGive: boolean;
 };
 
 export type OrderView = {
@@ -304,11 +385,28 @@ export type OrderView = {
   refundedAt: Date | null;
   payfastPaymentId: string | null;
   lines: OrderLineView[];
+  /** The places the buyer holds themselves on this order. */
+  myPlaces: { seatId: string; qualificationId: string; title: string; status: SeatStatus; userId: string | null }[];
+  /** Everyone else the buyer bought for (empty for an order just for themselves). */
+  people: PersonView[];
 };
+
+export function placeStatus(
+  seat: { status: SeatStatus },
+  person: { claimedAt: Date | null; tokenExpiresAt: Date | null },
+  now: Date,
+): PlaceStatus {
+  if (seat.status === "withdrawn") return "withdrawn";
+  if (seat.status !== "unclaimed") return "claimed";
+  if (person.claimedAt) return "returned";
+  if (person.tokenExpiresAt && person.tokenExpiresAt <= now) return "expired";
+  return "waiting";
+}
 
 async function loadOrder(
   db: Database,
   where: ReturnType<typeof and>,
+  now: Date,
 ): Promise<{ view: OrderView; buyerUserId: string; refundReason: string | null } | null> {
   const [o] = await db
     .select({
@@ -343,11 +441,62 @@ async function loadOrder(
     .orderBy(orderLines.createdAt);
   const seatRows = lines.length
     ? await db
-        .select({ id: seats.id, lineId: seats.orderLineId, status: seats.status, enrolmentId: seats.enrolmentId })
+        .select({
+          id: seats.id,
+          lineId: seats.orderLineId,
+          status: seats.status,
+          enrolmentId: seats.enrolmentId,
+          recipientId: seats.recipientId,
+          userId: seats.userId,
+        })
         .from(seats)
         .where(inArray(seats.orderLineId, lines.map((l) => l.id)))
         .orderBy(seats.createdAt)
     : [];
+  const recipients = await db
+    .select({
+      id: orderRecipients.id,
+      name: orderRecipients.name,
+      email: orderRecipients.email,
+      emailSentAt: orderRecipients.emailSentAt,
+      tokenExpiresAt: orderRecipients.tokenExpiresAt,
+      claimedAt: orderRecipients.claimedAt,
+      replacedAt: orderRecipients.replacedAt,
+      moveReason: orderRecipients.moveReason,
+    })
+    .from(orderRecipients)
+    .where(eq(orderRecipients.orderId, o.id))
+    .orderBy(orderRecipients.sortOrder, orderRecipients.createdAt);
+  const lineById = new Map(lines.map((l) => [l.id, l]));
+  const paidNow = o.status === "paid";
+  const people: PersonView[] = [];
+  for (const r of recipients) {
+    const theirs = seatRows.filter((st) => st.recipientId === r.id);
+    if (theirs.length === 0) continue; // replaced before claiming anything
+    const places = theirs.map((st) => {
+      const line = lineById.get(st.lineId)!;
+      return { seatId: st.id, qualificationId: line.qualificationId, title: line.title, status: placeStatus(st, r, now) };
+    });
+    const open = places.some((pl) => pl.status === "waiting" || pl.status === "expired" || pl.status === "returned");
+    people.push({
+      recipientId: r.id,
+      name: r.name,
+      email: r.email,
+      emailSentAt: r.emailSentAt,
+      linkExpiresAt: r.tokenExpiresAt,
+      claimedAt: r.claimedAt,
+      moveReason: r.moveReason,
+      places,
+      canResend: paidNow && open && !r.claimedAt && !r.replacedAt,
+      canGive: paidNow && open,
+    });
+  }
+  const myPlaces = seatRows
+    .filter((st) => st.recipientId === null)
+    .map((st) => {
+      const line = lineById.get(st.lineId)!;
+      return { seatId: st.id, qualificationId: line.qualificationId, title: line.title, status: st.status, userId: st.userId };
+    });
   return {
     buyerUserId: o.buyerUserId,
     refundReason: o.refundReason,
@@ -363,8 +512,12 @@ async function loadOrder(
       payfastPaymentId: o.payfastPaymentId,
       lines: lines.map(({ id, ...l }) => ({
         ...l,
-        seats: seatRows.filter((s) => s.lineId === id).map((s) => ({ id: s.id, status: s.status, enrolmentId: s.enrolmentId })),
+        seats: seatRows
+          .filter((s) => s.lineId === id)
+          .map((s) => ({ id: s.id, status: s.status, enrolmentId: s.enrolmentId, recipientId: s.recipientId, userId: s.userId })),
       })),
+      myPlaces,
+      people,
     },
   };
 }
@@ -372,9 +525,10 @@ async function loadOrder(
 /** The buyer's own order (/orders/<id>). Null for anyone else's. */
 export async function getOwnOrder(ctx: ServerCtx, actor: AccessContext | null, orderId: string): Promise<OrderView | null> {
   const a = await authorize(ctx, actor, BUYER, "order.view");
-  const o = await loadOrder(ctx.db, and(eq(orders.id, orderId), eq(orders.buyerUserId, a.userId)));
+  const o = await loadOrder(ctx.db, and(eq(orders.id, orderId), eq(orders.buyerUserId, a.userId)), ctx.now());
   if (!o) return null;
-  return o.view;
+  // The admin's reason for moving a place is for staff only.
+  return { ...o.view, people: o.view.people.map((p) => ({ ...p, moveReason: null })) };
 }
 
 export type OrderSummary = {
@@ -544,7 +698,10 @@ export async function handleItn(ctx: ServerCtx, body: string, ip: string | null,
   const status = get("payment_status");
   if (status === "COMPLETE") {
     const result = await fulfilOrder(ctx, order.id, pfPaymentId);
-    if (result === "paid") await sendOrderConfirmation(ctx, order.id).catch(() => undefined);
+    if (result === "paid") {
+      await sendOrderConfirmation(ctx, order.id).catch(() => undefined);
+      await sendClaimEmails(ctx, order.id).catch(() => undefined);
+    }
     return { http: 200, outcome: result === "paid" ? "paid" : "duplicate" };
   }
   if (status === "FAILED" || status === "CANCELLED") {
@@ -576,30 +733,59 @@ export async function fulfilOrder(ctx: ServerCtx, orderId: string, pfPaymentId: 
     if (!paid) return { kind: "duplicate" as const };
 
     const lines = await tx
-      .select({ id: orderLines.id, qualificationId: orderLines.qualificationId, quantity: orderLines.quantity, kind: qualifications.kind })
+      .select({
+        id: orderLines.id,
+        qualificationId: orderLines.qualificationId,
+        quantity: orderLines.quantity,
+        buyerIncluded: orderLines.buyerIncluded,
+        kind: qualifications.kind,
+      })
       .from(orderLines)
       .innerJoin(qualifications, eq(qualifications.id, orderLines.qualificationId))
       .where(eq(orderLines.orderId, orderId));
+    const people = await tx
+      .select({ id: orderRecipients.id })
+      .from(orderRecipients)
+      .where(and(eq(orderRecipients.orderId, orderId), isNull(orderRecipients.replacedAt)))
+      .orderBy(orderRecipients.sortOrder);
     let seatCount = 0;
     const enrolled: string[] = [];
     for (const line of lines) {
-      for (let i = 0; i < line.quantity; i++) {
+      // The buyer's own place: claimed at once (a short course enrols them).
+      if (line.buyerIncluded) {
         const [seat] = await tx
           .insert(seats)
           .values({ orderLineId: line.id, qualificationId: line.qualificationId, userId: paid.buyerUserId })
           .returning({ id: seats.id });
         seatCount++;
-        if (line.kind === "short_course" && i === 0) {
+        if (line.kind === "short_course") {
           const enrolmentId = await enrolOnOpenCohort(asDb(tx), paid.buyerUserId, line.qualificationId, seat!.id, now);
           if (enrolmentId) enrolled.push(enrolmentId);
         }
+      }
+      // Everyone else's: unclaimed until they claim it from their email.
+      // (Older lines without recipients keep their quantity for the buyer.)
+      const forOthers = line.quantity - (line.buyerIncluded ? 1 : 0);
+      for (let i = 0; i < forOthers; i++) {
+        const recipientId = people[i]?.id ?? null;
+        await tx.insert(seats).values(
+          recipientId
+            ? { orderLineId: line.id, qualificationId: line.qualificationId, status: "unclaimed", userId: null, recipientId }
+            : { orderLineId: line.id, qualificationId: line.qualificationId, userId: paid.buyerUserId },
+        );
+        seatCount++;
       }
     }
     const auditCtx = { db: asDb(tx), ipHash: null };
     for (const enrolmentId of enrolled) {
       await writeAudit(auditCtx, { action: "learner.enrolled", actorId: paid.buyerUserId, entityType: "enrolment", entityId: enrolmentId, after: { orderId } });
     }
-    await writeAudit(auditCtx, { action: "order.paid", entityType: "order", entityId: orderId, after: { totalCents: paid.totalCents, seats: seatCount, enrolments: enrolled.length } });
+    await writeAudit(auditCtx, {
+      action: "order.paid",
+      entityType: "order",
+      entityId: orderId,
+      after: { totalCents: paid.totalCents, seats: seatCount, enrolments: enrolled.length, people: people.length },
+    });
     return { kind: "paid" as const };
   });
   if (outcome.kind === "duplicate") {
@@ -612,39 +798,6 @@ export async function fulfilOrder(ctx: ServerCtx, orderId: string, pfPaymentId: 
   return outcome.kind;
 }
 
-/**
- * Enrol the buyer on the course's open cohort and place the seat. Without an
- * open cohort the seat stays claimed and shows on Paid seats for staff.
- */
-async function enrolOnOpenCohort(db: Database, userId: string, qualificationId: string, seatId: string, now: Date): Promise<string | null> {
-  const [cohort] = await db
-    .select({ id: cohorts.id })
-    .from(cohorts)
-    .where(and(eq(cohorts.qualificationId, qualificationId), eq(cohorts.openEnrolment, true)))
-    .limit(1);
-  if (!cohort) return null;
-  const [existing] = await db
-    .select({ id: enrolments.id, status: enrolments.status })
-    .from(enrolments)
-    .where(and(eq(enrolments.userId, userId), eq(enrolments.cohortId, cohort.id)));
-  let enrolmentId: string;
-  if (existing) {
-    enrolmentId = existing.id;
-    // Coming back after a refund or withdrawal: the old progress is kept.
-    if (existing.status === "withdrawn") await db.update(enrolments).set({ status: "active" }).where(eq(enrolments.id, existing.id));
-  } else {
-    const [row] = await db.insert(enrolments).values({ userId, cohortId: cohort.id }).returning({ id: enrolments.id });
-    enrolmentId = row!.id;
-  }
-  // The enrolments trigger has usually placed it already; this covers an
-  // enrolment that was active before (no status change, so no trigger).
-  await db
-    .update(seats)
-    .set({ status: "placed", enrolmentId, placedAt: now })
-    .where(and(eq(seats.id, seatId), eq(seats.status, "claimed")));
-  return enrolmentId;
-}
-
 /** The order confirmation email. Sets confirmation_sent_at; the daily job retries failures. */
 export async function sendOrderConfirmation(ctx: Pick<ServerCtx, "db" | "config" | "now">, orderId: string): Promise<boolean> {
   const [o] = await ctx.db
@@ -654,18 +807,26 @@ export async function sendOrderConfirmation(ctx: Pick<ServerCtx, "db" | "config"
     .where(eq(orders.id, orderId));
   if (!o || o.status !== "paid" || o.sentAt) return false;
   const lines = await ctx.db
-    .select({ title: orderLines.title, kind: qualifications.kind })
+    .select({ title: orderLines.title, kind: qualifications.kind, buyerIncluded: orderLines.buyerIncluded })
     .from(orderLines)
     .innerJoin(qualifications, eq(qualifications.id, orderLines.qualificationId))
     .where(eq(orderLines.orderId, orderId));
+  const [{ people } = { people: 0 }] = await ctx.db
+    .select({ people: sql<number>`count(*)::int` })
+    .from(orderRecipients)
+    .where(and(eq(orderRecipients.orderId, orderId), isNull(orderRecipients.replacedAt)));
+  const mine = lines.filter((l) => l.buyerIncluded);
   const ref = orderReference(o.number);
   const subject = `Order ${ref} confirmed`;
   const link = `${ctx.config.appUrl}${orderPath(orderId)}`;
   const body = [
     `We've received your payment of ${formatPrice(o.totalCents)} for ${await orderItems(ctx.db, orderId)}.`,
     `Order number: ${ref}.`,
-    lines.some((l) => l.kind === "short_course") ? "Your course is ready: open it from Learn." : "",
-    lines.some((l) => l.kind === "accredited") ? "We'll be in touch to complete your registration." : "",
+    mine.some((l) => l.kind === "short_course") ? "Your course is ready: open it from Learn." : "",
+    mine.some((l) => l.kind === "accredited") ? "We'll be in touch to complete your registration." : "",
+    people
+      ? `We've emailed ${people === 1 ? "the person" : `the ${people} people`} you bought for a link to claim their place (it works for ${Math.round(CLAIM_TTL_MS / 86_400_000)} days). See who has claimed theirs on your order.`
+      : "",
   ].filter(Boolean);
   try {
     await sendEmail({ to: o.email, subject, link, ...renderEmail({ subject, heading: "Thank you for your order", lines: body, link, cta: "View your order" }) });
@@ -681,7 +842,7 @@ export async function sendOrderConfirmation(ctx: Pick<ServerCtx, "db" | "config"
 // Daily housekeeping (Vercel Cron)
 // ---------------------------------------------------------------------------
 
-export async function runOrderHousekeeping(ctx: ServerCtx): Promise<{ expired: number; confirmations: number }> {
+export async function runOrderHousekeeping(ctx: ServerCtx): Promise<{ expired: number; confirmations: number; claimEmails: number }> {
   const cutoff = new Date(ctx.now().getTime() - ORDER_EXPIRY_MS);
   const expired = await ctx.db
     .update(orders)
@@ -698,7 +859,8 @@ export async function runOrderHousekeeping(ctx: ServerCtx): Promise<{ expired: n
     .limit(25);
   let confirmations = 0;
   for (const o of unsent) if (await sendOrderConfirmation(ctx, o.id)) confirmations++;
-  return { expired: expired.length, confirmations };
+  const claimEmails = await retryClaimEmails(ctx);
+  return { expired: expired.length, confirmations, claimEmails };
 }
 
 // ---------------------------------------------------------------------------
@@ -779,7 +941,7 @@ export type AdminOrderView = OrderView & {
 
 export async function getOrderForAdmin(ctx: ServerCtx, actor: AccessContext | null, orderId: string): Promise<AdminOrderView | null> {
   await authorize(ctx, actor, ADMIN, "admin.orders.view");
-  const o = await loadOrder(ctx.db, eq(orders.id, orderId));
+  const o = await loadOrder(ctx.db, eq(orders.id, orderId), ctx.now());
   if (!o) return null;
   const [buyer] = await ctx.db
     .select({ id: users.id, name: users.displayName, email: users.email })

@@ -1,13 +1,12 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { buyBundleAction } from "@/app/(learn)/order-actions";
 import { Alert } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
-import { SubmitButton } from "@/components/SubmitButton";
 import learn from "@/components/learn/learn.module.css";
 import page from "@/components/page.module.css";
 import course from "@/components/course/course.module.css";
 import { bundleCoverPath, bundlePath, courseCount } from "@/lib/bundleOffer";
+import { checkoutPath } from "@/lib/checkout";
 import { courseCoverPath, coursePath, formatPrice, priceLabel } from "@/lib/courseOffer";
 import type { PublicBundle } from "@/lib/server/bundles";
 import styles from "./bundles.module.css";
@@ -134,21 +133,28 @@ function BuyAction({ b, back, allOwned, buyError }: { b: PublicBundle; back: str
   }
   if (allOwned) {
     return (
-      <p className={clsx(learn.status, learn.statusDone)} role="status">
-        <Icon name="done" />
-        You already have every course in this bundle.
-      </p>
+      <div className={course.action}>
+        {error}
+        <p className={clsx(learn.status, learn.statusDone)} role="status">
+          <Icon name="done" />
+          You already have every course in this bundle.
+        </p>
+        {b.buyable ? (
+          <Link href={checkoutPath("bundle", b.id)} className={learn.actionLink}>
+            Buy for others
+          </Link>
+        ) : null}
+      </div>
     );
   }
   if (!b.buyable) return error;
   return (
-    <form action={buyBundleAction} className={course.action}>
+    <div className={course.action}>
       {error}
-      <input type="hidden" name="bundleId" value={b.id} />
-      <SubmitButton type="submit" className={clsx(learn.button, course.wide)}>
+      <Link href={checkoutPath("bundle", b.id)} className={clsx(learn.button, course.wide)}>
         Buy · {formatPrice(b.viewer.yourCents)}
-      </SubmitButton>
-      <p className={course.actionNote}>Secure payment on PayFast</p>
-    </form>
+      </Link>
+      <p className={course.actionNote}>For you or others · secure payment on PayFast</p>
+    </div>
   );
 }

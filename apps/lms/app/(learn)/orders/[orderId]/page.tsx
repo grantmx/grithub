@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/Alert";
 import learn from "@/components/learn/learn.module.css";
 import { OrderStatusPoller } from "@/components/orders/OrderStatusPoller";
+import { PeopleList } from "@/components/orders/PeopleList";
+import { PersonActions } from "@/components/orders/PersonActions";
 import { ORDER_STATUS_LABEL, orderDate } from "@/components/orders/format";
 import page from "@/components/page.module.css";
 import ui from "@/components/ui.module.css";
@@ -62,13 +64,43 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
           {order.lines.map((l) => (
             <li key={l.qualificationId}>
               <p>
-                <strong>{l.title}</strong> · {formatPrice(l.unitCents * l.quantity)}
+                <strong>{l.title}</strong>
+                {l.quantity > 1 ? ` × ${l.quantity}` : ""} · {formatPrice(l.unitCents * l.quantity)}
                 {l.bundleTitle ? <span className={ui.muted}> · in the {l.bundleTitle} bundle</span> : null}
               </p>
               <LineNext line={l} status={order.status} setupComplete={actor.setupComplete} />
             </li>
           ))}
         </ul>
+
+        {order.people.length ? (
+          <section aria-labelledby="people-h" className={ui.stack}>
+            <h2 id="people-h" className={page.panelTitle}>
+              Who it&apos;s for
+            </h2>
+            {order.status === "paid" ? (
+              <p className={ui.muted}>
+                Each person claims their place from the email we sent them, signing in with that email. A course someone
+                already has stays with you to give to someone else.
+              </p>
+            ) : null}
+            <PeopleList
+              people={order.people}
+              now={ctx.now()}
+              actions={(p) =>
+                p.canResend || p.canGive ? (
+                  <PersonActions
+                    orderId={order.id}
+                    recipientId={p.recipientId}
+                    name={p.name}
+                    canResend={p.canResend}
+                    canGive={p.canGive}
+                  />
+                ) : null
+              }
+            />
+          </section>
+        ) : null}
 
         <dl className={ui.stack}>
           <div>
@@ -105,7 +137,10 @@ function LineNext({ line, status, setupComplete }: { line: OrderLineView; status
     );
   }
   if (status !== "paid") return null;
-  const placed = line.seats.some((s) => s.status === "placed");
+  // Only the buyer's own place: the people they bought for are listed below.
+  const mine = line.seats.filter((s) => s.recipientId === null);
+  if (mine.length === 0) return null;
+  const placed = mine.some((s) => s.status === "placed");
   if (placed) {
     const course = `/learn/${line.qualificationId}`;
     // A first short course needs the certificate details first (as Enrol does).

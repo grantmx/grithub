@@ -87,7 +87,7 @@ The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md]
    - Build: orders, order lines, sandbox checkout, the ITN route with full validation, fulfilment for oneself (enrol in a short course, paid seat for an accredited programme), the order page, the confirmation email, the Paid seats list, and refunds marked by an admin.
    - Env vars: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` (`sandbox` | `live`).
 2. **Bundles.** _Built 2026-12-13 (see "Phase 2 as built" below)._ Admin Bundles tab, bundle cards on Browse, `/bundles/<id>`, bundle order lines, and "Also in" on course pages.
-3. **Buying for others.** Seats, invites, claim links, and seat status on the buyer's order page.
+3. **Buying for others.** _Built 2026-12-13 (see "Phase 3 as built" below)._ Seats, invites, claim links, and seat status on the buyer's order page.
 4. **PIM receipts.** The PIM API change (in its repo), then the LMS call with retries.
    - Env vars: `PIM_URL`, `PIM_API_KEY`.
 
@@ -146,6 +146,38 @@ Screen decisions are in design.md §14 (rows "Bundles (phase 2)" and "Admin → 
   - "Also in the … bundle" in the course page's buy panel.
   - Admin → Courses → **Bundles** tab (SDP admins): list, New bundle, Edit (checkbox list with a running total), Publish / Unpublish. Saves go to `/api/admin/bundle`.
 - Bundles show to learners only while purchases are on.
+
+## Phase 3 as built (2026-12-13)
+
+Screen decisions are in design.md §14 (rows "Buying for others (phase 3)"). Buy now always opens the Who page; this replaces phase 1's "straight to PayFast".
+
+- **Data** (migration 0040, expand only):
+  - `order_recipients`: the people a buyer bought for (name, email, the SHA-256 of their claim link, when it expires and was sent, when and by whom it was claimed, `replaced_at`, and the admin's `move_reason`). Never deleted.
+  - `seats.user_id` is now nullable and `seats.recipient_id` is new. A place bought for someone is `unclaimed` with no holder until they claim it (check `seats_holder`).
+  - `order_lines.buyer_included`: whether one of the line's places is the buyer's. The rest of the quantity is one place per recipient.
+- **Rules** (`lib/checkout.ts`, pure):
+  - 1 to 20 places per order, each a name and a different, valid email.
+  - A row with the buyer's own email is the buyer. The buyer pays only for courses they don't have; everyone else pays full price for every course.
+  - One order line per course; quantity = the buyer (if included) + the others.
+- **Buying** (`lib/server/checkout.ts`, `startCourseOrder` / `startBundleOrder` with `people`):
+  - The server checks the rows again.
+  - An identical pending order (same lines, same people) is reused.
+  - A buyer who already has the course can't put themselves on a course order.
+- **Fulfilment** (`fulfilOrder`): the buyer's place is claimed and enrolled as before. Each other person gets an unclaimed place on every line, then one claim email (`lib/server/claims.ts`), sent after the transaction. The daily job retries emails that failed.
+- **Claiming** (`lib/server/claims.ts`):
+  - `/claim/<token>` is public. Only the token's SHA-256 is stored; a link works for 30 days, and nothing is sent when it expires.
+  - Signed out: sign in (a passkey returns to the link) or sign up.
+  - Signed in with the invited email: claimed at once, then `/claimed/<id>`.
+  - Another email: the page names the masked invited email and offers Sign out.
+  - Home and Learn show **"<buyer> bought you a place on <course>"** with Claim my place for every waiting place matched by the account's email.
+  - A course the person already has stays unclaimed and goes back to the buyer ("Already had it").
+- **Buyer's order page:** a "Who it's for" list with each person's places (Waiting to be claimed, Link expired, Claimed, Already had it, Withdrawn).
+  - **Resend email** issues a fresh link (the old one stops), at most once a minute.
+  - **Give to someone else** moves the unclaimed places to a new person and emails them. The old link stops at once; the old person isn't emailed.
+- **Admin → Orders → order:** Move a claimed place (new name, email, reason). The holder's enrolment from it is withdrawn (progress kept), the place becomes unclaimed, and the new person gets a claim email. Audited as `admin.order.place_moved`; the reason shows only to admins.
+- **Refunds** withdraw unclaimed places too, so their links stop working.
+- **Owners can buy for others:** a learner who already has the course or bundle sees a small **Buy for others** link (the Who page then starts with an empty first row).
+- **Audits** (ids and counts only): `order.place.claimed`, `order.place.resent`, `order.place.reassigned` and `admin.order.place_moved`.
 
 ## Still open
 
