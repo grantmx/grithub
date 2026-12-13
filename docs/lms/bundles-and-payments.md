@@ -1,6 +1,6 @@
 # Bundles and payments (plan)
 
-> Status: **plan for review** (2026-12-13). Nothing here is built yet. The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Proposed) in decisions.md. Building starts once the product owner approves this plan, one phase at a time.
+> Status: **approved; phase 1 built** (2026-12-13, against the PayFast sandbox). The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Accepted) in decisions.md. Phases 2 to 4 are built one at a time.
 
 ## What we are building
 
@@ -83,7 +83,7 @@ The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md]
 
 ## Phases (each one tested and shippable)
 
-1. **PayFast for single courses.**
+1. **PayFast for single courses.** _Built 2026-12-13 (see "Phase 1 as built" below)._
    - Build: orders, order lines, sandbox checkout, the ITN route with full validation, fulfilment for oneself (enrol in a short course, paid seat for an accredited programme), the order page, the confirmation email, the Paid seats list, and refunds marked by an admin.
    - Env vars: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` (`sandbox` | `live`).
 2. **Bundles.** Admin Bundles tab, bundle cards on Browse, `/bundles/<id>`, bundle order lines, and "Also in" on course pages.
@@ -102,9 +102,34 @@ The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md]
 - **Tenancy:** every new table has `tenant_id`. Prices and the GRIT Hub business details come from one place (tenant constants or settings).
 - **Form 5:** paid seats don't change QCTO enrolment rules (staff still enrol learners in accredited programmes), so no Form 5 row moves. form5-mapping.md says so.
 
+## Phase 1 as built (2026-12-13)
+
+Screen decisions are in design.md §14 (rows "Payments (phase 1)").
+
+- **Buy** is on the course page only. A paid short course shows **Buy · R450**, then a smaller I'm interested. A priced accredited programme shows I'm interested, then a smaller **Buy · R18 000**. Buy goes straight to PayFast via `/orders/<id>/pay`, a signed form that posts itself. Pressing Buy again reuses the buyer's pending order for that course.
+- **Order numbers** are `GRIT-1001` and up (`ORG.orderPrefix` in `lib/tenant.ts`), and are sent to PayFast as `m_payment_id`.
+- **ITN** (`/api/payfast/itn`, public) checks, in order:
+  1. the signature (the passphrase is required);
+  2. the source address (PayFast's published ranges, or the current addresses of its hosts);
+  3. `merchant_id`;
+  4. the order reference;
+  5. `amount_gross` against the stored total;
+  6. PayFast's validate call.
+  Rejections answer 400 and are audited with a reason code only. A failed validate call answers 500, so PayFast retries.
+- **Fulfilment** is one transaction: the order is marked `paid` only if it is still pending, failed or cancelled, and a late payment is accepted.
+  - Every unit creates a **seat**.
+  - A short course enrols the buyer on its open cohort, re-activating a withdrawn enrolment so progress is kept. Without an open cohort, the seat waits for staff.
+  - An accredited programme leaves the seat `claimed`. When staff enrol the holder in any cohort of that programme, a trigger on `enrolments` marks the seat `placed`.
+- **Return and cancel:** `/orders/<id>` shows the status and refreshes every 3 s for up to 2 minutes. `/orders/<id>/cancel` is PayFast's cancel URL and cancels a pending order.
+- **Daily job** (`/api/cron/orders`, 02:00 UTC): cancels orders still pending after 24 hours, and retries confirmation emails that weren't sent.
+- **Admin → Orders** (SDP admins): **Paid seats waiting**, all orders with a status filter, and an order page with **Mark refunded**. Mark refunded applies to the whole order and needs a reason. It withdraws the order's seats and their enrolments.
+- **Learn** shows "Paid — we'll be in touch to complete your registration" for a seat that is waiting, and "Refunded" for a month after a refund. **Profile → Orders** lists the buyer's orders.
+- **Switching it on:** set `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` and `PAYFAST_MODE`. Until all four are set, nothing changes for learners. In production only `live` switches purchases on. PayFast must be able to reach `<NEXT_PUBLIC_APP_URL>/api/payfast/itn`, so sandbox testing needs a deployed preview or a tunnel, not plain localhost.
+
 ## Still open
 
-- **PayFast account:** the LMS's own merchant account, or a second notify URL on grithub.org.za's? This doesn't matter for the sandbox.
-- **Order expiry:** how long an unpaid order stays `pending` before it is cancelled (proposed: 24 hours).
-- **Paid accredited seat:** how quickly staff contact the learner, and what the learner sees if a seat can't be placed (refund?).
+- **PayFast account:** the LMS's own merchant account, or grithub.org.za's? The notify URL is sent with each payment, so either works technically. This doesn't matter for the sandbox.
+- **Paid accredited seat:** how quickly staff contact the learner (staff guidance, not software).
 - **PIM:** confirm the receipt change before phase 4 starts.
+
+Decided 2026-12-13: unpaid orders are cancelled after **24 hours**. A seat that can't be placed is **refunded** by staff; the learner sees "Refunded" on Learn for one month.

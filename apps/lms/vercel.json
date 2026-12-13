@@ -16,6 +16,10 @@
     {
       "path": "/api/cron/section-audio",
       "schedule": "30 1 * * *"
+    },
+    {
+      "path": "/api/cron/orders",
+      "schedule": "0 2 * * *"
     }
   ]
 }

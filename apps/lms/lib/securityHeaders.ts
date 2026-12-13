@@ -15,6 +15,8 @@
  *   vercel.com/api/blob; evidence images load from signed links on
  *   *.blob.vercel-storage.com (via /evidence/:id redirects); section
  *   narration MP3s play from signed links there too (media-src).
+ * - form-action: the checkout form posts to PayFast's hosted payment page
+ *   (ADR-024), which may move on within PayFast's own domains.
  * - img-src allows any https: image because staff-authored Markdown may
  *   reference images by https URL (lib/markdown.tsx only allows https or /).
  */
@@ -51,7 +53,13 @@ export function contentSecurityPolicy(opts: { dev: boolean }): string {
     "frame-ancestors": ["'none'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    "form-action": [
+      "'self'",
+      "https://www.payfast.co.za",
+      "https://sandbox.payfast.co.za",
+      "https://*.payfast.co.za",
+      "https://*.payfast.io",
+    ],
     "manifest-src": ["'self'"],
   };
   const parts = Object.entries(directives).map(

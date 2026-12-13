@@ -70,7 +70,10 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/forbidden$/,
   /^\/api\/health$/,
   // Vercel Cron: authenticated by CRON_SECRET inside each handler.
-  /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup|section-audio)$/,
+  /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup|section-audio|orders)$/,
+  // PayFast ITN, server to server (ADR-024): checked by signature, source
+  // address, merchant, amount and PayFast's validate call in lib/server/orders.ts.
+  /^\/api\/payfast\/itn$/,
   // Course cover images (ADR-023): public for published courses; the route
   // shows drafts only to publishers and 404s everything else.
   /^\/courses\/[^/]+\/cover$/,
@@ -240,6 +243,13 @@ export function requirementFor(pathname: string): Requirement {
       anyOf: ["facilitator", "assessor", "moderator", "sdp_admin", "super_admin"],
       stepUp: false,
     };
+  }
+  // A buyer's own order (ADR-024): the PayFast hop, the return page and the
+  // cancel link. Open during setup, because paying for a first short course
+  // makes setup ask for certificate details while the order page is open.
+  // Each order is checked against the buyer in lib/server/orders.ts.
+  if (/^\/orders\/[^/]+(\/pay|\/cancel)?$/.test(pathname)) {
+    return { kind: "user", allowDuringSetup: true };
   }
   // Passkey confirmation after a magic link (design.md 2026-11-11): any
   // signed-in user; it never grants or limits access.

@@ -25,6 +25,9 @@ import {
   getEmailPrefs,
 } from "@/lib/server/notify";
 import { requirePage } from "@/lib/server/page";
+import { listOwnOrders, orderPath } from "@/lib/server/orders";
+import { ORDER_STATUS_LABEL, orderDate } from "@/components/orders/format";
+import { formatPrice } from "@/lib/courseOffer";
 import {
   areaById,
   loadCodeLists,
@@ -83,9 +86,10 @@ export default async function ProfilePage({
     listPasskeys(ctx, actor.userId),
   ]);
   // Short courses (ADR-022): certificates and the details printed on them.
-  const [certs, identity] = await Promise.all([
+  const [certs, identity, orders] = await Promise.all([
     listOwnCertificates(ctx, actor),
     readOwnIdentity(ctx, actor),
+    listOwnOrders(ctx, actor),
   ]);
   const area = profile.exists
     ? await areaById(ctx, profile.values.statssaAreaCode)
@@ -202,6 +206,26 @@ export default async function ProfilePage({
               />
             </details>
           ) : null}
+        </section>
+      ) : null}
+
+      {orders.length > 0 ? (
+        // Orders (design.md §14, 2026-12-13): each links to its order page.
+        <section id="orders" aria-labelledby="orders-h" className={page.panel}>
+          <h2 id="orders-h" className={ui.h2}>
+            Orders
+          </h2>
+          <ul className={ui.stack} style={{ listStyle: "none", padding: 0 }}>
+            {orders.map((o) => (
+              <li key={o.id}>
+                <Link href={orderPath(o.id)}>{o.items}</Link>
+                <div className={ui.hint}>
+                  {o.reference} · {orderDate(o.createdAt)} · {formatPrice(o.totalCents)} ·{" "}
+                  {ORDER_STATUS_LABEL[o.status]}
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 

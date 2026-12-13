@@ -243,3 +243,25 @@ export const sectionAudioStatus = pgEnum("section_audio_status", [
   "ready",
   "failed",
 ]);
+
+// Buying courses with PayFast (docs/lms/bundles-and-payments.md, ADR-024).
+// pending: waiting for PayFast's ITN. paid: the ITN confirmed it and the
+// order was fulfilled. failed / cancelled: never paid. refunded: refunded in
+// PayFast and marked here by an SDP admin.
+export const orderStatus = pgEnum("order_status", [
+  "pending",
+  "paid",
+  "failed",
+  "cancelled",
+  "refunded",
+]);
+// Phase 2 adds "bundle".
+export const orderLineKind = pgEnum("order_line_kind", ["course"]);
+// unclaimed: bought for someone who hasn't claimed it yet (phase 3).
+// claimed: has a holder, not yet in a cohort. placed: enrolled.
+export const seatStatus = pgEnum("seat_status", [
+  "unclaimed",
+  "claimed",
+  "placed",
+  "withdrawn",
+]);

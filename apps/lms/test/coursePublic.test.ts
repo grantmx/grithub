@@ -75,11 +75,11 @@ describe("getPublicCourse", () => {
   it("knows the viewer's own enrolment and interest", async () => {
     const enrolled = await person();
     await enrolInShortCourse(enrolled.ctx, enrolled.actor, courseId);
-    expect((await getPublicCourse(enrolled.ctx, courseId, enrolled.actor))!.viewer).toEqual({ signedIn: true, enrolled: true, interested: false });
+    expect((await getPublicCourse(enrolled.ctx, courseId, enrolled.actor))!.viewer).toEqual({ signedIn: true, enrolled: true, interested: false, paidSeat: false });
 
     const keen = await person();
     await setInterest(keen.ctx, keen.actor, courseId, true);
-    expect((await getPublicCourse(keen.ctx, courseId, keen.actor))!.viewer).toEqual({ signedIn: true, enrolled: false, interested: true });
+    expect((await getPublicCourse(keen.ctx, courseId, keen.actor))!.viewer).toEqual({ signedIn: true, enrolled: false, interested: true, paidSeat: false });
   });
 
   it("changes version when the course changes (fresh syllabus)", async () => {

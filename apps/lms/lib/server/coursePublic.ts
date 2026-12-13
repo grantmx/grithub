@@ -10,9 +10,10 @@ import {
   sections,
 } from "db";
 import { decide, type AccessContext } from "@/lib/access";
-import { coverVersion } from "@/lib/courseOffer";
+import { canBuy, coverVersion } from "@/lib/courseOffer";
 import { PUBLISHER, type CourseCover, type CourseKind } from "./catalogue";
 import type { ServerCtx } from "./context";
+import { hasWaitingSeat, purchasesOn } from "./orders";
 
 /**
  * The public course page (L30) and its syllabus (ADR-023; design.md §14,
@@ -45,7 +46,10 @@ export type PublicCourse = {
   listed: boolean;
   /** Changes whenever anything shown changes (syllabus cache key). */
   version: string;
-  viewer: { signedIn: boolean; enrolled: boolean; interested: boolean };
+  /** Buy shows (ADR-024): purchases are on, the course is published and has a price. */
+  buyable: boolean;
+  /** paidSeat: paid, waiting for staff to complete the registration. */
+  viewer: { signedIn: boolean; enrolled: boolean; interested: boolean; paidSeat: boolean };
 };
 
 export async function getPublicCourse(
@@ -143,7 +147,8 @@ export async function getPublicCourse(
     finalExam,
     listed,
     version,
-    viewer: actor ? await viewerState(ctx, q.id, actor.userId) : { signedIn: false, enrolled: false, interested: false },
+    buyable: listed && canBuy(q) && purchasesOn(),
+    viewer: actor ? await viewerState(ctx, q.id, actor.userId) : { signedIn: false, enrolled: false, interested: false, paidSeat: false },
   };
 }
 
@@ -159,5 +164,6 @@ async function viewerState(ctx: Pick<ServerCtx, "db">, qualificationId: string, 
     .from(courseInterests)
     .where(and(eq(courseInterests.userId, userId), eq(courseInterests.qualificationId, qualificationId), sql`${courseInterests.withdrawnAt} is null`))
     .limit(1);
-  return { signedIn: true, enrolled: Boolean(enrolled), interested: Boolean(interest) };
+  const paidSeat = enrolled ? false : await hasWaitingSeat(ctx.db, userId, qualificationId);
+  return { signedIn: true, enrolled: Boolean(enrolled), interested: Boolean(interest), paidSeat };
 }

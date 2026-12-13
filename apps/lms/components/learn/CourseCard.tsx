@@ -9,6 +9,7 @@ import {
   priceLabel,
 } from "@/lib/courseOffer";
 import type { CatalogueCourse } from "@/lib/server/catalogue";
+import { purchasesOn } from "@/lib/server/orders";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -22,7 +23,9 @@ import clsx from "clsx";
  * The media area and the title link to the course page, like Learn more (2026-12-13):
  *
  * - free short course: Enrol · Learn more
- * - paid short course: I'm interested · Learn more, "Enrolment opens soon"
+ * - paid short course: I'm interested · Learn more, "Enrolment opens soon";
+ *   while purchases are on, just Learn more (Buy is on the course page only,
+ *   design.md §14, 2026-12-13)
  * - accredited: I'm interested (or ✓ Interested · Remove) · Learn more
  *
  * Plain links and form posts, so it works without JavaScript.
@@ -45,6 +48,8 @@ export function CourseCard({
   const Heading = headingLevel === 3 ? "h3" : "h4";
   const offer = courseOffer(c);
   const href = coursePath(c.id);
+  // A paid short course is bought on its course page: the card only points there.
+  const buyOnPage = offer === "closed" && purchasesOn();
 
   return (
     <article
@@ -103,7 +108,7 @@ export function CourseCard({
           )}
         </p>
         {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
-        {offer === "closed" ? (
+        {offer === "closed" && !buyOnPage ? (
           <p className={styles.hint}>Enrolment opens soon</p>
         ) : null}
       </div>
@@ -121,7 +126,7 @@ export function CourseCard({
               Enrol
             </SubmitButton>
           </form>
-        ) : (
+        ) : buyOnPage ? null : (
           <InterestControl c={c} titleId={titleId} />
         )}
         <Link href={href} className={styles.actionLink} aria-describedby={titleId}>

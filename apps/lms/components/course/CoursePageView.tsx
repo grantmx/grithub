@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { enrolAction } from "@/app/(learn)/enrol-actions";
+import { buyCourseAction } from "@/app/(learn)/order-actions";
+import { Alert } from "@/components/Alert";
 import { assessmentText, courseFacts } from "@/lib/courseFacts";
-import { courseCoverPath, courseOffer, coursePath, isFree } from "@/lib/courseOffer";
+import { courseCoverPath, courseOffer, coursePath, formatPrice, isFree } from "@/lib/courseOffer";
 import { Markdown } from "@/lib/markdown";
 import type { PublicCourse } from "@/lib/server/coursePublic";
 import { Icon } from "../Icon";
@@ -22,8 +24,11 @@ export function CoursePageView({
   c,
   syllabus,
   learnCrumb,
+  buyError = null,
 }: {
   c: PublicCourse;
+  /** Why Buy didn't go ahead (?buy=<code>, BUY_MESSAGES). */
+  buyError?: string | null;
   /** Syllabus link and size, e.g. { href, label: "PDF, 84 KB" }. */
   syllabus: { href: string; label: string } | null;
   /** Signed-in viewers get "Learn ›" (Learn needs an account). */
@@ -92,7 +97,7 @@ export function CoursePageView({
               </div>
             ))}
           </dl>
-          <EnrolAction c={c} />
+          <EnrolAction c={c} buyError={buyError} />
           {syllabus ? (
             <Link prefetch={false} href={syllabus.href} className={styles.download} download>
               <Icon name="download" />
@@ -198,14 +203,22 @@ function QuestionsValue({ value }: { value: string }) {
   );
 }
 
-/** The panel's primary action by course and viewer (design.md §14, 2026-12-06). */
-function EnrolAction({ c }: { c: PublicCourse }) {
+/** The panel's primary action by course and viewer (design.md §14, 2026-12-06 and 2026-12-13). */
+function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null }) {
   const back = encodeURIComponent(coursePath(c.id));
   if (c.viewer.enrolled) {
     return (
       <Link href={`/learn/${c.id}`} className={clsx(learn.button, styles.wide)}>
         Go to course
       </Link>
+    );
+  }
+  if (c.viewer.paidSeat) {
+    return (
+      <p className={clsx(learn.status, learn.statusDone)} role="status">
+        <Icon name="done" />
+        Paid — we&apos;ll be in touch to complete your registration.
+      </p>
     );
   }
   const offer = courseOffer(c);
@@ -229,36 +242,102 @@ function EnrolAction({ c }: { c: PublicCourse }) {
       </div>
     );
   }
-  // Paid short courses (until payment exists) and accredited programmes.
+  const error = buyError ? (
+    <Alert role="alert" tone="error">
+      {buyError}
+    </Alert>
+  ) : null;
+  const buyLabel = `Buy · ${formatPrice(c.priceCents)}`;
+
+  // Paid short course: Buy first, then a smaller I'm interested.
+  if (c.buyable && c.kind === "short_course") {
+    return (
+      <div className={styles.action}>
+        {error}
+        {c.viewer.signedIn ? (
+          <form action={buyCourseAction}>
+            <input type="hidden" name="qualificationId" value={c.id} />
+            <SubmitButton type="submit" className={clsx(learn.button, styles.wide)}>
+              {buyLabel}
+            </SubmitButton>
+          </form>
+        ) : (
+          <Link href={`/signin?next=${back}`} className={clsx(learn.button, styles.wide)}>
+            Sign in to buy
+          </Link>
+        )}
+        <p className={styles.actionNote}>
+          {c.viewer.signedIn ? (
+            "Secure payment on PayFast · start right away"
+          ) : (
+            <>
+              New here? <Link href={`/signup?next=${back}`}>Sign up</Link>
+            </>
+          )}
+        </p>
+        <Interest c={c} back={back} small />
+      </div>
+    );
+  }
+
+  // Accredited programmes (and paid short courses while purchases are off):
+  // I'm interested first; a priced programme then offers a smaller Buy (a paid seat).
   return (
     <div className={styles.action}>
-      {offer === "closed" ? <p className={styles.actionNote}>Enrolment opens soon</p> : null}
-      {!c.viewer.signedIn ? (
-        <Link href={`/signin?next=${back}`} className={clsx(learn.secondary, styles.wide)}>
-          Sign in to register interest
-        </Link>
-      ) : c.viewer.interested ? (
-        <form action={courseInterestAction} className={styles.interested}>
-          <input type="hidden" name="qualificationId" value={c.id} />
-          <input type="hidden" name="interested" value="0" />
-          <span className={clsx(learn.status, learn.statusDone)}>
-            <Icon name="done" />
-            Interested
-          </span>
-          <SubmitButton type="submit" className={learn.actionLink} aria-label={`Remove your interest in ${c.title}`}>
-            Remove
-          </SubmitButton>
-        </form>
-      ) : (
-        <form action={courseInterestAction}>
-          <input type="hidden" name="qualificationId" value={c.id} />
-          <input type="hidden" name="interested" value="1" />
-          <SubmitButton type="submit" className={clsx(learn.secondary, styles.wide)}>
-            I&apos;m interested
-          </SubmitButton>
-        </form>
-      )}
+      {error}
+      {offer === "closed" && !c.buyable ? <p className={styles.actionNote}>Enrolment opens soon</p> : null}
+      <Interest c={c} back={back} small={false} />
       <p className={styles.actionNote}>We&apos;ll be in touch when the next intake opens.</p>
+      {c.buyable ? (
+        c.viewer.signedIn ? (
+          <form action={buyCourseAction}>
+            <input type="hidden" name="qualificationId" value={c.id} />
+            <SubmitButton type="submit" className={learn.actionLink}>
+              {buyLabel}
+            </SubmitButton>
+            <p className={styles.actionNote}>Pay now for a seat; we&apos;ll complete your registration with you.</p>
+          </form>
+        ) : (
+          <Link href={`/signin?next=${back}`} className={learn.actionLink}>
+            Sign in to buy
+          </Link>
+        )
+      ) : null}
     </div>
+  );
+}
+
+/** I'm interested, or ✓ Interested · Remove (interest only, never an enrolment). */
+function Interest({ c, back, small }: { c: PublicCourse; back: string; small: boolean }) {
+  if (!c.viewer.signedIn) {
+    return small ? null : (
+      <Link href={`/signin?next=${back}`} className={clsx(learn.secondary, styles.wide)}>
+        Sign in to register interest
+      </Link>
+    );
+  }
+  if (c.viewer.interested) {
+    return (
+      <form action={courseInterestAction} className={styles.interested}>
+        <input type="hidden" name="qualificationId" value={c.id} />
+        <input type="hidden" name="interested" value="0" />
+        <span className={clsx(learn.status, learn.statusDone)}>
+          <Icon name="done" />
+          Interested
+        </span>
+        <SubmitButton type="submit" className={learn.actionLink} aria-label={`Remove your interest in ${c.title}`}>
+          Remove
+        </SubmitButton>
+      </form>
+    );
+  }
+  return (
+    <form action={courseInterestAction}>
+      <input type="hidden" name="qualificationId" value={c.id} />
+      <input type="hidden" name="interested" value="1" />
+      <SubmitButton type="submit" className={small ? learn.actionLink : clsx(learn.secondary, styles.wide)}>
+        I&apos;m interested
+      </SubmitButton>
+    </form>
   );
 }

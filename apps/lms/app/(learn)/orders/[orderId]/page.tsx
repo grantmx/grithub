@@ -1,0 +1,123 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Alert } from "@/components/Alert";
+import learn from "@/components/learn/learn.module.css";
+import { OrderStatusPoller } from "@/components/orders/OrderStatusPoller";
+import { ORDER_STATUS_LABEL, orderDate } from "@/components/orders/format";
+import page from "@/components/page.module.css";
+import ui from "@/components/ui.module.css";
+import { coursePath, formatPrice } from "@/lib/courseOffer";
+import { isUuid } from "@/lib/server/input";
+import { type OrderLineView, getOwnOrder, orderPath } from "@/lib/server/orders";
+import { requirePage } from "@/lib/server/page";
+
+export const metadata: Metadata = { title: "Your order", robots: { index: false } };
+
+/**
+ * The buyer's order (PayFast's return URL; design.md §14, 2026-12-13). It
+ * shows the status the ITN recorded and never marks anything paid itself.
+ * While waiting it refreshes every 3 seconds for up to 2 minutes.
+ */
+export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params;
+  if (!isUuid(orderId)) notFound();
+  const { ctx, actor } = await requirePage(orderPath(orderId));
+  const order = await getOwnOrder(ctx, actor, orderId);
+  if (!order) notFound();
+
+  return (
+    <div className={page.page}>
+      <section className={page.panel} aria-labelledby="order-h">
+        <p className={ui.muted}>
+          <Link href="/profile#orders">Your orders</Link> <span aria-hidden="true">›</span> {order.reference}
+        </p>
+        <h1 id="order-h" className={ui.h2}>
+          Order {order.reference}
+        </h1>
+
+        {order.status === "pending" ? <OrderStatusPoller /> : null}
+        {order.status === "paid" && order.paidAt ? (
+          <Alert role="status" tone="success" stay dismissible={false}>
+            Paid on {orderDate(order.paidAt)}. Thank you! We&apos;ve emailed you a confirmation.
+          </Alert>
+        ) : null}
+        {order.status === "cancelled" ? (
+          <Alert role="status" tone="info" stay dismissible={false}>
+            Payment cancelled. You haven&apos;t been charged.
+          </Alert>
+        ) : null}
+        {order.status === "failed" ? (
+          <Alert role="alert" tone="error" stay dismissible={false}>
+            The payment didn&apos;t go through. You haven&apos;t been charged.
+          </Alert>
+        ) : null}
+        {order.status === "refunded" && order.refundedAt ? (
+          <Alert role="status" tone="info" stay dismissible={false}>
+            Refunded on {orderDate(order.refundedAt)}.
+          </Alert>
+        ) : null}
+
+        <ul className={ui.stack}>
+          {order.lines.map((l) => (
+            <li key={l.qualificationId}>
+              <p>
+                <strong>{l.title}</strong> · {formatPrice(l.unitCents * l.quantity)}
+              </p>
+              <LineNext line={l} status={order.status} setupComplete={actor.setupComplete} />
+            </li>
+          ))}
+        </ul>
+
+        <dl className={ui.stack}>
+          <div>
+            <dt className={ui.muted}>Total</dt>
+            <dd>{formatPrice(order.totalCents)}</dd>
+          </div>
+          <div>
+            <dt className={ui.muted}>Status</dt>
+            <dd>{ORDER_STATUS_LABEL[order.status]}</dd>
+          </div>
+          <div>
+            <dt className={ui.muted}>Ordered</dt>
+            <dd>{orderDate(order.createdAt)}</dd>
+          </div>
+          {order.payfastPaymentId ? (
+            <div>
+              <dt className={ui.muted}>PayFast reference</dt>
+              <dd>{order.payfastPaymentId}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </section>
+    </div>
+  );
+}
+
+/** What to do next with one item, once the order is settled. */
+function LineNext({ line, status, setupComplete }: { line: OrderLineView; status: string; setupComplete: boolean }) {
+  if (status === "cancelled" || status === "failed") {
+    return (
+      <Link href={coursePath(line.qualificationId)} className={learn.textLink}>
+        Back to the course
+      </Link>
+    );
+  }
+  if (status !== "paid") return null;
+  const placed = line.seats.some((s) => s.status === "placed");
+  if (placed) {
+    const course = `/learn/${line.qualificationId}`;
+    // A first short course needs the certificate details first (as Enrol does).
+    const href = setupComplete ? course : `/setup?next=${encodeURIComponent(course)}`;
+    return (
+      <Link href={href} className={learn.button}>
+        {line.kind === "short_course" ? "Start the course" : "Go to programme"}
+      </Link>
+    );
+  }
+  return (
+    <p className={ui.muted}>
+      Paid — we&apos;ll be in touch to complete your registration.
+    </p>
+  );
+}

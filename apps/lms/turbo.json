@@ -42,6 +42,10 @@
         "NEON_API_KEY",
         "NEON_PROJECT_ID",
         "NEON_DATABASE_NAME",
+        "PAYFAST_MERCHANT_ID",
+        "PAYFAST_MERCHANT_KEY",
+        "PAYFAST_PASSPHRASE",
+        "PAYFAST_MODE",
         "VERCEL_ENV",
         "VERCEL_GIT_COMMIT_SHA"
       ]

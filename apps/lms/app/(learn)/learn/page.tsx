@@ -6,6 +6,7 @@ import styles from "@/components/learn/learn.module.css";
 import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { listProgrammes } from "@/lib/server/learning";
+import { listOwnSeatNotes, orderPath } from "@/lib/server/orders";
 import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Learn" };
@@ -22,13 +23,17 @@ export default async function LearnPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { ctx, actor } = await requirePage("/learn");
-  const [programmes, params] = await Promise.all([listProgrammes(ctx, actor), searchParams]);
+  const [programmes, seatNotes, params] = await Promise.all([
+    listProgrammes(ctx, actor),
+    listOwnSeatNotes(ctx, actor),
+    searchParams,
+  ]);
   const passOn = new URLSearchParams();
   for (const k of ["q", "topic", "interest", "enrol"]) {
     const v = params[k];
     if (typeof v === "string") passOn.set(k, v);
   }
-  if (programmes.length === 0 || passOn.size > 0) {
+  if ((programmes.length === 0 && seatNotes.length === 0) || passOn.size > 0) {
     const qs = passOn.toString();
     redirect(`/learn/browse${qs ? `?${qs}` : ""}`);
   }
@@ -50,6 +55,23 @@ export default async function LearnPage({
         <div className={styles.grid}>
           {programmes.map((p) => (
             <ProgrammeCard key={p.enrolmentId} p={p} headingLevel={3} />
+          ))}
+          {/* Paid seats waiting for staff, and refunds in the last month
+              (design.md §14, 2026-12-13). */}
+          {seatNotes.map((n) => (
+            <article key={n.qualificationId} className={styles.card} aria-labelledby={`seat-${n.qualificationId}`}>
+              <h3 id={`seat-${n.qualificationId}`} className={styles.cardTitle}>
+                {n.title}
+              </h3>
+              <p className={n.state === "paid" ? `${styles.status} ${styles.statusDone}` : styles.status}>
+                {n.state === "paid"
+                  ? "Paid — we'll be in touch to complete your registration."
+                  : "Refunded"}
+              </p>
+              <Link href={orderPath(n.orderId)} className={styles.textLink}>
+                View order
+              </Link>
+            </article>
           ))}
         </div>
       </section>

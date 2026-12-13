@@ -5,6 +5,7 @@ import { CoursePageView } from "@/components/course/CoursePageView";
 import { PublicShell } from "@/components/course/PublicShell";
 import { coursePath } from "@/lib/courseOffer";
 import { getPublicCourse } from "@/lib/server/coursePublic";
+import { BUY_MESSAGES, type BuyProblem } from "@/lib/server/orders";
 import { isUuid } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 import { shellState } from "@/lib/server/shell";
@@ -12,6 +13,7 @@ import { areaLinks } from "@/lib/shellLinks";
 import { fileSize, syllabusFor } from "@/lib/server/syllabusPdf";
 
 type Params = { params: Promise<{ courseId: string }> };
+type Search = { searchParams: Promise<{ buy?: string | string[] }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { courseId } = await params;
@@ -32,8 +34,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  * read a published course. Signed-in viewers (setup done) get the app shell;
  * everyone else the slim public header.
  */
-export default async function CoursePage({ params }: Params) {
+export default async function CoursePage({ params, searchParams }: Params & Search) {
   const { courseId } = await params;
+  const { buy } = await searchParams;
+  // Only known codes are shown, never text from the address bar.
+  const buyError = typeof buy === "string" && Object.hasOwn(BUY_MESSAGES, buy) ? BUY_MESSAGES[buy as BuyProblem] : null;
   if (!isUuid(courseId)) notFound();
   const ctx = await getServerCtx();
   const actor = await getActor(ctx);
@@ -43,7 +48,7 @@ export default async function CoursePage({ params }: Params) {
   const pdf = await syllabusFor(c, `${ctx.config.appUrl}${coursePath(c.id)}`);
   const syllabus = { href: `${coursePath(c.id)}/syllabus`, label: `PDF, ${fileSize(pdf.byteLength)}` };
   const inApp = actor !== null && actor.setupComplete;
-  const view = <CoursePageView c={c} syllabus={syllabus} learnCrumb={inApp} />;
+  const view = <CoursePageView c={c} syllabus={syllabus} learnCrumb={inApp} buyError={buyError} />;
 
   if (!inApp) {
     return (

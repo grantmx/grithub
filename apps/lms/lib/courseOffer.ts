@@ -22,6 +22,16 @@ export function courseOffer(c: CourseOfferInput): CourseOffer {
   return isFree(c) ? "enrol" : "closed";
 }
 
+/**
+ * Can this course be bought (ADR-024)? Any course with a price: paid short
+ * courses (enrolled at once) and priced accredited programmes (a paid seat
+ * that staff complete). Whether purchases are switched on at all is a
+ * server setting (lib/server/orders.ts, purchasesOn).
+ */
+export function canBuy(c: Pick<CourseOfferInput, "priceCents">): boolean {
+  return c.priceCents !== null && c.priceCents > 0;
+}
+
 export function isFree(c: Pick<CourseOfferInput, "priceCents">): boolean {
   return c.priceCents === null;
 }

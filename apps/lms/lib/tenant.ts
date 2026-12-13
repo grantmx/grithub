@@ -18,6 +18,8 @@ export const ORG = {
   website: "https://grithub.org.za",
   /** Where course questions go (syllabus footer, course page "Questions?"). */
   email: "workforce@grithub.org.za",
+  /** Order numbers: GRIT-1001 (design.md §14, 2026-12-13); also PayFast's payment reference. */
+  orderPrefix: "GRIT",
 } as const;
 
 /** "grithub.org.za" for display. */

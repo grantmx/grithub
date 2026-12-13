@@ -36,7 +36,8 @@ const course = (over: Partial<PublicCourse> = {}): PublicCourse => ({
   finalExam: { questions: 20, passMarkPercent: 70, maxAttempts: 3, timeLimitMinutes: null },
   listed: true,
   version: "1796542633505-3",
-  viewer: { signedIn: false, enrolled: false, interested: false },
+  buyable: false,
+  viewer: { signedIn: false, enrolled: false, interested: false, paidSeat: false },
   ...over,
 });
 

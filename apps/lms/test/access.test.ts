@@ -742,3 +742,45 @@ describe("course preview routes per role", () => {
     });
   }
 });
+
+// Buying courses with PayFast (ADR-024; design.md §14, 2026-12-13).
+const ORDER_MATRIX: [string, ("allow" | "forbidden")[]][] = [
+  //                       learner fac assr  mod  admin eval
+  ["/orders/o1", [A, A, A, A, A, A]],
+  ["/orders/o1/pay", [A, A, A, A, A, A]],
+  ["/orders/o1/cancel", [A, A, A, A, A, A]],
+  ["/admin/orders", [F, F, F, F, A, F]],
+  ["/admin/orders/o1", [F, F, F, F, A, F]],
+];
+
+describe("order routes per role", () => {
+  for (const [route, expected] of ORDER_MATRIX) {
+    COMMS_ROLES.forEach((role, i) => {
+      it(`${role} → ${route}: ${expected[i]}`, () => {
+        const roles = role === "learner" ? [] : [role as StaffRole];
+        expect(decide(requirementFor(route), ctx(roles)).result).toBe(expected[i]);
+      });
+    });
+    it(`anonymous → ${route}: signin`, () => {
+      expect(decide(requirementFor(route), null).result).toBe("signin");
+    });
+  }
+
+  it("a buyer's order pages stay open during setup (a first short course asks for certificate details)", () => {
+    for (const p of ["/orders/o1", "/orders/o1/pay", "/orders/o1/cancel"]) {
+      expect(decide(requirementFor(p), ctx([], { setupComplete: false })).result).toBe("allow");
+    }
+    expect(decide(requirementFor("/orders/o1/other"), ctx([], { setupComplete: false })).result).toBe("setup");
+  });
+
+  it("Admin → Orders needs a passkey; super admins (publishing only) can't open it", () => {
+    expect(decide(requirementFor("/admin/orders"), ctx(["sdp_admin"], { activePasskeys: 0 })).result).toBe("stepup");
+    expect(decide(requirementFor("/admin/orders"), ctx(["super_admin"])).result).toBe("forbidden");
+  });
+
+  it("the PayFast ITN and the orders cron are public (checked inside the handlers)", () => {
+    expect(decide(requirementFor("/api/payfast/itn"), null).result).toBe("allow");
+    expect(decide(requirementFor("/api/cron/orders"), null).result).toBe("allow");
+    expect(decide(requirementFor("/api/payfast/other"), null).result).toBe("signin");
+  });
+});

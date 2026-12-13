@@ -79,6 +79,8 @@ const ICONS = {
   cohorts: "groups",
   courses: "menu_book",
   qcto: "account_balance",
+  // Admin → Orders (design.md §14, 2026-12-13).
+  orders: "receipt_long",
   switchArea: "swap_horiz",
   // Admin → Courses topics column (design.md §14, 2026-12-06).
   drag: "drag_indicator",
