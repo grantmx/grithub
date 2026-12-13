@@ -35,6 +35,7 @@ export type PublicCourse = {
   kind: CourseKind;
   nqfLevel: number | null;
   priceCents: number | null;
+  priceNote: string | null;
   cover: CourseCover | null;
   modules: PublicModule[];
   totalMinutes: number;
@@ -62,6 +63,7 @@ export async function getPublicCourse(
       kind: qualifications.kind,
       nqfLevel: qualifications.nqfLevel,
       priceCents: qualifications.priceCents,
+      priceNote: qualifications.priceNote,
       coverKey: qualifications.coverBlobKey,
       coverAlt: qualifications.coverAlt,
       status: qualifications.status,
@@ -134,6 +136,7 @@ export async function getPublicCourse(
     kind: q.kind,
     nqfLevel: q.nqfLevel,
     priceCents: q.priceCents,
+    priceNote: q.priceNote,
     cover: q.coverKey && q.coverAlt ? { alt: q.coverAlt, version: coverVersion(q.coverKey) } : null,
     modules: builtModules,
     totalMinutes: builtModules.reduce((t, m) => t + m.minutes, 0),

@@ -40,6 +40,21 @@ export function formatPrice(priceCents: number | null): string {
     : `R${whole}.${String(cents).padStart(2, "0")}`;
 }
 
+/** Longest accredited price note ("Bursaries and SETA funding available"). */
+export const PRICE_NOTE_MAX = 160;
+
+/**
+ * The price line on cards, the course page and the syllabus (design.md §14,
+ * 2026-12-13). Short courses: "Free" or "R450". Accredited programmes: null
+ * until an admin sets an amount, never "Free"; "From R18 000" when a note
+ * says the price can vary, else "R18 000".
+ */
+export function priceLabel(c: { kind: "accredited" | "short_course"; priceCents: number | null; priceNote?: string | null }): string | null {
+  if (c.kind === "short_course") return formatPrice(c.priceCents);
+  if (c.priceCents === null) return null;
+  return c.priceNote ? `From ${formatPrice(c.priceCents)}` : formatPrice(c.priceCents);
+}
+
 /** Most a course can cost: R1 000 000. */
 export const PRICE_MAX_CENTS = 100_000_000;
 

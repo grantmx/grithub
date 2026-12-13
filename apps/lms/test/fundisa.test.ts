@@ -1,6 +1,6 @@
+import { courseWelcomePath } from "@/lib/courseWelcome";
 import { describe, expect, it } from "vitest";
 import {
-  FUNDISA_INTRO,
   FUNDISA_ORB_THEME,
   isSameOrigin,
   levelFromSamples,
@@ -9,8 +9,6 @@ import {
   skipBack,
   spokenDuration,
 } from "@/lib/fundisa";
-import { existsSync, statSync } from "node:fs";
-import { join } from "node:path";
 
 // The narration orb and Fundisa intro (design.md §14, 2026-12-10).
 describe("Fundisa orb helpers", () => {
@@ -75,7 +73,7 @@ describe("Fundisa orb helpers", () => {
   });
 
   it("measures only same-site audio without a CORS check", () => {
-    expect(isSameOrigin(FUNDISA_INTRO.src)).toBe(true);
+    expect(isSameOrigin(courseWelcomePath("11111111-1111-4111-8111-111111111111", "abc"))).toBe(true);
     expect(isSameOrigin("//evil.example/a.mp3")).toBe(false);
     expect(isSameOrigin("https://x.blob.vercel-storage.com/a.mp3")).toBe(false);
   });
@@ -86,16 +84,5 @@ describe("Fundisa orb helpers", () => {
       preset: "calm",
       appearance: { upperColor: "#4c7b9a", highlightColor: "#dfe9ef" },
     });
-  });
-
-  it("ships the intro as a small 64 kbps file in public/", () => {
-    const file = join(__dirname, "..", "public", FUNDISA_INTRO.src);
-    expect(existsSync(file)).toBe(true);
-    const bytes = statSync(file).size;
-    // 92 s at 64 kbps ≈ 736 KB; 128 kbps would be about twice that.
-    expect(bytes).toBeLessThan(900_000);
-    expect(
-      Math.abs((bytes * 8) / 64_000 - FUNDISA_INTRO.durationSeconds),
-    ).toBeLessThan(3);
   });
 });

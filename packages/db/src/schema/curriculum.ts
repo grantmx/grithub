@@ -87,10 +87,22 @@ export const qualifications = pgTable(
     // Price in cents (rand). Null = free. Paid courses cannot be enrolled in
     // until the purchase flow exists (design.md §14, 2026-12-06).
     priceCents: integer(),
+    // Accredited programmes: one line under the price when it can vary, e.g.
+    // "Bursaries and SETA funding available"; the card then shows "From R…"
+    // (design.md §14, 2026-12-13). Set in the LMS only, never by an import.
+    priceNote: text(),
     // Coding programmes get Fundisa's panel (chat + code editor) on their
     // lessons (design.md §14, 2026-12-11). Set on the admin course edit page
     // or from `coding_partner` in the package; an LMS edit wins over re-imports.
     codingPartner: boolean().notNull().default(false),
+    // Fundisa's welcome on the course home (design.md §14, 2026-12-13): the
+    // script an SDP admin writes in Admin → Courses (LMS only, never an
+    // import), recorded with ElevenLabs on save and kept in private storage
+    // (course-welcome/<id>/<hash>.mp3, served by /courses/:id/welcome). No
+    // script = no welcome. The script is also the transcript.
+    welcomeScript: text(),
+    welcomeAudioKey: text(),
+    welcomeAudioSeconds: integer(),
     codingPartnerEditedAt: timestamp({ withTimezone: true }),
     // Set when an SDP admin edits the field in the LMS: re-imports then leave
     // that field alone (design.md §14, 2026-12-06).

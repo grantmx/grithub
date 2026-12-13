@@ -33,6 +33,7 @@ export function CoursePageView({
     kind: c.kind,
     nqfLevel: c.nqfLevel,
     priceCents: c.priceCents,
+    priceNote: c.priceNote,
     totalMinutes: c.totalMinutes,
     moduleCount: c.modules.length,
     hasFinalExam: c.finalExam !== null,
@@ -81,6 +82,12 @@ export function CoursePageView({
                 <dt>{f.label}</dt>
                 <dd>
                   {f.key === "questions" ? <QuestionsValue value={f.value} /> : f.value}
+                  {f.note ? (
+                    <>
+                      <br />
+                      <span className={styles.meta}>{f.note}</span>
+                    </>
+                  ) : null}
                 </dd>
               </div>
             ))}

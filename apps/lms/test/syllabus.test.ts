@@ -1,6 +1,7 @@
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { aboutDuration, assessmentText, courseFacts } from "@/lib/courseFacts";
+import { formatPrice } from "@/lib/courseOffer";
 import type { PublicCourse } from "@/lib/server/coursePublic";
 import { fileSize, inlineSegs, renderSyllabusPdf, syllabusFor } from "@/lib/server/syllabusPdf";
 import { ORG } from "@/lib/tenant";
@@ -17,6 +18,7 @@ const course = (over: Partial<PublicCourse> = {}): PublicCourse => ({
   kind: "short_course",
   nqfLevel: null,
   priceCents: null,
+  priceNote: null,
   cover: null,
   modules: [
     {
@@ -61,9 +63,23 @@ describe("courseFacts", () => {
     ]);
   });
 
-  it("accredited programmes: NQF level, never a price or a GRIT certificate", () => {
-    const keys = courseFacts({ kind: "accredited", nqfLevel: 4, priceCents: 45000, totalMinutes: 0, moduleCount: 1, hasFinalExam: false }).map((f) => f.key);
-    expect(keys).toEqual(["format", "modules", "level", "questions"]);
+  it("accredited programmes: NQF level, the price once set (never Free), never a GRIT certificate (2026-12-13)", () => {
+    const facts = (priceCents: number | null, priceNote: string | null) =>
+      courseFacts({ kind: "accredited", nqfLevel: 4, priceCents, priceNote, totalMinutes: 0, moduleCount: 1, hasFinalExam: false });
+    expect(facts(null, null).map((f) => f.key)).toEqual(["format", "modules", "level", "questions"]);
+    expect(facts(1_800_000, null).find((f) => f.key === "price")).toEqual({ key: "price", label: "Price", value: formatPrice(1_800_000) });
+    expect(facts(1_800_000, "Bursaries available").find((f) => f.key === "price")).toEqual({
+      key: "price",
+      label: "Price",
+      value: `From ${formatPrice(1_800_000)}`,
+      note: "Bursaries available",
+    });
+    expect(facts(1_800_000, null).map((f) => f.key)).not.toContain("receive");
+  });
+
+  it("a short course never shows a price note", () => {
+    const price = courseFacts({ kind: "short_course", nqfLevel: null, priceCents: 45000, priceNote: "Ignored", totalMinutes: 0, moduleCount: 1, hasFinalExam: false }).find((f) => f.key === "price");
+    expect(price).toEqual({ key: "price", label: "Price", value: "R450" });
   });
 
   it("generates assessment text from the real rules", () => {

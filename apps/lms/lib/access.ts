@@ -74,6 +74,9 @@ const PUBLIC_PATHS: RegExp[] = [
   // Course cover images (ADR-023): public for published courses; the route
   // shows drafts only to publishers and 404s everything else.
   /^\/courses\/[^/]+\/cover$/,
+  // Fundisa's course welcome (design.md §14, 2026-12-13): like the cover,
+  // public for published courses; drafts only for people who preview courses.
+  /^\/courses\/[^/]+\/welcome$/,
   // Course pages and syllabi (ADR-023): public for published courses; the
   // page shows drafts only to publishers and 404s everything else.
   /^\/courses\/[^/]+(\/syllabus)?$/,
@@ -253,6 +256,9 @@ export function requirementFor(pathname: string): Requirement {
   ) {
     return { kind: "user" };
   }
+  // Learn and Browse courses (/learn/browse, design.md §14, 2026-12-13): any
+  // signed-in user; each course is checked in lib/server/catalogue.ts.
+  if (pathname === "/learn" || pathname === "/learn/browse") return { kind: "user" };
   // Profile (design.md §14, 2026-11-14): the signed-in user's own details,
   // email preferences and passkeys. Replaces /more.
   if (pathname === "/profile") {

@@ -1,3 +1,4 @@
+import { type CourseWelcome, toWelcome } from "./courseWelcome";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   courseInterests,
@@ -75,6 +76,7 @@ export type CatalogueCourse = {
   cover: CourseCover | null;
   /** Price in cents (rand); null = free (design.md §14, 2026-12-06). */
   priceCents: number | null;
+  priceNote: string | null;
 };
 
 export type CourseCover = { alt: string; version: string };
@@ -110,6 +112,7 @@ export async function listCatalogue(
       coverKey: qualifications.coverBlobKey,
       coverAlt: qualifications.coverAlt,
       priceCents: qualifications.priceCents,
+      priceNote: qualifications.priceNote,
       topicId: topics.id,
       topicName: topics.name,
       interested: sql<boolean>`exists(
@@ -167,6 +170,7 @@ export async function listCatalogue(
       createdAt: r.createdAt,
       cover: toCover(r.coverKey, r.coverAlt),
       priceCents: r.priceCents,
+      priceNote: r.priceNote,
     });
   }
   return groups;
@@ -214,7 +218,7 @@ export function filterCatalogue(
     .filter((g) => g.courses.length > 0);
 }
 
-/** Every course once (a course with several topics is in several groups). */
+/** Every course once (a course with several topics is in several groups); Browse courses uses it (design.md §14, 2026-12-13). */
 export function uniqueCourses(groups: CatalogueGroup[]): CatalogueCourse[] {
   const seen = new Set<string>();
   return groups
@@ -507,9 +511,13 @@ export type AdminCourseRow = {
   overview: string | null;
   subtitle: string | null;
   priceCents: number | null;
+  priceNote: string | null;
   cover: CourseCover | null;
   /** Fundisa's coding panel on its lessons (design.md §14, 2026-12-11). */
   codingPartner: boolean;
+  /** Fundisa's welcome script and its recording (design.md §14, 2026-12-13). */
+  welcomeScript: string | null;
+  welcome: CourseWelcome | null;
 };
 
 export async function listCoursesForAdmin(
@@ -535,7 +543,11 @@ export async function listCoursesForAdmin(
       overview: qualifications.overview,
       subtitle: qualifications.subtitle,
       priceCents: qualifications.priceCents,
+      priceNote: qualifications.priceNote,
       codingPartner: qualifications.codingPartner,
+      welcomeScript: qualifications.welcomeScript,
+      welcomeKey: qualifications.welcomeAudioKey,
+      welcomeSeconds: qualifications.welcomeAudioSeconds,
       coverKey: qualifications.coverBlobKey,
       coverAlt: qualifications.coverAlt,
       interested: sql<number>`(select count(*)::int from course_interests ci
@@ -548,6 +560,8 @@ export async function listCoursesForAdmin(
       archivedAt,
       coverKey,
       coverAlt,
+      welcomeKey,
+      welcomeSeconds,
       skillsProgrammeId,
       curriculumCode,
       credits,
@@ -559,6 +573,7 @@ export async function listCoursesForAdmin(
         qctoCode: accredited ? (skillsProgrammeId ?? curriculumCode) : null,
         credits: accredited ? (credits ?? 0) : 0,
         cover: toCover(coverKey, coverAlt),
+        welcome: toWelcome(r.id, { script: r.welcomeScript, key: welcomeKey, seconds: welcomeSeconds }),
         archived: archivedAt !== null,
       };
     },

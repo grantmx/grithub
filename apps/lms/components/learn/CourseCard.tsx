@@ -6,6 +6,7 @@ import {
   courseOffer,
   coursePath,
   formatPrice,
+  priceLabel,
 } from "@/lib/courseOffer";
 import type { CatalogueCourse } from "@/lib/server/catalogue";
 import { Icon } from "../Icon";
@@ -83,11 +84,18 @@ export function CourseCard({
                 {formatPrice(c.priceCents)}
               </span>
             </>
-          ) : c.nqfLevel !== null ? (
-            // Accredited programmes are never free, but show no price
-            // (design.md §14, 2026-12-06).
-            <span className={styles.muted}>NQF level {c.nqfLevel}</span>
-          ) : null}
+          ) : (
+            // Accredited programmes: NQF level, and the price once an admin
+            // sets one; "From R…" when it can vary (design.md §14, 2026-12-13).
+            <>
+              {c.nqfLevel !== null ? (
+                <span className={styles.muted}>NQF level {c.nqfLevel}</span>
+              ) : null}
+              {priceLabel(c) ? (
+                <span className={styles.priceLabel}>{priceLabel(c)}</span>
+              ) : null}
+            </>
+          )}
         </p>
         {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
         {offer === "closed" ? (

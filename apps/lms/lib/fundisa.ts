@@ -44,20 +44,6 @@ export const ORB_LARGE_QUERY = "(min-width: 900px)";
 /** The ↺ button jumps back this far. */
 export const SKIP_BACK_SECONDS = 10;
 
-/**
- * The welcome clip on the course home page: an ElevenLabs recording,
- * re-encoded to MP3 64 kbps and served from public/ (it is not private).
- */
-export const FUNDISA_INTRO = {
-  src: "/audio/fundisa-intro.mp3",
-  durationSeconds: 92,
-  // TODO(copy): the intro's words, for its transcript (WCAG 1.2.1). Until
-  // GRIT Hub supplies them the intro has no Transcript button.
-  transcript: null as string | null,
-  /** Remembers on this device that the learner has played it (hides the invite line). */
-  playedKey: "fundisa-intro-played",
-} as const;
-
 export type OrbPhase =
   | "rest"
   | "loading"

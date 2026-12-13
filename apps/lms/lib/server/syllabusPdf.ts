@@ -282,10 +282,12 @@ export async function renderSyllabusPdf(c: PublicCourse, courseUrl: string): Pro
     kind: c.kind,
     nqfLevel: c.nqfLevel,
     priceCents: c.priceCents,
+    priceNote: c.priceNote,
     totalMinutes: c.totalMinutes,
     moduleCount: c.modules.length,
     hasFinalExam: c.finalExam !== null,
-  }).map((f) => (f.key === "price" ? { ...f, value: `${f.value} (at the time of download)` } : f));
+    // The note goes on its own line (facts() breaks values at " · ").
+  }).map((f) => (f.key === "price" ? { ...f, value: `${f.value} (at the time of download)${f.note ? ` · ${f.note}` : ""}` } : f));
   w.facts(facts, w.y);
 
   // ---- Content (right) ------------------------------------------------------------------

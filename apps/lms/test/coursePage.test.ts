@@ -106,12 +106,39 @@ describe("saveCoursePage", () => {
     expect(await store().head(second)).toBeNull();
   });
 
-  it("never prices QCTO programmes and reports nothing when nothing changed", async () => {
+  it("prices QCTO programmes with an amount and a note, never Free (design.md §14, 2026-12-13)", async () => {
     const q = await course("accredited");
+    const { user, ctx, actor } = await person(["sdp_admin"]);
+    const save = (price: { rand: string; note?: string }) =>
+      saveCoursePage(ctx, actor, { ...base, qualificationId: q.id, price: { paid: true, ...price } });
+
+    expect((await save({ rand: "18 000", note: "  Bursaries and   SETA funding available " })).changed).toEqual(["price"]);
+    expect(await row(q.id)).toMatchObject({ priceCents: 1_800_000, priceNote: "Bursaries and SETA funding available" });
+    expect((await row(q.id)).priceEditedAt).toBeTruthy();
+    // The same values again: nothing changed. Note alone can change.
+    expect((await save({ rand: "18000", note: "Bursaries and SETA funding available" })).changed).toEqual([]);
+    expect((await save({ rand: "18000" })).changed).toEqual(["price"]);
+    expect(await row(q.id)).toMatchObject({ priceCents: 1_800_000, priceNote: null });
+    // Blank = no price shown (not "Free").
+    await save({ rand: "" });
+    expect(await row(q.id)).toMatchObject({ priceCents: null, priceNote: null });
+
+    await expect(save({ rand: "", note: "Ask about funding" })).rejects.toThrow(/price the note goes with/);
+    await expect(save({ rand: "lots" })).rejects.toThrow(/price in rand/);
+    await expect(save({ rand: "18000", note: "x".repeat(161) })).rejects.toThrow(/160 characters/);
+
+    // Audits say whether there is a note, never its text.
+    const audits = await t.db.select().from(auditLog).where(eq(auditLog.actorId, user.id));
+    expect(JSON.stringify(audits.map((a) => a.after))).not.toContain("Bursaries");
+    expect(audits.map((a) => (a.after as { hasPriceNote?: boolean }).hasPriceNote)).toEqual([true, false, false]);
+  });
+
+  it("ignores a price note on short courses and reports nothing when nothing changed", async () => {
+    const q = await course("short_course");
     const { ctx, actor } = await person(["sdp_admin"]);
-    const r = await saveCoursePage(ctx, actor, { ...base, qualificationId: q.id, price: { paid: true, rand: "450" } });
+    const r = await saveCoursePage(ctx, actor, { ...base, qualificationId: q.id, price: { paid: false, rand: "", note: "Varies" } });
     expect(r.changed).toEqual([]);
-    expect((await row(q.id)).priceCents).toBeNull();
+    expect(await row(q.id)).toMatchObject({ priceCents: null, priceNote: null });
   });
 
   it("turns the coding partner on and off, marks it edited and audits the setting only (2026-12-11)", async () => {

@@ -3,6 +3,7 @@ import {
   OTHER_TOPIC,
   catalogueTopics,
   filterCatalogue,
+  uniqueCourses,
   interestedCourses,
   newestCourses,
   type CatalogueCourse,
@@ -26,6 +27,7 @@ const course = (
   createdAt: new Date("2026-01-01T00:00:00Z"),
   cover: null,
   priceCents: null,
+  priceNote: null,
   ...opts,
 });
 
@@ -76,6 +78,17 @@ describe("catalogueTopics", () => {
       { value: "t-business", name: "Business" },
       { value: OTHER_TOPIC, name: "Other courses" },
     ]);
+  });
+});
+
+describe("uniqueCourses (Browse courses, 2026-12-13)", () => {
+  it("lists a course with two topics once, at its first topic", () => {
+    const twice: CatalogueGroup[] = [
+      groups[0]!,
+      { topic: { id: "t-business", name: "Business" }, courses: [groups[0]!.courses[1]!, groups[1]!.courses[0]!] },
+      groups[2]!,
+    ];
+    expect(uniqueCourses(twice).map((c) => c.id)).toEqual(["c1", "c2", "c3", "c4", "c5"]);
   });
 });
 

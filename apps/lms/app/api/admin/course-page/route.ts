@@ -7,7 +7,7 @@ import { getActor, getServerCtx } from "@/lib/server/request";
 
 /**
  * POST /api/admin/course-page (Admin → Courses, ADR-023): save one course's
- * cover image, overview and price. A route rather than a server action
+ * cover image, overview and price (and price note). A route rather than a server action
  * because covers can be up to 4 MB (server actions are capped at 1 MB).
  * Same-origin only; the proxy checks the role (SDP admin or super admin,
  * passkey) and saveCoursePage authorizes again.
@@ -20,6 +20,9 @@ import { getActor, getServerCtx } from "@/lib/server/request";
 const MAX_BODY_BYTES = COVER_MAX_BYTES + 300_000;
 
 type Result = { ok: true; message: string } | { ok: false; error: string };
+
+/** Recording Fundisa's welcome (ElevenLabs) can take a while (design.md §14, 2026-12-13). */
+export const maxDuration = 60;
 
 export async function POST(request: Request): Promise<Response> {
   const ctx = await getServerCtx();
@@ -69,15 +72,21 @@ export async function POST(request: Request): Promise<Response> {
       removeCover: form.get("removeCover") === "1",
       // Older forms without the field leave the setting unchanged.
       codingPartner: form.has("codingPartnerShown") ? form.get("codingPartner") === "1" : undefined,
+      // Older forms without the field leave the welcome unchanged.
+      welcomeScript: form.has("welcomeScript") ? String(form.get("welcomeScript")) : undefined,
       price:
         priceChoice === "free" || priceChoice === "paid"
           ? { paid: priceChoice === "paid", rand: String(form.get("priceRand") ?? "") }
-          : undefined,
+          : // Accredited programmes: amount and note (design.md §14, 2026-12-13).
+            priceChoice === "amount"
+            ? { paid: true, rand: String(form.get("priceRand") ?? ""), note: String(form.get("priceNote") ?? "") }
+            : undefined,
     });
     if (changed.length > 0) {
       revalidatePath("/admin/courses");
       revalidatePath(`/admin/courses/${courseId}/edit`);
       revalidatePath("/learn");
+      revalidatePath("/learn/browse");
       revalidatePath("/");
       revalidatePath(`/courses/${courseId}`);
     }

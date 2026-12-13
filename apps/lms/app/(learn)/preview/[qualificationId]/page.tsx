@@ -5,7 +5,9 @@ import { Icon } from "@/components/Icon";
 import { PreviewChip, previewExit } from "@/components/learn/PreviewChip";
 import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import styles from "@/components/learn/learn.module.css";
-import { FUNDISA_INTRO, spokenDuration } from "@/lib/fundisa";
+import { spokenDuration } from "@/lib/fundisa";
+import { welcomePlayedKey } from "@/lib/courseWelcome";
+import { welcomeForCourse } from "@/lib/server/courseWelcome";
 import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { isUuid } from "@/lib/server/input";
@@ -38,6 +40,7 @@ export default async function PreviewProgrammePage({
     throw e;
   }
   const { qualification, outline, firstSectionId, finalExam } = data;
+  const welcome = await welcomeForCourse(ctx, qualificationId);
   const shortCourse = qualification.kind === "short_course";
   const exit = previewExit(actor, qualificationId);
 
@@ -151,17 +154,19 @@ export default async function PreviewProgrammePage({
         ) : null}
       </div>
 
-      {/* Fundisa's welcome (design.md §14, 2026-12-10): starts by itself when the browser allows. */}
-      <FundisaOrb
-        autoplay
-        source={{ kind: "file", src: FUNDISA_INTRO.src }}
-        label={`Listen to a welcome, ${spokenDuration(FUNDISA_INTRO.durationSeconds)}`}
-        transcript={FUNDISA_INTRO.transcript}
-        invite={{
-          text: "Tap to hear a welcome",
-          storageKey: FUNDISA_INTRO.playedKey,
-        }}
-      />
+      {/* The course's own Fundisa welcome, none without a script (design.md §14, 2026-12-13); starts by itself when the browser allows. */}
+      {welcome ? (
+        <FundisaOrb
+          autoplay
+          source={{ kind: "file", src: welcome.src }}
+          label={`Listen to a welcome, ${spokenDuration(welcome.durationSeconds)}`}
+          transcript={welcome.transcript}
+          invite={{
+            text: "Tap to hear a welcome",
+            storageKey: welcomePlayedKey(qualificationId),
+          }}
+        />
+      ) : null}
     </>
   );
 }

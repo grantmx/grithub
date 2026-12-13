@@ -1,4 +1,4 @@
-import { formatPrice } from "./courseOffer";
+import { priceLabel } from "./courseOffer";
 import { ORG } from "./tenant";
 
 /**
@@ -11,12 +11,20 @@ export type FactsInput = {
   kind: "accredited" | "short_course";
   nqfLevel: number | null;
   priceCents: number | null;
+  /** Accredited only: why the price can vary (design.md §14, 2026-12-13). */
+  priceNote?: string | null;
   totalMinutes: number;
   moduleCount: number;
   hasFinalExam: boolean;
 };
 
-export type Fact = { key: "format" | "duration" | "modules" | "level" | "price" | "receive" | "questions"; label: string; value: string };
+export type Fact = {
+  key: "format" | "duration" | "modules" | "level" | "price" | "receive" | "questions";
+  label: string;
+  value: string;
+  /** A second line under the value (the accredited price note). */
+  note?: string;
+};
 
 /** "About 4 hours", "About 45 minutes", "About 1½ hours" (to the nearest half hour). */
 export function aboutDuration(minutes: number): string | null {
@@ -39,8 +47,9 @@ export function courseFacts(c: FactsInput): Fact[] {
   if (c.kind === "accredited" && c.nqfLevel !== null) {
     facts.push({ key: "level", label: "Level", value: `NQF level ${c.nqfLevel}` });
   }
+  const price = priceLabel(c);
+  if (price) facts.push({ key: "price", label: "Price", value: price, ...(c.kind === "accredited" && c.priceNote ? { note: c.priceNote } : {}) });
   if (c.kind === "short_course") {
-    facts.push({ key: "price", label: "Price", value: formatPrice(c.priceCents) });
     facts.push({ key: "receive", label: "You'll receive", value: "Certificate of completion" });
   }
   facts.push({ key: "questions", label: "Questions?", value: `${ORG.email} · ${ORG.phones[0]}` });

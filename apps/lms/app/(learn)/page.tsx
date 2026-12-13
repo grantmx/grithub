@@ -435,7 +435,7 @@ export default async function HomePage({
             <h2 id="featured" className={page.panelTitle}>
               Featured courses
             </h2>
-            <Link href="/learn#browse" className={styles.textLink}>
+            <Link href="/learn/browse" className={styles.textLink}>
               See all courses
             </Link>
           </div>

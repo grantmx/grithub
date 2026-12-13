@@ -1,19 +1,22 @@
 import { eq } from "drizzle-orm";
 import { qualifications } from "db";
 import type { AccessContext } from "@/lib/access";
-import { randToCents } from "@/lib/courseOffer";
+import { PRICE_NOTE_MAX, randToCents } from "@/lib/courseOffer";
+import { WELCOME_MAX, cleanWelcomeScript } from "@/lib/courseWelcome";
 import { validateMarkdown } from "@/lib/markdown";
 import { authorize } from "./auth";
 import { writeAudit } from "./audit";
 import { PUBLISHER } from "./catalogue";
 import type { ServerCtx } from "./context";
 import { CoverError, cleanAlt, processCover, storeCover } from "./courseCover";
+import { type SpeechEngine, SpeechError, elevenLabsEngine } from "./elevenlabs";
 import { type EvidenceStore, evidenceStore } from "./evidenceStore";
+import { recordWelcome } from "./courseWelcome";
 
 /**
  * Admin → Courses: a course's page fields (ADR-023; design.md §14,
- * 2026-12-06): cover image, overview, (short courses only) price and the
- * coding partner setting (2026-12-11). SDP
+ * 2026-12-06): cover image, overview, price (accredited programmes also a
+ * price note, 2026-12-13) and the coding partner setting (2026-12-11). SDP
  * admins and super admins with a passkey. Every field changed here is marked
  * as edited in the LMS, so later re-imports leave it alone. The audit holds
  * ids and the names of the changed fields only, never the text or image.
@@ -40,19 +43,26 @@ export type CoursePageInput = {
   /** A newly chosen image, or null to keep the current one. */
   coverFile: Uint8Array | null;
   removeCover: boolean;
-  /** Short courses only: "free", or "paid" with an amount in rand. Ignored for QCTO programmes. */
-  price?: { paid: boolean; rand: string };
+  /**
+   * Short courses: "free", or "paid" with an amount in rand. Accredited
+   * programmes (design.md §14, 2026-12-13): an amount (blank = no price
+   * shown, never "Free") and an optional note saying how it can vary;
+   * `paid` is ignored. Left out = unchanged.
+   */
+  price?: { paid: boolean; rand: string; note?: string };
   /** Fundisa's coding panel on the lessons. Left out = unchanged. */
   codingPartner?: boolean;
+  /** Fundisa's welcome script (design.md §14, 2026-12-13); blank = no welcome. Left out = unchanged. */
+  welcomeScript?: string;
 };
 
-export type CoursePageField = "cover" | "overview" | "price" | "codingPartner";
+export type CoursePageField = "cover" | "overview" | "price" | "codingPartner" | "welcome";
 
 export async function saveCoursePage(
   ctx: ServerCtx,
   actor: AccessContext | null,
   input: CoursePageInput,
-  deps: { store: EvidenceStore } = { store: evidenceStore() },
+  deps: { store: EvidenceStore; engine?: SpeechEngine | null } = { store: evidenceStore() },
 ): Promise<{ changed: CoursePageField[] }> {
   const admin = await authorize(ctx, actor, PUBLISHER, "admin.saveCoursePage");
   const [course] = await ctx.db
@@ -62,9 +72,13 @@ export async function saveCoursePage(
       overview: qualifications.overview,
       subtitle: qualifications.subtitle,
       priceCents: qualifications.priceCents,
+      priceNote: qualifications.priceNote,
       codingPartner: qualifications.codingPartner,
       coverBlobKey: qualifications.coverBlobKey,
       coverAlt: qualifications.coverAlt,
+      welcomeScript: qualifications.welcomeScript,
+      welcomeAudioKey: qualifications.welcomeAudioKey,
+      welcomeAudioSeconds: qualifications.welcomeAudioSeconds,
     })
     .from(qualifications)
     .where(eq(qualifications.id, input.qualificationId));
@@ -87,9 +101,19 @@ export async function saveCoursePage(
     }
   }
 
-  // ---- Price (short courses only) ---------------------------------------------
+  // ---- Price ----------------------------------------------------------------------
   let priceCents = course.priceCents;
-  if (course.kind === "short_course" && input.price) {
+  let priceNote = course.priceNote;
+  if (course.kind === "accredited" && input.price) {
+    const cents = randToCents(input.price.rand);
+    if (cents === "invalid") throw new CoursePageError("Enter the price in rand, e.g. 18000 or 18000.50.");
+    priceNote = (input.price.note ?? "").replace(/\s+/g, " ").trim() || null;
+    if (priceNote && priceNote.length > PRICE_NOTE_MAX) {
+      throw new CoursePageError(`Keep the price note to ${PRICE_NOTE_MAX} characters or fewer.`);
+    }
+    if (priceNote && cents === null) throw new CoursePageError("Enter the price the note goes with, or clear the note.");
+    priceCents = cents;
+  } else if (course.kind === "short_course" && input.price) {
     if (!input.price.paid) priceCents = null;
     else {
       const cents = randToCents(input.price.rand);
@@ -121,12 +145,43 @@ export async function saveCoursePage(
     throw e;
   }
 
+  // ---- Fundisa's welcome (recorded now, so the admin can listen straight away) ----
+  let welcomeScript = course.welcomeScript;
+  let welcomeAudioKey = course.welcomeAudioKey;
+  let welcomeAudioSeconds = course.welcomeAudioSeconds;
+  if (input.welcomeScript !== undefined) {
+    const script = cleanWelcomeScript(input.welcomeScript) || null;
+    if (script && script.length > WELCOME_MAX) {
+      throw new CoursePageError(`Keep Fundisa's welcome to ${WELCOME_MAX} characters or fewer.`);
+    }
+    if (script !== course.welcomeScript || (script && !course.welcomeAudioKey)) {
+      welcomeScript = script;
+      if (!script) {
+        welcomeAudioKey = null;
+        welcomeAudioSeconds = null;
+      } else {
+        try {
+          const rec = await recordWelcome({ engine: deps.engine === undefined ? elevenLabsEngine() : deps.engine, store: deps.store }, course.id, script);
+          welcomeAudioKey = rec.key;
+          welcomeAudioSeconds = rec.seconds;
+        } catch (e) {
+          if (e instanceof SpeechError && e.code === "not_configured") {
+            throw new CoursePageError("Fundisa's voice isn't set up on this server, so the welcome wasn't saved.");
+          }
+          // Nothing is saved: the admin's text stays in the form to try again.
+          throw new CoursePageError("Fundisa couldn't record the welcome just now, so nothing was saved. Please try again.");
+        }
+      }
+    }
+  }
+
   const changed: CoursePageField[] = [];
   if (overview !== course.overview || subtitle !== course.subtitle) changed.push("overview");
-  if (priceCents !== course.priceCents) changed.push("price");
+  if (priceCents !== course.priceCents || priceNote !== course.priceNote) changed.push("price");
   const codingPartner = input.codingPartner ?? course.codingPartner;
   if (codingPartner !== course.codingPartner) changed.push("codingPartner");
   if (coverBlobKey !== course.coverBlobKey || coverAlt !== course.coverAlt) changed.push("cover");
+  if (welcomeScript !== course.welcomeScript || welcomeAudioKey !== course.welcomeAudioKey) changed.push("welcome");
   if (changed.length === 0) return { changed };
 
   const now = ctx.now();
@@ -136,8 +191,12 @@ export async function saveCoursePage(
       overview,
       subtitle,
       priceCents,
+      priceNote,
       codingPartner,
       coverBlobKey,
+      welcomeScript,
+      welcomeAudioKey,
+      welcomeAudioSeconds,
       coverAlt,
       ...(changed.includes("codingPartner") ? { codingPartnerEditedAt: now } : {}),
       ...(changed.includes("overview") ? { overviewEditedAt: now } : {}),
@@ -150,6 +209,9 @@ export async function saveCoursePage(
   if (course.coverBlobKey && course.coverBlobKey !== coverBlobKey) {
     await deps.store.remove(course.coverBlobKey).catch(() => undefined);
   }
+  if (course.welcomeAudioKey && course.welcomeAudioKey !== welcomeAudioKey) {
+    await deps.store.remove(course.welcomeAudioKey).catch(() => undefined);
+  }
 
   await writeAudit(ctx, {
     action: "admin.course.page_updated",
@@ -161,6 +223,9 @@ export async function saveCoursePage(
       hasCover: coverBlobKey !== null,
       hasOverview: overview !== null,
       paid: priceCents !== null,
+      hasPriceNote: priceNote !== null,
+      // Length only, never the words.
+      welcomeCharacters: welcomeScript?.length ?? 0,
       codingPartner,
     },
   });

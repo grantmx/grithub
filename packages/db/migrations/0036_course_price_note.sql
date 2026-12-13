@@ -1,0 +1,1 @@
+ALTER TABLE "qualifications" ADD COLUMN "price_note" text;

@@ -8,7 +8,9 @@ import { PracticalBlock } from "@/components/practical/PracticalBlock";
 import { Icon } from "@/components/Icon";
 import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import styles from "@/components/learn/learn.module.css";
-import { FUNDISA_INTRO, spokenDuration } from "@/lib/fundisa";
+import { spokenDuration } from "@/lib/fundisa";
+import { welcomePlayedKey } from "@/lib/courseWelcome";
+import { welcomeForCourse } from "@/lib/server/courseWelcome";
 import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { getFinalExam, listAssessments } from "@/lib/server/assessments";
@@ -49,9 +51,10 @@ export default async function ProgrammePage({
     : null;
   const assessments = await listAssessments(ctx, actor, qualificationId);
   const practicalTasks = await listPracticalTasks(ctx, actor, qualificationId);
-  const [boards, sessions] = await Promise.all([
+  const [boards, sessions, welcome] = await Promise.all([
     learnerBoardSummaries(ctx, actor, qualificationId),
     learnerSessions(ctx, actor, qualificationId),
+    welcomeForCourse(ctx, qualificationId),
   ]);
 
   return (
@@ -170,17 +173,19 @@ export default async function ProgrammePage({
         {finalExam ? <FinalExamCard exam={finalExam} /> : null}
       </div>
 
-      {/* Fundisa's welcome (design.md §14, 2026-12-10): starts by itself when the browser allows. */}
-      <FundisaOrb
-        autoplay
-        source={{ kind: "file", src: FUNDISA_INTRO.src }}
-        label={`Listen to a welcome, ${spokenDuration(FUNDISA_INTRO.durationSeconds)}`}
-        transcript={FUNDISA_INTRO.transcript}
-        invite={{
-          text: "Tap to hear a welcome",
-          storageKey: FUNDISA_INTRO.playedKey,
-        }}
-      />
+      {/* The course's own Fundisa welcome, none without a script (design.md §14, 2026-12-13); starts by itself when the browser allows. */}
+      {welcome ? (
+        <FundisaOrb
+          autoplay
+          source={{ kind: "file", src: welcome.src }}
+          label={`Listen to a welcome, ${spokenDuration(welcome.durationSeconds)}`}
+          transcript={welcome.transcript}
+          invite={{
+            text: "Tap to hear a welcome",
+            storageKey: welcomePlayedKey(qualificationId),
+          }}
+        />
+      ) : null}
     </>
   );
 }

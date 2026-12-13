@@ -6,7 +6,8 @@ import { Icon } from "@/components/Icon";
 import learn from "@/components/learn/learn.module.css";
 import review from "@/components/review/review.module.css";
 import ui from "@/components/ui.module.css";
-import { courseCoverPath } from "@/lib/courseOffer";
+import { PRICE_NOTE_MAX, courseCoverPath } from "@/lib/courseOffer";
+import { WELCOME_MAX, estimateSpokenSeconds } from "@/lib/courseWelcome";
 import { Markdown, validateMarkdown } from "@/lib/markdown";
 import styles from "./courses.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -42,7 +43,10 @@ export function CoursePageForm({
     overview: string | null;
     subtitle: string | null;
     priceCents: number | null;
+    priceNote: string | null;
     codingPartner: boolean;
+    welcomeScript: string | null;
+    welcome: { src: string; durationSeconds: number } | null;
     cover: { alt: string; version: string } | null;
   };
   initial: Status;
@@ -57,6 +61,7 @@ export function CoursePageForm({
   const [chosen, setChosen] = useState<string | null>(null);
   const [remove, setRemove] = useState(false);
   const [paid, setPaid] = useState(course.priceCents !== null);
+  const [welcome, setWelcome] = useState(course.welcomeScript ?? "");
 
   // Free the local preview of a chosen file.
   useEffect(
@@ -261,7 +266,47 @@ export function CoursePageForm({
         </ul>
       ) : null}
 
-      {/* ---- Price (short courses only) ------------------------------------ */}
+      {/* ---- Fundisa's welcome (design.md §14, 2026-12-13) ------------------- */}
+      <fieldset className={styles.group}>
+        <legend className={ui.label}>Fundisa&apos;s welcome</legend>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={`welcome-${id}`}>
+            Welcome script
+          </label>
+          <textarea
+            id={`welcome-${id}`}
+            name="welcomeScript"
+            className={ui.textarea}
+            placeholder=" "
+            rows={6}
+            value={welcome}
+            maxLength={WELCOME_MAX}
+            onChange={(e) => setWelcome(e.currentTarget.value)}
+            spellCheck
+            aria-describedby={`welcome-hint-${id}`}
+          />
+          <p id={`welcome-hint-${id}`} className={ui.hint}>
+            What Fundisa says when a learner opens this course&apos;s home page,
+            in plain spoken sentences. It is also shown as the transcript. Saving
+            a changed script records it, which can take up to half a minute.
+            Leave blank for no welcome. {welcome.length}/{WELCOME_MAX}
+            {welcome.trim() ? ` · about ${estimateSpokenSeconds(welcome.trim().length)} seconds` : ""}
+          </p>
+        </div>
+        {course.welcome ? (
+          <div className={ui.field}>
+            <span className={ui.label}>Current recording</span>
+            <audio
+              controls
+              preload="none"
+              src={course.welcome.src}
+              aria-label={`Fundisa's welcome for ${course.title}`}
+            />
+          </div>
+        ) : null}
+      </fieldset>
+
+      {/* ---- Price ----------------------------------------------------------- */}
       {course.kind === "short_course" ? (
         <fieldset className={styles.group}>
           <legend className={ui.label}>Price</legend>
@@ -310,7 +355,53 @@ export function CoursePageForm({
             </div>
           ) : null}
         </fieldset>
-      ) : null}
+      ) : (
+        // Accredited programmes: one amount, never "Free", and a note when the
+        // price can vary (design.md §14, 2026-12-13).
+        <fieldset className={styles.group}>
+          <legend className={ui.label}>Price</legend>
+          <input type="hidden" name="price" value="amount" />
+          <div className={clsx(ui.field, styles.price)}>
+            <label className={ui.label} htmlFor={`rand-${id}`}>
+              Amount in rand
+            </label>
+            <input
+              id={`rand-${id}`}
+              name="priceRand"
+              className={ui.input}
+              inputMode="decimal"
+              placeholder="18000"
+              defaultValue={
+                course.priceCents ? String(course.priceCents / 100) : ""
+              }
+              aria-describedby={`rand-hint-${id}`}
+            />
+            <p id={`rand-hint-${id}`} className={ui.hint}>
+              Shown on the card and course page. Leave blank to show no price.
+            </p>
+          </div>
+          <div className={ui.field}>
+            <label className={ui.label} htmlFor={`price-note-${id}`}>
+              Price note (optional)
+            </label>
+            <input
+              id={`price-note-${id}`}
+              name="priceNote"
+              className={ui.input}
+              placeholder=" "
+              maxLength={PRICE_NOTE_MAX}
+              defaultValue={course.priceNote ?? ""}
+              aria-describedby={`price-note-hint-${id}`}
+            />
+            <p id={`price-note-hint-${id}`} className={ui.hint}>
+              When the price can vary, say how, e.g. &ldquo;Bursaries and SETA
+              funding available&rdquo;. The card then shows &ldquo;From&rdquo;
+              before the amount, and the note shows under the price on the
+              course page and syllabus.
+            </p>
+          </div>
+        </fieldset>
+      )}
 
       {/* ---- Coding partner (design.md §14, 2026-12-11) ---------------------- */}
       <fieldset className={styles.group}>
