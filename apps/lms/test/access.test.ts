@@ -751,6 +751,10 @@ const ORDER_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   ["/orders/o1/cancel", [A, A, A, A, A, A]],
   ["/admin/orders", [F, F, F, F, A, F]],
   ["/admin/orders/o1", [F, F, F, F, A, F]],
+  ["/admin/courses/bundles", [F, F, F, F, A, F]],
+  ["/admin/courses/bundles/new", [F, F, F, F, A, F]],
+  ["/admin/courses/bundles/b1/edit", [F, F, F, F, A, F]],
+  ["/api/admin/bundle", [F, F, F, F, A, F]],
 ];
 
 describe("order routes per role", () => {
@@ -771,6 +775,20 @@ describe("order routes per role", () => {
       expect(decide(requirementFor(p), ctx([], { setupComplete: false })).result).toBe("allow");
     }
     expect(decide(requirementFor("/orders/o1/other"), ctx([], { setupComplete: false })).result).toBe("setup");
+  });
+
+  it("bundle pages and covers are public (the page and the cover hide drafts themselves)", () => {
+    for (const p of ["/bundles/b1", "/bundles/b1/cover"]) expect(decide(requirementFor(p), null).result).toBe("allow");
+    expect(decide(requirementFor("/bundles/b1/other"), null).result).toBe("signin");
+  });
+
+  it("bundle admin screens: super admins can't open them, and SDP admins need a passkey", () => {
+    for (const p of ["/admin/courses/bundles", "/admin/courses/bundles/b1/edit", "/api/admin/bundle"]) {
+      expect(decide(requirementFor(p), ctx(["super_admin"])).result).toBe("forbidden");
+      expect(decide(requirementFor(p), ctx(["sdp_admin"], { activePasskeys: 0 })).result).toBe("stepup");
+    }
+    // Admin → Courses itself is unchanged for super admins.
+    expect(decide(requirementFor("/admin/courses"), ctx(["super_admin"])).result).toBe("allow");
   });
 
   it("Admin → Orders needs a passkey; super admins (publishing only) can't open it", () => {

@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, tenantId, tenantKey, updatedAt } from "./columns";
-import { orderLineKind, orderStatus, seatStatus } from "./enums";
+import { orderLineKind, orderStatus, qualificationStatus, seatStatus } from "./enums";
 import { qualifications } from "./curriculum";
 import { enrolments, users } from "./people";
 
@@ -78,9 +78,60 @@ export const orders = pgTable(
 );
 
 /**
- * What an order buys. The title and price are copied when the order is
- * created, so the order (and later the receipt) stays right if the course
- * changes. Phase 2 adds bundle lines.
+ * A named set of courses sold together (phase 2; design.md §14, 2026-12-13).
+ * Priced at the sum of its sellable courses' listed prices (no discount),
+ * computed when it is shown or bought, never stored. "active" = published;
+ * it is only on sale with at least 2 sellable courses. Never deleted: order
+ * lines point at it.
+ */
+export const bundles = pgTable(
+  "bundles",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    title: text().notNull(),
+    summary: text(),
+    // Same rules as course covers (lib/server/courseCover.ts): private Blob key + alt text.
+    coverBlobKey: text(),
+    coverAlt: text(),
+    status: qualificationStatus().notNull().default("draft"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("bundles_title_length", sql`char_length(${t.title}) BETWEEN 2 AND 120`),
+    check("bundles_summary_length", sql`${t.summary} IS NULL OR char_length(${t.summary}) <= 300`),
+    check("bundles_cover_alt", sql`(${t.coverBlobKey} IS NULL) = (${t.coverAlt} IS NULL)`),
+    index("bundles_status_idx").on(t.status),
+  ],
+);
+
+/** The courses in a bundle, in the order the bundle page lists them. */
+export const bundleCourses = pgTable(
+  "bundle_courses",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    bundleId: uuid()
+      .notNull()
+      .references(() => bundles.id),
+    qualificationId: uuid()
+      .notNull()
+      .references(() => qualifications.id),
+    sortOrder: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("bundle_courses_tenant_bundle_course_uq").on(tenantKey(t.tenantId), t.bundleId, t.qualificationId),
+    index("bundle_courses_course_idx").on(t.qualificationId),
+  ],
+);
+
+/**
+ * What an order buys: one line per course. The title and price are copied
+ * when the order is created, so the order (and later the receipt) stays
+ * right if the course changes. A course bought in a bundle has kind
+ * "bundle", the bundle's id and a copy of its title.
  */
 export const orderLines = pgTable(
   "order_lines",
@@ -97,10 +148,17 @@ export const orderLines = pgTable(
     quantity: integer().notNull().default(1),
     unitCents: integer().notNull(),
     title: text().notNull(),
+    bundleId: uuid().references(() => bundles.id),
+    bundleTitle: text(),
     createdAt: createdAt(),
   },
   (t) => [
     index("order_lines_order_idx").on(t.orderId),
+    // ::text, so the check doesn't use the enum value added in the same migration.
+    check(
+      "order_lines_bundle",
+      sql`(${t.kind}::text = 'bundle') = (${t.bundleId} IS NOT NULL) AND (${t.bundleId} IS NULL) = (${t.bundleTitle} IS NULL)`,
+    ),
     check("order_lines_quantity", sql`${t.quantity} BETWEEN 1 AND 100`),
     check("order_lines_unit_cents", sql`${t.unitCents} >= 0`),
     check("order_lines_title_length", sql`char_length(${t.title}) BETWEEN 1 AND 300`),

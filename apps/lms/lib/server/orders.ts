@@ -66,13 +66,15 @@ export type OrderStatus = "pending" | "paid" | "failed" | "cancelled" | "refunde
 export type SeatStatus = "unclaimed" | "claimed" | "placed" | "withdrawn";
 
 /** Why Buy didn't go ahead; the course page shows BUY_MESSAGES[code]. */
-export type BuyProblem = "closed" | "unavailable" | "enrolled" | "paid";
+export type BuyProblem = "closed" | "unavailable" | "enrolled" | "paid" | "owned" | "free";
 
 export const BUY_MESSAGES: Record<BuyProblem, string> = {
   closed: "Buying courses isn't open yet.",
   unavailable: "This course can't be bought right now.",
   enrolled: "You're already enrolled on this course.",
   paid: "You've already paid for this course.",
+  owned: "You already have every course in this bundle.",
+  free: "The courses you don't have yet are free: enrol on them from their course pages.",
 };
 
 export class OrderError extends Error {
@@ -130,58 +132,101 @@ export async function startCourseOrder(
   if (!course || course.status !== "active" || course.archivedAt !== null || !canBuy(course))
     throw buyError("unavailable");
 
-  const [enrolled] = await ctx.db
-    .select({ id: enrolments.id })
+  const owned = await ownedCourseIds(ctx.db, a.userId, [course.id]);
+  if (owned.size) throw buyError((await hasWaitingSeat(ctx.db, a.userId, course.id)) ? "paid" : "enrolled");
+  return placeOrder(ctx, a.userId, [{ qualificationId: course.id, title: course.title, unitCents: course.priceCents! }]);
+}
+
+/**
+ * The courses among `qualificationIds` this person already has: an active or
+ * completed enrolment in any cohort of it, or a paid seat waiting for staff.
+ */
+export async function ownedCourseIds(db: Database, userId: string, qualificationIds: string[]): Promise<Set<string>> {
+  if (qualificationIds.length === 0) return new Set();
+  const enrolled = await db
+    .select({ id: cohorts.qualificationId })
     .from(enrolments)
     .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
-    .where(and(eq(enrolments.userId, a.userId), eq(cohorts.qualificationId, course.id), inArray(enrolments.status, ["active", "completed"])))
-    .limit(1);
-  if (enrolled) throw buyError("enrolled");
-  const [seat] = await ctx.db
-    .select({ id: seats.id })
+    .where(and(eq(enrolments.userId, userId), inArray(cohorts.qualificationId, qualificationIds), inArray(enrolments.status, ["active", "completed"])));
+  const waiting = await db
+    .select({ id: seats.qualificationId })
     .from(seats)
-    .where(and(eq(seats.userId, a.userId), eq(seats.qualificationId, course.id), eq(seats.status, "claimed")))
-    .limit(1);
-  if (seat) throw buyError("paid");
+    .where(and(eq(seats.userId, userId), inArray(seats.qualificationId, qualificationIds), eq(seats.status, "claimed")));
+  return new Set([...enrolled, ...waiting].map((r) => r.id));
+}
+
+/**
+ * What an order bought, for lists and PayFast's item name: each bundle's
+ * title once, then any courses bought on their own.
+ */
+const ITEMS = sql<string>`string_agg(DISTINCT coalesce(${orderLines.bundleTitle}, ${orderLines.title}), ', ')`;
+
+export async function orderItems(db: Database, orderId: string): Promise<string> {
+  const [row] = await db.select({ items: ITEMS }).from(orderLines).where(eq(orderLines.orderId, orderId));
+  return row?.items ?? "";
+}
+
+export type NewOrderLine = {
+  qualificationId: string;
+  title: string;
+  unitCents: number;
+  /** Set when the course is bought as part of a bundle. */
+  bundle?: { id: string; title: string };
+};
+
+const lineKey = (l: { qualificationId: string; unitCents: number; bundleId: string | null }) =>
+  `${l.qualificationId}:${l.unitCents}:${l.bundleId ?? ""}`;
+
+/**
+ * Create a pending order, or return the buyer's pending order from the last
+ * 24 hours with exactly the same lines and prices (pressing Buy twice never
+ * makes two orders). Prices come from the caller, which read them from the
+ * database; nothing about the amount comes from the browser.
+ */
+export async function placeOrder(ctx: ServerCtx, buyerUserId: string, lines: NewOrderLine[]): Promise<{ orderId: string; reused: boolean }> {
+  const totalCents = lines.reduce((t, l) => t + l.unitCents, 0);
+  if (lines.length === 0 || totalCents <= 0) throw buyError("unavailable");
+  const want = lines.map((l) => lineKey({ ...l, bundleId: l.bundle?.id ?? null })).sort().join("|");
 
   const since = new Date(ctx.now().getTime() - ORDER_EXPIRY_MS);
-  const [pending] = await ctx.db
-    .select({ id: orders.id, totalCents: orders.totalCents })
+  const candidates = await ctx.db
+    .select({ id: orders.id })
     .from(orders)
-    .innerJoin(orderLines, eq(orderLines.orderId, orders.id))
-    .where(
-      and(
-        eq(orders.buyerUserId, a.userId),
-        eq(orders.status, "pending"),
-        eq(orderLines.qualificationId, course.id),
-        gt(orders.createdAt, since),
-      ),
-    )
+    .where(and(eq(orders.buyerUserId, buyerUserId), eq(orders.status, "pending"), eq(orders.totalCents, totalCents), gt(orders.createdAt, since)))
     .orderBy(desc(orders.createdAt))
-    .limit(1);
-  // Same course at the same price: send them back to PayFast with it.
-  if (pending && pending.totalCents === course.priceCents) return { orderId: pending.id, reused: true };
+    .limit(20);
+  if (candidates.length) {
+    const existing = await ctx.db
+      .select({ orderId: orderLines.orderId, qualificationId: orderLines.qualificationId, unitCents: orderLines.unitCents, bundleId: orderLines.bundleId })
+      .from(orderLines)
+      .where(inArray(orderLines.orderId, candidates.map((c) => c.id)));
+    for (const c of candidates) {
+      const got = existing.filter((l) => l.orderId === c.id).map(lineKey).sort().join("|");
+      if (got === want) return { orderId: c.id, reused: true };
+    }
+  }
 
-  const unitCents = course.priceCents!;
   const orderId = await ctx.db.transaction(async (tx) => {
-    const [order] = await tx
-      .insert(orders)
-      .values({ buyerUserId: a.userId, totalCents: unitCents })
-      .returning({ id: orders.id });
-    await tx.insert(orderLines).values({
-      orderId: order!.id,
-      qualificationId: course.id,
-      unitCents,
-      title: course.title.slice(0, 300),
-    });
+    const [order] = await tx.insert(orders).values({ buyerUserId, totalCents }).returning({ id: orders.id });
+    await tx.insert(orderLines).values(
+      lines.map((l) => ({
+        orderId: order!.id,
+        kind: l.bundle ? ("bundle" as const) : ("course" as const),
+        qualificationId: l.qualificationId,
+        unitCents: l.unitCents,
+        title: l.title.slice(0, 300),
+        bundleId: l.bundle?.id ?? null,
+        bundleTitle: l.bundle?.title.slice(0, 300) ?? null,
+      })),
+    );
     return order!.id;
   });
   await writeAudit(ctx, {
     action: "order.created",
-    actorId: a.userId,
+    actorId: buyerUserId,
     entityType: "order",
     entityId: orderId,
-    after: { qualificationId: course.id, totalCents: unitCents },
+    after: { courses: lines.length, bundleId: lines[0]?.bundle?.id ?? null, totalCents },
   });
   return { orderId, reused: false };
 }
@@ -204,10 +249,6 @@ export async function checkoutForm(
     .innerJoin(users, eq(users.id, orders.buyerUserId))
     .where(and(eq(orders.id, orderId), eq(orders.buyerUserId, a.userId)));
   if (!row || row.status !== "pending") return null;
-  const lines = await ctx.db
-    .select({ title: orderLines.title })
-    .from(orderLines)
-    .where(eq(orderLines.orderId, orderId));
   const base = ctx.config.appUrl;
   return {
     action: processUrl(config.mode),
@@ -218,7 +259,7 @@ export async function checkoutForm(
       email: row.email,
       reference: orderReference(row.number),
       amountCents: row.totalCents,
-      itemName: lines.map((l) => l.title).join(", ") || orderReference(row.number),
+      itemName: (await orderItems(ctx.db, orderId)) || orderReference(row.number),
     }),
   };
 }
@@ -243,6 +284,8 @@ export async function cancelOwnOrder(ctx: ServerCtx, actor: AccessContext | null
 
 export type OrderLineView = {
   qualificationId: string;
+  /** The bundle this course was bought in, if any. */
+  bundleTitle: string | null;
   kind: "accredited" | "short_course";
   title: string;
   quantity: number;
@@ -290,6 +333,7 @@ async function loadOrder(
       qualificationId: orderLines.qualificationId,
       kind: qualifications.kind,
       title: orderLines.title,
+      bundleTitle: orderLines.bundleTitle,
       quantity: orderLines.quantity,
       unitCents: orderLines.unitCents,
     })
@@ -352,7 +396,7 @@ export async function listOwnOrders(ctx: ServerCtx, actor: AccessContext | null)
       status: orders.status,
       totalCents: orders.totalCents,
       createdAt: orders.createdAt,
-      items: sql<string>`string_agg(${orderLines.title}, ', ' ORDER BY ${orderLines.createdAt})`,
+      items: ITEMS,
     })
     .from(orders)
     .innerJoin(orderLines, eq(orderLines.orderId, orders.id))
@@ -618,7 +662,7 @@ export async function sendOrderConfirmation(ctx: Pick<ServerCtx, "db" | "config"
   const subject = `Order ${ref} confirmed`;
   const link = `${ctx.config.appUrl}${orderPath(orderId)}`;
   const body = [
-    `We've received your payment of ${formatPrice(o.totalCents)} for ${lines.map((l) => l.title).join(", ")}.`,
+    `We've received your payment of ${formatPrice(o.totalCents)} for ${await orderItems(ctx.db, orderId)}.`,
     `Order number: ${ref}.`,
     lines.some((l) => l.kind === "short_course") ? "Your course is ready: open it from Learn." : "",
     lines.some((l) => l.kind === "accredited") ? "We'll be in touch to complete your registration." : "",
@@ -678,7 +722,7 @@ export async function listOrdersForAdmin(
       createdAt: orders.createdAt,
       paidAt: orders.paidAt,
       buyerName: users.displayName,
-      items: sql<string>`string_agg(${orderLines.title}, ', ' ORDER BY ${orderLines.createdAt})`,
+      items: ITEMS,
     })
     .from(orders)
     .innerJoin(users, eq(users.id, orders.buyerUserId))

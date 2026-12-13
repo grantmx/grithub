@@ -104,7 +104,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
           <tbody>
             {o.lines.map((l) => (
               <tr key={l.qualificationId}>
-                <td>{l.title}</td>
+                <td>
+                  {l.title}
+                  {l.bundleTitle ? <div className={ui.hint}>In the {l.bundleTitle} bundle</div> : null}
+                </td>
                 <td>{l.kind === "short_course" ? "Short course" : "Accredited"}</td>
                 <td>
                   {formatPrice(l.unitCents)}

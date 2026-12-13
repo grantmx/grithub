@@ -255,8 +255,9 @@ export const orderStatus = pgEnum("order_status", [
   "cancelled",
   "refunded",
 ]);
-// Phase 2 adds "bundle".
-export const orderLineKind = pgEnum("order_line_kind", ["course"]);
+// course: a course bought on its own. bundle: a course bought as part of a
+// bundle (order_lines.bundle_id says which; phase 2, 2026-12-13).
+export const orderLineKind = pgEnum("order_line_kind", ["course", "bundle"]);
 // unclaimed: bought for someone who hasn't claimed it yet (phase 3).
 // claimed: has a holder, not yet in a cohort. placed: enrolled.
 export const seatStatus = pgEnum("seat_status", [

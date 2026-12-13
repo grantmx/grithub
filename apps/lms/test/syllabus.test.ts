@@ -37,6 +37,7 @@ const course = (over: Partial<PublicCourse> = {}): PublicCourse => ({
   listed: true,
   version: "1796542633505-3",
   buyable: false,
+  alsoIn: [],
   viewer: { signedIn: false, enrolled: false, interested: false, paidSeat: false },
   ...over,
 });

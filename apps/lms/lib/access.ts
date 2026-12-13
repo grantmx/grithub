@@ -83,6 +83,9 @@ const PUBLIC_PATHS: RegExp[] = [
   // Course pages and syllabi (ADR-023): public for published courses; the
   // page shows drafts only to publishers and 404s everything else.
   /^\/courses\/[^/]+(\/syllabus)?$/,
+  // Bundle pages and covers (design.md §14, 2026-12-13): public while on
+  // sale; the page and the cover show anything else to SDP admins only.
+  /^\/bundles\/[^/]+(\/cover)?$/,
 ];
 
 export function requirementFor(pathname: string): Requirement {
@@ -108,6 +111,12 @@ export function requirementFor(pathname: string): Requirement {
   // Admin → Courses: save a course's cover, overview and price (ADR-023).
   if (pathname === "/api/admin/course-page") {
     return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+  }
+  // Admin → Courses → Bundles (design.md §14, 2026-12-13): SDP admins only,
+  // never super admins (they publish course content, not what is sold). The
+  // edit page's save endpoint takes the cover upload.
+  if (pathname === "/admin/courses/bundles" || pathname.startsWith("/admin/courses/bundles/") || pathname === "/api/admin/bundle") {
+    return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
   }
   // Admin → Courses list (publish, unpublish, topics): SDP admins and super
   // admins. A course's interested-learner list stays SDP admin only.

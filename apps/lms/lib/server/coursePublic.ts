@@ -14,6 +14,7 @@ import { canBuy, coverVersion } from "@/lib/courseOffer";
 import { PUBLISHER, type CourseCover, type CourseKind } from "./catalogue";
 import type { ServerCtx } from "./context";
 import { hasWaitingSeat, purchasesOn } from "./orders";
+import { bundlesWithCourse } from "./bundles";
 
 /**
  * The public course page (L30) and its syllabus (ADR-023; design.md §14,
@@ -48,6 +49,8 @@ export type PublicCourse = {
   version: string;
   /** Buy shows (ADR-024): purchases are on, the course is published and has a price. */
   buyable: boolean;
+  /** Bundles on sale that include this course ("Also in", design.md §14, 2026-12-13). */
+  alsoIn: { id: string; title: string; courses: number; totalCents: number }[];
   /** paidSeat: paid, waiting for staff to complete the registration. */
   viewer: { signedIn: boolean; enrolled: boolean; interested: boolean; paidSeat: boolean };
 };
@@ -148,6 +151,7 @@ export async function getPublicCourse(
     listed,
     version,
     buyable: listed && canBuy(q) && purchasesOn(),
+    alsoIn: listed ? await bundlesWithCourse(ctx, q.id) : [],
     viewer: actor ? await viewerState(ctx, q.id, actor.userId) : { signedIn: false, enrolled: false, interested: false, paidSeat: false },
   };
 }

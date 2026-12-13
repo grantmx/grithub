@@ -274,6 +274,13 @@
       "when": 1797168427640,
       "tag": "0038_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797171013553,
+      "tag": "0039_bundles",
+      "breakpoints": true
     }
   ]
 }

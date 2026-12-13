@@ -63,6 +63,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             <li key={l.qualificationId}>
               <p>
                 <strong>{l.title}</strong> · {formatPrice(l.unitCents * l.quantity)}
+                {l.bundleTitle ? <span className={ui.muted}> · in the {l.bundleTitle} bundle</span> : null}
               </p>
               <LineNext line={l} status={order.status} setupComplete={actor.setupComplete} />
             </li>

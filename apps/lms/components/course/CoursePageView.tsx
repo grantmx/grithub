@@ -3,6 +3,7 @@ import { courseInterestAction } from "@/app/(learn)/actions";
 import { enrolAction } from "@/app/(learn)/enrol-actions";
 import { buyCourseAction } from "@/app/(learn)/order-actions";
 import { Alert } from "@/components/Alert";
+import { bundlePath, courseCount } from "@/lib/bundleOffer";
 import { assessmentText, courseFacts } from "@/lib/courseFacts";
 import { courseCoverPath, courseOffer, coursePath, formatPrice, isFree } from "@/lib/courseOffer";
 import { Markdown } from "@/lib/markdown";
@@ -98,6 +99,14 @@ export function CoursePageView({
             ))}
           </dl>
           <EnrolAction c={c} buyError={buyError} />
+          {c.alsoIn.map((b) => (
+            <p key={b.id} className={styles.actionNote}>
+              <Link href={bundlePath(b.id)} className={learn.textLink}>
+                Also in the {b.title} bundle ({courseCount(b.courses)}, {formatPrice(b.totalCents)}){" "}
+                <span aria-hidden="true">›</span>
+              </Link>
+            </p>
+          ))}
           {syllabus ? (
             <Link prefetch={false} href={syllabus.href} className={styles.download} download>
               <Icon name="download" />

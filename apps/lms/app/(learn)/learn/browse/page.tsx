@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CourseCard } from "@/components/learn/CourseCard";
+import { BundleCard } from "@/components/bundles/BundleCard";
+import { listBundlesOnSale } from "@/lib/server/bundles";
 import styles from "@/components/learn/learn.module.css";
 import page from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
@@ -42,7 +44,7 @@ export default async function BrowsePage({
   }>;
 }) {
   const { ctx, actor } = await requirePage("/learn/browse");
-  const [catalogue, params] = await Promise.all([listCatalogue(ctx, actor), searchParams]);
+  const [catalogue, bundles, params] = await Promise.all([listCatalogue(ctx, actor), listBundlesOnSale(ctx), searchParams]);
   const { interest, enrol } = params;
   const q = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const topics = catalogueTopics(catalogue);
@@ -53,6 +55,9 @@ export default async function BrowsePage({
   // One wrapping grid, each course once (design.md §14, 2026-12-13).
   const shown = uniqueCourses(filterCatalogue(catalogue, { q, topic }));
 
+  // Bundles at the top, on "All" with no search (design.md §14, 2026-12-13).
+  const showBundles = bundles.length > 0 && !topic && !q;
+
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
   return (
     <div className={page.page}>
@@ -61,6 +66,19 @@ export default async function BrowsePage({
         title="Browse courses"
         byline="Every course on offer."
       />
+
+      {showBundles ? (
+        <section aria-labelledby="bundles" className={page.panel}>
+          <h2 id="bundles" className={page.panelTitle}>
+            Bundles
+          </h2>
+          <div className={styles.grid}>
+            {bundles.map((b) => (
+              <BundleCard key={b.id} b={b} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section aria-labelledby="browse" className={page.panel}>
         <div>

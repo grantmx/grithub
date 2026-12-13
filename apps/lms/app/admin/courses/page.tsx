@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CoursesTabs } from "./CoursesTabs";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
 import {
@@ -75,6 +76,7 @@ export default async function CoursesPage() {
           </Link>
         </div>
       </div>
+      {seesLearners ? <CoursesTabs tab="courses" /> : null}
       <p className={ui.hint}>
         Learners see every listed (published) course on the Learn page, grouped
         by topic in this order. &ldquo;I&apos;m interested&rdquo; only records

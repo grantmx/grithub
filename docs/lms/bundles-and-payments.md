@@ -1,6 +1,6 @@
 # Bundles and payments (plan)
 
-> Status: **approved; phase 1 built** (2026-12-13, against the PayFast sandbox). The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Accepted) in decisions.md. Phases 2 to 4 are built one at a time.
+> Status: **approved; phases 1 and 2 built** (2026-12-13). The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Accepted) in decisions.md. Phases 2 to 4 are built one at a time.
 
 ## What we are building
 
@@ -46,10 +46,10 @@ The **ITN is the only signal that payment happened**. The return URL never marks
 
 ## Data model (new tables, all with `tenant_id`)
 
-- `bundles`: id, title, slug, summary, cover (same fields as courses), status (draft/active/archived).
+- `bundles`: id, title, summary, cover (same fields as courses), status (draft/active/archived). No slug: the page is `/bundles/<id>`.
 - `bundle_courses`: bundle_id, qualification_id, sort_order. Unique on (bundle, course).
 - `orders`: id, buyer_user_id, status (`pending` · `paid` · `failed` · `cancelled` · `refunded`), total_cents, currency `ZAR`, payfast_payment_id, paid_at, refunded_at, receipt (PIM id, number and url, delivery status), created_at.
-- `order_lines`: order_id, kind (`course` | `bundle`), qualification_id or bundle_id, quantity, unit_cents, and a title snapshot, so the receipt stays correct if prices change later.
+- `order_lines`: order_id, kind (`course` | `bundle`), qualification_id, quantity, unit_cents, and a title snapshot, so the receipt stays correct if prices change later. A bundle is bought as **one line per course**, each with kind `bundle`, the bundle_id and a copy of the bundle's title, so fulfilment and refunds work the same as for single courses.
 - `seats`: order_line_id, qualification_id, the holder (user_id, or an invite email before it is claimed), status (`unclaimed` · `claimed` · `placed` · `withdrawn`), and enrolment_id once placed. A seat for an accredited programme stays `claimed` until staff place it in a cohort.
 - `seat_invites`: seat_id, a hashed one-time token, email, expires_at, claimed_at.
 
@@ -86,7 +86,7 @@ The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md]
 1. **PayFast for single courses.** _Built 2026-12-13 (see "Phase 1 as built" below)._
    - Build: orders, order lines, sandbox checkout, the ITN route with full validation, fulfilment for oneself (enrol in a short course, paid seat for an accredited programme), the order page, the confirmation email, the Paid seats list, and refunds marked by an admin.
    - Env vars: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` (`sandbox` | `live`).
-2. **Bundles.** Admin Bundles tab, bundle cards on Browse, `/bundles/<id>`, bundle order lines, and "Also in" on course pages.
+2. **Bundles.** _Built 2026-12-13 (see "Phase 2 as built" below)._ Admin Bundles tab, bundle cards on Browse, `/bundles/<id>`, bundle order lines, and "Also in" on course pages.
 3. **Buying for others.** Seats, invites, claim links, and seat status on the buyer's order page.
 4. **PIM receipts.** The PIM API change (in its repo), then the LMS call with retries.
    - Env vars: `PIM_URL`, `PIM_API_KEY`.
@@ -125,6 +125,27 @@ Screen decisions are in design.md §14 (rows "Payments (phase 1)").
 - **Admin → Orders** (SDP admins): **Paid seats waiting**, all orders with a status filter, and an order page with **Mark refunded**. Mark refunded applies to the whole order and needs a reason. It withdraws the order's seats and their enrolments.
 - **Learn** shows "Paid — we'll be in touch to complete your registration" for a seat that is waiting, and "Refunded" for a month after a refund. **Profile → Orders** lists the buyer's orders.
 - **Switching it on:** set `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE` and `PAYFAST_MODE`. Until all four are set, nothing changes for learners. In production only `live` switches purchases on. PayFast must be able to reach `<NEXT_PUBLIC_APP_URL>/api/payfast/itn`, so sandbox testing needs a deployed preview or a tunnel, not plain localhost.
+
+## Phase 2 as built (2026-12-13)
+
+Screen decisions are in design.md §14 (rows "Bundles (phase 2)" and "Admin → Courses: Bundles tab").
+
+- **Data** (migration 0039): `bundles`, `bundle_courses` (sort order = the edit page's list order), `order_lines.bundle_id` and `bundle_title`, and `order_line_kind` gains `bundle`.
+- **Rules** (`lib/bundleOffer.ts`):
+  - A course can be in a bundle when it is published and priced. Free short courses add R0; unpriced accredited programmes can't be bundled.
+  - The price is the sum of the courses on sale, with no discount.
+  - A course that stops being sellable drops out ("sell what's left").
+  - A bundle is on sale when it is published with at least 2 courses on sale. Below that it is hidden, and admins see a warning.
+- **Buying** (`startBundleOrder` in `lib/server/bundles.ts`):
+  - The buyer pays only for the courses they don't have yet. Owning a course means an active or completed enrolment, or a paid seat waiting for staff.
+  - Owning every course: no Buy.
+  - If only free courses are left, the buyer is sent to enrol on them from their course pages.
+- **Screens:**
+  - Bundle cards at the top of Browse, on "All" with no search.
+  - `/bundles/<id>` (public) and `/bundles/<id>/cover`.
+  - "Also in the … bundle" in the course page's buy panel.
+  - Admin → Courses → **Bundles** tab (SDP admins): list, New bundle, Edit (checkbox list with a running total), Publish / Unpublish. Saves go to `/api/admin/bundle`.
+- Bundles show to learners only while purchases are on.
 
 ## Still open
 
