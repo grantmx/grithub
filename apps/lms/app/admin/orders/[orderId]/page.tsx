@@ -10,6 +10,8 @@ import { requirePage } from "@/lib/server/page";
 import { PeopleList } from "@/components/orders/PeopleList";
 import { MoveDialog } from "../MoveDialog";
 import { RefundDialog } from "../RefundDialog";
+import { RetryReceipt } from "../RetryReceipt";
+import { receiptErrorLabel } from "@/lib/pim";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -50,6 +52,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
             reference={o.reference}
             amount={formatPrice(o.totalCents)}
             withdraws={`${plural(enrolled, "enrolment")} and ${plural(live.length, "seat")}`}
+            receiptNumber={o.receipt?.number ?? null}
           />
         ) : null}
       </div>
@@ -83,6 +86,29 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
           <div>
             <dt className={ui.hint}>PayFast payment id</dt>
             <dd>{o.payfastPaymentId}</dd>
+          </div>
+        ) : null}
+        {o.paidAt ? (
+          <div>
+            <dt className={ui.hint}>Receipt</dt>
+            <dd>
+              {o.receipt ? (
+                <>
+                  <a href={o.receipt.url} target="_blank" rel="noopener noreferrer">
+                    {o.receipt.number}
+                    <span className={ui.srOnly}> (opens in a new tab)</span>
+                  </a>
+                  {o.status === "refunded" ? " (order refunded)" : ""}
+                </>
+              ) : (
+                <>
+                  Not issued yet: {receiptErrorLabel(o.receiptAdmin.error)}
+                  {o.receiptAdmin.lastAttemptAt ? ` (last tried ${orderDate(o.receiptAdmin.lastAttemptAt)})` : ""}
+                  {o.status === "paid" ? <RetryReceipt orderId={o.id} /> : null}
+                </>
+              )}
+              {o.receiptAdmin.company ? <div className={ui.hint}>Company on the receipt: {o.receiptAdmin.company}</div> : null}
+            </dd>
           </div>
         ) : null}
         {o.refundedAt ? (

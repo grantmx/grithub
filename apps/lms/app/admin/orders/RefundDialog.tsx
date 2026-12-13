@@ -16,12 +16,15 @@ export function RefundDialog({
   reference,
   amount,
   withdraws,
+  receiptNumber,
 }: {
   orderId: string;
   reference: string;
   amount: string;
   /** e.g. "1 enrolment and 1 seat" */
   withdraws: string;
+  /** PIM's receipt, which the refund doesn't touch (phase 4). */
+  receiptNumber: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState<RefundState, FormData>(markRefundedAction, {});
@@ -49,6 +52,7 @@ export function RefundDialog({
               First refund {amount} in the PayFast dashboard. Marking it refunded here withdraws {withdraws}. Their
               progress is kept if they buy again.
             </p>
+            {receiptNumber ? <p>Also cancel receipt {receiptNumber} in Please Invoice Me.</p> : null}
             <input type="hidden" name="orderId" value={orderId} />
             <div className={ui.field}>
               <label className={ui.label} htmlFor="reason">

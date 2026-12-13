@@ -46,6 +46,8 @@
         "PAYFAST_MERCHANT_KEY",
         "PAYFAST_PASSPHRASE",
         "PAYFAST_MODE",
+        "PIM_URL",
+        "PIM_API_KEY",
         "VERCEL_ENV",
         "VERCEL_GIT_COMMIT_SHA"
       ]

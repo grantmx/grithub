@@ -1,6 +1,6 @@
 # Bundles and payments (plan)
 
-> Status: **approved; phases 1 and 2 built** (2026-12-13). The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Accepted) in decisions.md. Phases 2 to 4 are built one at a time.
+> Status: **approved; all four phases built** (2026-12-13). The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Accepted) in decisions.md.
 
 ## What we are building
 
@@ -88,7 +88,7 @@ The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md]
    - Env vars: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` (`sandbox` | `live`).
 2. **Bundles.** _Built 2026-12-13 (see "Phase 2 as built" below)._ Admin Bundles tab, bundle cards on Browse, `/bundles/<id>`, bundle order lines, and "Also in" on course pages.
 3. **Buying for others.** _Built 2026-12-13 (see "Phase 3 as built" below)._ Seats, invites, claim links, and seat status on the buyer's order page.
-4. **PIM receipts.** The PIM API change (in its repo), then the LMS call with retries.
+4. **PIM receipts.** _Built 2026-12-13 (see "Phase 4 as built" below)._ The PIM API change (in its repo), then the LMS call with retries.
    - Env vars: `PIM_URL`, `PIM_API_KEY`.
 
 ## Rules this has to follow
@@ -179,10 +179,29 @@ Screen decisions are in design.md §14 (rows "Buying for others (phase 3)"). Buy
 - **Owners can buy for others:** a learner who already has the course or bundle sees a small **Buy for others** link (the Who page then starts with an empty first row).
 - **Audits** (ids and counts only): `order.place.claimed`, `order.place.resent`, `order.place.reassigned` and `admin.order.place_moved`.
 
+## Phase 4 as built (2026-12-13)
+
+Screen decisions are in design.md §14 (rows "Receipts (phase 4)"). PIM's side shipped in the pleaseinvoice.me repo ("Receipts for one-off payers" in its `docs/INTEGRATION_API.md`).
+
+- **Data** (migration 0041, expand only): on `orders`, the optional `receipt_company` (from the Who page) and the receipt's PIM id, number, URL (https only) and issue time, plus attempts, last attempt and a short error code. The orders guard now also fixes the company, and fixes the receipt once issued.
+- **Env:** `PIM_URL` and `PIM_API_KEY` (turbo.json, .env.example). Without them nothing is called and paid orders wait, marked "PIM isn't set up".
+- **Request** (`lib/pim.ts`): `type: "receipt"`, `send: false`, the buyer as a one-off payer (name, email, optional company), `payment: { method: "online", reference: <PayFast payment id>, paidAt }`, one line per order line. Each line reads "<course> (short course)" or "(accredited programme, paid seat)", plus ", <bundle> bundle" if bought in one; quantity = places, no people's names. The idempotency key is `lms-order-<order id>`.
+- **When** (`lib/server/receipts.ts`):
+  - Right after the ITN fulfils the order and before the confirmation email, which then carries **View your receipt (INV-…)**.
+  - If PIM is down, the confirmation goes without the link.
+  - The daily job (`/api/cron/orders`, 25 per run) issues missing receipts, including for orders paid before phase 4, and never emails anyone.
+  - **Try again** on the admin order page.
+  - A 409 conflict (details changed since the first try) fetches the original receipt by its key. Errors are stored as codes; PIM's warnings are logged as codes only.
+- **Screens:**
+  - Buyer: **View receipt** on the paid order page and "Receipt INV-…" in Profile → Orders. Both open PIM's hosted receipt in a new tab.
+  - Admin → Orders: a **Receipts not issued** panel.
+  - Admin order page: the receipt, or "Not issued yet: <reason>" with Try again, plus the company.
+  - Mark refunded: "Also cancel receipt INV-… in Please Invoice Me". A refunded order keeps its receipt number.
+- **Audits:** `order.receipt.issued` (receipt number), `order.receipt.failed` (code) and `admin.order.receipt_retried`.
+
 ## Still open
 
 - **PayFast account:** the LMS's own merchant account, or grithub.org.za's? The notify URL is sent with each payment, so either works technically. This doesn't matter for the sandbox.
 - **Paid accredited seat:** how quickly staff contact the learner (staff guidance, not software).
-- **PIM:** confirm the receipt change before phase 4 starts.
 
 Decided 2026-12-13: unpaid orders are cancelled after **24 hours**. A seat that can't be placed is **refunded** by staff; the learner sees "Refunded" on Learn for one month.

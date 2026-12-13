@@ -35,6 +35,7 @@ import { authorize } from "./auth";
 import { CLAIM_TTL_MS, retryClaimEmails, sendClaimEmails } from "./claims";
 import type { ServerCtx } from "./context";
 import { renderEmail, sendEmail } from "./email";
+import { type ReceiptDeps, defaultReceiptDeps, issueReceipt, retryReceipts } from "./receipts";
 import {
   BUYER,
   LEARNER,
@@ -135,6 +136,7 @@ export async function startCourseOrder(
   qualificationId: string,
   config: PayfastConfig | null = readPayfastConfig(),
   people: readonly Person[] | null = null,
+  receiptCompany: string | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
   const a = await authorize(ctx, actor, LEARNER, "order.start");
   if (!config) throw buyError("closed");
@@ -167,6 +169,7 @@ export async function startCourseOrder(
     a.userId,
     [{ qualificationId: course.id, title: course.title, unitCents: course.priceCents!, quantity: (who.buyer ? 1 : 0) + who.others.length, buyerIncluded: who.buyer }],
     who.others,
+    { receiptCompany },
   );
 }
 
@@ -192,6 +195,14 @@ export type NewOrderLine = {
   /** Set when the course is bought as part of a bundle. */
   bundle?: { id: string; title: string };
 };
+
+/** The optional "Company name for the receipt" from the Who page: tidied, 1 to 200 characters, or null. */
+export function cleanCompany(raw: string | null | undefined): string | null {
+  const v = (raw ?? "").trim().replace(/\s+/g, " ");
+  if (!v) return null;
+  if (v.length > 200) throw new OrderError("Use 200 characters or fewer for the company name.");
+  return v;
+}
 
 /** A planned line (lib/checkout.ts) as an order line. */
 export const toOrderLine = (l: PlannedLine, bundle?: { id: string; title: string }): NewOrderLine => ({
@@ -219,18 +230,20 @@ export async function placeOrder(
   buyerUserId: string,
   newLines: NewOrderLine[],
   others: readonly Person[] = [],
+  opts: { receiptCompany?: string | null } = {},
 ): Promise<{ orderId: string; reused: boolean }> {
+  const receiptCompany = cleanCompany(opts.receiptCompany);
   const lines = newLines.map((l) => ({ ...l, quantity: l.quantity ?? 1, buyerIncluded: l.buyerIncluded ?? true, bundleId: l.bundle?.id ?? null }));
   const totalCents = lines.reduce((t, l) => t + l.unitCents * l.quantity, 0);
   if (lines.length === 0 || totalCents <= 0) throw buyError("unavailable");
   for (const l of lines) {
     if (l.quantity !== (l.buyerIncluded ? 1 : 0) + others.length) throw new OrderError("The order doesn't add up: start again.");
   }
-  const want = `${lines.map(lineKey).sort().join("|")}#${peopleKey(others)}`;
+  const want = `${lines.map(lineKey).sort().join("|")}#${peopleKey(others)}#${receiptCompany ?? ""}`;
 
   const since = new Date(ctx.now().getTime() - ORDER_EXPIRY_MS);
   const candidates = await ctx.db
-    .select({ id: orders.id })
+    .select({ id: orders.id, company: orders.receiptCompany })
     .from(orders)
     .where(and(eq(orders.buyerUserId, buyerUserId), eq(orders.status, "pending"), eq(orders.totalCents, totalCents), gt(orders.createdAt, since)))
     .orderBy(desc(orders.createdAt))
@@ -253,13 +266,13 @@ export async function placeOrder(
       .from(orderRecipients)
       .where(inArray(orderRecipients.orderId, ids));
     for (const c of candidates) {
-      const got = `${existing.filter((l) => l.orderId === c.id).map(lineKey).sort().join("|")}#${peopleKey(people.filter((p) => p.orderId === c.id))}`;
+      const got = `${existing.filter((l) => l.orderId === c.id).map(lineKey).sort().join("|")}#${peopleKey(people.filter((p) => p.orderId === c.id))}#${c.company ?? ""}`;
       if (got === want) return { orderId: c.id, reused: true };
     }
   }
 
   const orderId = await ctx.db.transaction(async (tx) => {
-    const [order] = await tx.insert(orders).values({ buyerUserId, totalCents }).returning({ id: orders.id });
+    const [order] = await tx.insert(orders).values({ buyerUserId, totalCents, receiptCompany }).returning({ id: orders.id });
     await tx.insert(orderLines).values(
       lines.map((l) => ({
         orderId: order!.id,
@@ -384,12 +397,17 @@ export type OrderView = {
   cancelledAt: Date | null;
   refundedAt: Date | null;
   payfastPaymentId: string | null;
+  /** GRIT Hub's receipt from PIM, once issued (phase 4). */
+  receipt: { number: string; url: string } | null;
   lines: OrderLineView[];
   /** The places the buyer holds themselves on this order. */
   myPlaces: { seatId: string; qualificationId: string; title: string; status: SeatStatus; userId: string | null }[];
   /** Everyone else the buyer bought for (empty for an order just for themselves). */
   people: PersonView[];
 };
+
+/** Receipt details for SDP admins only. */
+export type ReceiptAdmin = { company: string | null; error: string | null; attempts: number; lastAttemptAt: Date | null };
 
 export function placeStatus(
   seat: { status: SeatStatus },
@@ -407,7 +425,7 @@ async function loadOrder(
   db: Database,
   where: ReturnType<typeof and>,
   now: Date,
-): Promise<{ view: OrderView; buyerUserId: string; refundReason: string | null } | null> {
+): Promise<{ view: OrderView; buyerUserId: string; refundReason: string | null; receiptAdmin: ReceiptAdmin } | null> {
   const [o] = await db
     .select({
       id: orders.id,
@@ -421,6 +439,12 @@ async function loadOrder(
       refundReason: orders.refundReason,
       payfastPaymentId: orders.payfastPaymentId,
       buyerUserId: orders.buyerUserId,
+      receiptNumber: orders.receiptNumber,
+      receiptUrl: orders.receiptUrl,
+      receiptCompany: orders.receiptCompany,
+      receiptError: orders.receiptError,
+      receiptAttempts: orders.receiptAttempts,
+      receiptLastAttemptAt: orders.receiptLastAttemptAt,
     })
     .from(orders)
     .where(where);
@@ -500,6 +524,7 @@ async function loadOrder(
   return {
     buyerUserId: o.buyerUserId,
     refundReason: o.refundReason,
+    receiptAdmin: { company: o.receiptCompany, error: o.receiptError, attempts: o.receiptAttempts, lastAttemptAt: o.receiptLastAttemptAt },
     view: {
       id: o.id,
       reference: orderReference(o.number),
@@ -510,6 +535,7 @@ async function loadOrder(
       cancelledAt: o.cancelledAt,
       refundedAt: o.refundedAt,
       payfastPaymentId: o.payfastPaymentId,
+      receipt: o.receiptNumber && o.receiptUrl ? { number: o.receiptNumber, url: o.receiptUrl } : null,
       lines: lines.map(({ id, ...l }) => ({
         ...l,
         seats: seatRows
@@ -538,6 +564,8 @@ export type OrderSummary = {
   totalCents: number;
   createdAt: Date;
   items: string;
+  receiptNumber: string | null;
+  receiptUrl: string | null;
 };
 
 /** Profile → Orders: the buyer's orders, newest first. */
@@ -551,6 +579,8 @@ export async function listOwnOrders(ctx: ServerCtx, actor: AccessContext | null)
       totalCents: orders.totalCents,
       createdAt: orders.createdAt,
       items: ITEMS,
+      receiptNumber: orders.receiptNumber,
+      receiptUrl: orders.receiptUrl,
     })
     .from(orders)
     .innerJoin(orderLines, eq(orderLines.orderId, orders.id))
@@ -624,6 +654,8 @@ export type ItnDeps = {
   sourceAllowed: (ip: string | null) => Promise<boolean>;
   /** PayFast's own confirmation of the ITN ("VALID"). */
   validate: (mode: PayfastMode, paramString: string) => Promise<boolean>;
+  /** PIM receipts (phase 4). Absent: the daily job issues the receipt later. */
+  receipts?: ReceiptDeps | null;
 };
 
 export type ItnResult =
@@ -655,6 +687,7 @@ export const defaultItnDeps = (): ItnDeps => ({
   config: readPayfastConfig(),
   sourceAllowed: payfastSourceAllowed,
   validate: payfastValidate,
+  receipts: defaultReceiptDeps(),
 });
 
 /**
@@ -699,6 +732,8 @@ export async function handleItn(ctx: ServerCtx, body: string, ip: string | null,
   if (status === "COMPLETE") {
     const result = await fulfilOrder(ctx, order.id, pfPaymentId);
     if (result === "paid") {
+      // The receipt first, so the one confirmation email can link to it.
+      if (deps.receipts) await issueReceipt(ctx, order.id, deps.receipts).catch(() => undefined);
       await sendOrderConfirmation(ctx, order.id).catch(() => undefined);
       await sendClaimEmails(ctx, order.id).catch(() => undefined);
     }
@@ -801,7 +836,15 @@ export async function fulfilOrder(ctx: ServerCtx, orderId: string, pfPaymentId: 
 /** The order confirmation email. Sets confirmation_sent_at; the daily job retries failures. */
 export async function sendOrderConfirmation(ctx: Pick<ServerCtx, "db" | "config" | "now">, orderId: string): Promise<boolean> {
   const [o] = await ctx.db
-    .select({ number: orders.number, status: orders.status, totalCents: orders.totalCents, sentAt: orders.confirmationSentAt, email: users.email })
+    .select({
+      number: orders.number,
+      status: orders.status,
+      totalCents: orders.totalCents,
+      sentAt: orders.confirmationSentAt,
+      email: users.email,
+      receiptNumber: orders.receiptNumber,
+      receiptUrl: orders.receiptUrl,
+    })
     .from(orders)
     .innerJoin(users, eq(users.id, orders.buyerUserId))
     .where(eq(orders.id, orderId));
@@ -829,7 +872,8 @@ export async function sendOrderConfirmation(ctx: Pick<ServerCtx, "db" | "config"
       : "",
   ].filter(Boolean);
   try {
-    await sendEmail({ to: o.email, subject, link, ...renderEmail({ subject, heading: "Thank you for your order", lines: body, link, cta: "View your order" }) });
+    const links = o.receiptUrl ? [{ label: `View your receipt (${o.receiptNumber})`, href: o.receiptUrl }] : [];
+    await sendEmail({ to: o.email, subject, link, ...renderEmail({ subject, heading: "Thank you for your order", lines: body, links, link, cta: "View your order" }) });
   } catch (e) {
     console.error(`[orders] confirmation for ${ref} not sent: ${(e as Error).message}`);
     return false;
@@ -842,7 +886,10 @@ export async function sendOrderConfirmation(ctx: Pick<ServerCtx, "db" | "config"
 // Daily housekeeping (Vercel Cron)
 // ---------------------------------------------------------------------------
 
-export async function runOrderHousekeeping(ctx: ServerCtx): Promise<{ expired: number; confirmations: number; claimEmails: number }> {
+export async function runOrderHousekeeping(
+  ctx: ServerCtx,
+  receipts: ReceiptDeps | null = null,
+): Promise<{ expired: number; confirmations: number; claimEmails: number; receipts: number }> {
   const cutoff = new Date(ctx.now().getTime() - ORDER_EXPIRY_MS);
   const expired = await ctx.db
     .update(orders)
@@ -852,6 +899,8 @@ export async function runOrderHousekeeping(ctx: ServerCtx): Promise<{ expired: n
   if (expired.length) {
     await writeAudit(ctx, { action: "order.expired", entityType: "order", after: { count: expired.length } });
   }
+  // Receipts before confirmations, so a retried confirmation can link to one.
+  const receiptCount = receipts ? await retryReceipts(ctx, receipts) : 0;
   const unsent = await ctx.db
     .select({ id: orders.id })
     .from(orders)
@@ -860,7 +909,7 @@ export async function runOrderHousekeeping(ctx: ServerCtx): Promise<{ expired: n
   let confirmations = 0;
   for (const o of unsent) if (await sendOrderConfirmation(ctx, o.id)) confirmations++;
   const claimEmails = await retryClaimEmails(ctx);
-  return { expired: expired.length, confirmations, claimEmails };
+  return { expired: expired.length, confirmations, claimEmails, receipts: receiptCount };
 }
 
 // ---------------------------------------------------------------------------
@@ -885,6 +934,8 @@ export async function listOrdersForAdmin(
       paidAt: orders.paidAt,
       buyerName: users.displayName,
       items: ITEMS,
+      receiptNumber: orders.receiptNumber,
+      receiptUrl: orders.receiptUrl,
     })
     .from(orders)
     .innerJoin(users, eq(users.id, orders.buyerUserId))
@@ -937,6 +988,7 @@ export async function listPaidSeats(ctx: ServerCtx, actor: AccessContext | null)
 export type AdminOrderView = OrderView & {
   buyer: { id: string; name: string; email: string };
   refundReason: string | null;
+  receiptAdmin: ReceiptAdmin;
 };
 
 export async function getOrderForAdmin(ctx: ServerCtx, actor: AccessContext | null, orderId: string): Promise<AdminOrderView | null> {
@@ -947,7 +999,7 @@ export async function getOrderForAdmin(ctx: ServerCtx, actor: AccessContext | nu
     .select({ id: users.id, name: users.displayName, email: users.email })
     .from(users)
     .where(eq(users.id, o.buyerUserId));
-  return { ...o.view, buyer: buyer!, refundReason: o.refundReason };
+  return { ...o.view, buyer: buyer!, refundReason: o.refundReason, receiptAdmin: o.receiptAdmin };
 }
 
 /**

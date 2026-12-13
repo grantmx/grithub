@@ -222,6 +222,15 @@ export default async function ProfilePage({
                 <div className={ui.hint}>
                   {o.reference} · {orderDate(o.createdAt)} · {formatPrice(o.totalCents)} ·{" "}
                   {ORDER_STATUS_LABEL[o.status]}
+                  {o.receiptNumber && o.receiptUrl ? (
+                    <>
+                      {" · "}
+                      <a href={o.receiptUrl} target="_blank" rel="noopener noreferrer">
+                        Receipt {o.receiptNumber}
+                        <span className={ui.srOnly}> (opens in a new tab)</span>
+                      </a>
+                    </>
+                  ) : null}
                 </div>
               </li>
             ))}

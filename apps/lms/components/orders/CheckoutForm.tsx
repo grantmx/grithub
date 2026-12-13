@@ -7,7 +7,7 @@ import { Alert } from "@/components/Alert";
 import learn from "@/components/learn/learn.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import ui from "@/components/ui.module.css";
-import { PERSON_EMAIL_MAX, PERSON_NAME_MAX, normaliseEmail } from "@/lib/checkout";
+import { PERSON_EMAIL_MAX, PERSON_NAME_MAX, RECEIPT_COMPANY_MAX, normaliseEmail } from "@/lib/checkout";
 import { formatPrice } from "@/lib/courseOffer";
 import styles from "./orders.module.css";
 
@@ -119,6 +119,21 @@ export function CheckoutForm({
           );
         })}
       </ol>
+      <div className={ui.field}>
+        <label className={ui.label} htmlFor="company">
+          Company name for the receipt (optional)
+        </label>
+        <input
+          key={state.rows ? "s" : "i"}
+          id="company"
+          name="company"
+          className={ui.input}
+          placeholder=" "
+          defaultValue={state.company ?? ""}
+          maxLength={RECEIPT_COMPANY_MAX}
+          autoComplete="organization"
+        />
+      </div>
       <p className={ui.muted}>
         We&apos;ll email everyone else a link to claim their place. It works for 30 days, and they sign in or sign up with
         that email to claim it.

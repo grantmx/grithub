@@ -44,6 +44,16 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             Paid on {orderDate(order.paidAt)}. Thank you! We&apos;ve emailed you a confirmation.
           </Alert>
         ) : null}
+        {/* GRIT Hub's receipt from Please Invoice Me (design.md §14, 2026-12-13, phase 4). */}
+        {(order.status === "paid" || order.status === "refunded") && order.receipt ? (
+          <p>
+            <a href={order.receipt.url} target="_blank" rel="noopener noreferrer" className={learn.button}>
+              View receipt <span className={ui.srOnly}>{order.receipt.number} (opens in a new tab)</span>
+            </a>
+          </p>
+        ) : order.status === "paid" ? (
+          <p className={ui.muted}>Your receipt will appear here shortly.</p>
+        ) : null}
         {order.status === "cancelled" ? (
           <Alert role="status" tone="info" stay dismissible={false}>
             Payment cancelled. You haven&apos;t been charged.

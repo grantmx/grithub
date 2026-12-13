@@ -288,6 +288,13 @@
       "when": 1797173303691,
       "tag": "0040_for_others",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797175452183,
+      "tag": "0041_receipts",
+      "breakpoints": true
     }
   ]
 }

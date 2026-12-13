@@ -14,6 +14,8 @@
 export const MAX_PLACES = 20;
 export const PERSON_NAME_MAX = 120;
 export const PERSON_EMAIL_MAX = 254;
+/** "Company name for the receipt" (phase 4), optional. */
+export const RECEIPT_COMPANY_MAX = 200;
 
 export type Person = { name: string; email: string };
 

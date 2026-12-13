@@ -51,6 +51,17 @@ export const orders = pgTable(
     refundReason: text(),
     // The order confirmation email; a daily job retries it until it is sent.
     confirmationSentAt: timestamp({ withTimezone: true }),
+    // Phase 4: GRIT Hub's receipt from Please Invoice Me (PIM). The company
+    // name is optional, from the Who page, printed under the buyer's name.
+    receiptCompany: text(),
+    pimReceiptId: text(),
+    receiptNumber: text(),
+    receiptUrl: text(),
+    receiptIssuedAt: timestamp({ withTimezone: true }),
+    receiptAttempts: integer().notNull().default(0),
+    receiptLastAttemptAt: timestamp({ withTimezone: true }),
+    // Why the last attempt failed, as a short code (never a response body).
+    receiptError: text(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -61,6 +72,9 @@ export const orders = pgTable(
       .where(sql`${t.payfastPaymentId} IS NOT NULL`),
     index("orders_buyer_idx").on(t.buyerUserId),
     index("orders_status_idx").on(t.status, t.createdAt),
+    index("orders_receipt_waiting_idx")
+      .on(t.paidAt)
+      .where(sql`${t.status} = 'paid' AND ${t.receiptNumber} IS NULL`),
     check("orders_total_positive", sql`${t.totalCents} > 0`),
     check("orders_currency_zar", sql`${t.currency} = 'ZAR'`),
     check(
@@ -71,6 +85,16 @@ export const orders = pgTable(
       "orders_refunded_at_status",
       sql`(${t.status} = 'refunded') = (${t.refundedAt} IS NOT NULL)`,
     ),
+    check(
+      "orders_receipt_company_length",
+      sql`${t.receiptCompany} IS NULL OR char_length(${t.receiptCompany}) BETWEEN 1 AND 200`,
+    ),
+    check(
+      "orders_receipt_issued",
+      sql`(${t.receiptNumber} IS NULL) = (${t.receiptIssuedAt} IS NULL) AND (${t.receiptNumber} IS NULL) = (${t.receiptUrl} IS NULL) AND (${t.receiptNumber} IS NULL) = (${t.pimReceiptId} IS NULL)`,
+    ),
+    check("orders_receipt_url_https", sql`${t.receiptUrl} IS NULL OR ${t.receiptUrl} LIKE 'https://%'`),
+    check("orders_receipt_error_length", sql`${t.receiptError} IS NULL OR char_length(${t.receiptError}) <= 60`),
     check(
       "orders_refund_reason_length",
       sql`${t.refundReason} IS NULL OR char_length(${t.refundReason}) BETWEEN 1 AND 500`,

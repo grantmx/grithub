@@ -5,6 +5,8 @@ import ui from "@/components/ui.module.css";
 import { formatPrice } from "@/lib/courseOffer";
 import { type OrderStatus, listOrdersForAdmin, listPaidSeats, purchasesOn } from "@/lib/server/orders";
 import { requirePage } from "@/lib/server/page";
+import { readPimConfig, receiptErrorLabel } from "@/lib/pim";
+import { listStuckReceipts } from "@/lib/server/receipts";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -14,14 +16,16 @@ const FILTER_LABEL: Record<OrderStatus | "all", string> = { all: "All", ...ORDER
 /**
  * Admin → Orders (design.md §14, 2026-12-13): paid seats waiting for staff
  * first (accredited programmes: collect the QCTO details, then enrol the
- * learner in a cohort, which places the seat), then every order.
+ * learner in a cohort, which places the seat), then receipts Please Invoice
+ * Me hasn't issued yet (phase 4), then every order.
  */
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { ctx, actor } = await requirePage("/admin/orders");
   const { status: raw } = await searchParams;
   const status = FILTERS.find((f) => f === raw && f !== "all") as OrderStatus | undefined;
-  const [seats, orders] = await Promise.all([
+  const [seats, stuck, orders] = await Promise.all([
     listPaidSeats(ctx, actor),
+    listStuckReceipts(ctx, actor),
     listOrdersForAdmin(ctx, actor, { status }),
   ]);
   const href = (f: OrderStatus | "all") => (f === "all" ? "/admin/orders" : `/admin/orders?status=${f}`);
@@ -69,6 +73,51 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <td>{s.paidAt ? orderDate(s.paidAt) : "—"}</td>
                       <td>
                         <Link href={`/admin/orders/${s.orderId}`}>{s.reference}</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
+
+      <section aria-labelledby="receipts-h">
+        <h2 id="receipts-h" className={ui.h2}>
+          Receipts not issued ({stuck.length})
+        </h2>
+        {!readPimConfig() ? (
+          <p className={ui.hint}>Please Invoice Me isn&apos;t configured for this environment (PIM_URL and PIM_API_KEY).</p>
+        ) : null}
+        {stuck.length === 0 ? (
+          <p className={ui.muted}>Every paid order has its receipt.</p>
+        ) : (
+          <>
+            <p className={ui.hint}>
+              We try right after payment and again every night. Open an order to see why and to try again.
+            </p>
+            <div className={ui.tableWrap}>
+              <table className={ui.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Buyer</th>
+                    <th scope="col">Paid</th>
+                    <th scope="col">Why</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stuck.map((r) => (
+                    <tr key={r.orderId}>
+                      <td>
+                        <Link href={`/admin/orders/${r.orderId}`}>{r.reference}</Link>
+                      </td>
+                      <td>{r.buyerName}</td>
+                      <td>{r.paidAt ? orderDate(r.paidAt) : "—"}</td>
+                      <td>
+                        {receiptErrorLabel(r.error)}
+                        {r.attempts ? <div className={ui.hint}>{r.attempts === 1 ? "1 try" : `${r.attempts} tries`}</div> : null}
                       </td>
                     </tr>
                   ))}

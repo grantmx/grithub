@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { MAX_PLACES, PERSON_EMAIL_MAX, PERSON_NAME_MAX, type Person, checkPeople } from "@/lib/checkout";
+import { MAX_PLACES, PERSON_EMAIL_MAX, PERSON_NAME_MAX, type Person, RECEIPT_COMPANY_MAX, checkPeople } from "@/lib/checkout";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { type CheckoutKind, accountEmail, startCheckout } from "@/lib/server/checkout";
 import { ClaimError, claimPlaces, giveToSomeoneElse, resendClaim } from "@/lib/server/claims";
@@ -16,6 +16,7 @@ export type CheckoutState = {
   rowErrors?: Record<number, string>;
   /** What was entered, so the form keeps it. */
   rows?: Person[];
+  company?: string;
 };
 
 function readRows(form: FormData): Person[] {
@@ -41,6 +42,7 @@ export async function checkoutAction(_prev: CheckoutState, form: FormData): Prom
   const ctx = await getServerCtx();
   const actor = await getActor(ctx);
   let rows: Person[] = [];
+  let company = "";
   let orderId: string;
   let back = "/learn/browse";
   try {
@@ -50,15 +52,16 @@ export async function checkoutAction(_prev: CheckoutState, form: FormData): Prom
     const itemId = id(form, "id");
     back = `/checkout/${kind}/${itemId}`;
     rows = readRows(form);
+    company = optionalText(form, "company", RECEIPT_COMPANY_MAX + 50) ?? "";
     if (actor) {
       // Field-by-field messages first; the server checks the same rules again.
       const checked = checkPeople(rows, await accountEmail(ctx, actor.userId));
-      if (!checked.ok) return { error: checked.message, rowErrors: checked.rowErrors, rows };
+      if (!checked.ok) return { error: checked.message, rowErrors: checked.rowErrors, rows, company };
     }
-    ({ orderId } = await startCheckout(ctx, actor, kind, itemId, rows));
+    ({ orderId } = await startCheckout(ctx, actor, kind, itemId, rows, undefined, company || null));
   } catch (e) {
     if (e instanceof AccessDeniedError) redirect(deniedTo(e, back));
-    if (e instanceof OrderError || e instanceof InputError) return { error: e.message, rows };
+    if (e instanceof OrderError || e instanceof InputError) return { error: e.message, rows, company };
     throw e;
   }
   redirect(`${orderPath(orderId)}/pay`);

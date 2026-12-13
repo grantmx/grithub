@@ -1,6 +1,6 @@
 # Prompt: paid receipts in the Please Invoice Me integration API
 
-For a Claude Code session in the pleaseinvoice.me repo. Phase 4 of [bundles-and-payments.md](bundles-and-payments.md) depends on it.
+For a Claude Code session in the pleaseinvoice.me repo. Phase 4 of [bundles-and-payments.md](bundles-and-payments.md) depends on it. **Done (2026-12-13):** shipped in pleaseinvoice.me; see "Receipts for one-off payers" in its `docs/INTEGRATION_API.md`.
 
 ---
 

@@ -106,6 +106,9 @@ export function startCheckout(
   id: string,
   people: readonly Person[],
   config: PayfastConfig | null = readPayfastConfig(),
+  receiptCompany: string | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
-  return kind === "course" ? startCourseOrder(ctx, actor, id, config, people) : startBundleOrder(ctx, actor, id, config, people);
+  return kind === "course"
+    ? startCourseOrder(ctx, actor, id, config, people, receiptCompany)
+    : startBundleOrder(ctx, actor, id, config, people, receiptCompany);
 }

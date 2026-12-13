@@ -7,6 +7,8 @@ import { InputError, id, text } from "@/lib/server/input";
 import { PERSON_EMAIL_MAX, PERSON_NAME_MAX } from "@/lib/checkout";
 import { ClaimError, movePlace } from "@/lib/server/claims";
 import { OrderError, markOrderRefunded } from "@/lib/server/orders";
+import { retryReceiptForAdmin } from "@/lib/server/receipts";
+import { receiptErrorLabel } from "@/lib/pim";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
 export type RefundState = { error?: string; success?: string };
@@ -69,4 +71,25 @@ export async function movePlaceAction(_prev: MoveState, form: FormData): Promise
       ? "Moved. We've emailed them a link to claim the place."
       : "Moved, but the claim email couldn't be sent just now. The buyer can resend it from their order.",
   };
+}
+
+export type ReceiptState = { error?: string; success?: string };
+
+/** Try again on a receipt Please Invoice Me hasn't issued (phase 4). */
+export async function retryReceiptAction(_prev: ReceiptState, form: FormData): Promise<ReceiptState> {
+  const ctx = await getServerCtx();
+  let orderId = "";
+  try {
+    orderId = id(form, "orderId");
+    const outcome = await retryReceiptForAdmin(ctx, await getActor(ctx), orderId);
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${orderId}`);
+    return outcome.issued ? { success: `Receipt ${outcome.number} issued.` } : { error: `Still not issued: ${receiptErrorLabel(outcome.error)}.` };
+  } catch (e) {
+    if (e instanceof AccessDeniedError) {
+      redirect(e.decision.result === "stepup" ? "/account/passkeys?required=1&next=/admin/orders" : "/forbidden");
+    }
+    if (e instanceof InputError) return { error: e.message };
+    throw e;
+  }
 }

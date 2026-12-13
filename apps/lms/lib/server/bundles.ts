@@ -368,6 +368,7 @@ export async function startBundleOrder(
   bundleId: string,
   config: PayfastConfig | null = readPayfastConfig(),
   people: readonly Person[] | null = null,
+  receiptCompany: string | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
   const a = await authorize(ctx, actor, { kind: "user" }, "order.start_bundle");
   if (!config) throw new OrderError(BUY_MESSAGES.closed, "closed");
@@ -385,5 +386,5 @@ export async function startBundleOrder(
     { buyer: who.buyer, othersCount: who.others.length, buyerOwns: owned },
   );
   if (totalCents <= 0) throw new OrderError(BUY_MESSAGES.free, "free");
-  return placeOrder(ctx, a.userId, lines.map((l) => toOrderLine(l, { id: b.id, title: b.title })), who.others);
+  return placeOrder(ctx, a.userId, lines.map((l) => toOrderLine(l, { id: b.id, title: b.title })), who.others, { receiptCompany });
 }

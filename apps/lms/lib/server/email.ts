@@ -99,16 +99,20 @@ export function renderEmail(opts: {
   subject: string;
   heading: string;
   lines: string[];
+  /** Extra links shown as plain links after the lines (the main one is the button). */
+  links?: { label: string; href: string }[];
   link: string;
   cta: string;
   now?: Date;
 }): { text: string; html: string } {
   const { subject, heading, lines, link, cta } = opts;
+  const links = opts.links ?? [];
   const year = String((opts.now ?? new Date()).getFullYear());
   const text = [
     heading,
     "",
     ...lines,
+    ...links.map((l) => `${l.label}: ${l.href}`),
     "",
     `${cta}: ${link}`,
     "",
@@ -119,7 +123,10 @@ export function renderEmail(opts: {
   const values: Record<string, string> = {
     subject: escapeHtml(subject),
     heading: escapeHtml(heading),
-    body: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("\n"),
+    body: [
+      ...lines.map((l) => `<p>${escapeHtml(l)}</p>`),
+      ...links.map((l) => `<p><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></p>`),
+    ].join("\n"),
     cta: escapeHtml(cta),
     ctaHref: escapeHtml(link),
     year,
