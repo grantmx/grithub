@@ -73,7 +73,7 @@ export function CoursePageView({
         <div className={styles.panelBody}>
           {c.kind === "short_course" ? (
             <p className={learn.cardMeta}>
-              <span className={learn.kindChip}>Short course · Certificate of completion</span>
+              <span className={learn.kindChip}>Short course</span>
             </p>
           ) : null}
           <dl className={styles.facts}>

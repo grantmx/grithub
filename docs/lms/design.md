@@ -822,7 +822,7 @@ Nothing is undecided in the design itself. One input is still pending:
 | 2026-12-06 | Short courses | Learner setup | Name for the certificate + SA ID (checksum) or passport number and country; GRIT POPIA notice; no QCTO profile or sharing consent |
 | 2026-12-06 | Short courses | Enrolment | Open sign-up, then self-enrol with **Enrol**; no time limit. Payment later, as a separate project |
 | 2026-12-06 | Short courses | Sign-up UI | "New here? Create an account" link under the sign-in card → /signup (name, email) → "Check your email" → create a passkey; same quiet card style |
-| 2026-12-06 | Short courses | Catalogue labelling | Grey chip "Short course · Certificate of completion" where accredited cards show the NQF level; same topic groups; button **Enrol** instead of "I'm interested" |
+| 2026-12-06 | Short courses | Catalogue labelling | Grey chip "Short course" where accredited cards show the NQF level; same topic groups; button **Enrol** instead of "I'm interested" |
 | 2026-12-06 | Short courses | Final exam placement | A "Final exam" card as the last item after the modules, with locked / open / in progress / waiting / passed states and attempts left |
 | 2026-12-06 | Short courses | Completion page | Quiet, same style as L20: tick, "You passed {course} ({score}%)", red Download certificate (PDF), "We've also emailed you a link", Copy verification link, Browse more short courses |
 | 2026-12-06 | Certificates | Content | Name, full SA ID or passport number, course, date passed, number GH-YYYY-NNNNNN with a QR code. No score or hours |

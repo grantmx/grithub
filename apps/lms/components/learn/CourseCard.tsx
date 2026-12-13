@@ -78,7 +78,7 @@ export function CourseCard({
           {c.kind === "short_course" ? (
             <>
               <span className={styles.kindChip}>
-                Short course · Certificate of completion
+                Short course
               </span>
               <span className={styles.priceLabel}>
                 {formatPrice(c.priceCents)}
