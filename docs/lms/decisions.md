@@ -237,6 +237,19 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - **Price:** every course is free or paid (`price_cents`, rand; null = free), from course.yaml and Admin → Courses. Paid courses show their price but cannot be enrolled in until the purchase flow is designed and built (separate project); they offer I'm interested instead.
 - **Consequences:** New public routes need access rules and tests; the cover image is served through a route that checks the course is published (no direct storage links). Revisit public accredited pages if the quality partner objects.
 
+## ADR-024: Bundles and payments (PayFast, Please Invoice Me)
+
+- **Status:** Proposed (2026-12-13). Design-gate answers in design.md §14; plan in [bundles-and-payments.md](bundles-and-payments.md). Built in four phases once approved.
+- **Context:** ADR-022 and ADR-023 left payment as a separate project: paid courses show their price but offer only "I'm interested". GRIT Hub wants to sell single courses and **bundles** (several courses in one payment), including accredited programmes, and to let one person pay for others.
+- **Decision:**
+  - **PayFast** hosted checkout (sandbox first; production off until live credentials are set). The ITN, validated by signature, source, amount and PayFast's validate call, is the only proof of payment; fulfilment is one idempotent transaction per order.
+  - **Bundles** are admin-defined sets of courses priced at the sum of their courses' listed prices (no discount; courses without a price can't be bundled).
+  - Buying a **short course** enrols the holder at once. Buying an **accredited programme** creates a **paid seat** that staff complete (QCTO details, cohort placement), so accredited enrolment stays staff-controlled.
+  - **Buying for others:** seats with emailed one-time claim links.
+  - Buyers exist only in the LMS. **Please Invoice Me** issues GRIT Hub's **receipt** for each paid order (GRIT Hub isn't VAT registered), after a PIM API extension for receipts with a one-off payer.
+  - **Refunds** are done in PayFast and marked in the LMS by an SDP admin, which withdraws what the order created.
+- **Consequences:** The LMS starts handling money. New public endpoint (ITN), new tables (orders, order lines, seats, invites, bundles), new env vars, and a dependency on PIM. No card data touches the LMS. The README non-goal around payments is superseded for courses sold by GRIT Hub.
+
 ## Open questions
 
 ### Compliance and governance

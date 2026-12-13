@@ -1,0 +1,110 @@
+# Bundles and payments (plan)
+
+> Status: **plan for review** (2026-12-13). Nothing here is built yet. The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Proposed) in decisions.md. Building starts once the product owner approves this plan, one phase at a time.
+
+## What we are building
+
+1. **Buying courses.** Learners can pay for a paid course with **PayFast**. Today a paid course only shows "Enrolment opens soon" and "I'm interested".
+2. **Bundles.** A bundle is a named set of courses bought together in one payment. It can hold short courses and accredited programmes.
+3. **Buying for others.** A buyer can pay for seats for other people, for example an employer buying for three staff. Each person gets an email to claim their seat.
+4. **Receipts.** After payment, the LMS emails an order confirmation. **Please Invoice Me** (PIM) issues GRIT Hub's receipt.
+
+## Decisions (design gate, 2026-12-13)
+
+| Topic | Decision |
+|---|---|
+| Payment provider | PayFast, hosted checkout. Build and test against the **PayFast sandbox**. Purchases stay off in production until the live merchant ID, key and passphrase are added in Vercel. |
+| Single courses | Same checkout as bundles. Paid short courses get **Buy · R450**; paid accredited programmes get **Buy · R18 000** (a paid seat, see below). |
+| What a bundle holds | Short courses **and** accredited programmes. |
+| Bundle price | The **sum of its courses' listed prices**, with no discount. If an accredited course has a price note ("From R18 000"), the bundle uses the listed amount and repeats the note on the bundle page. A course with no price can't be added to a bundle. A free short course adds R0. |
+| Where bundles show | Bundle cards at the top of **Browse courses**, and a landing page for each bundle at `/bundles/<id>` with its courses, total and a **Buy** button. Each included course's page says "Also in the <bundle> bundle". |
+| Who sets up bundles | SDP admins, on a **Bundles** tab in Admin → Courses: name, short description, cover image (same rules as courses), the courses, then publish or unpublish. |
+| Who can buy | A signed-in account (sign up first if needed). The buyer can buy **for themselves and/or for other people**. |
+| Accredited programmes | Payment buys a **paid seat**. It is not an enrolment, because staff still collect the QCTO learner details and place the learner in a cohort. The learner sees "Paid — we'll be in touch to complete your registration" on Learn. SDP admins get a **Paid seats** list to work through. |
+| VAT | GRIT Hub isn't VAT registered, so prices are totals and receipts show no VAT. |
+| Customers | Buyers and their accounts live **only in the LMS**. PIM doesn't hold a customer record for each buyer; it only issues GRIT Hub's documents. |
+| Receipt | The LMS emails an order confirmation. PIM issues a **receipt**: a paid document, not an unpaid invoice. |
+| Refunds | An SDP admin refunds in the PayFast dashboard, then marks the order **Refunded** in the LMS. That withdraws the enrolments and seats the order created, and is audited. |
+
+## Flow
+
+```
+Buyer: course or bundle page → Buy → (who is it for? me / others) → order summary
+  → LMS creates an order (status pending) and signs the PayFast fields
+  → browser posts to PayFast's hosted checkout → buyer pays
+  → PayFast → POST /api/payfast/itn (server to server)
+        validate: signature, source IP / host lookup, amount = order total,
+                  merchant id, then confirm with PayFast's validate endpoint
+        → order paid (once only; repeated ITNs are ignored)
+        → fulfil: short courses → enrol now; accredited → paid seat;
+                  seats for others → claim emails
+        → order confirmation email → PIM receipt (retried until it succeeds)
+  → PayFast sends the buyer back to /orders/<id> (return_url), which shows the live status
+```
+
+The **ITN is the only signal that payment happened**. The return URL never marks an order paid. All fulfilment happens in one database transaction, keyed on the order, so a repeated ITN can't enrol anyone twice.
+
+## Data model (new tables, all with `tenant_id`)
+
+- `bundles`: id, title, slug, summary, cover (same fields as courses), status (draft/active/archived).
+- `bundle_courses`: bundle_id, qualification_id, sort_order. Unique on (bundle, course).
+- `orders`: id, buyer_user_id, status (`pending` · `paid` · `failed` · `cancelled` · `refunded`), total_cents, currency `ZAR`, payfast_payment_id, paid_at, refunded_at, receipt (PIM id, number and url, delivery status), created_at.
+- `order_lines`: order_id, kind (`course` | `bundle`), qualification_id or bundle_id, quantity, unit_cents, and a title snapshot, so the receipt stays correct if prices change later.
+- `seats`: order_line_id, qualification_id, the holder (user_id, or an invite email before it is claimed), status (`unclaimed` · `claimed` · `placed` · `withdrawn`), and enrolment_id once placed. A seat for an accredited programme stays `claimed` until staff place it in a cohort.
+- `seat_invites`: seat_id, a hashed one-time token, email, expires_at, claimed_at.
+
+Prices are copied onto `order_lines` when the order is created. Totals are always computed on the server and are never accepted from the browser.
+
+## Buying for others
+
+- **Who it's for:** at checkout the buyer chooses "Me" and/or adds people (name and email). Quantity per course = the number of people.
+- **Claiming a seat:** after payment, each person gets an email with a one-time link (valid 30 days, can be resent from the buyer's order page).
+  - Opening the link asks them to sign in or sign up with that email, then claims the seat.
+  - A short course is then enrolled straight away.
+  - An accredited programme becomes a paid seat that staff complete.
+- **Buyer's view:** the buyer's order page lists each seat and whether it has been claimed.
+- **Changing who gets a seat:** the buyer can reassign an unclaimed seat. A claimed seat can only be moved by an SDP admin.
+
+## Please Invoice Me
+
+PIM's integration API (`POST /api/integrations/v1/invoices`, bearer key, required idempotency key) can create and email invoices. For this plan it has three gaps:
+
+1. **Only invoices, never receipts.** PIM already has receipts (`InvoiceType.receipt`), but the API only creates `invoice`.
+2. **The billed party must be an existing PIM customer** (`billTo.billableId`). The donation receipt already shows how to keep a one-off payer on the document itself, with no customer row (`donorName`, `donorEmail`).
+3. **API invoices are never paid.**
+
+**Proposed PIM change** (in the pleaseinvoice.me repo, phase 4):
+- `POST /invoices` accepts `"type": "receipt"`, together with a one-off **payer** (`{ name, email, companyName? }`) instead of `billTo`.
+- The receipt is created as paid, with `paymentMethod: "online"` and a payment reference (the PayFast id), and emailed to the payer.
+- Numbering follows the receipt sequence.
+- The idempotency key is the LMS order id.
+
+The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md](pim-receipt-api-prompt.md). The LMS stores the returned number and URL on the order and shows "View receipt" to the buyer. Until this PIM change ships, the LMS sends its own order confirmation and the receipt step waits (a retry job picks it up later).
+
+## Phases (each one tested and shippable)
+
+1. **PayFast for single courses.**
+   - Build: orders, order lines, sandbox checkout, the ITN route with full validation, fulfilment for oneself (enrol in a short course, paid seat for an accredited programme), the order page, the confirmation email, the Paid seats list, and refunds marked by an admin.
+   - Env vars: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` (`sandbox` | `live`).
+2. **Bundles.** Admin Bundles tab, bundle cards on Browse, `/bundles/<id>`, bundle order lines, and "Also in" on course pages.
+3. **Buying for others.** Seats, invites, claim links, and seat status on the buyer's order page.
+4. **PIM receipts.** The PIM API change (in its repo), then the LMS call with retries.
+   - Env vars: `PIM_URL`, `PIM_API_KEY`.
+
+## Rules this has to follow
+
+- **Access control:** every new route gets a rule in `lib/access.ts` and a row in `test/access.test.ts`.
+  - The ITN route is public but checked by signature, source and amount.
+  - Order pages are for the buyer and SDP admins only.
+- **Payment data:** no card data ever reaches the LMS; PayFast hosts the payment page.
+- **Logging:** audits hold ids, amounts and counts only, never names or emails.
+- **Configuration:** the new env vars are registered by name in `apps/lms/turbo.json` and `.env.example`.
+- **Tenancy:** every new table has `tenant_id`. Prices and the GRIT Hub business details come from one place (tenant constants or settings).
+- **Form 5:** paid seats don't change QCTO enrolment rules (staff still enrol learners in accredited programmes), so no Form 5 row moves. form5-mapping.md says so.
+
+## Still open
+
+- **PayFast account:** the LMS's own merchant account, or a second notify URL on grithub.org.za's? This doesn't matter for the sandbox.
+- **Order expiry:** how long an unpaid order stays `pending` before it is cancelled (proposed: 24 hours).
+- **Paid accredited seat:** how quickly staff contact the learner, and what the learner sees if a seat can't be placed (refund?).
+- **PIM:** confirm the receipt change before phase 4 starts.

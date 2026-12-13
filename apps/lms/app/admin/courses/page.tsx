@@ -10,6 +10,7 @@ import {
   type CourseReviewSummary,
   courseReviewSummaries,
 } from "@/lib/server/contentReview";
+import { coursePath, priceLabel } from "@/lib/courseOffer";
 import { requirePage } from "@/lib/server/page";
 import { Icon } from "@/components/Icon";
 import { IconTip } from "@/components/IconTip";
@@ -153,6 +154,7 @@ function CourseTable({
           <col className={styles.colCode} />
           <col className={styles.colNqf} />
           <col className={styles.colCredits} />
+          <col className={styles.colPrice} />
           <col className={styles.colStatus} />
           <col className={styles.colReview} />
           <col className={styles.colInterested} />
@@ -165,6 +167,9 @@ function CourseTable({
             <th scope="col">NQF</th>
             <th scope="col" className={styles.num}>
               Credits
+            </th>
+            <th scope="col" className={styles.num}>
+              Price
             </th>
             <th scope="col">Status</th>
             <th scope="col">Review</th>
@@ -180,11 +185,14 @@ function CourseTable({
           {courses.map((c) => (
             <tr key={c.id}>
               <td>
-                <Link href={`/admin/courses/${c.id}/edit`}>{c.title}</Link>
+                {/* The live course page (drafts show to publishers only); Edit is in Actions (2026-12-13). */}
+                <Link href={coursePath(c.id)}>{c.title}</Link>
               </td>
               <td>{c.qctoCode ?? "—"}</td>
               <td>{c.nqfLevel ?? "—"}</td>
               <td className={styles.num}>{c.credits}</td>
+              {/* As on the course card: "Free", "R450", "From R18 000", or — for an accredited programme with no price (2026-12-13). */}
+              <td className={styles.num}>{priceLabel(c) ?? "—"}</td>
               <td>
                 {c.archived ? COURSE_STATUS.archived : COURSE_STATUS[c.status]}
               </td>

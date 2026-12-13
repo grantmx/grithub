@@ -248,7 +248,7 @@
    text size; below the min-width the table scrolls sideways. */
 .courseTable {
   table-layout: fixed;
-  min-width: 72em;
+  min-width: 80.5em;
 }
 
 /* Everything in a row sits on the same middle line (the 36px icon buttons
@@ -283,6 +283,10 @@
 
 .colCredits {
   width: 5.75em;
+}
+
+.colPrice {
+  width: 8.5em;
 }
 
 .colStatus {

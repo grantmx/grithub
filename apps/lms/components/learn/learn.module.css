@@ -46,6 +46,16 @@
   margin: 0;
 }
 
+/* Course card title: a link to the course page, looking like the title until hovered (2026-12-13). */
+.cardTitleLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardTitleLink:hover {
+  text-decoration: underline;
+}
+
 .status {
   display: inline-flex;
   align-items: center;
@@ -958,6 +968,7 @@
 }
 
 .cardMedia {
+  display: block;
   aspect-ratio: 16 / 9;
   background: var(--color-surface-sunken);
 }

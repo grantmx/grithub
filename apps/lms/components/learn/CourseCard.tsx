@@ -18,7 +18,8 @@ import clsx from "clsx";
  * One course card on Learn and Home's Featured row (design.md §14,
  * 2026-11-14 and 2026-12-06), MUI Card + CardMedia style: a 16:9 media area
  * (cover image, or the red-tint tile with an icon), title, short-course chip
- * with Free/price (accredited: NQF level, no price), summary, then blue text-link actions:
+ * with Free/price (accredited: NQF level, no price), summary, then blue text-link actions.
+ * The media area and the title link to the course page, like Learn more (2026-12-13):
  *
  * - free short course: Enrol · Learn more
  * - paid short course: I'm interested · Learn more, "Enrolment opens soon"
@@ -50,7 +51,9 @@ export function CourseCard({
       className={clsx(styles.card, styles.courseCard)}
       aria-labelledby={titleId}
     >
-      <div className={styles.cardMedia}>
+      {/* The image opens the course page too; out of the tab order, since
+          "Learn more" is the same link for keyboard users. */}
+      <Link href={href} className={styles.cardMedia} tabIndex={-1}>
         {c.cover ? (
           // Plain <img>: the cover route serves one small, pre-sized WebP
           // (low-data rules, design.md §11), so next/image adds nothing.
@@ -68,11 +71,13 @@ export function CourseCard({
             <Icon name="courses" size={40} />
           </span>
         )}
-      </div>
+      </Link>
 
       <div className={styles.cardBody}>
         <Heading id={titleId} className={styles.cardTitle}>
-          {c.title}
+          <Link href={href} className={styles.cardTitleLink}>
+            {c.title}
+          </Link>
         </Heading>
         <p className={styles.cardMeta}>
           {c.kind === "short_course" ? (
