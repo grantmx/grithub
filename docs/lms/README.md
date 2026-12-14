@@ -19,7 +19,7 @@ The LMS must also produce the evidence that QCTO Form 5, section 4 (hybrid/blend
 
 ## Non-goals (this phase)
 
-- Public application, enrolment or payment from the website for accredited programmes (deferred; see [phases.md](phases.md)). Payment for courses sold in the LMS is no longer a non-goal: ADR-024 (PayFast; phase 1, single courses, built 2026-12-13).
+- Public application, enrolment or payment from the website for accredited programmes (deferred; see [phases.md](phases.md)). Payment for courses sold in the LMS is no longer a non-goal: ADR-024 (Paystack Checkout since 2026-12-14; PayFast before that).
 - Workplace module delivery, logbooks, mentor workflows.
 - Running the External Integrated Summative Assessment (EISA). That is conducted by the Assessment Quality Partner (AQP), not the SDP.
 - Issuing certificates for accredited qualifications. QCTO certifies; the LMS only exports results and POE evidence. (GRIT Hub certificates of completion for non-accredited short courses are in scope: ADR-022.)
@@ -58,6 +58,6 @@ The LMS must also produce the evidence that QCTO Form 5, section 4 (hybrid/blend
 - [compliance/form5-mapping.md](compliance/form5-mapping.md): QCTO Form 5 section 4 → LMS features → evidence
 - [phases.md](phases.md): MVP and later phases with acceptance criteria
 - [decisions.md](decisions.md): ADR log and open questions
-- [bundles-and-payments.md](bundles-and-payments.md): plan for PayFast purchases, course bundles, buying for others and Please Invoice Me receipts (ADR-024; all four phases built)
+- [bundles-and-payments.md](bundles-and-payments.md): plan for Paystack purchases, course bundles, buying for others and Please Invoice Me receipts (ADR-024; all four phases built)
 - [dossier/](dossier/README.md): LMS Capability and Security Dossier (system description, services, capacity, POPIA pack, security controls, backup and restore, evaluator demo guide) and its TODO register
 - [design.md](design.md): design decisions (filled only through the design gate in `CLAUDE.md`)

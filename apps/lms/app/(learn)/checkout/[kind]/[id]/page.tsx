@@ -25,7 +25,7 @@ type Props = {
 /**
  * "Who is it for?" (design.md §14, 2026-12-13, phase 3). Buy on a course or
  * bundle always comes here: how many places (1 to 20, a GET form that works
- * without JavaScript), then a name and email for each, then PayFast.
+ * without JavaScript), then a name and email for each, then Paystack.
  */
 export default async function CheckoutPage({ params, searchParams }: Props) {
   const { kind, id } = await params;

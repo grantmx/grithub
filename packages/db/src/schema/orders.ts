@@ -17,11 +17,11 @@ import { qualifications } from "./curriculum";
 import { enrolments, users } from "./people";
 
 /**
- * Buying courses with PayFast (docs/lms/bundles-and-payments.md, ADR-024).
- * Phase 1: one paid course per order, bought by a signed-in learner for
- * themselves. The PayFast ITN (server to server) is the only proof of
- * payment; fulfilment is one transaction per order (lib/server/orders.ts).
- * No card data is ever stored: PayFast hosts the payment page.
+ * Buying courses with Paystack Checkout (docs/lms/bundles-and-payments.md,
+ * ADR-024; Paystack replaced PayFast on 2026-12-14). Paystack's webhook,
+ * confirmed by its verify call, is the only proof of payment; fulfilment is
+ * one transaction per order (lib/server/orders.ts). No card data is ever
+ * stored: Paystack hosts the payment page.
  */
 
 /** Order numbers shown to people: GRIT-1001, GRIT-1002, … (prefix in apps/lms/lib/tenant.ts). */
@@ -42,8 +42,11 @@ export const orders = pgTable(
     // Computed on the server from the order lines; never taken from the browser.
     totalCents: integer().notNull(),
     currency: text().notNull().default("ZAR"),
-    // PayFast's pf_payment_id, from the ITN that paid the order.
+    // Legacy: PayFast's pf_payment_id. Nothing writes it since 2026-12-14;
+    // dropped in a later migration once no deployed version reads it.
     payfastPaymentId: text(),
+    // The Paystack transaction reference that paid the order ("GRIT-1001-…").
+    paystackReference: text(),
     paidAt: timestamp({ withTimezone: true }),
     cancelledAt: timestamp({ withTimezone: true }),
     refundedAt: timestamp({ withTimezone: true }),
@@ -70,6 +73,9 @@ export const orders = pgTable(
     uniqueIndex("orders_payfast_payment_uq")
       .on(t.payfastPaymentId)
       .where(sql`${t.payfastPaymentId} IS NOT NULL`),
+    uniqueIndex("orders_paystack_reference_uq")
+      .on(t.paystackReference)
+      .where(sql`${t.paystackReference} IS NOT NULL`),
     index("orders_buyer_idx").on(t.buyerUserId),
     index("orders_status_idx").on(t.status, t.createdAt),
     index("orders_receipt_waiting_idx")
@@ -79,7 +85,7 @@ export const orders = pgTable(
     check("orders_currency_zar", sql`${t.currency} = 'ZAR'`),
     check(
       "orders_paid_has_payment",
-      sql`${t.status} NOT IN ('paid', 'refunded') OR (${t.paidAt} IS NOT NULL AND ${t.payfastPaymentId} IS NOT NULL)`,
+      sql`${t.status} NOT IN ('paid', 'refunded') OR (${t.paidAt} IS NOT NULL AND (${t.paystackReference} IS NOT NULL OR ${t.payfastPaymentId} IS NOT NULL))`,
     ),
     check(
       "orders_refunded_at_status",

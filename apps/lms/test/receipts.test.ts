@@ -9,23 +9,20 @@ import {
   receiptLineDescription,
   sastMonth,
 } from "@/lib/pim";
-import { signFields } from "@/lib/payfast";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { startCheckout } from "@/lib/server/checkout";
 import { memoryOutbox, renderEmail } from "@/lib/server/email";
 import {
-  type ItnDeps,
   getOrderForAdmin,
   getOwnOrder,
-  handleItn,
   listOwnOrders,
   markOrderRefunded,
-  orderReference,
   runOrderHousekeeping,
   startCourseOrder,
 } from "@/lib/server/orders";
 import { type ReceiptDeps, issueReceipt, listStuckReceipts, retryReceiptForAdmin } from "@/lib/server/receipts";
 import { actorFor, auditActions, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
+import { CONFIG, payOrder } from "./paystackFake";
 
 /**
  * GRIT Hub's receipts from Please Invoice Me (ADR-024 phase 4; design.md §14,
@@ -33,8 +30,6 @@ import { actorFor, auditActions, createTestDb, makeCtx, makeUser, type TestDb } 
  * keys and amounts are made up.
  */
 
-const CONFIG = { mode: "sandbox" as const, merchantId: "10000999", merchantKey: "fakekey123", passphrase: "fake-passphrase" };
-const PAYFAST_IP = "197.97.145.150";
 const PIM = { url: "https://pim.test.invalid", apiKey: "pim_test_fake_key" };
 
 describe("lib/pim (pure)", () => {
@@ -66,7 +61,7 @@ describe("lib/pim (pure)", () => {
         orderId: "o-1",
         reference: "GRIT-1042",
         paidAt,
-        payfastPaymentId: "900001",
+        paymentReference: "GRIT-1042-abcd1234",
         payer: { name: " Fake Buyer ", email: "buyer@example.invalid", companyName: "Fake Co (Pty) Ltd" },
         lines: [{ title: "AI Basics", kind: "short_course", bundleTitle: null, quantity: 3, unitCents: 45050 }],
       }),
@@ -77,7 +72,7 @@ describe("lib/pim (pure)", () => {
       period: { month: "2026-12", timezone: "Africa/Johannesburg" },
       currency: "ZAR",
       payer: { name: "Fake Buyer", email: "buyer@example.invalid", companyName: "Fake Co (Pty) Ltd" },
-      payment: { method: "online", reference: "900001", paidAt: "2026-12-13T08:15:00.000Z" },
+      payment: { method: "online", reference: "GRIT-1042-abcd1234", paidAt: "2026-12-13T08:15:00.000Z" },
       lines: [{ description: "AI Basics (short course)", quantity: 3, unitNet: 450.5, meta: { order: "GRIT-1042" } }],
     });
   });
@@ -172,21 +167,8 @@ function fakePim(reply: (call: Call, i: number) => { status: number; body: unkno
   return { calls, deps, issued };
 }
 
-function itnDeps(receipts: ReceiptDeps | null): ItnDeps {
-  return { config: CONFIG, sourceAllowed: async (ip) => ip === PAYFAST_IP, validate: async () => true, receipts };
-}
-
-async function pay(orderId: string, receipts: ReceiptDeps | null) {
-  const [o] = await t.db.select().from(orders).where(eq(orders.id, orderId));
-  const fields: [string, string][] = [
-    ["m_payment_id", orderReference(o!.number)],
-    ["pf_payment_id", `${Math.floor(Math.random() * 1e9)}`],
-    ["payment_status", "COMPLETE"],
-    ["amount_gross", (o!.totalCents / 100).toFixed(2)],
-    ["merchant_id", CONFIG.merchantId],
-  ];
-  const body = new URLSearchParams([...fields, ["signature", signFields(fields, CONFIG.passphrase)]]).toString();
-  return handleItn(makeCtx(t.db), body, PAYFAST_IP, itnDeps(receipts));
+function pay(orderId: string, receipts: ReceiptDeps | null) {
+  return payOrder(t.db, orderId, receipts);
 }
 
 describe("issuing receipts", () => {

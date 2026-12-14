@@ -70,7 +70,7 @@ export async function issueReceipt(ctx: ReceiptCtx, orderId: string, deps: Recei
       number: orders.number,
       status: orders.status,
       paidAt: orders.paidAt,
-      pf: orders.payfastPaymentId,
+      pf: sql<string | null>`coalesce(${orders.paystackReference}, ${orders.payfastPaymentId})`,
       company: orders.receiptCompany,
       receiptNumber: orders.receiptNumber,
       receiptUrl: orders.receiptUrl,
@@ -116,7 +116,7 @@ export async function issueReceipt(ctx: ReceiptCtx, orderId: string, deps: Recei
     orderId,
     reference: orderReference(o.number),
     paidAt: o.paidAt,
-    payfastPaymentId: o.pf,
+    paymentReference: o.pf,
     payer: { name: o.name, email: o.email, companyName: o.company },
     lines,
   });

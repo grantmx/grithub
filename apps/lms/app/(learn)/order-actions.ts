@@ -34,9 +34,9 @@ const deniedTo = (e: AccessDeniedError, next: string) =>
   e.decision.result === "setup" ? `/setup?next=${encodeURIComponent(next)}` : `/signin?next=${encodeURIComponent(next)}`;
 
 /**
- * Pay with PayFast on the Who page (design.md §14, 2026-12-13, phase 3).
+ * Pay with Paystack on the Who page (design.md §14, 2026-12-13, phase 3).
  * Creates the order (or reuses the buyer's identical pending one) and goes
- * to the page that posts it to PayFast. Problems stay on the Who page.
+ * to the page that sends the buyer to Paystack. Problems stay on the Who page.
  */
 export async function checkoutAction(_prev: CheckoutState, form: FormData): Promise<CheckoutState> {
   const ctx = await getServerCtx();

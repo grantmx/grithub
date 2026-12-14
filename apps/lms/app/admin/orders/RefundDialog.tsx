@@ -9,7 +9,7 @@ import { type RefundState, markRefundedAction } from "./actions";
 
 /**
  * Mark refunded (design.md §14, 2026-12-13): whole order only, after the
- * money was refunded in PayFast. A confirm dialog asks for a short reason.
+ * money was refunded in Paystack. A confirm dialog asks for a short reason.
  */
 export function RefundDialog({
   orderId,
@@ -49,7 +49,7 @@ export function RefundDialog({
               </Alert>
             ) : null}
             <p>
-              First refund {amount} in the PayFast dashboard. Marking it refunded here withdraws {withdraws}. Their
+              First refund {amount} in the Paystack dashboard. Marking it refunded here withdraws {withdraws}. Their
               progress is kept if they buy again.
             </p>
             {receiptNumber ? <p>Also cancel receipt {receiptNumber} in Please Invoice Me.</p> : null}

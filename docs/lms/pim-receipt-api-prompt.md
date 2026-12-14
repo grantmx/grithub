@@ -4,7 +4,7 @@ For a Claude Code session in the pleaseinvoice.me repo. Phase 4 of [bundles-and-
 
 ---
 
-Extend the external integration API (`POST /api/integrations/v1/invoices`) so another server can issue a **paid receipt to a one-off payer**. The caller is the GRIT Hub learning platform (LMS). When a learner pays for a course through PayFast, the LMS must create a receipt in GRIT Hub's workspace and have it emailed to the payer.
+Extend the external integration API (`POST /api/integrations/v1/invoices`) so another server can issue a **paid receipt to a one-off payer**. The caller is the GRIT Hub learning platform (LMS). When a learner pays for a course through Paystack (PayFast when this was written), the LMS must create a receipt in GRIT Hub's workspace and have it emailed to the payer.
 
 Buyers exist only in the LMS. They must **not** become Client rows in this app, so the receipt carries the payer on the document itself, the way donation receipts already do. Read `docs/INTEGRATION_API.md` first.
 

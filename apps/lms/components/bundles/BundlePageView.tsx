@@ -154,7 +154,7 @@ function BuyAction({ b, back, allOwned, buyError }: { b: PublicBundle; back: str
       <Link href={checkoutPath("bundle", b.id)} className={clsx(learn.button, course.wide)}>
         Buy · {formatPrice(b.viewer.yourCents)}
       </Link>
-      <p className={course.actionNote}>For you or others · secure payment on PayFast</p>
+      <p className={course.actionNote}>For you or others · secure payment on Paystack</p>
     </div>
   );
 }

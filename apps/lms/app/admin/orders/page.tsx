@@ -35,7 +35,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <h1 className={ui.h1}>Orders</h1>
       {!purchasesOn() ? (
         <p className={ui.hint}>
-          Buying courses is switched off: PayFast isn&apos;t configured for this environment.
+          Buying courses is switched off: Paystack isn&apos;t configured for this environment.
         </p>
       ) : null}
 
@@ -50,7 +50,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <p className={ui.hint}>
               Contact each learner, collect their QCTO details, then enrol them in a cohort of the programme (Admin →
               Cohorts or People). The seat then leaves this list by itself. If they can&apos;t be placed, refund them in
-              PayFast and mark the order refunded.
+              Paystack and mark the order refunded.
             </p>
             <div className={ui.tableWrap}>
               <table className={ui.table}>

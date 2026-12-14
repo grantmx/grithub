@@ -144,7 +144,7 @@ export function CheckoutForm({
       </p>
       <div className={styles.actions}>
         <SubmitButton type="submit" className={learn.button} disabled={pending}>
-          {pending ? "Taking you to PayFast…" : "Pay with PayFast"}
+          {pending ? "Taking you to Paystack…" : "Pay with Paystack"}
         </SubmitButton>
         <Link href={cancelHref} className={learn.textLink}>
           Cancel

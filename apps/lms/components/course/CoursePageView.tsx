@@ -286,7 +286,7 @@ function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null
         )}
         <p className={styles.actionNote}>
           {c.viewer.signedIn ? (
-            "For you or others · secure payment on PayFast"
+            "For you or others · secure payment on Paystack"
           ) : (
             <>
               New here? <Link href={`/signup?next=${back}`}>Sign up</Link>

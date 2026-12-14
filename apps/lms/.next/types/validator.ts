@@ -1253,10 +1253,10 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
-// Validate ../../app/api/payfast/itn/route.ts
+// Validate ../../app/api/paystack/webhook/route.ts
 {
-  type __IsExpected<Specific extends RouteHandlerConfig<"/api/payfast/itn">> = Specific
-  const handler = {} as typeof import("../../app/api/payfast/itn/route.js")
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/paystack/webhook">> = Specific
+  const handler = {} as typeof import("../../app/api/paystack/webhook/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

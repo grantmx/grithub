@@ -21,10 +21,10 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s · GRIT Hub Learning",
-    default: "GRIT Hub Learning",
+    template: "%s - Learn - GRIT Hub",
+    default: "Learn - GRIT Hub",
   },
-  description: "GRIT Hub learning platform.",
+  description: "GRIT Hub Learn Platform.",
   // Private, invite-only platform: keep it out of search engines.
   robots: { index: false, follow: false },
 };

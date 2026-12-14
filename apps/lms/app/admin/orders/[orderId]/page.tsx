@@ -23,7 +23,7 @@ const SEAT_LABEL = {
 } as const;
 
 /**
- * One order for SDP admins: what was bought, PayFast's reference, seats, who
+ * One order for SDP admins: what was bought, the payment reference, seats, who
  * each place is for (Move on claimed places), and Mark refunded.
  */
 export default async function AdminOrderPage({ params }: { params: Promise<{ orderId: string }> }) {
@@ -82,10 +82,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
             <dd>{orderDate(o.paidAt)}</dd>
           </div>
         ) : null}
-        {o.payfastPaymentId ? (
+        {o.paymentReference ? (
           <div>
-            <dt className={ui.hint}>PayFast payment id</dt>
-            <dd>{o.payfastPaymentId}</dd>
+            <dt className={ui.hint}>Payment reference</dt>
+            <dd>{o.paymentReference}</dd>
           </div>
         ) : null}
         {o.paidAt ? (

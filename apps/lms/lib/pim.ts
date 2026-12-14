@@ -6,7 +6,7 @@
  * section 5 "Receipts for one-off payers".
  *
  * - One receipt per paid order, to the buyer as a one-off payer (buyers are
- *   never PIM customers), already paid, with the PayFast payment id.
+ *   never PIM customers), already paid, with the Paystack payment reference.
  * - send: false. PIM doesn't email it; the LMS's own order confirmation
  *   links to it (design.md §14: one email).
  * - The idempotency key is the order id, so retrying can never make two.
@@ -60,7 +60,8 @@ export type ReceiptOrder = {
   /** "GRIT-1042": kept with each line for GRIT Hub's own lookups (never printed). */
   reference: string;
   paidAt: Date;
-  payfastPaymentId: string;
+  /** The payment's reference in Paystack (older orders: PayFast's payment id). */
+  paymentReference: string;
   payer: { name: string; email: string; companyName: string | null };
   lines: ReceiptLineInput[];
 };
@@ -77,7 +78,7 @@ export function buildReceiptPayload(o: ReceiptOrder) {
       email: o.payer.email,
       ...(o.payer.companyName ? { companyName: o.payer.companyName.slice(0, 200) } : {}),
     },
-    payment: { method: "online" as const, reference: o.payfastPaymentId.slice(0, 100), paidAt: o.paidAt.toISOString() },
+    payment: { method: "online" as const, reference: o.paymentReference.slice(0, 100), paidAt: o.paidAt.toISOString() },
     lines: o.lines.map((l) => ({
       description: receiptLineDescription(l),
       quantity: l.quantity,

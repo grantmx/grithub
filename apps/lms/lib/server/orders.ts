@@ -1,4 +1,3 @@
-import { resolve4 } from "node:dns/promises";
 import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   type Database,
@@ -14,21 +13,18 @@ import type { AccessContext } from "@/lib/access";
 import { type Person, type PlannedLine, checkPeople, normaliseEmail } from "@/lib/checkout";
 import { canBuy, formatPrice } from "@/lib/courseOffer";
 import {
-  type PayfastConfig,
-  type PayfastMode,
-  PAYFAST_ITN_HOSTS,
-  PAYFAST_ITN_RANGES,
-  amountToCents,
-  checkoutFields,
-  ipInRanges,
-  itnParamString,
-  itnSignatureValid,
-  parseItn,
-  parseOrderReference,
-  processUrl,
-  readPayfastConfig,
-  validateUrl,
-} from "@/lib/payfast";
+  type PaystackConfig,
+  type VerifiedPayment,
+  PAYSTACK_API,
+  initializeBody,
+  parsePaymentReference,
+  parseVerify,
+  parseWebhook,
+  paymentReference,
+  readPaystackConfig,
+  webhookSignatureValid,
+  webhookSourceAllowed,
+} from "@/lib/paystack";
 import { ORG } from "@/lib/tenant";
 import { writeAudit } from "./audit";
 import { authorize } from "./auth";
@@ -50,22 +46,23 @@ import {
 export { orderPath, orderReference, ownedCourseIds };
 
 /**
- * Buying single courses with PayFast (phase 1 of
- * docs/lms/bundles-and-payments.md; ADR-024; design.md §14, 2026-12-13).
+ * Buying courses with Paystack Checkout (docs/lms/bundles-and-payments.md;
+ * ADR-024, amended 2026-12-14: Paystack replaces PayFast; design.md §14).
  *
- * - Buy creates a pending order and the browser goes on to PayFast.
- * - PayFast's ITN (server to server) is the ONLY proof of payment. It is
- *   checked by signature, source address, merchant, amount and PayFast's
- *   validate call, then fulfilled in one transaction keyed on the order, so
- *   a repeated ITN never enrols anyone twice. The return URL never marks an
- *   order paid.
+ * - Buy creates a pending order; the pay page starts a Paystack transaction
+ *   and the browser goes on to Paystack's hosted page.
+ * - Paystack's webhook (server to server) is the ONLY trigger for payment.
+ *   It is checked by signature, source address and order, then confirmed
+ *   with Paystack's verify call (status, amount, currency), then fulfilled in
+ *   one transaction keyed on the order, so a repeated webhook never enrols
+ *   anyone twice. The return URL never marks an order paid.
  * - A short course enrols the buyer at once; an accredited programme creates
  *   a paid seat that staff complete (QCTO details, cohort). Enrolling the
  *   holder in a cohort of that programme places the seat (trigger, 0038).
- * - Refunds are made in PayFast, then marked here by an SDP admin.
+ * - Refunds are made in Paystack, then marked here by an SDP admin.
  *
- * Audits hold ids, amounts and counts only: never names, emails or the ITN
- * body (it carries the buyer's name and email).
+ * Audits hold ids, amounts and counts only: never names, emails or the
+ * webhook body (it carries the buyer's details).
  */
 
 /** Unpaid orders are cancelled after this long (design.md §14, 2026-12-13). */
@@ -100,9 +97,9 @@ export class OrderError extends Error {
 
 const buyError = (code: BuyProblem) => new OrderError(BUY_MESSAGES[code], code);
 
-/** Purchases are on when PayFast is configured (lib/payfast.ts). */
+/** Purchases are on when Paystack is configured (lib/paystack.ts). */
 export const purchasesOn = (env: Record<string, string | undefined> = process.env) =>
-  readPayfastConfig(env) !== null;
+  readPaystackConfig(env) !== null;
 
 // ---------------------------------------------------------------------------
 // Buying
@@ -134,7 +131,7 @@ export async function startCourseOrder(
   ctx: ServerCtx,
   actor: AccessContext | null,
   qualificationId: string,
-  config: PayfastConfig | null = readPayfastConfig(),
+  config: PaystackConfig | null = readPaystackConfig(),
   people: readonly Person[] | null = null,
   receiptCompany: string | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
@@ -174,7 +171,7 @@ export async function startCourseOrder(
 }
 
 /**
- * What an order bought, for lists and PayFast's item name: each bundle's
+ * What an order bought, for lists and Paystack's item name: each bundle's
  * title once, then any courses bought on their own.
  */
 const ITEMS = sql<string>`string_agg(DISTINCT coalesce(${orderLines.bundleTitle}, ${orderLines.title}), ', ')`;
@@ -303,16 +300,38 @@ export async function placeOrder(
   return { orderId, reused: false };
 }
 
+/** Starts one Paystack transaction; returns its hosted page. Throws when Paystack can't be reached. */
+export type InitializePayment = (config: PaystackConfig, body: ReturnType<typeof initializeBody>) => Promise<string>;
+
+export const paystackInitialize: InitializePayment = async (config, body) => {
+  const res = await fetch(`${PAYSTACK_API}/transaction/initialize`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${config.secretKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`Paystack initialize returned HTTP ${res.status}`);
+  const json = (await res.json()) as { status?: unknown; data?: { authorization_url?: unknown } };
+  const url = json.data?.authorization_url;
+  if (json.status !== true || typeof url !== "string" || !url.startsWith("https://")) {
+    throw new Error("Paystack initialize returned no checkout URL");
+  }
+  return url;
+};
+
 /**
- * The form that takes the buyer to PayFast: only for their own pending order.
- * Signed again on every request, from the order as stored.
+ * Where the buyer pays: a new Paystack transaction for their own pending
+ * order, started from the order as stored (amount and email are never taken
+ * from the browser). Each call is a new payment reference, because Paystack
+ * refuses one it has seen. Null when there is nothing to pay.
  */
-export async function checkoutForm(
+export async function startPayment(
   ctx: ServerCtx,
   actor: AccessContext | null,
   orderId: string,
-  config: PayfastConfig | null = readPayfastConfig(),
-): Promise<{ action: string; fields: [string, string][] } | null> {
+  config: PaystackConfig | null = readPaystackConfig(),
+  initialize: InitializePayment = paystackInitialize,
+): Promise<{ url: string } | null> {
   const a = await authorize(ctx, actor, BUYER, "order.checkout");
   if (!config) return null;
   const [row] = await ctx.db
@@ -322,21 +341,23 @@ export async function checkoutForm(
     .where(and(eq(orders.id, orderId), eq(orders.buyerUserId, a.userId)));
   if (!row || row.status !== "pending") return null;
   const base = ctx.config.appUrl;
-  return {
-    action: processUrl(config.mode),
-    fields: checkoutFields(config, {
-      returnUrl: `${base}${orderPath(orderId)}`,
-      cancelUrl: `${base}${orderPath(orderId)}/cancel`,
-      notifyUrl: `${base}/api/payfast/itn`,
+  const ref = orderReference(row.number);
+  const url = await initialize(
+    config,
+    initializeBody({
       email: row.email,
-      reference: orderReference(row.number),
+      reference: paymentReference(ref),
       amountCents: row.totalCents,
-      itemName: (await orderItems(ctx.db, orderId)) || orderReference(row.number),
+      callbackUrl: `${base}${orderPath(orderId)}`,
+      cancelUrl: `${base}${orderPath(orderId)}/cancel`,
+      orderId,
+      itemName: (await orderItems(ctx.db, orderId)) || ref,
     }),
-  };
+  );
+  return { url };
 }
 
-/** The buyer came back through PayFast's cancel link: an unpaid order is cancelled. */
+/** The buyer came back through Paystack's cancel link: an unpaid order is cancelled. */
 export async function cancelOwnOrder(ctx: ServerCtx, actor: AccessContext | null, orderId: string): Promise<boolean> {
   const a = await authorize(ctx, actor, BUYER, "order.cancel");
   const [row] = await ctx.db
@@ -396,7 +417,8 @@ export type OrderView = {
   paidAt: Date | null;
   cancelledAt: Date | null;
   refundedAt: Date | null;
-  payfastPaymentId: string | null;
+  /** The payment's reference in Paystack (older orders: PayFast's payment id). */
+  paymentReference: string | null;
   /** GRIT Hub's receipt from PIM, once issued (phase 4). */
   receipt: { number: string; url: string } | null;
   lines: OrderLineView[];
@@ -437,6 +459,7 @@ async function loadOrder(
       cancelledAt: orders.cancelledAt,
       refundedAt: orders.refundedAt,
       refundReason: orders.refundReason,
+      paystackReference: orders.paystackReference,
       payfastPaymentId: orders.payfastPaymentId,
       buyerUserId: orders.buyerUserId,
       receiptNumber: orders.receiptNumber,
@@ -534,7 +557,7 @@ async function loadOrder(
       paidAt: o.paidAt,
       cancelledAt: o.cancelledAt,
       refundedAt: o.refundedAt,
-      payfastPaymentId: o.payfastPaymentId,
+      paymentReference: o.paystackReference ?? o.payfastPaymentId,
       receipt: o.receiptNumber && o.receiptUrl ? { number: o.receiptNumber, url: o.receiptUrl } : null,
       lines: lines.map(({ id, ...l }) => ({
         ...l,
@@ -645,124 +668,113 @@ export async function hasWaitingSeat(db: Database, userId: string, qualification
 }
 
 // ---------------------------------------------------------------------------
-// PayFast ITN
+// Paystack webhook
 // ---------------------------------------------------------------------------
 
-export type ItnDeps = {
-  config: PayfastConfig | null;
-  /** Is this client address one of PayFast's? */
-  sourceAllowed: (ip: string | null) => Promise<boolean>;
-  /** PayFast's own confirmation of the ITN ("VALID"). */
-  validate: (mode: PayfastMode, paramString: string) => Promise<boolean>;
+export type WebhookDeps = {
+  config: PaystackConfig | null;
+  /** Is this client address one of Paystack's? */
+  sourceAllowed: (ip: string | null) => boolean | Promise<boolean>;
+  /** Paystack's own record of the payment (GET /transaction/verify). Throws when unreachable. */
+  verify: (config: PaystackConfig, reference: string) => Promise<VerifiedPayment | null>;
   /** PIM receipts (phase 4). Absent: the daily job issues the receipt later. */
   receipts?: ReceiptDeps | null;
 };
 
-export type ItnResult =
-  | { http: 200; outcome: "paid" | "duplicate" | "failed" | "cancelled" | "ignored" }
+export type WebhookResult =
+  | { http: 200; outcome: "paid" | "duplicate" | "ignored" }
   | { http: 400; outcome: "rejected"; reason: string }
   | { http: 500; outcome: "error" };
 
-/** Published ranges first; then the addresses PayFast's hosts resolve to now. */
-export async function payfastSourceAllowed(ip: string | null): Promise<boolean> {
-  if (!ip) return false;
-  if (ipInRanges(ip, PAYFAST_ITN_RANGES)) return true;
-  const v4 = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
-  const lists = await Promise.all(PAYFAST_ITN_HOSTS.map((h) => resolve4(h).catch(() => [] as string[])));
-  return lists.some((l) => l.includes(v4));
-}
-
-export async function payfastValidate(mode: PayfastMode, paramString: string): Promise<boolean> {
-  const res = await fetch(validateUrl(mode), {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: paramString,
+export async function paystackVerify(config: PaystackConfig, reference: string): Promise<VerifiedPayment | null> {
+  const res = await fetch(`${PAYSTACK_API}/transaction/verify/${encodeURIComponent(reference)}`, {
+    headers: { Authorization: `Bearer ${config.secretKey}` },
     signal: AbortSignal.timeout(10_000),
   });
-  if (!res.ok) throw new Error(`PayFast validate returned HTTP ${res.status}`);
-  return (await res.text()).trim() === "VALID";
+  if (res.status === 400 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`Paystack verify returned HTTP ${res.status}`);
+  return parseVerify(await res.json());
 }
 
-export const defaultItnDeps = (): ItnDeps => ({
-  config: readPayfastConfig(),
-  sourceAllowed: payfastSourceAllowed,
-  validate: payfastValidate,
+export const defaultWebhookDeps = (): WebhookDeps => ({
+  config: readPaystackConfig(),
+  sourceAllowed: webhookSourceAllowed,
+  verify: paystackVerify,
   receipts: defaultReceiptDeps(),
 });
 
 /**
- * Handle one ITN. Rejections answer 400 and are audited with a reason code
- * (never the body). A transient failure answers 500 so PayFast retries.
+ * Handle one Paystack webhook. Only charge.success does anything; other
+ * events answer 200 and are ignored (an abandoned or failed payment leaves
+ * the order pending until the buyer cancels or the daily job expires it).
+ * Rejections answer 400 and are audited with a reason code (never the body).
+ * A transient failure answers 500 so Paystack retries.
  */
-export async function handleItn(ctx: ServerCtx, body: string, ip: string | null, deps: ItnDeps): Promise<ItnResult> {
-  const reject = async (reason: string, orderId: string | null = null): Promise<ItnResult> => {
-    await writeAudit(ctx, { action: "order.itn.rejected", entityType: "order", entityId: orderId, after: { reason } });
+export async function handlePaystackWebhook(
+  ctx: ServerCtx,
+  body: string,
+  signature: string | null,
+  ip: string | null,
+  deps: WebhookDeps,
+): Promise<WebhookResult> {
+  const reject = async (reason: string, orderId: string | null = null): Promise<WebhookResult> => {
+    await writeAudit(ctx, { action: "order.payment.rejected", entityType: "order", entityId: orderId, after: { reason } });
     return { http: 400, outcome: "rejected", reason };
   };
   const { config } = deps;
   if (!config) return reject("purchases_off");
-  if (body.length > 20_000) return reject("too_large");
-  const pairs = parseItn(body);
-  const get = (k: string) => pairs.find(([key]) => key === k)?.[1];
-
-  if (!itnSignatureValid(pairs, config.passphrase)) return reject("signature");
+  if (body.length > 100_000) return reject("too_large");
+  if (!webhookSignatureValid(body, signature, config.secretKey)) return reject("signature");
   if (!(await deps.sourceAllowed(ip))) return reject("source");
-  if (get("merchant_id") !== config.merchantId) return reject("merchant");
-  const number = parseOrderReference(ORG.orderPrefix, get("m_payment_id"));
+  const event = parseWebhook(body);
+  if (!event) return reject("body");
+  if (event.event !== "charge.success") return { http: 200, outcome: "ignored" };
+
+  const reference = event.reference ?? "";
+  // The Paystack account also takes the website's co-working bookings
+  // (apps/web, its grithub-bookings Payment Page), and Paystack sends every
+  // webhook to this one URL: a payment that isn't an LMS order is answered
+  // 200 and left alone, so Paystack doesn't retry it.
+  if (!reference.startsWith(`${ORG.orderPrefix}-`)) return { http: 200, outcome: "ignored" };
+  const number = parsePaymentReference(ORG.orderPrefix, reference);
   if (number === null) return reject("reference");
   const [order] = await ctx.db
-    .select({ id: orders.id, status: orders.status, totalCents: orders.totalCents, payfastPaymentId: orders.payfastPaymentId })
+    .select({ id: orders.id, totalCents: orders.totalCents, currency: orders.currency })
     .from(orders)
     .where(eq(orders.number, number));
   if (!order) return reject("unknown_order");
-  if (amountToCents(get("amount_gross")) !== order.totalCents) return reject("amount", order.id);
-  const pfPaymentId = get("pf_payment_id")?.trim() ?? "";
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(pfPaymentId)) return reject("payment_id", order.id);
 
-  let valid: boolean;
+  let payment: VerifiedPayment | null;
   try {
-    valid = await deps.validate(config.mode, itnParamString(pairs));
+    payment = await deps.verify(config, reference);
   } catch (e) {
-    console.error(`[payfast] validate failed: ${(e as Error).message}`);
+    console.error(`[paystack] verify failed: ${(e as Error).message}`);
     return { http: 500, outcome: "error" };
   }
-  if (!valid) return reject("not_valid", order.id);
+  if (!payment || payment.reference !== reference || payment.status !== "success") return reject("not_valid", order.id);
+  if (payment.amountCents !== order.totalCents || payment.currency !== order.currency) return reject("amount", order.id);
 
-  const status = get("payment_status");
-  if (status === "COMPLETE") {
-    const result = await fulfilOrder(ctx, order.id, pfPaymentId);
-    if (result === "paid") {
-      // The receipt first, so the one confirmation email can link to it.
-      if (deps.receipts) await issueReceipt(ctx, order.id, deps.receipts).catch(() => undefined);
-      await sendOrderConfirmation(ctx, order.id).catch(() => undefined);
-      await sendClaimEmails(ctx, order.id).catch(() => undefined);
-    }
-    return { http: 200, outcome: result === "paid" ? "paid" : "duplicate" };
+  const result = await fulfilOrder(ctx, order.id, reference);
+  if (result === "paid") {
+    // The receipt first, so the one confirmation email can link to it.
+    if (deps.receipts) await issueReceipt(ctx, order.id, deps.receipts).catch(() => undefined);
+    await sendOrderConfirmation(ctx, order.id).catch(() => undefined);
+    await sendClaimEmails(ctx, order.id).catch(() => undefined);
   }
-  if (status === "FAILED" || status === "CANCELLED") {
-    const next = status === "FAILED" ? "failed" : "cancelled";
-    const [row] = await ctx.db
-      .update(orders)
-      .set({ status: next, ...(next === "cancelled" ? { cancelledAt: ctx.now() } : {}) })
-      .where(and(eq(orders.id, order.id), eq(orders.status, "pending")))
-      .returning({ id: orders.id });
-    if (row) await writeAudit(ctx, { action: next === "failed" ? "order.failed" : "order.cancelled", entityType: "order", entityId: order.id, after: { by: "payfast" } });
-    return { http: 200, outcome: next };
-  }
-  return { http: 200, outcome: "ignored" };
+  return { http: 200, outcome: result === "paid" ? "paid" : "duplicate" };
 }
 
 /**
  * Mark the order paid and fulfil it, once. A late payment on a cancelled or
  * failed order is still accepted (money was taken). Returns "duplicate" when
- * the order was already paid (a repeated ITN).
+ * the order was already paid (a repeated webhook, or a second payment).
  */
-export async function fulfilOrder(ctx: ServerCtx, orderId: string, pfPaymentId: string): Promise<"paid" | "duplicate"> {
+export async function fulfilOrder(ctx: ServerCtx, orderId: string, reference: string): Promise<"paid" | "duplicate"> {
   const now = ctx.now();
   const outcome = await ctx.db.transaction(async (tx) => {
     const [paid] = await tx
       .update(orders)
-      .set({ status: "paid", paidAt: now, payfastPaymentId: pfPaymentId, cancelledAt: null })
+      .set({ status: "paid", paidAt: now, paystackReference: reference, cancelledAt: null })
       .where(and(eq(orders.id, orderId), inArray(orders.status, ["pending", "failed", "cancelled"])))
       .returning({ id: orders.id, buyerUserId: orders.buyerUserId, totalCents: orders.totalCents });
     if (!paid) return { kind: "duplicate" as const };
@@ -825,9 +837,9 @@ export async function fulfilOrder(ctx: ServerCtx, orderId: string, pfPaymentId: 
   });
   if (outcome.kind === "duplicate") {
     // A second, different payment for the same order needs a person to refund it.
-    const [o] = await ctx.db.select({ pf: orders.payfastPaymentId }).from(orders).where(eq(orders.id, orderId));
-    if (o?.pf && o.pf !== pfPaymentId) {
-      await writeAudit(ctx, { action: "order.itn.repeat_payment", entityType: "order", entityId: orderId, after: { reason: "second_payment" } });
+    const [o] = await ctx.db.select({ ref: orders.paystackReference }).from(orders).where(eq(orders.id, orderId));
+    if (o?.ref && o.ref !== reference) {
+      await writeAudit(ctx, { action: "order.payment.repeat", entityType: "order", entityId: orderId, after: { reason: "second_payment" } });
     }
   }
   return outcome.kind;
@@ -1003,7 +1015,7 @@ export async function getOrderForAdmin(ctx: ServerCtx, actor: AccessContext | nu
 }
 
 /**
- * After refunding in the PayFast dashboard: mark the whole order refunded.
+ * After refunding in the Paystack dashboard: mark the whole order refunded.
  * Withdraws its seats and the enrolments they were placed in (progress is
  * kept, so buying again picks up where they left off).
  */

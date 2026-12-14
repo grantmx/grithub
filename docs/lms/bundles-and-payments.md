@@ -1,10 +1,12 @@
 # Bundles and payments (plan)
 
 > Status: **approved; all four phases built** (2026-12-13). The decisions come from the design-gate answers of 2026-12-13 (design.md §14) and are recorded as ADR-024 (Accepted) in decisions.md.
+>
+> **2026-12-14: Paystack replaces PayFast.** Payments go through **Paystack Checkout** (redirect). Everything else in this plan stands. See "Paystack switch (2026-12-14)" below; earlier sections that describe the PayFast ITN are kept as history and marked.
 
 ## What we are building
 
-1. **Buying courses.** Learners can pay for a paid course with **PayFast**. Today a paid course only shows "Enrolment opens soon" and "I'm interested".
+1. **Buying courses.** Learners can pay for a paid course with **Paystack** (PayFast until 2026-12-14). Today a paid course only shows "Enrolment opens soon" and "I'm interested".
 2. **Bundles.** A bundle is a named set of courses bought together in one payment. It can hold short courses and accredited programmes.
 3. **Buying for others.** A buyer can pay for seats for other people, for example an employer buying for three staff. Each person gets an email to claim their seat.
 4. **Receipts.** After payment, the LMS emails an order confirmation. **Please Invoice Me** (PIM) issues GRIT Hub's receipt.
@@ -13,7 +15,7 @@
 
 | Topic | Decision |
 |---|---|
-| Payment provider | PayFast, hosted checkout. Build and test against the **PayFast sandbox**. Purchases stay off in production until the live merchant ID, key and passphrase are added in Vercel. |
+| Payment provider | ~~PayFast, hosted checkout.~~ **Paystack Checkout** (hosted page, redirect), decided 2026-12-14. Build and test in Paystack **test mode**. Purchases stay off in production until a live secret key is added in Vercel. |
 | Single courses | Same checkout as bundles. Paid short courses get **Buy · R450**; paid accredited programmes get **Buy · R18 000** (a paid seat, see below). |
 | What a bundle holds | Short courses **and** accredited programmes. |
 | Bundle price | The **sum of its courses' listed prices**, with no discount. If an accredited course has a price note ("From R18 000"), the bundle uses the listed amount and repeats the note on the bundle page. A course with no price can't be added to a bundle. A free short course adds R0. |
@@ -24,31 +26,34 @@
 | VAT | GRIT Hub isn't VAT registered, so prices are totals and receipts show no VAT. |
 | Customers | Buyers and their accounts live **only in the LMS**. PIM doesn't hold a customer record for each buyer; it only issues GRIT Hub's documents. |
 | Receipt | The LMS emails an order confirmation. PIM issues a **receipt**: a paid document, not an unpaid invoice. |
-| Refunds | An SDP admin refunds in the PayFast dashboard, then marks the order **Refunded** in the LMS. That withdraws the enrolments and seats the order created, and is audited. |
+| Refunds | An SDP admin refunds in the Paystack dashboard, then marks the order **Refunded** in the LMS. That withdraws the enrolments and seats the order created, and is audited. |
 
 ## Flow
 
 ```
-Buyer: course or bundle page → Buy → (who is it for? me / others) → order summary
-  → LMS creates an order (status pending) and signs the PayFast fields
-  → browser posts to PayFast's hosted checkout → buyer pays
-  → PayFast → POST /api/payfast/itn (server to server)
-        validate: signature, source IP / host lookup, amount = order total,
-                  merchant id, then confirm with PayFast's validate endpoint
-        → order paid (once only; repeated ITNs are ignored)
+Buyer: course or bundle page → Buy → (who is it for? me / others)
+  → LMS creates an order (status pending)
+  → /orders/<id>/pay: the LMS calls Paystack's transaction/initialize (server to
+    server, a fresh reference per attempt) and sends the browser to the
+    returned checkout URL → buyer pays on Paystack's hosted page
+  → Paystack → POST /api/paystack/webhook (server to server, charge.success)
+        check: HMAC-SHA512 signature, Paystack's webhook IPs, the reference
+               names one of our orders, then Paystack's transaction/verify:
+               status success, amount = order total, currency ZAR
+        → order paid (once only; repeated webhooks are ignored)
         → fulfil: short courses → enrol now; accredited → paid seat;
                   seats for others → claim emails
         → order confirmation email → PIM receipt (retried until it succeeds)
-  → PayFast sends the buyer back to /orders/<id> (return_url), which shows the live status
+  → Paystack sends the buyer back to /orders/<id> (callback_url), which shows the live status
 ```
 
-The **ITN is the only signal that payment happened**. The return URL never marks an order paid. All fulfilment happens in one database transaction, keyed on the order, so a repeated ITN can't enrol anyone twice.
+The **webhook, confirmed by Paystack's verify call, is the only signal that payment happened**. The return URL never marks an order paid. All fulfilment happens in one database transaction, keyed on the order, so a repeated webhook can't enrol anyone twice.
 
 ## Data model (new tables, all with `tenant_id`)
 
 - `bundles`: id, title, summary, cover (same fields as courses), status (draft/active/archived). No slug: the page is `/bundles/<id>`.
 - `bundle_courses`: bundle_id, qualification_id, sort_order. Unique on (bundle, course).
-- `orders`: id, buyer_user_id, status (`pending` · `paid` · `failed` · `cancelled` · `refunded`), total_cents, currency `ZAR`, payfast_payment_id, paid_at, refunded_at, receipt (PIM id, number and url, delivery status), created_at.
+- `orders`: id, buyer_user_id, status (`pending` · `paid` · `failed` · `cancelled` · `refunded`), total_cents, currency `ZAR`, paystack_reference (payfast_payment_id before 2026-12-14), paid_at, refunded_at, receipt (PIM id, number and url, delivery status), created_at.
 - `order_lines`: order_id, kind (`course` | `bundle`), qualification_id, quantity, unit_cents, and a title snapshot, so the receipt stays correct if prices change later. A bundle is bought as **one line per course**, each with kind `bundle`, the bundle_id and a copy of the bundle's title, so fulfilment and refunds work the same as for single courses.
 - `seats`: order_line_id, qualification_id, the holder (user_id, or an invite email before it is claimed), status (`unclaimed` · `claimed` · `placed` · `withdrawn`), and enrolment_id once placed. A seat for an accredited programme stays `claimed` until staff place it in a cohort.
 - `seat_invites`: seat_id, a hashed one-time token, email, expires_at, claimed_at.
@@ -75,7 +80,7 @@ PIM's integration API (`POST /api/integrations/v1/invoices`, bearer key, require
 
 **Proposed PIM change** (in the pleaseinvoice.me repo, phase 4):
 - `POST /invoices` accepts `"type": "receipt"`, together with a one-off **payer** (`{ name, email, companyName? }`) instead of `billTo`.
-- The receipt is created as paid, with `paymentMethod: "online"` and a payment reference (the PayFast id), and emailed to the payer.
+- The receipt is created as paid, with `paymentMethod: "online"` and a payment reference (the Paystack reference; the PayFast id before 2026-12-14), and emailed to the payer.
 - Numbering follows the receipt sequence.
 - The idempotency key is the LMS order id.
 
@@ -83,9 +88,9 @@ The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md]
 
 ## Phases (each one tested and shippable)
 
-1. **PayFast for single courses.** _Built 2026-12-13 (see "Phase 1 as built" below)._
+1. **Paying for single courses** (PayFast, then Paystack from 2026-12-14). _Built 2026-12-13 (see "Phase 1 as built" below)._
    - Build: orders, order lines, sandbox checkout, the ITN route with full validation, fulfilment for oneself (enrol in a short course, paid seat for an accredited programme), the order page, the confirmation email, the Paid seats list, and refunds marked by an admin.
-   - Env vars: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`, `PAYFAST_MODE` (`sandbox` | `live`).
+   - Env var: `PAYSTACK_SECRET_KEY` (`sk_test_…` | `sk_live_…`). The four `PAYFAST_*` vars are gone.
 2. **Bundles.** _Built 2026-12-13 (see "Phase 2 as built" below)._ Admin Bundles tab, bundle cards on Browse, `/bundles/<id>`, bundle order lines, and "Also in" on course pages.
 3. **Buying for others.** _Built 2026-12-13 (see "Phase 3 as built" below)._ Seats, invites, claim links, and seat status on the buyer's order page.
 4. **PIM receipts.** _Built 2026-12-13 (see "Phase 4 as built" below)._ The PIM API change (in its repo), then the LMS call with retries.
@@ -94,15 +99,17 @@ The prompt for making this change in the PIM repo is [pim-receipt-api-prompt.md]
 ## Rules this has to follow
 
 - **Access control:** every new route gets a rule in `lib/access.ts` and a row in `test/access.test.ts`.
-  - The ITN route is public but checked by signature, source and amount.
+  - The webhook route is public but checked by signature, source, and Paystack's verify call (status, amount, currency).
   - Order pages are for the buyer and SDP admins only.
-- **Payment data:** no card data ever reaches the LMS; PayFast hosts the payment page.
+- **Payment data:** no card data ever reaches the LMS; Paystack hosts the payment page. Only the buyer's email, the amount, the reference and ids go to Paystack.
 - **Logging:** audits hold ids, amounts and counts only, never names or emails.
 - **Configuration:** the new env vars are registered by name in `apps/lms/turbo.json` and `.env.example`.
 - **Tenancy:** every new table has `tenant_id`. Prices and the GRIT Hub business details come from one place (tenant constants or settings).
 - **Form 5:** paid seats don't change QCTO enrolment rules (staff still enrol learners in accredited programmes), so no Form 5 row moves. form5-mapping.md says so.
 
 ## Phase 1 as built (2026-12-13)
+
+_History: built on PayFast. The ITN, the signed form and the four `PAYFAST_*` vars below were replaced by Paystack on 2026-12-14 (next section). Order numbers, fulfilment, the order page, cancelling, the daily job, Admin → Orders and refunds work as described._
 
 Screen decisions are in design.md §14 (rows "Payments (phase 1)").
 
@@ -199,9 +206,28 @@ Screen decisions are in design.md §14 (rows "Receipts (phase 4)"). PIM's side s
   - Mark refunded: "Also cancel receipt INV-… in Please Invoice Me". A refunded order keeps its receipt number.
 - **Audits:** `order.receipt.issued` (receipt number), `order.receipt.failed` (code) and `admin.order.receipt_retried`.
 
+## Paystack switch (2026-12-14)
+
+PayFast was the wrong provider: GRIT Hub uses **Paystack**, with **Paystack Checkout** (its hosted payment page). The rest of ADR-024 is unchanged.
+
+- **Checkout** (`lib/paystack.ts`, `startPayment` in `lib/server/orders.ts`): `/orders/<id>/pay` calls `POST /transaction/initialize` with the buyer's email, the order total in cents (ZAR), a payment reference, `callback_url` = `/orders/<id>` and `metadata.cancel_action` = `/orders/<id>/cancel`, plus the order id and item names. The page then sends the browser to the returned `authorization_url` ("Taking you to Paystack…", with **Continue to Paystack** as a link if it doesn't move). If Paystack can't be reached the page says so, with Try again; nothing is charged.
+- **References:** Paystack refuses a reference it has seen, so each trip to Paystack gets `GRIT-1001-<10 hex>`. The order number is read back from it. The reference that paid is stored in `orders.paystack_reference` and shown as **Payment reference** on the buyer's and admin's order pages and sent to PIM as the receipt's payment reference.
+- **Webhook** (`/api/paystack/webhook`, public; `handlePaystackWebhook`) checks, in order:
+  1. the `x-paystack-signature` header (HMAC-SHA512 of the raw body with the secret key);
+  2. the source address (Paystack's published webhook IPs);
+  3. the event: only `charge.success` does anything, others answer 200 and are ignored;
+  4. the reference starts with the order prefix (`GRIT-`); any other reference is the website's co-working bookings on the same Paystack account (apps/web's `grithub-bookings` Payment Page) and is answered 200 and ignored, so Paystack doesn't retry it. A `GRIT-` reference must then name one of our orders;
+  5. Paystack's `GET /transaction/verify/<reference>`: status `success`, amount = the stored total, currency ZAR.
+  Rejections answer 400 and are audited as `order.payment.rejected` with a reason code. A failed verify call answers 500, so Paystack retries. A second, different payment for a paid order is audited as `order.payment.repeat` for staff to refund.
+- **Failed or abandoned payments:** Paystack sends no webhook for them. The order stays pending until the buyer presses Cancel on Paystack's page (the cancel action) or the daily job cancels it after 24 hours. The `failed` order status is no longer set.
+- **Data** (migration 0042, expand only): `orders.paystack_reference` (unique when set, fixed once set by the orders guard). A paid order needs it or the old `payfast_payment_id`. **Contract later:** once this version is live everywhere, a migration drops `payfast_payment_id` and its index and tightens `orders_paid_has_payment` to the Paystack reference.
+- **Env:** `PAYSTACK_SECRET_KEY` only (turbo.json, .env.example). `sk_test_…` = test mode; in production only `sk_live_…` switches purchases on. The public key isn't needed (no inline popup).
+- **Paystack dashboard:** set the webhook URL (Settings → API Keys & Webhooks) to `<NEXT_PUBLIC_APP_URL>/api/paystack/webhook`, for test and for live. Paystack holds **one webhook URL per mode**, so test mode can only point at one deployment (a fixed preview URL or a tunnel), not every preview.
+- **CSP:** `form-action` is back to `'self'`: the browser reaches Paystack by redirect, not a form post.
+
 ## Still open
 
-- **PayFast account:** the LMS's own merchant account, or grithub.org.za's? The notify URL is sent with each payment, so either works technically. This doesn't matter for the sandbox.
+- **Paystack account:** the website (apps/web) already takes co-working bookings on Paystack (the `grithub-bookings` Payment Page, `paystack_secret_key`), confirming each payment with the verify call on its callback page and using **no webhook**. If the LMS uses the same account, its webhook URL can be the account's webhook: the LMS ignores references that aren't `GRIT-…`. If the website ever needs webhooks, one endpoint must route both, or the LMS gets its own Paystack account.
 - **Paid accredited seat:** how quickly staff contact the learner (staff guidance, not software).
 
 Decided 2026-12-13: unpaid orders are cancelled after **24 hours**. A seat that can't be placed is **refunded** by staff; the learner sees "Refunded" on Learn for one month.

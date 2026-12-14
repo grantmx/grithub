@@ -41,7 +41,7 @@ export default async function BundlesPage({ searchParams }: { searchParams: Prom
         with at least {MIN_BUNDLE_COURSES} courses on sale; courses that are unpublished or lose their price drop out.
       </p>
       {!purchasesOn() ? (
-        <p className={ui.hint}>Buying is switched off here (PayFast isn&apos;t configured), so learners don&apos;t see bundles.</p>
+        <p className={ui.hint}>Buying is switched off here (Paystack isn&apos;t configured), so learners don&apos;t see bundles.</p>
       ) : null}
       {sp.done === "published" ? (
         <Alert role="status" tone="success">

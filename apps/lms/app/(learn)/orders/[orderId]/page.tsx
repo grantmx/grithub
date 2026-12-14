@@ -17,8 +17,8 @@ import { requirePage } from "@/lib/server/page";
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
 /**
- * The buyer's order (PayFast's return URL; design.md §14, 2026-12-13). It
- * shows the status the ITN recorded and never marks anything paid itself.
+ * The buyer's order (Paystack's callback URL; design.md §14, 2026-12-13). It
+ * shows the status the webhook recorded and never marks anything paid itself.
  * While waiting it refreshes every 3 seconds for up to 2 minutes.
  */
 export default async function OrderPage({ params }: { params: Promise<{ orderId: string }> }) {
@@ -125,10 +125,10 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
             <dt className={ui.muted}>Ordered</dt>
             <dd>{orderDate(order.createdAt)}</dd>
           </div>
-          {order.payfastPaymentId ? (
+          {order.paymentReference ? (
             <div>
-              <dt className={ui.muted}>PayFast reference</dt>
-              <dd>{order.payfastPaymentId}</dd>
+              <dt className={ui.muted}>Payment reference</dt>
+              <dd>{order.paymentReference}</dd>
             </div>
           ) : null}
         </dl>
