@@ -27,9 +27,17 @@ The stepper's highlighted step comes from the resolved URL step. Submit handlers
 
 These two sibling step components use different, incompatible router APIs. Don't copy either pattern as "the" convention for this directory — check which hook a given file actually imports before extending it, and expect `router.query`/`router.asPath` reads in `BookingDetails.jsx` to be unreliable under the App Router.
 
-## Step 3 (`PayDetails.jsx`) is unwired and incomplete
+## Payment (step 4, `PayDetails.jsx`): Paystack
 
-`index.jsx` only renders `queryStep === "1"` and `"2"` — `PayDetails.jsx` (step 3) is never imported or rendered by `Bookings`. It's also missing its `Style` and `StepperContext` imports outright, and hard-codes PayFast **sandbox** test merchant credentials with a commented-out call to `pages/api/payfast/generatePayId` (the real flow used elsewhere for programs/other bookings — see root `CLAUDE.md`). Treat this file as a stub, not a working reference for wiring PayFast into a booking step.
+`PayDetails.jsx` shows a review of the booking, then posts `globalBook.data` to `pages/api/paystack/createBookingLink.js`. That route saves the whole booking as pending on the customer's Airtable Users record ("Pending Booking Data", `savePendingCoworkingBooking` in `services/airtable/coworkingBookings.js`) and returns a link to Paystack's hosted **`grithub-bookings` Payment Page** (`paystackBookingPageUrl` in `lib/constants.js`) with email, name and amount prefilled read-only. The browser goes there to pay.
+
+Paystack then redirects to `app/(pages)/cowork/book/payment/callback`, which:
+- verifies the `reference` with `services/paystack/paystack.service.js` (Transaction Verify);
+- recovers the pending booking by the customer's email (`claimPendingCoworkingBooking`), because the Payment Page only carries email/name/amount back;
+- records it in Airtable, idempotently by Paystack reference (`recordCoworkingBooking`), and sends the confirmation email;
+- redirects to `/cowork/book/success`, or `/cowork/book/cancel` if verification fails.
+
+There's no webhook: a payment whose customer never reaches the callback isn't recorded automatically. The amount comes from the browser's `cost` (computed in `BookingDetails.jsx`), not recomputed on the server. PayFast isn't used here (its code elsewhere in the app is unused legacy).
 
 ## Pricing config
 

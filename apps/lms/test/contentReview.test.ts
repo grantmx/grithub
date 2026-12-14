@@ -22,6 +22,8 @@ import {
   ReviewError,
   type ModuleReview,
   saveSectionText,
+  shortCourseFullyApproved,
+  shortCourseShown,
   topicOf,
 } from "@/lib/server/contentReview";
 import { checkRows, questionCsv, section1, syntheticPackage } from "./contentImportFixture";
@@ -78,6 +80,17 @@ describe("content review: reading", () => {
     expect(moduleFullyApproved({ counts, flags: [flag("open")] })).toBe(false);
     expect(moduleFullyApproved({ counts: { ...counts, approved: 2, waitingModerator: 1 }, flags: [] })).toBe(false);
     expect(moduleFullyApproved({ counts: { ...counts, total: 0, approved: 0 }, flags: [] })).toBe(false);
+  });
+
+  it("reviewers don't see fully approved short courses; read-only viewers see them", () => {
+    const done = { pending: 0, examOpen: true };
+    expect(shortCourseFullyApproved(done)).toBe(true);
+    expect(shortCourseFullyApproved({ pending: 2, examOpen: true })).toBe(false);
+    expect(shortCourseFullyApproved({ pending: 0, examOpen: false })).toBe(false);
+    expect(shortCourseShown(done, true)).toBe(false);
+    expect(shortCourseShown(done, false)).toBe(true);
+    expect(shortCourseShown({ pending: 0, examOpen: false }, true)).toBe(true);
+    expect(shortCourseShown({ pending: 3, examOpen: false }, true)).toBe(true);
   });
 
   it("groups by topic ref", () => {

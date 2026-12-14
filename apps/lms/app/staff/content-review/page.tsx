@@ -20,6 +20,8 @@ import {
   type ModuleReview,
   moduleFullyApproved,
   reviewOverview,
+  shortCourseFullyApproved,
+  shortCourseShown,
 } from "@/lib/server/contentReview";
 import { shortCourseReviewState } from "@/lib/server/shortCourseApproval";
 import { requirePage } from "@/lib/server/page";
@@ -136,6 +138,10 @@ export default async function ContentReviewPage({
   );
   // Reviewers see only what waits for their stage; read-only viewers see everything.
   const showAll = viewer.stage === null;
+  // Fully approved short courses are left out for reviewers (design.md §14, 2026-12-14).
+  const shownCourses = [...shortCourses.entries()].filter(([id]) =>
+    shortCourseShown(courseStates.get(id)!, !showAll),
+  );
   const mineOf = (c: Counts) =>
     viewer.stage === "assessor"
       ? c.waitingAssessor
@@ -193,7 +199,7 @@ export default async function ContentReviewPage({
         ) : null}
       </header>
 
-      {[...shortCourses.entries()].map(([courseId, c]) => {
+      {shownCourses.map(([courseId, c]) => {
         const st = courseStates.get(courseId)!;
         const counts: Counts = {
           total: 0,
@@ -208,7 +214,7 @@ export default async function ContentReviewPage({
         const groups = c.modules.flatMap((m) =>
           m.groups.map((g) => ({ ...g, module: m })),
         );
-        const done = st.pending === 0 && st.examOpen;
+        const done = shortCourseFullyApproved(st);
         return (
           <ReviewBlock
             key={courseId}
@@ -281,7 +287,7 @@ export default async function ContentReviewPage({
           Nothing to review yet. Content appears here once it is imported or
           written.
         </p>
-      ) : shown.length === 0 ? (
+      ) : shown.length === 0 && shownCourses.length === 0 ? (
         <p className={clsx(ui.muted, styles.panel)}>Nothing to review.</p>
       ) : null}
 

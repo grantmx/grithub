@@ -22,11 +22,11 @@ There is no test runner configured in this app — don't invent test commands.
 Next.js App Router (`app/`) and the legacy Pages Router (`pages/`) are both in use, split by responsibility:
 
 - `app/` — every real page and layout. Route groups: `(home)` (landing page), `(pages)` (about, contact, programs, newsroom, cowork, terms/privacy, media-kit), `(interactions)` (portal, success, cancel — payment/registration outcome pages, own layout).
-- `pages/` — kept alive *only* for `pages/api/*` API routes: `email/`, `eskomSE/`, `forms/`, `payfast/`, `upload/`, `yoco/`. New backend endpoints go here, not under `app/api`.
+- `pages/` — kept alive *only* for `pages/api/*` API routes: `email/`, `eskomSE/`, `forms/`, `paystack/`, `upload/`, `yoco/` (plus an unused legacy `payfast/`). New backend endpoints go here, not under `app/api`.
 
 ## Import alias
 
-Use `@/*` for absolute imports from the `apps/web` root (configured in `tsconfig.json`, works in `.js`/`.jsx` files too, e.g. `@/services/payfast/payfast.service`, `@/components/schema/Organization`). There's also an older `jsconfig.json` with narrower `components/*`/`services/*`/`styles/*` paths — `@/*` is the one actually used throughout the codebase; prefer it for new code.
+Use `@/*` for absolute imports from the `apps/web` root (configured in `tsconfig.json`, works in `.js`/`.jsx` files too, e.g. `@/services/paystack/paystack.service`, `@/components/schema/Organization`). There's also an older `jsconfig.json` with narrower `components/*`/`services/*`/`styles/*` paths — `@/*` is the one actually used throughout the codebase; prefer it for new code.
 
 ## Content: Sanity CMS
 
@@ -34,10 +34,13 @@ Site content (newsroom/blog posts) is fetched from Sanity via `services/sanity/s
 
 ## Payments & registrations
 
-Two independent payment gateways are wired up, both used for course/program registrations and co-working bookings (`components/bookings/*`, `app/(pages)/programs/*/register`, `app/(pages)/cowork/book`):
+Two payment gateways are in use, each for one flow:
 
-- **PayFast** — `services/payfast/payfast.service.js` builds the signed param string (`lib/utils/generateSignature.js`); `pages/api/payfast/generatePayId.js` posts it to PayFast's onsite process endpoint.
-- **Yoco** — `services/yoco/useYocoUrl.js` / `pages/api/yoco/getCheckoutUrl.js`.
+- **Paystack: co-working bookings** (`components/bookings/*`, `app/(pages)/cowork/book`). The last step (`PayDetails.jsx`) posts the booking to `pages/api/paystack/createBookingLink.js`, which stashes the full booking on the customer's Airtable Users record (`savePendingCoworkingBooking` in `services/airtable/coworkingBookings.js`) and returns a link to the hosted **`grithub-bookings` Payment Page** (`paystackBookingPageUrl` in `lib/constants.js`) with email, name and amount prefilled read-only. Paystack redirects to `app/(pages)/cowork/book/payment/callback`, which verifies the reference with `services/paystack/paystack.service.js` (Transaction Verify, `paystack_secret_key`), recovers the stashed booking, records it idempotently by reference (`recordCoworkingBooking`) and sends the confirmation email. There is **no Paystack webhook** in apps/web: confirmation happens only on the callback.
+- **Yoco: paid program registrations.** `services/yoco/useYocoUrl.js` / `pages/api/yoco/getCheckoutUrl.js`, used by `components/programs/MasterClassForm.jsx` (`app/(pages)/programs/register/masterclass`). `HTMLBasicsForm.jsx` uses it too but isn't mounted anywhere.
+- **PayFast: unused legacy.** `services/payfast/payfast.service.js`, `pages/api/payfast/generatePayId.js` (and `packages/ui/services/payfast`) aren't called from anywhere. Don't build on them.
+
+The LMS (`apps/lms`) takes its own course payments with Paystack Checkout and a webhook (ADR-024). If it shares the Paystack account, the account's webhook URL points at the LMS, which ignores references that aren't LMS orders (`GRIT-…`), so bookings are unaffected.
 
 Form submissions that aren't payments (internship applications, registrations) go through `pages/api/forms/*` and are persisted to **Google Sheets** (`services/google/googleSheets.js`) and/or **Airtable** (`services/airtable/airtable.service.js`) rather than a database — there is no SQL/ORM layer in this app. Transactional email on top of these flows goes through `services/sendgrid.service.js` / `services/nodemailer.service.js` (MJML-authored templates in `components/emails`), and `services/nodemailer.service.js`'s counterpart in `thirdparty`/Twilio handles SMS-adjacent notifications.
 

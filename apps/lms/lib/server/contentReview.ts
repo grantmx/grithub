@@ -104,6 +104,21 @@ export function moduleFullyApproved(m: Pick<ModuleReview, "counts" | "flags">): 
   return m.counts.total > 0 && m.counts.approved === m.counts.total && !m.flags.some((f) => f.status === "open");
 }
 
+/** A short course is fully approved when nothing waits and its final exam is open (ADR-022). */
+export function shortCourseFullyApproved(st: { pending: number; examOpen: boolean }): boolean {
+  return st.pending === 0 && st.examOpen;
+}
+
+/**
+ * Whether Content review lists a short course. Reviewers (assessor or
+ * moderator stage, super admins included) see only what still needs work, so
+ * a fully approved short course is left out, as fully approved modules are;
+ * read-only viewers see it folded to one line (design.md §14, 2026-12-14).
+ */
+export function shortCourseShown(st: { pending: number; examOpen: boolean }, reviewing: boolean): boolean {
+  return !reviewing || !shortCourseFullyApproved(st);
+}
+
 const zero = (): Counts => ({ total: 0, waitingAssessor: 0, waitingModerator: 0, sentBack: 0, approved: 0 });
 
 function addTo(c: Counts, s: ReviewStatus) {

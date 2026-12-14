@@ -9,7 +9,7 @@ The marketing/community website for GRIT Hub (Garden Route Innovation and Techno
 - `apps/web` — the public Next.js site (App Router). This is where almost all work happens.
 - `apps/cms` — a Sanity Studio (v3) content studio for blog/newsroom posts, deployed separately.
 - `apps/docs` — the GRIT Hub SOP internal wiki (Nextra docs theme, Markdown in `apps/docs/content`), deployed as its own Vercel project. Edit only content there unless asked. Use the blank `>` line after `[!NOTE]`-style alerts and keep `zod` resolutions in the root `package.json` (newer zod breaks Nextra 4.6.1).
-- `packages/ui` — shared React component library (`ui`) consumed by `apps/web` via the `ui` workspace alias. Has its own copies of several services (Firebase, PayFast, SendGrid, nodemailer) that overlap with `apps/web/services` — check both before assuming a service lives in only one place.
+- `packages/ui` — shared React component library (`ui`) consumed by `apps/web` via the `ui` workspace alias. Has its own copies of several services (Firebase, PayFast (unused), SendGrid, nodemailer) that overlap with `apps/web/services` — check both before assuming a service lives in only one place.
 - `apps/lms` — the GRIT Hub learning platform (Next.js App Router + strict TypeScript), deployed as its own Vercel project: auth, learner pages, section checks and the knowledge assessment engine; see the LMS section below.
 - `packages/eslint-config-custom` — shared **ESLint 9 flat config** (`eslint-config-next` 16 + turbo + prettier). Workspaces use it from their own `eslint.config.mjs` (`import custom from "eslint-config-custom"`). There is no root `.eslintrc.js` any more. `apps/web` still has a legacy `.eslintrc` and its `next lint` script is broken under Next 16 (`next lint` was removed); it needs migrating separately.
 - `packages/tsconfig` — shared tsconfig presets (`base.json` is `strict: true`).
@@ -49,8 +49,8 @@ yarn workspace <workspace> upgrade <package>
 
 ## Architecture notes (apps/web)
 
-- **Routing is split between `app/` and `pages/`.** All real pages/layouts live under `app/` (App Router, route groups `(home)`, `(pages)`, `(interactions)`). `pages/` is kept alive _only_ for `pages/api/*` — API routes for email, PayFast, Yoco, EskomSePush, file uploads, and form submissions. When adding a new backend endpoint, it goes in `pages/api`, not `app/api`.
-- **Two payment gateways are integrated**: PayFast (`services/payfast`, `pages/api/payfast/generatePayId.js`) and Yoco (`services/yoco`, `pages/api/yoco/getCheckoutUrl.js`), used for course/program registrations and co-working bookings (`components/bookings/*`).
+- **Routing is split between `app/` and `pages/`.** All real pages/layouts live under `app/` (App Router, route groups `(home)`, `(pages)`, `(interactions)`). `pages/` is kept alive _only_ for `pages/api/*` — API routes for email, Paystack, Yoco, EskomSePush, file uploads, and form submissions. When adding a new backend endpoint, it goes in `pages/api`, not `app/api`.
+- **Payments (apps/web)**: **Paystack** for co-working bookings (`components/bookings/*` → `pages/api/paystack/createBookingLink.js` → the hosted `grithub-bookings` Payment Page; the callback page `app/(pages)/cowork/book/payment/callback` confirms with `services/paystack` (Transaction Verify) and records the booking in Airtable; no webhook) and **Yoco** for paid program registrations (`services/yoco`, `pages/api/yoco/getCheckoutUrl.js`; the masterclass register page). The PayFast code (`services/payfast`, `pages/api/payfast/generatePayId.js`, `packages/ui/services/payfast`) is unused legacy: don't build on it. The LMS (`apps/lms`) takes its own payments with Paystack Checkout (ADR-024).
 - **Content comes from Sanity**, fetched via `services/sanity/sanity.service.js` using GROQ queries against the project defined in `apps/cms/sanity.config.js` (projectId `67zfq8ba`, dataset `production`). Sanity fetch helpers use Next's `"use cache"` / `cacheTag` / `cacheLife` directives — when editing them, keep cache tags consistent with what's invalidated elsewhere (e.g. `latest-posts`, `post-${slug}`).
 - **Firebase** (`services/firebase`) is used for auxiliary data/auth; there's a separate, older Firebase service under `packages/ui/services/firebase`.
 - **Third-party integrations beyond payments/CMS**: SendGrid + nodemailer + MJML (transactional/marketing email), Twilio, Google Sheets API and Airtable (used as lightweight datastores for form submissions/registrations), Google Analytics via `thirdparty/google`, and `@c15t/nextjs` for consent management (wired through `ConsentManager` in the root layout and the `/api/c15t/*` rewrite in `next.config.js`).
@@ -61,7 +61,7 @@ yarn workspace <workspace> upgrade <package>
 
 ## Environment configuration
 
-Env vars are declared centrally in the root `turbo.json` under `tasks.build.env` (not per-app `.env.example` files) — that list is the source of truth for what secrets/config the build expects (Sanity, PayFast/Yoco keys, Twilio, SendGrid, Google service account, Airtable, EskomSePush, email server credentials, Vercel Blob token, etc.). When adding a new environment variable, register it there so Turborepo's caching picks up on changes to it.
+Env vars are declared centrally in the root `turbo.json` under `tasks.build.env` (not per-app `.env.example` files) — that list is the source of truth for what secrets/config the build expects (Sanity, Paystack/Yoco keys, Twilio, SendGrid, Google service account, Airtable, EskomSePush, email server credentials, Vercel Blob token, etc.). When adding a new environment variable, register it there so Turborepo's caching picks up on changes to it.
 
 ## LMS (apps/lms)
 
