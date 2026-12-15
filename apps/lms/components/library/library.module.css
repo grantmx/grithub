@@ -339,19 +339,16 @@
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  padding: var(--space-4);
+  align-items: center;
+  justify-content: center;
   color: var(--tile-text);
   background: var(--tile-zip);
-  text-align: left;
 }
 
+/* One large centred icon (design.md §14, 2026-12-15); scales down in the staff table. */
 .tile > svg {
-  position: absolute;
-  top: var(--space-4);
-  left: var(--space-4);
+  width: auto;
+  height: clamp(1.8rem, 30%, 6.4rem);
 }
 
 .tile[data-tone="pdf"] {
@@ -376,25 +373,6 @@
   background: var(--tile-video);
 }
 
-.tileLabel {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tileTitle {
-  font-weight: var(--weight-semibold);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
 /* Staff table: small picture beside the title. */
 .thumbCell {
   display: flex;
@@ -416,21 +394,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.thumbSmall .tile {
-  padding: 0;
-  justify-content: center;
-  align-items: center;
-}
-
-.thumbSmall .tile > :not(.tileLabel) {
-  display: none;
-}
-
-.thumbSmall .tileLabel {
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
 }
 
 /* Edit dialog: current picture and its buttons. */

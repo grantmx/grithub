@@ -8,7 +8,7 @@ import { NARRATION, estimateDurationSeconds, narrationHash } from "./sectionAudi
 
 /**
  * Fundisa's course welcome (design.md §14, 2026-12-13): recording on save,
- * and what the course home and /courses/:id/welcome need. Recorded with the
+ * and what the course home and /learn/courses/:id/welcome need. Recorded with the
  * lesson narration's voice and settings, so a voice change applies to both.
  */
 
@@ -77,7 +77,7 @@ export function toWelcome(
 }
 
 /**
- * The stored welcome for /courses/:id/welcome: published courses for everyone
+ * The stored welcome for /learn/courses/:id/welcome: published courses for everyone
  * (like the cover; it is the course's spoken introduction), drafts only for
  * people who may preview courses.
  */

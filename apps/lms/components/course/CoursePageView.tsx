@@ -47,6 +47,7 @@ export function CoursePageView({
   });
   const assessment = assessmentText(c.finalExam);
   const lessonCount = c.modules.reduce((n, m) => n + m.lessons.length, 0);
+  const taskCount = c.modules.reduce((n, m) => n + m.practicalTasks, 0);
 
   return (
     <div className={styles.layout}>
@@ -144,10 +145,21 @@ export function CoursePageView({
             <p className={learn.muted}>
               {c.modules.length} {c.modules.length === 1 ? "module" : "modules"} · {lessonCount}{" "}
               {lessonCount === 1 ? "lesson" : "lessons"}
+              {taskCount > 0 ? ` · ${tasks(taskCount)}` : ""}
               {c.totalMinutes > 0 ? ` · ${minutes(c.totalMinutes)}` : ""}
             </p>
             <ol className={styles.modules}>
-              {c.modules.map((m) => (
+              {c.modules.map((m) =>
+                // Practical modules show their task count and don't open (design.md §14, 2026-12-15).
+                m.kind === "practical" && m.lessons.length === 0 ? (
+                  <li key={m.number} className={styles.examRow}>
+                    <Icon name="practical" />
+                    <span className={styles.moduleTitle}>
+                      Module {m.number}: {m.title}
+                    </span>
+                    <span className={styles.meta}>{tasks(m.practicalTasks)}</span>
+                  </li>
+                ) : (
                 <li key={m.number}>
                   <details className={styles.module}>
                     <summary>
@@ -170,7 +182,8 @@ export function CoursePageView({
                     </ol>
                   </details>
                 </li>
-              ))}
+                ),
+              )}
               {c.finalExam ? (
                 <li className={styles.examRow}>
                   <Icon name="assessment" />
@@ -193,6 +206,10 @@ export function CoursePageView({
       </div>
     </div>
   );
+}
+
+function tasks(n: number): string {
+  return `${n} practical ${n === 1 ? "task" : "tasks"}`;
 }
 
 function minutes(total: number): string {

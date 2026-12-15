@@ -5,7 +5,7 @@ import { getActor, getServerCtx } from "@/lib/server/request";
 import { syllabusFor } from "@/lib/server/syllabusPdf";
 
 /**
- * GET /courses/:courseId/syllabus (ADR-023): the course syllabus PDF. Public
+ * GET /learn/courses/:courseId/syllabus (ADR-023): the course syllabus PDF. Public
  * for published courses, like the course page; drafts only for publishers.
  * Generated on demand, cached per course version.
  */

@@ -118,7 +118,7 @@ describe("saving Fundisa's welcome", () => {
   });
 });
 
-describe("serving the welcome (/courses/:id/welcome)", () => {
+describe("serving the welcome (/learn/courses/:id/welcome)", () => {
   it("published courses for everyone, drafts only for people who preview", async () => {
     const { ctx, actor } = await admin();
     const { engine } = fakeEngine();

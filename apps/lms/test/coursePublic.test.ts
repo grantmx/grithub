@@ -1,13 +1,14 @@
 import { eq } from "drizzle-orm";
 import { zipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { qualifications } from "db";
+import { modules, practicalBriefs, qualifications } from "db";
+import { approveForTest } from "db/testing";
 import { SHORT_EXAMPLE_FOLDER, SHORT_EXAMPLE_PACKAGE } from "@/lib/contentImport/exampleShortCourse";
 import { setInterest } from "@/lib/server/catalogue";
 import { runPackageImport } from "@/lib/server/contentImportRun";
 import { getPublicCourse } from "@/lib/server/coursePublic";
 import { enrolInShortCourse } from "@/lib/server/enrolment";
-import { actorFor, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
+import { actorFor, createTestDb, makeCohort, makeCtx, makeUser, type TestDb } from "./helpers";
 
 // The public course page's data (L30; ADR-023). All content is made up.
 
@@ -92,5 +93,31 @@ describe("getPublicCourse", () => {
     expect(await getPublicCourse(makeCtx(t.db), "11111111-1111-4111-8111-111111111111", null)).toBeNull();
     await t.db.update(qualifications).set({ archivedAt: new Date() }).where(eq(qualifications.id, courseId));
     expect(await getPublicCourse(makeCtx(t.db), courseId, null)).toBeNull();
+  });
+
+  it("counts a Practical module's tasks instead of lessons: published ones, drafts too in a preview", async () => {
+    const cohort = await makeCohort(t.db);
+    const qid = cohort.qualificationId;
+    await t.db.insert(modules).values({ qualificationId: qid, code: "KM-01", type: "knowledge", title: "Know things (fake)", credits: 4, sortOrder: 1 }).returning();
+    const [pm] = await t.db.insert(modules).values({ qualificationId: qid, code: "PM-01", type: "practical", title: "Do things (fake)", credits: 4, sortOrder: 2 }).returning();
+    const brief = (title: string) => ({ moduleId: pm!.id, curriculumComponentRef: "PM-01-PS01", title, instructions: "Do it (fake).", assessmentCriteria: "AC1" });
+    await t.db.insert(practicalBriefs).values([brief("Task A (fake)"), brief("Task B (fake)")]);
+    const [c] = await t.db.insert(practicalBriefs).values(brief("Task C (fake)")).returning();
+    await approveForTest(t.db, { type: "practical_brief", id: c!.id, version: 1 });
+    await t.db.update(practicalBriefs).set({ status: "published", publishedAt: new Date() }).where(eq(practicalBriefs.id, c!.id));
+
+    const admin = await person(["sdp_admin"]);
+    await t.db.update(qualifications).set({ status: "draft" }).where(eq(qualifications.id, qid));
+    const preview = (await getPublicCourse(admin.ctx, qid, admin.actor))!;
+    expect(preview.modules.map((m) => [m.kind, m.lessons.length, m.practicalTasks])).toEqual([
+      ["knowledge", 0, 0],
+      ["practical", 0, 3],
+    ]);
+
+    await t.db.update(qualifications).set({ status: "active" }).where(eq(qualifications.id, qid));
+    const listed = (await getPublicCourse(makeCtx(t.db), qid, null))!;
+    expect(listed.modules[1]).toMatchObject({ kind: "practical", practicalTasks: 1 });
+    // Staff looking at a listed course see what learners see.
+    expect((await getPublicCourse(admin.ctx, qid, admin.actor))!.modules[1]!.practicalTasks).toBe(1);
   });
 });

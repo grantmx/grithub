@@ -29,12 +29,16 @@ import clsx from "clsx";
  *   design.md §14, 2026-12-13)
  * - accredited: I'm interested (or ✓ Interested · Remove) · Learn more
  *
+ * Signed out (public Browse, design.md §14, 2026-12-15): Enrol goes to
+ * sign-up and I'm interested to sign-in, each returning to the course page.
+ *
  * Plain links and form posts, so it works without JavaScript.
  */
 export function CourseCard({
   c,
   headingLevel = 4,
   idScope,
+  signedIn = true,
 }: {
   c: CatalogueCourse;
   /** 3 on Home's Featured row (under an h2); 4 under Learn's topic headings. */
@@ -44,6 +48,8 @@ export function CourseCard({
    * a page (a course with several topics is under each; design.md §14, 2026-12-06).
    */
   idScope?: string;
+  /** False on public Browse for signed-out visitors: actions become links. */
+  signedIn?: boolean;
 }) {
   const titleId = idScope ? `course-${idScope}-${c.id}` : `course-${c.id}`;
   const Heading = headingLevel === 3 ? "h3" : "h4";
@@ -108,14 +114,28 @@ export function CourseCard({
             </>
           )}
         </p>
-        {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
-        {offer === "closed" && !buyOnPage ? (
-          <p className={styles.hint}>Enrolment opens soon</p>
-        ) : null}
+        {/* Always rendered: one row of the card's subgrid, so the actions
+            line up across cards even when a summary is missing. */}
+        <div className={styles.cardText}>
+          {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
+          {offer === "closed" && !buyOnPage ? (
+            <p className={styles.hint}>Enrolment opens soon</p>
+          ) : null}
+        </div>
       </div>
 
       <div className={styles.cardActions}>
-        {offer === "enrol" ? (
+        {!signedIn ? (
+          buyOnPage ? null : (
+            <Link
+              href={`${offer === "enrol" ? "/signup" : "/signin"}?next=${encodeURIComponent(href)}`}
+              className={styles.actionLink}
+              aria-describedby={titleId}
+            >
+              {offer === "enrol" ? "Enrol" : "I’m interested"}
+            </Link>
+          )
+        ) : offer === "enrol" ? (
           // One tap: enrols on the course's open cohort (ADR-022), then opens it.
           <form action={enrolAction} className={styles.cardActionForm}>
             <input type="hidden" name="qualificationId" value={c.id} />

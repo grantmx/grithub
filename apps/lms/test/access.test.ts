@@ -406,17 +406,19 @@ describe("route access per role", () => {
       "/setup/abc",
       "/api/health",
       "/forbidden",
-      "/courses/q1/cover",
-      "/courses/q1/welcome",
-      "/courses/q1",
-      "/courses/q1/syllabus",
+      "/learn/courses/q1/cover",
+      "/learn/courses/q1/welcome",
+      "/learn/courses/q1",
+      "/learn/courses/q1/syllabus",
+      "/learn/browse",
     ]) {
       expect(decide(requirementFor(p), null).result).toBe("allow");
     }
   });
 
   it("protected routes send anonymous visitors to sign in", () => {
-    for (const p of ROUTES)
+    // Browse is public since 2026-12-15 (checked in "public routes need no session").
+    for (const p of ROUTES.filter((r) => r !== "/learn/browse"))
       expect(decide(requirementFor(p), null).result).toBe("signin");
   });
 
@@ -794,8 +796,14 @@ describe("order routes per role", () => {
   });
 
   it("bundle pages and covers are public (the page and the cover hide drafts themselves)", () => {
-    for (const p of ["/bundles/b1", "/bundles/b1/cover"]) expect(decide(requirementFor(p), null).result).toBe("allow");
-    expect(decide(requirementFor("/bundles/b1/other"), null).result).toBe("signin");
+    for (const p of ["/learn/bundles/b1", "/learn/bundles/b1/cover"]) expect(decide(requirementFor(p), null).result).toBe("allow");
+    expect(decide(requirementFor("/learn/bundles/b1/other"), null).result).toBe("signin");
+  });
+
+  it("course pages and Browse live under /learn (2026-12-15); the rest of Learn still needs sign-in", () => {
+    for (const p of ["/learn", "/learn/q1", "/learn/courses", "/learn/courses/q1/other", "/learn/browse/x", "/courses/q1", "/bundles/b1"]) {
+      expect(decide(requirementFor(p), null).result).toBe("signin");
+    }
   });
 
   it("bundle admin screens: super admins can't open them, and SDP admins need a passkey", () => {

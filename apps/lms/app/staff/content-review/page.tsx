@@ -28,6 +28,7 @@ import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
 import { moduleName, moduleHeading } from "@/lib/moduleLabel";
+import { withParam } from "@/lib/returnUrl";
 import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Content review" };
@@ -101,7 +102,7 @@ function ReviewBlock({
 export default async function ContentReviewPage({
   searchParams,
 }: {
-  searchParams: Promise<{ as?: string; error?: string; done?: string }>;
+  searchParams: Promise<{ as?: string; show?: string; error?: string; done?: string }>;
 }) {
   const sp = await searchParams;
   const path = "/staff/content-review";
@@ -136,8 +137,10 @@ export default async function ContentReviewPage({
       ),
     ),
   );
-  // Reviewers see only what waits for their stage; read-only viewers see everything.
-  const showAll = viewer.stage === null;
+  // Reviewers see only what waits for their stage unless they choose All
+  // (design.md §14, 2026-12-15); read-only viewers see everything.
+  const everything = viewer.stage !== null && sp.show === "all";
+  const showAll = viewer.stage === null || everything;
   // Fully approved short courses are left out for reviewers (design.md §14, 2026-12-14).
   const shownCourses = [...shortCourses.entries()].filter(([id]) =>
     shortCourseShown(courseStates.get(id)!, !showAll),
@@ -148,7 +151,8 @@ export default async function ContentReviewPage({
       : viewer.stage === "moderator"
         ? c.waitingModerator
         : 0;
-  const base = withAs(path, actor, sp.as);
+  const asPath = withAs(path, actor, sp.as);
+  const base = everything ? withParam(asPath, "show", "all") : asPath;
   // Modules with nothing for this reviewer (no items at their stage, no open
   // module notes) are left out, so an empty queue reads as empty.
   const shown = showAll
@@ -179,7 +183,18 @@ export default async function ContentReviewPage({
             ? ` You are reviewing as ${viewer.stage}.`
             : " Read-only."}
         </p>
-        <StageSwitch actor={actor} as={sp.as} path={path} />
+        <StageSwitch actor={actor} as={sp.as} path={everything ? withParam(path, "show", "all") : path} />
+        {viewer.stage ? (
+          // Waiting for me / All (design.md §14, 2026-12-15).
+          <nav aria-label="Show" className={ui.chips}>
+            <Link prefetch={false} href={asPath} className={everything ? ui.chip : ui.chipActive} aria-current={everything ? undefined : "page"}>
+              Waiting for me
+            </Link>
+            <Link prefetch={false} href={withParam(asPath, "show", "all")} className={everything ? ui.chipActive : ui.chip} aria-current={everything ? "page" : undefined}>
+              All
+            </Link>
+          </nav>
+        ) : null}
         {sp.error ? (
           <Alert role="alert" tone="error">
             {sp.error}
@@ -225,7 +240,7 @@ export default async function ContentReviewPage({
               </>
             }
             approvedOf={`${counts.approved} of ${counts.total}`}
-            collapsed={done}
+            collapsed={done && !everything}
           >
             {/* Course preview (design.md §14, 2026-12-06). */}
             <p>
@@ -302,7 +317,7 @@ export default async function ContentReviewPage({
             id={`m-${m.id}`}
             heading={moduleHeading(m.code, m.title)}
             approvedOf={`${m.counts.approved} of ${m.counts.total}`}
-            collapsed={moduleFullyApproved(m)}
+            collapsed={moduleFullyApproved(m) && !everything}
           >
             <p className={styles.counts} style={{ alignItems: "center" }}>
               {/* Start on the module's first page waiting for you; Approve all then moves on (design.md §14, 2026-12-09). */}
@@ -379,11 +394,12 @@ export default async function ContentReviewPage({
               // Rows fetched when opened (design.md §14, 2026-12-09).
               <ReviewGroupsTable
                 moduleIds={[m.id]}
-                summary={`Lessons, questions and briefs (${groups.length}${viewer.stage ? " with items waiting for you" : ""})`}
+                summary={`Lessons, questions and briefs (${groups.length}${viewer.stage && !everything ? " with items waiting for you" : ""})`}
                 caption={`${moduleName(m.code)}: lessons, assessment questions and briefs`}
                 variant="module"
                 stage={viewer.stage}
                 asSuffix={withAs("", actor, sp.as)}
+                showAll={everything}
               />
             ) : (
               <p className={ui.muted}>

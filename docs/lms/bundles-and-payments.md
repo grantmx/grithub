@@ -19,7 +19,7 @@
 | Single courses | Same checkout as bundles. Paid short courses get **Buy · R450**; paid accredited programmes get **Buy · R18 000** (a paid seat, see below). |
 | What a bundle holds | Short courses **and** accredited programmes. |
 | Bundle price | The **sum of its courses' listed prices**, with no discount. If an accredited course has a price note ("From R18 000"), the bundle uses the listed amount and repeats the note on the bundle page. A course with no price can't be added to a bundle. A free short course adds R0. |
-| Where bundles show | Bundle cards at the top of **Browse courses**, and a landing page for each bundle at `/bundles/<id>` with its courses, total and a **Buy** button. Each included course's page says "Also in the <bundle> bundle". |
+| Where bundles show | Bundle cards at the top of **Browse courses**, and a landing page for each bundle at `/learn/bundles/<id>` (was `/bundles/<id>` until 2026-12-15) with its courses, total and a **Buy** button. Each included course's page says "Also in the <bundle> bundle". |
 | Who sets up bundles | SDP admins, on a **Bundles** tab in Admin → Courses: name, short description, cover image (same rules as courses), the courses, then publish or unpublish. |
 | Who can buy | A signed-in account (sign up first if needed). The buyer can buy **for themselves and/or for other people**. |
 | Accredited programmes | Payment buys a **paid seat**. It is not an enrolment, because staff still collect the QCTO learner details and place the learner in a cohort. The learner sees "Paid — we'll be in touch to complete your registration" on Learn. SDP admins get a **Paid seats** list to work through. |

@@ -18,7 +18,7 @@ export function estimateSpokenSeconds(chars: number): number {
 
 /** Where a course's welcome is served; `version` changes whenever the recording does. */
 export const courseWelcomePath = (id: string, version: string) =>
-  `/courses/${id}/welcome?v=${encodeURIComponent(version)}`;
+  `/learn/courses/${id}/welcome?v=${encodeURIComponent(version)}`;
 
 /** The content hash in a welcome's storage key (course-welcome/<id>/<hash>.mp3). */
 export function welcomeVersion(key: string): string {

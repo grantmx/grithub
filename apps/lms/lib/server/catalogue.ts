@@ -95,12 +95,14 @@ export type CatalogueGroup = {
 
 /**
  * Published courses grouped by topic, leaving out the ones the learner is
- * actively enrolled in (they're under "Your programmes" above).
+ * actively enrolled in (they're under "Your programmes" above). Signed out
+ * (public Browse, 2026-12-15): every published course, none marked interested.
  */
 export async function listCatalogue(
   ctx: Pick<ServerCtx, "db">,
-  actor: AccessContext,
+  actor: AccessContext | null,
 ): Promise<CatalogueGroup[]> {
+  const userId = actor?.userId ?? null;
   const rows = await ctx.db
     .select({
       id: qualifications.id,
@@ -115,10 +117,10 @@ export async function listCatalogue(
       priceNote: qualifications.priceNote,
       topicId: topics.id,
       topicName: topics.name,
-      interested: sql<boolean>`exists(
+      interested: userId === null ? sql<boolean>`false` : sql<boolean>`exists(
         select 1 from course_interests ci
          where ci.qualification_id = ${qualifications.id}
-           and ci.user_id = ${actor.userId}
+           and ci.user_id = ${userId}
            and ci.withdrawn_at is null)`,
     })
     .from(qualifications)
@@ -130,10 +132,10 @@ export async function listCatalogue(
     .where(
       and(
         listed,
-        sql`not exists(
+        userId === null ? undefined : sql`not exists(
           select 1 from enrolments e
             join cohorts c on c.id = e.cohort_id
-           where e.user_id = ${actor.userId}
+           where e.user_id = ${userId}
              and e.status = 'active'
              and c.qualification_id = ${qualifications.id})`,
       ),

@@ -236,6 +236,7 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - **Self-enrol** for free short courses: Enrol (card or page) adds the learner to the course's open cohort and opens the first lesson. Signed out, Enrol goes through sign-up (or sign-in) carrying the course, and enrols automatically afterwards when the course is free.
   - **Price:** every course is free or paid (`price_cents`, rand; null = free), from course.yaml and Admin → Courses. Paid courses show their price but cannot be enrolled in until the purchase flow is designed and built (separate project); they offer I'm interested instead.
 - **Consequences:** New public routes need access rules and tests; the cover image is served through a route that checks the course is published (no direct storage links). Revisit public accredited pages if the quality partner objects.
+- **Amended 2026-12-15:** course pages live at `/learn/courses/<id>` (and bundle pages at `/learn/bundles/<id>`), beside the now-public Browse courses (`/learn/browse`); the old `/courses/…` and `/bundles/…` addresses redirect permanently (`next.config.ts`). See design.md §14, 2026-12-15.
 
 ## ADR-024: Bundles and payments (Paystack, Please Invoice Me)
 

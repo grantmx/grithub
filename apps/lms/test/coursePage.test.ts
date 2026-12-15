@@ -173,7 +173,7 @@ describe("saveCoursePage", () => {
   });
 });
 
-describe("coverForRequest (/courses/:id/cover)", () => {
+describe("coverForRequest (/learn/courses/:id/cover)", () => {
   it("serves published covers to everyone and draft covers only to publishers", async () => {
     const { ctx, actor } = await person(["sdp_admin"]);
     const listed = await course("short_course", "active");

@@ -9,7 +9,7 @@ import type { EvidenceStore } from "./evidenceStore";
  * 640×360 WebP. Re-encoding drops every bit of metadata (EXIF location,
  * camera serials) and anything hidden in the original file. Covers live in
  * the private Blob store under course-covers/ and are only served through
- * /courses/:id/cover, which checks the course is published.
+ * /learn/courses/:id/cover, which checks the course is published.
  */
 
 export const COVER_MAX_BYTES = 4_000_000;

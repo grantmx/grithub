@@ -36,7 +36,9 @@ export function BundleCard({ b }: { b: Bundle }) {
           <span className={styles.kindChip}>Bundle · {courseCount(b.sellable.length)}</span>
           <span className={styles.priceLabel}>{formatPrice(b.totalCents)}</span>
         </p>
-        {b.summary ? <p className={styles.summary}>{b.summary}</p> : null}
+        <div className={styles.cardText}>
+          {b.summary ? <p className={styles.summary}>{b.summary}</p> : null}
+        </div>
       </div>
       <div className={styles.cardActions}>
         <Link href={href} className={styles.actionLink} aria-describedby={titleId}>

@@ -233,7 +233,7 @@ export async function saveCoursePage(
 }
 
 /**
- * The stored cover for /courses/:id/cover: published courses for everyone,
+ * The stored cover for /learn/courses/:id/cover: published courses for everyone,
  * drafts only for publishers (to preview in Admin → Courses).
  */
 export async function coverForRequest(

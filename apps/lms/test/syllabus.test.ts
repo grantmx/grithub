@@ -24,13 +24,15 @@ const course = (over: Partial<PublicCourse> = {}): PublicCourse => ({
     {
       number: 1,
       title: "Planning your show",
+      kind: "knowledge",
+      practicalTasks: 0,
       minutes: 70,
       lessons: [
         { title: "Choosing a topic", minutes: 30, outcomes: ["Pick a topic you can sustain."] },
         { title: "Naming your show", minutes: 40, outcomes: ["Write a clear show name."] },
       ],
     },
-    { number: 2, title: "Recording", minutes: 95, lessons: [{ title: "Phone or microphone — and Ünïcode", minutes: 95, outcomes: [] }] },
+    { number: 2, title: "Recording", kind: "knowledge", practicalTasks: 0, minutes: 95, lessons: [{ title: "Phone or microphone — and Ünïcode", minutes: 95, outcomes: [] }] },
   ],
   totalMinutes: 165,
   finalExam: { questions: 20, passMarkPercent: 70, maxAttempts: 3, timeLimitMinutes: null },
@@ -104,7 +106,7 @@ describe("inlineSegs", () => {
 
 describe("renderSyllabusPdf", () => {
   it("renders an A4 portrait PDF with the course metadata", async () => {
-    const bytes = await renderSyllabusPdf(course(), "https://lms.test.invalid/courses/x");
+    const bytes = await renderSyllabusPdf(course(), "https://lms.test.invalid/learn/courses/x");
     const pdf = await PDFDocument.load(bytes);
     expect(pdf.getPageCount()).toBeGreaterThanOrEqual(1);
     const { width, height } = pdf.getPage(0).getSize();
@@ -121,13 +123,15 @@ describe("renderSyllabusPdf", () => {
 
   it("breaks long courses across pages", async () => {
     const lessons = Array.from({ length: 12 }, (_, i) => ({ title: `Lesson ${i + 1}`, minutes: 10, outcomes: [`Outcome ${i + 1} that is long enough to wrap onto a second line in the column.`] }));
-    const big = course({ modules: Array.from({ length: 6 }, (_, i) => ({ number: i + 1, title: `Module ${i + 1}`, minutes: 120, lessons })) });
+    const big = course({ modules: Array.from({ length: 6 }, (_, i) => ({ number: i + 1, title: `Module ${i + 1}`, kind: "knowledge" as const, practicalTasks: 0, minutes: 120, lessons })) });
     const pdf = await PDFDocument.load(await renderSyllabusPdf(big, "https://x.invalid/c"));
     expect(pdf.getPageCount()).toBeGreaterThan(3);
   });
 
   it("renders accredited programmes and courses with no overview", async () => {
-    const bytes = await renderSyllabusPdf(course({ kind: "accredited", nqfLevel: 4, overview: null, finalExam: null, subtitle: null }), "https://x.invalid/c");
+    const practical = { number: 3, title: "Record an episode", kind: "practical" as const, practicalTasks: 3, minutes: 0, lessons: [] };
+    const modules = [...course().modules, practical];
+    const bytes = await renderSyllabusPdf(course({ kind: "accredited", nqfLevel: 4, overview: null, finalExam: null, subtitle: null, modules }), "https://x.invalid/c");
     expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
   });
 

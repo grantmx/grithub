@@ -167,6 +167,17 @@ describe("Learn page browse list", () => {
       priceCents: null,
     });
   });
+
+  it("signed out (public Browse): lists published courses, none marked interested", async () => {
+    const course = await makeCourse({ title: "G3 Public" });
+    const { ctx, actor } = await learner();
+    await setInterest(ctx, actor, course.id, true);
+
+    const listed = (await listCatalogue(ctx, null))
+      .flatMap((g) => g.courses)
+      .find((c) => c.id === course.id);
+    expect(listed).toMatchObject({ title: "G3 Public", interested: false });
+  });
 });
 
 describe("I'm interested", () => {

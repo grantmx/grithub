@@ -8,7 +8,7 @@ import { PREVIEW } from "@/lib/server/preview";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
 /**
- * GET /courses/:courseId/welcome (design.md §14, 2026-12-13): Fundisa's
+ * GET /learn/courses/:courseId/welcome (design.md §14, 2026-12-13): Fundisa's
  * welcome for a course, streamed from private storage (never a storage link)
  * and same-origin, so the orb can follow the voice. Public for published
  * courses, like the cover; drafts only for publishers and people who preview

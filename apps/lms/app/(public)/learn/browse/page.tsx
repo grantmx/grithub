@@ -12,7 +12,11 @@ import {
   listCatalogue,
   uniqueCourses,
 } from "@/lib/server/catalogue";
-import { requirePage } from "@/lib/server/page";
+import { AppShell } from "@/components/AppShell";
+import { PublicShell } from "@/components/course/PublicShell";
+import { getActor, getServerCtx } from "@/lib/server/request";
+import { shellState } from "@/lib/server/shell";
+import { areaLinks } from "@/lib/shellLinks";
 import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Browse courses" };
@@ -32,6 +36,9 @@ function browseHref(q: string, topic: string): string {
  * "I'm interested" or Enrol. Topic chips ("All" first, one at a time) and
  * Home's search (?q=) filter the list; chips are plain links, so it works
  * without JavaScript.
+ *
+ * Public since 2026-12-15 (design.md §14): signed-in viewers (setup done) get
+ * the app shell, everyone else the slim public header, as on course pages.
  */
 export default async function BrowsePage({
   searchParams,
@@ -43,8 +50,14 @@ export default async function BrowsePage({
     topic?: string;
   }>;
 }) {
-  const { ctx, actor } = await requirePage("/learn/browse");
-  const [catalogue, bundles, params] = await Promise.all([listCatalogue(ctx, actor), listBundlesOnSale(ctx), searchParams]);
+  const ctx = await getServerCtx();
+  const actor = await getActor(ctx);
+  const inApp = actor !== null && actor.setupComplete;
+  const [catalogue, bundles, params] = await Promise.all([
+    listCatalogue(ctx, inApp ? actor : null),
+    listBundlesOnSale(ctx),
+    searchParams,
+  ]);
   const { interest, enrol } = params;
   const q = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const topics = catalogueTopics(catalogue);
@@ -59,7 +72,7 @@ export default async function BrowsePage({
   const showBundles = bundles.length > 0 && !topic && !q;
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
-  return (
+  const view = (
     <div className={page.page}>
       <PageHero
         art="learn"
@@ -140,11 +153,22 @@ export default async function BrowsePage({
         ) : (
           <div className={styles.grid}>
             {shown.map((c) => (
-              <CourseCard key={c.id} c={c} />
+              <CourseCard key={c.id} c={c} signedIn={inApp} />
             ))}
           </div>
         )}
       </section>
     </div>
+  );
+
+  if (!inApp) {
+    const here = browseHref(q, topic);
+    return <PublicShell signInHref={`/signin?next=${encodeURIComponent(here)}`}>{view}</PublicShell>;
+  }
+  const state = await shellState(ctx, actor);
+  return (
+    <AppShell {...state} area="learner" menuLinks={areaLinks(actor.roles, "learner")}>
+      {view}
+    </AppShell>
   );
 }

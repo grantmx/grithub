@@ -320,6 +320,8 @@ export async function renderSyllabusPdf(c: PublicCourse, courseUrl: string): Pro
     w.ensure(90);
     w.text(`Module ${m.number}: ${m.title}`, { size: 15, leading: 20, display: true });
     if (m.minutes > 0) w.text([{ text: "Duration: ", bold: true }, { text: `${m.minutes} minutes`, bold: false }]);
+    // Practical modules: their task count (design.md §14, 2026-12-15).
+    if (m.kind === "practical") w.text([{ text: "Practical tasks: ", bold: true }, { text: String(m.practicalTasks), bold: false }]);
     const objectives = [...new Set(m.lessons.flatMap((l) => l.outcomes))];
     if (objectives.length) {
       w.heading("Learning objectives:", 10.5);

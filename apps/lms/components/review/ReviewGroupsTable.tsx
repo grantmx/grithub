@@ -25,6 +25,7 @@ export function ReviewGroupsTable({
   variant,
   stage,
   asSuffix = "",
+  showAll = false,
 }: {
   moduleIds: string[];
   summary: string;
@@ -34,6 +35,8 @@ export function ReviewGroupsTable({
   stage: "assessor" | "moderator" | null;
   /** "?as=moderator" for people who review at both stages. */
   asSuffix?: string;
+  /** "All" on Content review: every row, not only those waiting for the reviewer (design.md §14, 2026-12-15). */
+  showAll?: boolean;
 }) {
   const [state, setState] = useState<State>({ status: "closed" });
   const [, startTransition] = useTransition();
@@ -75,7 +78,7 @@ export function ReviewGroupsTable({
           </div>
         </div>
       ) : null}
-      {state.status === "ready" ? <Rows rows={state.rows} caption={caption} variant={variant} stage={stage} asSuffix={asSuffix} /> : null}
+      {state.status === "ready" ? <Rows rows={state.rows} caption={caption} variant={variant} stage={stage} asSuffix={asSuffix} showAll={showAll} /> : null}
     </details>
   );
 }
@@ -86,12 +89,14 @@ function Rows({
   variant,
   stage,
   asSuffix,
+  showAll,
 }: {
   rows: GroupRow[];
   caption: string;
   variant: "module" | "course";
   stage: "assessor" | "moderator" | null;
   asSuffix: string;
+  showAll: boolean;
 }) {
   if (variant === "course") {
     return (
@@ -124,8 +129,8 @@ function Rows({
     );
   }
   const mineOf = (g: GroupRow) => (stage === "assessor" ? g.counts.waitingAssessor : stage === "moderator" ? g.counts.waitingModerator : 0);
-  // Reviewers see only what waits for their stage; read-only viewers see everything.
-  const shown = stage ? rows.filter((g) => mineOf(g) > 0) : rows;
+  // Reviewers see only what waits for their stage, unless they chose All; read-only viewers see everything.
+  const shown = stage && !showAll ? rows.filter((g) => mineOf(g) > 0) : rows;
   if (shown.length === 0) return <p className={ui.muted}>Nothing in this module is waiting for you.</p>;
   return (
     <div className={ui.tableWrap}>

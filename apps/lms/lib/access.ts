@@ -76,16 +76,19 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/api\/paystack\/webhook$/,
   // Course cover images (ADR-023): public for published courses; the route
   // shows drafts only to publishers and 404s everything else.
-  /^\/courses\/[^/]+\/cover$/,
+  /^\/learn\/courses\/[^/]+\/cover$/,
   // Fundisa's course welcome (design.md §14, 2026-12-13): like the cover,
   // public for published courses; drafts only for people who preview courses.
-  /^\/courses\/[^/]+\/welcome$/,
+  /^\/learn\/courses\/[^/]+\/welcome$/,
   // Course pages and syllabi (ADR-023): public for published courses; the
   // page shows drafts only to publishers and 404s everything else.
-  /^\/courses\/[^/]+(\/syllabus)?$/,
+  /^\/learn\/courses\/[^/]+(\/syllabus)?$/,
   // Bundle pages and covers (design.md §14, 2026-12-13): public while on
   // sale; the page and the cover show anything else to SDP admins only.
-  /^\/bundles\/[^/]+(\/cover)?$/,
+  /^\/learn\/bundles\/[^/]+(\/cover)?$/,
+  // Browse courses (design.md §14, 2026-12-15): public, like the course
+  // pages; signed-out visitors see published courses and bundles only.
+  /^\/learn\/browse$/,
   // A claim link for a place someone bought you (design.md §14, 2026-12-13):
   // the token is the secret; claiming needs the invited email's account
   // (lib/server/claims.ts).
@@ -299,9 +302,9 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/library" || /^\/library\/[^/]+\/(view|download|open|thumbnail)$/.test(pathname)) {
     return { kind: "user" };
   }
-  // Learn and Browse courses (/learn/browse, design.md §14, 2026-12-13): any
-  // signed-in user; each course is checked in lib/server/catalogue.ts.
-  if (pathname === "/learn" || pathname === "/learn/browse") return { kind: "user" };
+  // Learn (design.md §14, 2026-12-13): any signed-in user. Browse
+  // (/learn/browse) is public since 2026-12-15 (PUBLIC_PATHS above).
+  if (pathname === "/learn") return { kind: "user" };
   // Profile (design.md §14, 2026-11-14): the signed-in user's own details,
   // email preferences and passkeys. Replaces /more.
   if (pathname === "/profile") {

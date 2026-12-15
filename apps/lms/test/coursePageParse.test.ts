@@ -42,7 +42,7 @@ describe("cover versions", () => {
     const key = coverKey("11111111-1111-4111-8111-111111111111", "abc123");
     expect(key).toBe("course-covers/11111111-1111-4111-8111-111111111111/abc123.webp");
     expect(coverVersion(key)).toBe("abc123");
-    expect(courseCoverPath("q1", "abc123")).toBe("/courses/q1/cover?v=abc123");
+    expect(courseCoverPath("q1", "abc123")).toBe("/learn/courses/q1/cover?v=abc123");
   });
 });
 

@@ -12,7 +12,7 @@ import type { PublicBundle } from "@/lib/server/bundles";
 import styles from "./bundles.module.css";
 
 /**
- * Bundle page (/bundles/<id>; design.md §14, 2026-12-13), laid out like a
+ * Bundle page (/learn/bundles/<id>; design.md §14, 2026-12-13), laid out like a
  * course page. Left: title, summary and each course on sale in it. Right:
  * the panel with the cover, course count, total (or "Your price" when the
  * viewer already has some courses), accredited price notes, and Buy.

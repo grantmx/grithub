@@ -85,10 +85,10 @@ export function randToCents(raw: unknown): number | null | "invalid" {
 }
 
 /** Public course page (L30) and its cover image (served only for published courses). */
-export const coursePath = (id: string) => `/courses/${id}`;
+export const coursePath = (id: string) => `/learn/courses/${id}`;
 /** `version` (from coverVersion) changes whenever the image does, so caches never go stale. */
 export const courseCoverPath = (id: string, version: string) =>
-  `/courses/${id}/cover?v=${encodeURIComponent(version)}`;
+  `/learn/courses/${id}/cover?v=${encodeURIComponent(version)}`;
 
 /** The content hash in a cover's storage key (course-covers/<id>/<hash>.webp). */
 export function coverVersion(key: string): string {

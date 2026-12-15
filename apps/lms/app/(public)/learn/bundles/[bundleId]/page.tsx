@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BundlePageView } from "@/components/bundles/BundlePageView";
 import { PublicShell } from "@/components/course/PublicShell";
-import { bundlePath } from "@/lib/bundleOffer";
+import { bundleCoverPath, bundlePath } from "@/lib/bundleOffer";
+import { shareMetadata } from "@/lib/seo";
 import { getPublicBundle } from "@/lib/server/bundles";
 import { isUuid } from "@/lib/server/input";
 import { BUY_MESSAGES, type BuyProblem } from "@/lib/server/orders";
@@ -20,10 +21,19 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const ctx = await getServerCtx();
   const b = await getPublicBundle(ctx, bundleId, await getActor(ctx));
   if (!b) return { title: "Bundle" };
+  const description = b.summary ?? undefined;
   return {
     title: b.title,
-    description: b.summary ?? undefined,
+    description,
     robots: b.listed ? undefined : { index: false, follow: false },
+    // Absolute canonical and cover URLs for search and link previews.
+    ...shareMetadata({
+      appUrl: ctx.config.appUrl,
+      path: bundlePath(b.id),
+      title: b.title,
+      description,
+      image: b.cover ? { path: bundleCoverPath(b.id, b.cover.version), alt: b.cover.alt } : null,
+    }),
   };
 }
 

@@ -23,6 +23,16 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "1mb" },
   },
+  // Course and bundle pages moved under /learn (design.md §14, 2026-12-15):
+  // old shared links, syllabus PDFs and emails keep working.
+  async redirects() {
+    return [
+      { source: "/courses/:id/:rest(cover|welcome|syllabus)", destination: "/learn/courses/:id/:rest", permanent: true },
+      { source: "/courses/:id", destination: "/learn/courses/:id", permanent: true },
+      { source: "/bundles/:id/cover", destination: "/learn/bundles/:id/cover", permanent: true },
+      { source: "/bundles/:id", destination: "/learn/bundles/:id", permanent: true },
+    ];
+  },
   async headers() {
     // Assessment papers, results, replays, staff/admin views and evidence are
     // never stored by browsers or shared caches (no answer keys in caches).

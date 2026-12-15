@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withParam } from "@/lib/returnUrl";
 import { ScrollTopAfterApprove } from "./ScrollTopAfterApprove";
 import ui from "@/components/ui.module.css";
 import styles from "./review.module.css";
@@ -37,7 +38,7 @@ export function StageSwitch({ actor, as, path }: { actor: AccessContext; as: str
       <Link prefetch={false} href={path} className={mod ? ui.chip : ui.chipActive} aria-current={mod ? undefined : "page"}>
         As assessor
       </Link>
-      <Link prefetch={false} href={`${path}?as=moderator`} className={mod ? ui.chipActive : ui.chip} aria-current={mod ? "page" : undefined}>
+      <Link prefetch={false} href={withParam(path, "as", "moderator")} className={mod ? ui.chipActive : ui.chip} aria-current={mod ? "page" : undefined}>
         As moderator
       </Link>
     </nav>

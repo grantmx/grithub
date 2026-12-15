@@ -6,7 +6,7 @@ import { isUuid } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
 /**
- * GET /courses/:courseId/cover (ADR-023): a course's cover image, streamed
+ * GET /learn/courses/:courseId/cover (ADR-023): a course's cover image, streamed
  * from private storage (never a storage link). Public for published courses,
  * since course pages are public; drafts only for SDP admins and super admins
  * (the preview in Admin → Courses). Everyone else gets 404. The URL carries

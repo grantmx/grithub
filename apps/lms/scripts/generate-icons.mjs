@@ -89,6 +89,10 @@ const ICONS = {
   replay10: "replay_10",
   code: "code",
   copy: "content_copy",
+  // Library type tiles for files without a Google brand mark (design.md §14, 2026-12-15).
+  pdf: "picture_as_pdf",
+  zip: "folder_zip",
+  image: "image",
 };
 
 const require = createRequire(import.meta.url);

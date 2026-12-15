@@ -6,6 +6,7 @@ import {
   courseInterests,
   enrolments,
   modules,
+  practicalBriefs,
   qualifications,
   sections,
 } from "db";
@@ -26,7 +27,19 @@ import { bundlesWithCourse } from "./bundles";
  */
 
 export type PublicLesson = { title: string; minutes: number | null; outcomes: string[] };
-export type PublicModule = { number: number; title: string; minutes: number; lessons: PublicLesson[] };
+/**
+ * practicalTasks: a Practical module's tasks (practical briefs), shown as a
+ * count in place of lessons (design.md §14, 2026-12-15). Published ones only;
+ * drafts too while a publisher previews an unlisted course.
+ */
+export type PublicModule = {
+  number: number;
+  title: string;
+  kind: "knowledge" | "practical";
+  minutes: number;
+  lessons: PublicLesson[];
+  practicalTasks: number;
+};
 
 export type PublicCourse = {
   id: string;
@@ -84,7 +97,7 @@ export async function getPublicCourse(
   if (!listed && !(actor && decide(PUBLISHER, actor).result === "allow")) return null;
 
   const mods = await ctx.db
-    .select({ id: modules.id, title: modules.title, updatedAt: modules.updatedAt })
+    .select({ id: modules.id, title: modules.title, kind: modules.type, updatedAt: modules.updatedAt })
     .from(modules)
     .where(eq(modules.qualificationId, q.id))
     .orderBy(asc(modules.sortOrder), asc(modules.code));
@@ -101,6 +114,14 @@ export async function getPublicCourse(
         .from(sections)
         .where(inArray(sections.moduleId, moduleIds))
         .orderBy(asc(sections.sortOrder), asc(sections.title))
+    : [];
+
+  const practicalIds = mods.filter((m) => m.kind === "practical").map((m) => m.id);
+  const briefs = practicalIds.length
+    ? await ctx.db
+        .select({ moduleId: practicalBriefs.moduleId, updatedAt: practicalBriefs.updatedAt })
+        .from(practicalBriefs)
+        .where(and(inArray(practicalBriefs.moduleId, practicalIds), listed ? eq(practicalBriefs.status, "published") : undefined))
     : [];
 
   let finalExam: PublicCourse["finalExam"] = null;
@@ -128,11 +149,18 @@ export async function getPublicCourse(
     const lessons = secs
       .filter((s) => s.moduleId === m.id)
       .map((s) => ({ title: s.title, minutes: s.minutes, outcomes: s.outcomes.filter((o) => o.trim()) }));
-    return { number: i + 1, title: m.title, minutes: lessons.reduce((t, l) => t + (l.minutes ?? 0), 0), lessons };
+    return {
+      number: i + 1,
+      title: m.title,
+      kind: m.kind,
+      minutes: lessons.reduce((t, l) => t + (l.minutes ?? 0), 0),
+      lessons,
+      practicalTasks: briefs.filter((b) => b.moduleId === m.id).length,
+    };
   });
 
-  const stamps = [q.updatedAt, ...mods.map((m) => m.updatedAt), ...secs.map((s) => s.updatedAt)];
-  const version = `${Math.max(...stamps.map((d) => d.getTime()))}-${secs.length}`;
+  const stamps = [q.updatedAt, ...mods.map((m) => m.updatedAt), ...secs.map((s) => s.updatedAt), ...briefs.map((b) => b.updatedAt)];
+  const version = `${Math.max(...stamps.map((d) => d.getTime()))}-${secs.length}-${briefs.length}`;
 
   return {
     id: q.id,
