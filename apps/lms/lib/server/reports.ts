@@ -14,6 +14,7 @@ import {
 } from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
 import type { ServerCtx } from "./context";
+import { visibleEnrolmentIds } from "./staffScope";
 import { writeAudit } from "./audit";
 import { AccessDeniedError, authorize } from "./auth";
 
@@ -89,7 +90,7 @@ export async function listCohortLearners(
 ) {
   const a = await authorize(ctx, actor, REPORTS, "reports.listLearners");
   await assertCohortAccess(ctx, a, cohortId, "reports.listLearners");
-  return ctx.db
+  const rows = await ctx.db
     .select({
       enrolmentId: enrolments.id,
       name: users.displayName,
@@ -101,6 +102,9 @@ export async function listCohortLearners(
     .innerJoin(users, eq(users.id, enrolments.userId))
     .where(eq(enrolments.cohortId, cohortId))
     .orderBy(asc(users.displayName));
+  // Monthly groups: a facilitator lists their own learners (ADR-025).
+  const visible = await visibleEnrolmentIds(ctx, a, rows.map((r) => r.enrolmentId));
+  return rows.filter((r) => visible.has(r.enrolmentId));
 }
 
 export type ReportRow = {
@@ -161,6 +165,9 @@ export async function learnerReport(
       reason: "missing_role",
     });
   await assertCohortAccess(ctx, a, head.cohortId, "reports.learnerReport");
+  if (!(await visibleEnrolmentIds(ctx, a, [enrolmentId])).has(enrolmentId)) {
+    throw new AccessDeniedError({ result: "forbidden", reason: "missing_role" });
+  }
 
   const structure = await ctx.db
     .select({

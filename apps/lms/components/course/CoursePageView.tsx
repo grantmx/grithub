@@ -6,6 +6,7 @@ import { bundlePath, courseCount } from "@/lib/bundleOffer";
 import { checkoutPath } from "@/lib/checkout";
 import { assessmentText, courseFacts } from "@/lib/courseFacts";
 import { courseCoverPath, courseOffer, coursePath, formatPrice, isFree } from "@/lib/courseOffer";
+import { nextStartText } from "@/lib/intake";
 import { Markdown } from "@/lib/markdown";
 import type { PublicCourse } from "@/lib/server/coursePublic";
 import { Icon } from "../Icon";
@@ -27,8 +28,11 @@ export function CoursePageView({
   syllabus,
   learnCrumb,
   buyError = null,
+  nextStart = null,
 }: {
   c: PublicCourse;
+  /** Monthly groups (ADR-025): the next start with room, shown with Buy. */
+  nextStart?: { startsOn: string; fullStartsOn: string | null } | null;
   /** Why Buy didn't go ahead (?buy=<code>, BUY_MESSAGES). */
   buyError?: string | null;
   /** Syllabus link and size, e.g. { href, label: "PDF, 84 KB" }. */
@@ -105,7 +109,7 @@ export function CoursePageView({
               </div>
             ))}
           </dl>
-          <EnrolAction c={c} buyError={buyError} />
+          <EnrolAction c={c} buyError={buyError} nextStart={nextStart} />
           {c.alsoIn.map((b) => (
             <p key={b.id} className={styles.actionNote}>
               <Link href={bundlePath(b.id)} className={learn.textLink}>
@@ -236,7 +240,15 @@ function QuestionsValue({ value }: { value: string }) {
 }
 
 /** The panel's primary action by course and viewer (design.md §14, 2026-12-06 and 2026-12-13). */
-function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null }) {
+function EnrolAction({
+  c,
+  buyError,
+  nextStart,
+}: {
+  c: PublicCourse;
+  buyError: string | null;
+  nextStart: { startsOn: string; fullStartsOn: string | null } | null;
+}) {
   const back = encodeURIComponent(coursePath(c.id));
   // Phase 3: someone who has the course can still buy places for others.
   const forOthers = c.buyable ? (
@@ -293,11 +305,13 @@ function EnrolAction({ c, buyError }: { c: PublicCourse; buyError: string | null
   ) : null;
   const buyLabel = `Buy · ${formatPrice(c.priceCents)}`;
 
-  // Paid short course: Buy first, then a smaller I'm interested.
-  if (c.buyable && c.kind === "short_course") {
+  // Paid short course, or any paid course with monthly groups (ADR-025):
+  // Buy first, then a smaller I'm interested.
+  if (c.buyable && (c.kind === "short_course" || nextStart)) {
     return (
       <div className={styles.action}>
         {error}
+        {nextStart ? <p className={styles.actionNote}>{nextStartText(nextStart)}</p> : null}
         {c.viewer.signedIn ? (
           <Link href={checkoutPath("course", c.id)} className={clsx(learn.button, styles.wide)}>
             {buyLabel}

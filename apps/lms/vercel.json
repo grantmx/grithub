@@ -24,6 +24,10 @@
     {
       "path": "/api/cron/library-thumbnails",
       "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/monthly-groups",
+      "schedule": "0 4 * * *"
     }
   ]
 }

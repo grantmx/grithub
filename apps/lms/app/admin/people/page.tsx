@@ -16,6 +16,8 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { RowMenu } from "@/components/RowMenu";
 import { EditPersonDialog, InviteStaffDialog } from "./StaffDialogs";
 import { StaffTab } from "./StaffTab";
+import { ChangeFacilitatorDialog, MoveToGroupDialog } from "./GroupDialogs";
+import { groupFacilitators, listLaterGroups } from "@/lib/server/monthlyGroups";
 import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "People" };
@@ -128,6 +130,11 @@ export default async function PeoplePage({
   }
 
   const people = await listPeople(ctx, actor, cohort.id, filter);
+  // Monthly groups (ADR-025): each learner's facilitator, and later groups to move to.
+  const [facilitators, laterGroups] = cohort.rolling
+    ? await Promise.all([groupFacilitators(ctx, cohort.id), listLaterGroups(ctx, actor, cohort.id)])
+    : [[], []];
+  const facilitatorName = new Map(facilitators.map((f) => [f.userId, f.name]));
   const profiles = await profileStatuses(
     ctx,
     people.map((p) => p.userId),
@@ -223,6 +230,7 @@ export default async function PeoplePage({
               <th scope="col">Status</th>
               <th scope="col">Passkeys</th>
               <th scope="col">QCTO profile</th>
+              {cohort.rolling ? <th scope="col">Facilitator</th> : null}
               <th scope="col">
                 <span className={ui.srOnly}>Actions</span>
               </th>
@@ -231,7 +239,7 @@ export default async function PeoplePage({
           <tbody>
             {people.length === 0 ? (
               <tr>
-                <td colSpan={6} className={ui.muted}>
+                <td colSpan={cohort.rolling ? 7 : 6} className={ui.muted}>
                   No learners match this filter.
                 </td>
               </tr>
@@ -251,6 +259,15 @@ export default async function PeoplePage({
                   >
                     {PROFILE[profiles.get(p.userId) ?? "not_started"].label}
                   </td>
+                  {cohort.rolling ? (
+                    <td>
+                      {p.enrolmentStatus === "withdrawn"
+                        ? "—"
+                        : p.facilitatorId
+                          ? (facilitatorName.get(p.facilitatorId) ?? "Former facilitator")
+                          : "Not set"}
+                    </td>
+                  ) : null}
                   <td>
                     {p.status === "deactivated" ? null : (
                       <RowMenu label={`Actions for ${p.name}`}>
@@ -281,6 +298,19 @@ export default async function PeoplePage({
                                 Resend invitation
                               </SubmitButton>
                             </form>
+                          ) : null}
+                          {cohort.rolling && p.enrolmentStatus !== "withdrawn" ? (
+                            <>
+                              <ChangeFacilitatorDialog
+                                enrolmentId={p.enrolmentId}
+                                name={p.name}
+                                current={p.facilitatorId}
+                                facilitators={facilitators}
+                              />
+                              {p.enrolmentStatus === "active" ? (
+                                <MoveToGroupDialog enrolmentId={p.enrolmentId} name={p.name} groups={laterGroups} />
+                              ) : null}
+                            </>
                           ) : null}
                           <Link
                             className={ui.textButton}

@@ -3,7 +3,7 @@ import type { AccessContext, Requirement } from "@/lib/access";
 import { type RiskReason, riskReasons } from "@/lib/comms";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
-import { assertCohortScope, cohortScope } from "./staffScope";
+import { assertCohortScope, cohortScope, visibleEnrolmentIds } from "./staffScope";
 
 /**
  * At-risk flags for facilitators (design.md §14, 2026-11-08): no learning
@@ -81,12 +81,18 @@ function evaluate(rows: Row[], now: Date): Map<string, RiskReason[]> {
 export async function cohortRisk(ctx: Ctx, actor: AccessContext | null, cohortId: string) {
   const a = await authorize(ctx, actor, STAFF, "atRisk.cohort");
   await assertCohortScope(ctx, a, RISK_ROLES, cohortId, "atRisk.cohort");
-  return evaluate([...(await riskRows(ctx, [cohortId]))], ctx.now());
+  return ownOnly(ctx, a, evaluate([...(await riskRows(ctx, [cohortId]))], ctx.now()));
 }
 
 /** Sidebar badge: flagged learners across the staff member's cohorts. */
 export async function atRiskCount(ctx: Ctx, actor: AccessContext): Promise<number> {
   if (!RISK_ROLES.some((r) => actor.roles.has(r))) return 0;
   const scope = await cohortScope(ctx, actor, RISK_ROLES);
-  return evaluate([...(await riskRows(ctx, scope))], ctx.now()).size;
+  return (await ownOnly(ctx, actor, evaluate([...(await riskRows(ctx, scope))], ctx.now()))).size;
+}
+
+/** Monthly groups: a facilitator's flags cover their own learners (ADR-025). */
+async function ownOnly(ctx: Ctx, actor: AccessContext, flags: Map<string, RiskReason[]>): Promise<Map<string, RiskReason[]>> {
+  const visible = await visibleEnrolmentIds(ctx, actor, [...flags.keys()]);
+  return new Map([...flags].filter(([id]) => visible.has(id)));
 }

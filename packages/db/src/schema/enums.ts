@@ -4,6 +4,13 @@ import { pgEnum } from "drizzle-orm/pg-core";
 // short_course: non-accredited, auto-marked, GRIT Hub certificate (ADR-022).
 export const courseKind = pgEnum("course_kind", ["accredited", "short_course"]);
 
+// How learners start a course (ADR-025): fixed cohorts staff create, or a new
+// group on the 1st Monday of every month (paid courses).
+export const courseIntake = pgEnum("course_intake", ["fixed", "monthly"]);
+
+// Why a withdrawn enrolment ended (ADR-025), for the intake report.
+export const enrolmentEndReason = pgEnum("enrolment_end_reason", ["deferred", "moved", "closed"]);
+
 // The identity document on a short-course certificate (ADR-022).
 export const learnerIdType = pgEnum("learner_id_type", ["sa_id", "passport"]);
 
@@ -129,7 +136,12 @@ export const notificationKind = pgEnum("notification_kind", [
   "session",
   // A GRIT Hub certificate of completion was issued (short courses, ADR-022).
   "certificate_issued",
+  // Monthly groups (ADR-025): starting soon, started, nudges, moves. Always emailed.
+  "course_group",
 ]);
+
+// Once-only messages about a learner's monthly group (ADR-025).
+export const groupNoticeKind = pgEnum("group_notice_kind", ["starts_soon", "started", "halfway", "week_left"]);
 // What a learner can report, and what an edit revision belongs to.
 export const commsTarget = pgEnum("comms_target", [
   "discussion_post",

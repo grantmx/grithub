@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { cohorts, roleGrants, supportTickets, ticketReplies, users } from "db";
+import { cohorts, enrolments, roleGrants, supportTickets, ticketReplies, users } from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
 import { MAX_TITLE, TICKET_FIRST_REPLY_HOURS, TICKET_RESOLVE_HOURS } from "@/lib/comms";
 import { addWorkingHours } from "@/lib/workingTime";
@@ -73,6 +73,16 @@ async function sdpAdmins(ctx: Ctx): Promise<string[]> {
   return [...new Set(rows.map((r) => r.userId))];
 }
 
+/** The learner's facilitator in a monthly group, or null (other cohorts share the queue). */
+async function ownFacilitator(ctx: Ctx, userId: string, cohortId: string): Promise<string | null> {
+  const [row] = await ctx.db
+    .select({ facilitatorId: enrolments.facilitatorId })
+    .from(enrolments)
+    .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
+    .where(and(eq(enrolments.userId, userId), eq(enrolments.cohortId, cohortId), eq(cohorts.rolling, true)));
+  return row?.facilitatorId ?? null;
+}
+
 /** Who handles a ticket: the assignee, else the queue for its category. */
 async function handlers(ctx: Ctx, t: { category: TicketCategory; cohortId: string | null; assignedTo: string | null }) {
   if (t.assignedTo) return [t.assignedTo];
@@ -105,9 +115,11 @@ export async function raiseTicket(
   const body = requireText(input.body, { label: "Your question" });
   await enforceLimit(ctx, RATE_LIMITS.ticketCreate, a.userId, "You can raise up to 3 tickets a day. Add to an open ticket instead, or try again tomorrow.");
   const now = ctx.now();
+  // Monthly groups (ADR-025): help with learning goes to the learner's own facilitator.
+  const assignedTo = category === "academic" && cohortId ? await ownFacilitator(ctx, a.userId, cohortId) : null;
   const [row] = await ctx.db
     .insert(supportTickets)
-    .values({ raisedBy: a.userId, category, cohortId, subject, body, ...ticketTargets(now), lastActivityAt: now })
+    .values({ raisedBy: a.userId, category, cohortId, subject, body, assignedTo, ...ticketTargets(now), lastActivityAt: now })
     .returning({ id: supportTickets.id });
   await writeAudit(ctx, {
     action: "support.ticket.created",
@@ -116,7 +128,7 @@ export async function raiseTicket(
     entityId: row!.id,
     after: { category, cohortId },
   });
-  await notify(ctx, await handlers(ctx, { category, cohortId, assignedTo: null }), {
+  await notify(ctx, await handlers(ctx, { category, cohortId, assignedTo }), {
     kind: "ticket",
     title: `New support ticket: ${subject}`,
     link: ticketLink(row!.id, "staff"),
@@ -177,10 +189,19 @@ type Ticketish = { category: TicketCategory; cohortId: string | null; assignedTo
 /** Build the handler check once (one scope query), then apply it to many tickets. */
 async function handlerCheck(ctx: Ctx, a: AccessContext): Promise<(t: Ticketish) => boolean> {
   const scope = a.roles.has("facilitator") ? await cohortScope(ctx, a, ["facilitator"]) : [];
+  // Monthly groups: an academic ticket assigned to one facilitator is theirs alone (ADR-025).
+  const rolling = new Set(
+    a.roles.has("facilitator")
+      ? (await ctx.db.select({ id: cohorts.id }).from(cohorts).where(eq(cohorts.rolling, true))).map((c) => c.id)
+      : [],
+  );
   return (t) =>
     a.roles.has("sdp_admin") ||
     t.assignedTo === a.userId ||
-    (t.category === "academic" && t.cohortId !== null && inScope(scope, t.cohortId));
+    (t.category === "academic" &&
+      t.cohortId !== null &&
+      inScope(scope, t.cohortId) &&
+      !(rolling.has(t.cohortId) && t.assignedTo !== null));
 }
 
 async function canHandle(ctx: Ctx, a: AccessContext, t: Ticketish) {

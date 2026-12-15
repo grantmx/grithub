@@ -3,11 +3,12 @@ import { type Database, enrolments, orderLines, orderRecipients, orders, qualifi
 import type { AccessContext } from "@/lib/access";
 import { type Person, checkPeople, claimPath, normaliseEmail } from "@/lib/checkout";
 import { writeAudit } from "./audit";
+import { type HeldSeat, startHeldSeats } from "./monthlyGroups";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
 import { randomToken, sha256Hex } from "./crypto";
 import { APP_NAME, renderEmail, sendEmail } from "./email";
-import { BUYER, ORDER_ADMIN, asDb, enrolOnOpenCohort, ownedCourseIds } from "./seats";
+import { BUYER, ORDER_ADMIN, asDb, ownedCourseIds } from "./seats";
 
 /**
  * Places bought for other people (phase 3 of docs/lms/bundles-and-payments.md;
@@ -265,9 +266,10 @@ export async function claimPlaces(ctx: ServerCtx, actor: AccessContext | null, r
     if (r.tokenExpiresAt && r.tokenExpiresAt <= now) throw claimError("expired");
 
     const open = await tx
-      .select({ id: seats.id, qualificationId: seats.qualificationId, kind: qualifications.kind })
+      .select({ id: seats.id, qualificationId: seats.qualificationId, kind: qualifications.kind, bundleId: orderLines.bundleId })
       .from(seats)
       .innerJoin(qualifications, eq(qualifications.id, seats.qualificationId))
+      .innerJoin(orderLines, eq(orderLines.id, seats.orderLineId))
       .where(and(eq(seats.recipientId, r.id), eq(seats.status, "unclaimed")))
       .for("update", { of: seats });
     if (open.length === 0) throw claimError("withdrawn");
@@ -275,16 +277,15 @@ export async function claimPlaces(ctx: ServerCtx, actor: AccessContext | null, r
     const db = asDb(tx);
     const owned = await ownedCourseIds(db, a.userId, open.map((s) => s.qualificationId));
     let claimed = 0;
-    const enrolled: string[] = [];
+    const held: HeldSeat[] = [];
     for (const s of open) {
       if (owned.has(s.qualificationId)) continue; // goes back to the buyer
       await tx.update(seats).set({ status: "claimed", userId: a.userId }).where(and(eq(seats.id, s.id), eq(seats.status, "unclaimed")));
       claimed++;
-      if (s.kind === "short_course") {
-        const enrolmentId = await enrolOnOpenCohort(db, a.userId, s.qualificationId, s.id, now);
-        if (enrolmentId) enrolled.push(enrolmentId);
-      }
+      held.push({ seatId: s.id, qualificationId: s.qualificationId, kind: s.kind, bundleId: s.bundleId });
     }
+    // Short courses enrol at once; monthly courses join the next group, bundles in order (ADR-025).
+    const enrolled = await startHeldSeats(db, a.userId, held, now);
     await tx.update(orderRecipients).set({ claimedAt: now, claimedUserId: a.userId, tokenHash: null, tokenExpiresAt: null }).where(eq(orderRecipients.id, r.id));
     const auditCtx = { db, ipHash: ctx.ipHash };
     for (const enrolmentId of enrolled) {

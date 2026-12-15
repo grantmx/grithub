@@ -49,6 +49,20 @@ export async function publishAnnouncement(
   const title = requireText(input.title, { max: MAX_TITLE, label: "The title" });
   const body = requireText(input.body, { max: 20000, label: "The announcement" });
   await enforcePostLimit(ctx, a);
+  return postAnnouncement(ctx, a.userId, { cohortId: input.cohortId, title, body, pin: input.pin });
+}
+
+/**
+ * Insert, audit and notify. Callers have already authorized the author and
+ * validated the text; publishAnnouncement also rate-limits. Used directly for
+ * notices the app posts on an admin's behalf (e.g. cohort dates changed).
+ */
+export async function postAnnouncement(
+  ctx: Ctx,
+  authorId: string,
+  input: { cohortId: string; title: string; body: string; pin: boolean },
+): Promise<string> {
+  const { title, body } = input;
   const now = ctx.now();
   const id = await ctx.db.transaction(async (tx) => {
     if (input.pin) {
@@ -56,13 +70,13 @@ export async function publishAnnouncement(
     }
     const [row] = await tx
       .insert(announcements)
-      .values({ cohortId: input.cohortId, authorId: a.userId, title, body, publishedAt: now, pinnedAt: input.pin ? now : null })
+      .values({ cohortId: input.cohortId, authorId, title, body, publishedAt: now, pinnedAt: input.pin ? now : null })
       .returning({ id: announcements.id });
     return row!.id;
   });
   await writeAudit(ctx, {
     action: "comms.announcement.published",
-    actorId: a.userId,
+    actorId: authorId,
     entityType: "announcement",
     entityId: id,
     after: { cohortId: input.cohortId, pinned: input.pin },

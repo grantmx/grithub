@@ -4,6 +4,9 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 // Drizzle renders ${users.id} unqualified in single-table selects, which would
 // silently bind to the subquery's own "id" column.
 import {
+  assessmentCentres,
+  assessmentDays,
+  assessmentSchedules,
   authTokens,
   cohorts,
   consentRecords,
@@ -28,6 +31,8 @@ import {
 import type { ServerCtx } from "./context";
 import { writeAudit } from "./audit";
 import { authorize } from "./auth";
+import { cohortLearnerIds } from "./comms";
+import { postAnnouncement } from "./announcements";
 import { invitationEmail, recoveryEmail, sendEmail } from "./email";
 import { RATE_LIMITS, enforceRateLimit } from "./ratelimit";
 import { revokeAllSessions } from "./session";
@@ -68,9 +73,16 @@ export async function listCohorts(ctx: Pick<ServerCtx, "db">) {
       name: cohorts.name,
       startsOn: cohorts.startsOn,
       endsOn: cohorts.endsOn,
+      openEnrolment: cohorts.openEnrolment,
+      rolling: cohorts.rolling,
+      eisaOn: cohorts.eisaOn,
+      assessmentCentreId: cohorts.assessmentCentreId,
       qualificationTitle: qualifications.title,
       moderationRatePercent: cohorts.moderationRatePercent,
       learners: sql<number>`(select count(*)::int from enrolments e where e.cohort_id = "cohorts"."id")`,
+      // Monthly groups (ADR-025): places taken (not withdrawn) and the course's facilitators.
+      placesTaken: sql<number>`(select count(*)::int from enrolments e where e.cohort_id = "cohorts"."id" and e.status <> 'withdrawn')`,
+      facilitators: sql<number>`(select count(*)::int from course_staff s where s.qualification_id = "cohorts"."qualification_id" and s.role = 'facilitator')`,
     })
     .from(cohorts)
     .innerJoin(qualifications, eq(qualifications.id, cohorts.qualificationId))
@@ -126,6 +138,176 @@ export async function createCohort(
     }
     throw e;
   }
+}
+
+export async function listAssessmentCentres(ctx: Pick<ServerCtx, "db">) {
+  return ctx.db
+    .select({ id: assessmentCentres.id, code: assessmentCentres.code, name: assessmentCentres.name })
+    .from(assessmentCentres)
+    .orderBy(assessmentCentres.name);
+}
+
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+/** A real calendar date in YYYY-MM-DD form (rejects 2027-02-30). */
+const isYmd = (s: string) => {
+  if (!YMD.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+};
+const SAST = "Africa/Johannesburg";
+const longDate = new Intl.DateTimeFormat("en-ZA", { dateStyle: "long", timeZone: SAST });
+/** "2027-05-31" → "31 May 2027". */
+export const formatCohortDate = (ymd: string) => longDate.format(new Date(`${ymd}T12:00:00Z`));
+
+/**
+ * Edit a cohort's details (design.md §14, 2026-12-15): name, start and end,
+ * EISA date and assessment centre, moderation rate. The course cannot change.
+ * When the start or end moves, scheduled assessment windows and assessment
+ * days must still fall inside the new dates, or nothing is saved. When the
+ * start, end or EISA date changes and the cohort has active learners, an
+ * announcement is posted to the cohort in the admin's name.
+ */
+export async function updateCohort(
+  ctx: ServerCtx,
+  actor: AccessContext | null,
+  input: {
+    cohortId: string;
+    name: string;
+    startsOn: string;
+    endsOn: string;
+    eisaOn: string;
+    assessmentCentreId: string;
+    moderationRatePercent: number;
+  },
+): Promise<{ announced: boolean }> {
+  const admin = await authorize(ctx, actor, ADMIN, "admin.updateCohort");
+  const [before] = await ctx.db.select().from(cohorts).where(eq(cohorts.id, input.cohortId));
+  if (!before) throw new OnboardingError("Cohort not found.");
+
+  const name = input.name.trim();
+  if (!name || name.length > 120)
+    throw new OnboardingError("Enter a cohort name (up to 120 characters).");
+  if (!isYmd(input.startsOn)) throw new OnboardingError("Enter a valid start date.");
+  const endsOn = input.endsOn.trim() || null;
+  if (endsOn === null && !before.openEnrolment)
+    throw new OnboardingError("Enter an end date.");
+  if (endsOn !== null && !isYmd(endsOn)) throw new OnboardingError("Enter a valid end date.");
+  if (endsOn !== null && endsOn < input.startsOn)
+    throw new OnboardingError("The end date must be on or after the start date.");
+  const eisaOn = input.eisaOn.trim() || null;
+  if (eisaOn !== null && !isYmd(eisaOn)) throw new OnboardingError("Enter a valid EISA date.");
+  if (eisaOn !== null && eisaOn < input.startsOn)
+    throw new OnboardingError("The EISA date must be on or after the start date.");
+  const percent = input.moderationRatePercent;
+  if (!Number.isInteger(percent) || percent < 1 || percent > 100)
+    throw new OnboardingError("Enter a moderation rate from 1 to 100.");
+  const centreId = input.assessmentCentreId.trim() || null;
+  if (centreId !== null) {
+    const [centre] = await ctx.db
+      .select({ id: assessmentCentres.id })
+      .from(assessmentCentres)
+      .where(eq(assessmentCentres.id, centreId));
+    if (!centre) throw new OnboardingError("Choose an assessment centre from the list.");
+  }
+
+  const datesMoved = input.startsOn !== before.startsOn || endsOn !== before.endsOn;
+  if (datesMoved) await assertNoDateClashes(ctx, input.cohortId, input.startsOn, endsOn);
+
+  try {
+    await ctx.db
+      .update(cohorts)
+      .set({
+        name,
+        startsOn: input.startsOn,
+        endsOn,
+        eisaOn,
+        assessmentCentreId: centreId,
+        moderationRatePercent: percent,
+      })
+      .where(eq(cohorts.id, input.cohortId));
+  } catch (e) {
+    if (String((e as { cause?: { code?: string } }).cause?.code) === "23505") {
+      throw new OnboardingError("A cohort with that name already exists for this qualification.");
+    }
+    throw e;
+  }
+
+  const changed = (
+    [
+      ["name", before.name, name],
+      ["startsOn", before.startsOn, input.startsOn],
+      ["endsOn", before.endsOn, endsOn],
+      ["eisaOn", before.eisaOn, eisaOn],
+      ["assessmentCentreId", before.assessmentCentreId, centreId],
+      ["moderationRatePercent", before.moderationRatePercent, percent],
+    ] as const
+  )
+    .filter(([, a, b]) => a !== b)
+    .map(([field]) => field);
+  await writeAudit(ctx, {
+    action: "admin.cohort.updated",
+    actorId: admin.userId,
+    entityType: "cohort",
+    entityId: input.cohortId,
+    after: { changed },
+  });
+
+  const lines: string[] = [];
+  const show = (d: string | null) => (d ? formatCohortDate(d) : "not set");
+  if (input.startsOn !== before.startsOn)
+    lines.push(`Start date: ${show(input.startsOn)} (was ${show(before.startsOn)}).`);
+  if (endsOn !== before.endsOn) lines.push(`End date: ${show(endsOn)} (was ${show(before.endsOn)}).`);
+  if (eisaOn !== before.eisaOn)
+    lines.push(`External assessment (EISA) date: ${show(eisaOn)} (was ${show(before.eisaOn)}).`);
+  if (lines.length === 0 || (await cohortLearnerIds(ctx, input.cohortId)).length === 0) {
+    return { announced: false };
+  }
+  await postAnnouncement(ctx, admin.userId, {
+    cohortId: input.cohortId,
+    title: `Dates changed for ${name}`.slice(0, 200),
+    body: [`The dates for ${name} have changed:`, "", ...lines.map((l) => `- ${l}`)].join("\n"),
+    pin: false,
+  });
+  return { announced: true };
+}
+
+/** Scheduled windows and assessment days must stay inside the cohort's dates. */
+async function assertNoDateClashes(
+  ctx: Pick<ServerCtx, "db">,
+  cohortId: string,
+  startsOn: string,
+  endsOn: string | null,
+): Promise<void> {
+  const sastDay = (col: unknown) => sql<string>`to_char((${col} AT TIME ZONE ${SAST})::date, 'YYYY-MM-DD')`;
+  const days = await ctx.db
+    .select({ heldOn: assessmentDays.heldOn })
+    .from(assessmentDays)
+    .where(eq(assessmentDays.cohortId, cohortId));
+  const windows = await ctx.db
+    .select({ opens: sastDay(assessmentSchedules.opensAt), closes: sastDay(assessmentSchedules.closesAt) })
+    .from(assessmentSchedules)
+    .where(eq(assessmentSchedules.cohortId, cohortId));
+  const outside = (from: string, to: string) => from < startsOn || (endsOn !== null && to > endsOn);
+  const badDays = days.filter((d) => outside(d.heldOn, d.heldOn)).map((d) => d.heldOn);
+  const badWindows = windows.filter((w) => outside(w.opens, w.closes));
+  if (badDays.length === 0 && badWindows.length === 0) return;
+  const parts: string[] = [];
+  if (badDays.length > 0)
+    parts.push(
+      `${badDays.length === 1 ? "an assessment day" : `${badDays.length} assessment days`} (${badDays
+        .sort()
+        .map(formatCohortDate)
+        .join(", ")})`,
+    );
+  if (badWindows.length > 0)
+    parts.push(
+      `${badWindows.length === 1 ? "a scheduled assessment" : `${badWindows.length} scheduled assessments`} (${badWindows
+        .map((w) => (w.opens === w.closes ? formatCohortDate(w.opens) : `${formatCohortDate(w.opens)} to ${formatCohortDate(w.closes)}`))
+        .join(", ")})`,
+    );
+  throw new OnboardingError(
+    `These dates would leave ${parts.join(" and ")} outside the cohort. Move or remove them first, or choose other dates.`,
+  );
 }
 
 /**
@@ -611,6 +793,9 @@ export async function listPeople(
       email: users.email,
       userStatus: users.status,
       passkeys: sql<number>`(select count(*)::int from passkey_credentials p where p.user_id = "users"."id" and p.revoked_at is null)`,
+      enrolmentId: enrolments.id,
+      enrolmentStatus: enrolments.status,
+      facilitatorId: enrolments.facilitatorId,
       inviteExpiresAt: sql<Date | null>`(select t.expires_at from auth_tokens t where t.user_id = "users"."id" and t.purpose = 'invitation' and t.used_at is null and t.revoked_at is null order by t.created_at desc limit 1)`,
     })
     .from(enrolments)

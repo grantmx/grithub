@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ProgrammeSummary } from "@/lib/server/learning";
+import { formatGroupDate } from "@/lib/intake";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
 import clsx from "clsx";
@@ -34,6 +35,17 @@ export function ProgrammeCard({
         </Link>
       </Heading>
       <p className={styles.muted}>{p.cohortName}</p>
+      {/* Monthly groups (ADR-025, design.md §14 2026-12-15). */}
+      {p.access.phase === "waiting" ? (
+        <p className={styles.status}>Starts {formatGroupDate(p.access.startsOn)}</p>
+      ) : p.access.phase === "closed" ? (
+        <p className={styles.status}>
+          Closed on {formatGroupDate(p.access.endsOn!)}: ask us to move you to a later group.{" "}
+          <Link href="/messages/help/new" className={styles.textLink}>
+            Ask for help
+          </Link>
+        </p>
+      ) : null}
       <p
         className={clsx(styles.status, p.status === "learning_complete" && styles.statusDone)}
       >
@@ -68,7 +80,7 @@ export function ProgrammeCard({
       </p>
       {p.continueTo ? (
         <Link className={styles.button} href={continueHref}>
-          {p.status === "not_started" ? "Start" : "Continue"}
+          {p.access.phase === "waiting" ? "Open the first lesson" : p.status === "not_started" ? "Start" : "Continue"}
           <Icon name="next" />
         </Link>
       ) : null}

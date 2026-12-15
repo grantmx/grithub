@@ -27,6 +27,7 @@ import {
 } from "@/lib/paystack";
 import { ORG } from "@/lib/tenant";
 import { writeAudit } from "./audit";
+import { type HeldSeat, startHeldSeats } from "./monthlyGroups";
 import { authorize } from "./auth";
 import { CLAIM_TTL_MS, retryClaimEmails, sendClaimEmails } from "./claims";
 import type { ServerCtx } from "./context";
@@ -37,7 +38,6 @@ import {
   LEARNER,
   ORDER_ADMIN as ADMIN,
   asDb,
-  enrolOnOpenCohort,
   orderPath,
   orderReference,
   ownedCourseIds,
@@ -786,6 +786,7 @@ export async function fulfilOrder(ctx: ServerCtx, orderId: string, reference: st
         quantity: orderLines.quantity,
         buyerIncluded: orderLines.buyerIncluded,
         kind: qualifications.kind,
+        bundleId: orderLines.bundleId,
       })
       .from(orderLines)
       .innerJoin(qualifications, eq(qualifications.id, orderLines.qualificationId))
@@ -796,19 +797,17 @@ export async function fulfilOrder(ctx: ServerCtx, orderId: string, reference: st
       .where(and(eq(orderRecipients.orderId, orderId), isNull(orderRecipients.replacedAt)))
       .orderBy(orderRecipients.sortOrder);
     let seatCount = 0;
-    const enrolled: string[] = [];
+    const held: HeldSeat[] = [];
     for (const line of lines) {
-      // The buyer's own place: claimed at once (a short course enrols them).
+      // The buyer's own place: claimed at once (a short course enrols them;
+      // a course with monthly groups joins the next group, ADR-025).
       if (line.buyerIncluded) {
         const [seat] = await tx
           .insert(seats)
           .values({ orderLineId: line.id, qualificationId: line.qualificationId, userId: paid.buyerUserId })
           .returning({ id: seats.id });
         seatCount++;
-        if (line.kind === "short_course") {
-          const enrolmentId = await enrolOnOpenCohort(asDb(tx), paid.buyerUserId, line.qualificationId, seat!.id, now);
-          if (enrolmentId) enrolled.push(enrolmentId);
-        }
+        held.push({ seatId: seat!.id, qualificationId: line.qualificationId, kind: line.kind, bundleId: line.bundleId });
       }
       // Everyone else's: unclaimed until they claim it from their email.
       // (Older lines without recipients keep their quantity for the buyer.)
@@ -823,6 +822,7 @@ export async function fulfilOrder(ctx: ServerCtx, orderId: string, reference: st
         seatCount++;
       }
     }
+    const enrolled = await startHeldSeats(asDb(tx), paid.buyerUserId, held, now);
     const auditCtx = { db: asDb(tx), ipHash: null };
     for (const enrolmentId of enrolled) {
       await writeAudit(auditCtx, { action: "learner.enrolled", actorId: paid.buyerUserId, entityType: "enrolment", entityId: enrolmentId, after: { orderId } });
@@ -991,7 +991,8 @@ export async function listPaidSeats(ctx: ServerCtx, actor: AccessContext | null)
     .innerJoin(orders, eq(orders.id, orderLines.orderId))
     .innerJoin(users, eq(users.id, seats.userId))
     .innerJoin(qualifications, eq(qualifications.id, seats.qualificationId))
-    .where(and(eq(seats.status, "claimed"), eq(orders.status, "paid")))
+    // A bundle course waiting for the one before it starts by itself (ADR-025): not staff's job.
+    .where(and(eq(seats.status, "claimed"), eq(orders.status, "paid"), isNull(seats.waitsForSeatId)))
     .orderBy(orders.paidAt)
     .limit(500);
   return rows.map(({ number, ...r }) => ({ ...r, reference: orderReference(number) }));

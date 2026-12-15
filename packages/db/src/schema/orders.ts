@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -275,11 +276,17 @@ export const seats = pgTable(
     enrolmentId: uuid().references(() => enrolments.id),
     placedAt: timestamp({ withTimezone: true }),
     withdrawnAt: timestamp({ withTimezone: true }),
+    // Bundles in monthly groups (ADR-025): the previous course's seat. This seat
+    // stays claimed, and off staff's Paid seats list, until that course is
+    // completed or its group closes; then it is placed in the next group. Kept
+    // after placement as a record of the bundle order.
+    waitsForSeatId: uuid().references((): AnyPgColumn => seats.id),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index("seats_order_line_idx").on(t.orderLineId),
+    index("seats_waits_for_idx").on(t.waitsForSeatId).where(sql`${t.waitsForSeatId} IS NOT NULL`),
     index("seats_user_idx").on(t.userId),
     index("seats_recipient_idx").on(t.recipientId),
     index("seats_waiting_idx")

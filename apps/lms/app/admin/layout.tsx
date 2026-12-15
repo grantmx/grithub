@@ -12,6 +12,8 @@ const ADMIN_NAV: NavGroup[] = [
     items: [
       { href: "/admin/people", label: "People", icon: "people" },
       { href: "/admin/cohorts", label: "Cohorts", icon: "cohorts" },
+      // Monthly groups report (ADR-025, design.md §14 2026-12-15).
+      { href: "/admin/intakes", label: "Intakes", icon: "analytics" },
       { href: "/admin/courses", label: "Courses", icon: "courses" },
       // Digital library manager (design.md §14, 2026-12-15).
       { href: "/admin/library", label: "Library", icon: "library" },

@@ -425,7 +425,7 @@ export async function listAssessments(
   actor: AccessContext,
   qualificationId: string,
 ): Promise<AssessmentListItem[]> {
-  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId);
+  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId, { kind: "results" });
   const rows = await schedulesForCohort(ctx, cohortId, qualificationId);
   await finaliseExpired(ctx, rows.map((r) => r.schedule.id));
   const now = ctx.now();
@@ -551,7 +551,7 @@ export async function getStartInfo(
   scheduleId: string,
 ): Promise<StartInfo> {
   const { schedule, blueprint, qualificationId, moduleCode } = await loadSchedule(ctx, scheduleId);
-  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId);
+  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId, { kind: "results" });
   if (cohortId !== schedule.cohortId) throw new AssessmentError("not_found", "Assessment not found.");
   await finaliseExpired(ctx, [scheduleId]);
   const now = ctx.now();
@@ -1188,7 +1188,7 @@ export type FinalExamCard = StartInfo & {
 
 /** The final exam of a short course for the signed-in learner, or null when it isn't open yet. */
 export async function getFinalExam(ctx: Ctx, actor: AccessContext, qualificationId: string): Promise<FinalExamCard | null> {
-  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId);
+  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId, { kind: "results" });
   const [row] = await ctx.db
     .select({ scheduleId: assessmentSchedules.id, blueprint: assessmentBlueprints })
     .from(assessmentSchedules)

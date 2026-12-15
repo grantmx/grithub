@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -13,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { bytea, createdAt, id, updatedAt } from "./columns";
 import {
+  enrolmentEndReason,
   enrolmentStatus,
   staffRole,
   textSize,
@@ -134,11 +136,16 @@ export const enrolments = pgTable(
     enrolledAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     // Set with status "completed" (short courses: when the certificate is issued).
     completedAt: timestamp({ withTimezone: true }),
+    // Monthly groups (ADR-025): the learner's facilitator in the group (20 each at most).
+    facilitatorId: uuid().references((): AnyPgColumn => users.id),
+    // Why a withdrawn enrolment ended (deferred, moved by staff, group closed).
+    endedReason: enrolmentEndReason(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     unique("enrolments_user_cohort_uq").on(t.userId, t.cohortId),
+    index("enrolments_cohort_facilitator_idx").on(t.cohortId, t.facilitatorId),
     check(
       "enrolments_completed_at_status",
       sql`${t.completedAt} IS NULL OR ${t.status} = 'completed'`,

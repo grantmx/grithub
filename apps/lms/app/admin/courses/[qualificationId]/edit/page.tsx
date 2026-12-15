@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import ui from "@/components/ui.module.css";
 import { listCoursesForAdmin, listTopics } from "@/lib/server/catalogue";
 import { isUuid } from "@/lib/server/input";
+import { getMonthlyPanel } from "@/lib/server/monthlyGroups";
+import { listAssessmentCentres } from "@/lib/server/onboarding";
 import { requirePage } from "@/lib/server/page";
 import { CourseListingForm, PublishCourseForm } from "../../CourseForms";
 import { CoursePageForm } from "../../CoursePageForm";
+import { MonthlyGroupsPanel } from "../../MonthlyGroupsPanel";
 import styles from "../../courses.module.css";
 import { COURSE_STATUS } from "../../status";
 
@@ -50,6 +53,10 @@ export default async function EditCoursePage({
   const publishable = !course.archived && course.status !== "active";
   // Interested learners are personal data: SDP admins only (not super admins).
   const seesLearners = actor.roles.has("sdp_admin");
+  // Monthly groups name staff and count learners: SDP admins only (ADR-025).
+  const [monthly, centres] = seesLearners
+    ? await Promise.all([getMonthlyPanel(ctx, actor, course.id), listAssessmentCentres(ctx)])
+    : [null, []];
   return (
     <div className={ui.stack}>
       <p>
@@ -97,6 +104,15 @@ export default async function EditCoursePage({
           )}
         </section>
       </div>
+
+      {monthly ? (
+        <MonthlyGroupsPanel
+          qualificationId={course.id}
+          paid={course.priceCents !== null}
+          panel={monthly}
+          centres={centres}
+        />
+      ) : null}
     </div>
   );
 }

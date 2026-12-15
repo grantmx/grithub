@@ -12,8 +12,8 @@ import {
   inviteLearner,
   previewLearnerImport,
   resendInvitation,
-  setModerationRate,
   startRecovery,
+  updateCohort,
 } from "@/lib/server/onboarding";
 import { InputError, MAX_CSV, checkId, checkText, id, text } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
@@ -69,24 +69,34 @@ export async function createCohortAction(
   return { success: "Cohort created." };
 }
 
-export async function setModerationRateAction(
+export async function updateCohortAction(
   _prev: FormState,
   form: FormData,
 ): Promise<FormState> {
+  let announced: boolean;
   try {
     const raw = text(form, "percent").trim();
-    await run(async (ctx) =>
-      setModerationRate(
-        ctx,
-        await getActor(ctx),
-        id(form, "cohortId"),
-        /^\d+$/.test(raw) ? Number(raw) : NaN,
-      ),
-    );
+    ({ announced } = await run(async (ctx) =>
+      updateCohort(ctx, await getActor(ctx), {
+        cohortId: id(form, "cohortId"),
+        name: text(form, "name"),
+        startsOn: text(form, "startsOn"),
+        endsOn: text(form, "endsOn"),
+        eisaOn: text(form, "eisaOn"),
+        assessmentCentreId: text(form, "assessmentCentreId"),
+        moderationRatePercent: /^\d+$/.test(raw) ? Number(raw) : NaN,
+      }),
+    ));
   } catch (e) {
     return fail(e);
   }
-  return { success: "Saved." };
+  revalidatePath("/admin/cohorts");
+  revalidatePath("/admin/qcto");
+  return {
+    success: announced
+      ? "Cohort saved. Learners were sent an announcement about the new dates."
+      : "Cohort saved.",
+  };
 }
 
 export async function inviteLearnerAction(

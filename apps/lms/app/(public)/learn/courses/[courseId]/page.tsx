@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CoursePageView } from "@/components/course/CoursePageView";
+import { nextOpenStart } from "@/lib/server/monthlyGroups";
 import { PublicShell } from "@/components/course/PublicShell";
 import { courseCoverPath, coursePath } from "@/lib/courseOffer";
 import { courseJsonLd, jsonLdScript, shareMetadata } from "@/lib/seo";
@@ -59,6 +60,8 @@ export default async function CoursePage({ params, searchParams }: Params & Sear
   const pdf = await syllabusFor(c, `${ctx.config.appUrl}${coursePath(c.id)}`);
   const syllabus = { href: `${coursePath(c.id)}/syllabus`, label: `PDF, ${fileSize(pdf.byteLength)}` };
   const inApp = actor !== null && actor.setupComplete;
+  // Monthly groups (ADR-025): "Next start: Mon 1 Feb 2027" with Buy.
+  const nextStart = c.buyable ? await nextOpenStart(ctx, c.id) : null;
   // schema.org Course for search (2026-12-15); never for drafts, which aren't indexed.
   const jsonLd = c.listed ? (
     <script
@@ -79,7 +82,7 @@ export default async function CoursePage({ params, searchParams }: Params & Sear
   const view = (
     <>
       {jsonLd}
-      <CoursePageView c={c} syllabus={syllabus} learnCrumb={inApp} buyError={buyError} />
+      <CoursePageView c={c} syllabus={syllabus} learnCrumb={inApp} buyError={buyError} nextStart={nextStart} />
     </>
   );
 

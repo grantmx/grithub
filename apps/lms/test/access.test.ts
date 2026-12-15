@@ -624,6 +624,9 @@ const FORM5_MATRIX: [route: string, expected: readonly ("allow" | "forbidden")[]
   //                                          learner fac assr  mod  admin eval
   ["/admin/form5", [F, F, F, F, A, F]],
   ["/admin/qcto", [F, F, F, F, A, F]],
+  // Monthly groups intakes report (ADR-025).
+  ["/admin/intakes", [F, F, F, F, A, F]],
+  ["/admin/intakes/csv", [F, F, F, F, A, F]],
   ["/api/compliance/guide-upload", [F, F, F, F, A, F]],
   ["/staff/evidence/form5", [F, F, F, F, A, A]],
   ["/staff/evidence/form5/pack", [F, F, F, F, A, A]],
@@ -650,6 +653,11 @@ describe("Form 5 readiness and QCTO panel routes per role", () => {
   it("the section narration cron endpoint is reachable without a session (CRON_SECRET checked in the handler)", () => {
     expect(decide(requirementFor("/api/cron/section-audio"), null).result).toBe("allow");
     expect(decide(requirementFor("/api/cron/section-audio/extra"), null).result).toBe("signin");
+  });
+
+  it("the monthly groups cron endpoint is reachable without a session (CRON_SECRET checked in the handler)", () => {
+    expect(decide(requirementFor("/api/cron/monthly-groups"), null).result).toBe("allow");
+    expect(decide(requirementFor("/api/cron/monthly-groups/x"), null).result).toBe("signin");
   });
 });
 

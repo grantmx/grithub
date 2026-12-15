@@ -1,6 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { GroupNotice } from "@/components/learn/GroupNotice";
+import { DeferDialog } from "@/components/learn/DeferDialog";
+import { PacingGuide } from "@/components/learn/PacingGuide";
+import { sastToday } from "@/lib/intake";
+import { deferralOptions } from "@/lib/server/monthlyGroups";
 import { AssessmentsBlock } from "@/components/assess/AssessmentsBlock";
 import { FinalExamCard } from "@/components/assess/FinalExamCard";
 import { LiveSessionsBlock } from "@/components/comms/learner/LiveSessionsBlock";
@@ -44,13 +49,21 @@ export default async function ProgrammePage({
     if (e instanceof LearningError) notFound();
     throw e;
   }
-  const { qualification, outline, continueTo } = data;
+  const { qualification, outline, continueTo, access } = data;
   const shortCourse = qualification.kind === "short_course";
-  const finalExam = shortCourse
+  // Monthly groups (ADR-025): a closed group shows results only if completed;
+  // before the start only the first lesson opens.
+  const lockedOut = access.phase === "closed" && !access.completed;
+  const lessonsLocked = access.phase === "closed";
+  const firstId = outline.find((m) => m.sections.length > 0)?.sections[0]?.id;
+  const opens = (sectionId: string) => !lessonsLocked && (access.phase !== "waiting" || sectionId === firstId);
+  const finalExam = shortCourse && !lockedOut
     ? await getFinalExam(ctx, actor, qualificationId)
     : null;
-  const assessments = await listAssessments(ctx, actor, qualificationId);
-  const practicalTasks = await listPracticalTasks(ctx, actor, qualificationId);
+  const assessments = lockedOut ? [] : await listAssessments(ctx, actor, qualificationId);
+  const practicalTasks = lockedOut ? [] : await listPracticalTasks(ctx, actor, qualificationId);
+  // "Start in a later month": open until 14 days after the start (ADR-025).
+  const deferral = access.phase === "waiting" || access.phase === "open" ? await deferralOptions(ctx, actor, qualificationId) : null;
   const [boards, sessions, welcome] = await Promise.all([
     learnerBoardSummaries(ctx, actor, qualificationId),
     learnerSessions(ctx, actor, qualificationId),
@@ -83,12 +96,23 @@ export default async function ProgrammePage({
                 className={styles.button}
                 href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
               >
-                Continue <Icon name="next" />
+                {access.phase === "waiting" ? "Open the first lesson" : "Continue"} <Icon name="next" />
               </Link>
             ) : null
           }
         />
 
+        <GroupNotice access={access} />
+        {deferral ? <DeferDialog qualificationId={qualificationId} closesOn={deferral.closesOn} groups={deferral.groups} /> : null}
+        {access.phase === "open" && access.endsOn && !access.completed ? (
+          <PacingGuide
+            startsOn={access.startsOn}
+            endsOn={access.endsOn}
+            today={sastToday(ctx.now())}
+            totalLessons={outline.reduce((n, m) => n + m.sections.length, 0)}
+            lessonsDone={outline.reduce((n, m) => n + m.completed, 0)}
+          />
+        ) : null}
         <AssessmentsBlock items={assessments} />
         <PracticalBlock items={practicalTasks} />
         <LiveSessionsBlock sessions={sessions} />
@@ -151,12 +175,20 @@ export default async function ProgrammePage({
                         }
                       />
                     </span>
-                    <Link
-                      href={`/learn/section/${s.id}`}
-                      className={styles.textLink}
-                    >
-                      {i + 1}. {s.title}
-                    </Link>
+                    {opens(s.id) ? (
+                      <Link
+                        href={`/learn/section/${s.id}`}
+                        className={styles.textLink}
+                      >
+                        {i + 1}. {s.title}
+                      </Link>
+                    ) : (
+                      <span className={styles.muted}>
+                        {i + 1}. {s.title}{" "}
+                        <span className={styles.srOnly}>(locked)</span>
+                        <Icon name="lock" />
+                      </span>
+                    )}
                     <span className={styles.srOnly}>
                       ({STATE_TEXT[s.state]})
                     </span>

@@ -251,6 +251,20 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - **Refunds** are done in Paystack and marked in the LMS by an SDP admin, which withdraws what the order created.
 - **Consequences:** The LMS starts handling money. New public endpoint (the Paystack webhook), new tables (orders, order lines, seats, invites, bundles), new env vars, and a dependency on PIM. No card data touches the LMS. The README non-goal around payments is superseded for courses sold by GRIT Hub.
 
+## ADR-025: Monthly rolling groups for paid courses
+
+- **Status:** Accepted (2026-12-15). Design-gate answers in design.md §14 (2026-12-15, "Monthly groups"). **All five phases built 2026-12-15** (placement and access gating, cap and facilitator split, bundle order, moves and deferral, reminders, nudges, pacing guide, Intakes report; tests also in `test/monthlyPlacement.test.ts` and `test/monthlyGroupsStaff.test.ts`). Phase 1: migration 0046 (`qualifications.intake`, `cohorts.rolling`, `course_staff`, `enrolments.facilitator_id` and `ended_reason`, `seats.waits_for_seat_id`), `lib/intake.ts`, `lib/server/monthlyGroups.ts`, the "Monthly groups" panel on Admin → Courses → Edit, and the nightly `/api/cron/monthly-groups` job. Tests: `test/intake.test.ts`, `test/monthlyGroups.test.ts`.
+- **Context:** Online paid courses should be easy to join at any time, but GRIT Hub still tracks learners in groups (staff, ratio, QCTO enrolment files, moderation). Until now a paid short course put buyers in one never-ending open cohort, an accredited purchase waited for staff to place it, and a bundle opened every course at once.
+- **Decision:**
+  - A paid course with **intake "monthly"** (set per course by an SDP admin) gets a **group (rolling cohort) starting on the 1st Monday of each month**, or the next working day after an SA public holiday. A nightly job keeps the next 2 months' groups ready, named "Feb 2027".
+  - A group runs **duration_days calendar days** (accredited: from the Skills Programme document; short courses default to 30). Then **access closes**: unfinished learners see a closed card and can ask to be moved; completed learners keep only their certificate and results (this amends ADR-022 for paid courses).
+  - Buyers (and claimers) join the **next** start; paying on the start day joins that day's group. Before the start only the first section is open. Accredited buyers are placed automatically (amends ADR-024); their QCTO details are due 21 working days after the start, as for every cohort.
+  - **Bundles run in order**: the next course starts in the first group after the learner finishes the previous one or its group closes.
+  - **Staff are set per course** (`course_staff`) and copied into every group that hasn't started. **Cap: 20 learners per facilitator**; learners are shared out evenly and each facilitator's lists show their own learners. A full group sends buyers to the next month.
+  - Learners may **defer** themselves until 14 days after the start; staff can **move** a learner later. Both start fresh in the new group.
+  - Free courses keep the open cohort (self-paced, no groups). 12-month Occupational Certificates keep fixed cohorts with EISA dates; monthly groups have no EISA.
+- **Consequences:** Many more cohorts (one per paid course per month), all created and staffed automatically. `requireEnrolment` must choose the learner's current enrolment and gate content by the group's dates. Learners already in open cohorts of paid courses stay there.
+
 ## Open questions
 
 ### Compliance and governance

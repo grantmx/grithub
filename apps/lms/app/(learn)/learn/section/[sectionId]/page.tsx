@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { FacilitatorNotes } from "@/components/comms/learner/FacilitatorNotes";
 import { CheckCard } from "@/components/learn/CheckCard";
@@ -43,6 +43,10 @@ export default async function SectionPage({
   try {
     page = await getSectionPage(ctx, actor, sectionId);
   } catch (e) {
+    // Monthly groups: before the start or after the close, the course page explains (ADR-025).
+    if (e instanceof LearningError && (e.code === "group_waiting" || e.code === "group_closed") && e.qualificationId) {
+      redirect(`/learn/${e.qualificationId}`);
+    }
     if (e instanceof LearningError) notFound();
     throw e;
   }

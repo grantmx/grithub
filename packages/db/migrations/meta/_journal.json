@@ -323,6 +323,13 @@
       "when": 1797330880271,
       "tag": "0045_library_thumbnails",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797342140389,
+      "tag": "0046_monthly_groups",
+      "breakpoints": true
     }
   ]
 }

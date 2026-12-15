@@ -12,8 +12,8 @@ import {
   createCohortAction,
   inviteLearnerAction,
   previewImportAction,
-  setModerationRateAction,
   startRecoveryAction,
+  updateCohortAction,
 } from "./actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
@@ -178,49 +178,209 @@ function CreateCohortForm({
   );
 }
 
-/** Per-cohort moderation sampling rate (design.md §14, 2026-11-08). */
-export function ModerationRateForm({
-  cohortId,
-  cohortName,
-  percent,
+export type EditableCohort = {
+  id: string;
+  name: string;
+  qualificationTitle: string;
+  startsOn: string;
+  endsOn: string | null;
+  openEnrolment: boolean;
+  eisaOn: string | null;
+  assessmentCentreId: string | null;
+  moderationRatePercent: number;
+};
+
+/**
+ * Admin → Cohorts: "Edit" on a row opens the cohort's details in a dialog,
+ * like "Create a cohort" (design.md §14, 2026-12-15). The moderation rate
+ * moved here from the table.
+ */
+export function EditCohortDialog({
+  cohort,
+  centres,
 }: {
-  cohortId: string;
-  cohortName: string;
-  percent: number;
+  cohort: EditableCohort;
+  centres: { id: string; code: string; name: string }[];
 }) {
-  const [state, action, pending] = useActionState(setModerationRateAction, {});
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   return (
-    <form action={action} className={ui.row}>
-      <input type="hidden" name="cohortId" value={cohortId} />
-      <label className={ui.srOnly} htmlFor={`rate-${cohortId}`}>
-        Moderation sampling rate for {cohortName} (percent)
-      </label>
-      <input
-        placeholder=" "
-        id={`rate-${cohortId}`}
-        name="percent"
-        type="number"
-        min={1}
-        max={100}
-        step={1}
-        defaultValue={percent}
-        className={ui.input}
-        style={{ width: "8rem" }}
-        required
-      />
-      <span aria-hidden="true">%</span>
-      <SubmitButton type="submit" className={ui.secondary} disabled={pending}>
-        Save
-      </SubmitButton>
-      {state.error ? (
-        <span role="alert" className={ui.statusBad}>
-          {state.error}
-        </span>
-      ) : state.success ? (
+    <>
+      <button
+        type="button"
+        className={ui.textButton}
+        onClick={() => {
+          setDone(null);
+          setOpen(true);
+        }}
+        aria-label={`Edit ${cohort.name}`}
+      >
+        Edit
+      </button>
+      {done ? (
         <span role="status" className={ui.statusOk}>
-          ✓ {state.success}
+          {" "}
+          ✓ {done}
         </span>
       ) : null}
+      {open ? (
+        <Dialog title={`Edit ${cohort.name}`} onClose={() => setOpen(false)}>
+          <EditCohortForm
+            cohort={cohort}
+            centres={centres}
+            onCancel={() => setOpen(false)}
+            onDone={(message) => {
+              setOpen(false);
+              setDone(message);
+            }}
+          />
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
+
+function EditCohortForm({
+  cohort,
+  centres,
+  onCancel,
+  onDone,
+}: {
+  cohort: EditableCohort;
+  centres: { id: string; code: string; name: string }[];
+  onCancel: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [state, action, pending] = useActionState(updateCohortAction, {});
+  useEffect(() => {
+    if (state.success) onDone(state.success);
+  }, [state, onDone]);
+  const f = (name: string) => `${name}-${cohort.id}`;
+  return (
+    <form action={action} className={ui.stack}>
+      {state.error ? (
+        <Alert role="alert" tone="error">
+          {state.error}
+        </Alert>
+      ) : null}
+      <input type="hidden" name="cohortId" value={cohort.id} />
+      <p className={ui.muted} style={{ margin: 0 }}>
+        Course: {cohort.qualificationTitle}
+      </p>
+      <div className={ui.field}>
+        <label className={ui.label} htmlFor={f("name")}>
+          Cohort name
+        </label>
+        <input
+          placeholder=" "
+          id={f("name")}
+          name="name"
+          className={ui.input}
+          maxLength={120}
+          defaultValue={cohort.name}
+          required
+          autoFocus
+        />
+      </div>
+      <div className={ui.row}>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={f("startsOn")}>
+            Starts
+          </label>
+          <input
+            id={f("startsOn")}
+            name="startsOn"
+            type="date"
+            className={ui.input}
+            defaultValue={cohort.startsOn}
+            required
+          />
+        </div>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={f("endsOn")}>
+            Ends{cohort.openEnrolment ? " (optional for an open cohort)" : ""}
+          </label>
+          <input
+            id={f("endsOn")}
+            name="endsOn"
+            type="date"
+            className={ui.input}
+            defaultValue={cohort.endsOn ?? ""}
+            required={!cohort.openEnrolment}
+          />
+        </div>
+      </div>
+      <div className={ui.row}>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={f("eisaOn")}>
+            EISA date (optional)
+          </label>
+          <input
+            id={f("eisaOn")}
+            name="eisaOn"
+            type="date"
+            className={ui.input}
+            defaultValue={cohort.eisaOn ?? ""}
+          />
+        </div>
+        <div className={ui.field}>
+          <label className={ui.label} htmlFor={f("centre")}>
+            Assessment centre
+          </label>
+          <select
+            id={f("centre")}
+            name="assessmentCentreId"
+            className={ui.select}
+            defaultValue={cohort.assessmentCentreId ?? ""}
+            aria-describedby={centres.length === 0 ? f("no-centres") : undefined}
+          >
+            <option value="">Not set</option>
+            {centres.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.code})
+              </option>
+            ))}
+          </select>
+          {centres.length === 0 ? (
+            <span id={f("no-centres")} className={ui.hint}>
+              No assessment centres have been added yet.
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <div className={ui.field}>
+        <label className={ui.label} htmlFor={f("percent")}>
+          Moderation rate (%)
+        </label>
+        <input
+          placeholder=" "
+          id={f("percent")}
+          name="percent"
+          type="number"
+          min={1}
+          max={100}
+          step={1}
+          defaultValue={cohort.moderationRatePercent}
+          className={ui.input}
+          style={{ width: "8rem" }}
+          aria-describedby={f("percent-hint")}
+          required
+        />
+        <span id={f("percent-hint")} className={ui.hint}>
+          The minimum share of each assessment&apos;s decisions the moderator must check before results are released.
+        </span>
+      </div>
+      <p className={ui.hint} style={{ margin: 0 }}>
+        If you change the start, end or EISA date, learners in this cohort get an announcement listing the new dates.
+      </p>
+      <DialogActions>
+        <button type="button" className={ui.secondary} onClick={onCancel}>
+          Cancel
+        </button>
+        <SubmitButton type="submit" className={ui.button} disabled={pending}>
+          {pending ? "Saving…" : "Save changes"}
+        </SubmitButton>
+      </DialogActions>
     </form>
   );
 }

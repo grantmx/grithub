@@ -20,6 +20,7 @@ import {
   DEFAULT_AUDIO_LANGUAGE,
   isAudioLanguage,
 } from "@/lib/audioLanguages";
+import { groupPhase, sastToday } from "@/lib/intake";
 import type { ServerCtx } from "./context";
 import { type SectionNarration, narrationForSection } from "./sectionAudio";
 
@@ -30,8 +31,10 @@ import { type SectionNarration, narrationForSection } from "./sectionAudio";
 
 export class LearningError extends Error {
   constructor(
-    public readonly code: "not_enrolled" | "not_found" | "check_required",
+    public readonly code: "not_enrolled" | "not_found" | "check_required" | "group_waiting" | "group_closed",
     message: string,
+    /** For group_waiting / group_closed: the course, so pages can send the learner to its page. */
+    public readonly qualificationId?: string,
   ) {
     super(message);
     this.name = "LearningError";
@@ -163,19 +166,25 @@ export type ProgrammeSummary = {
   modulesCompetent: number;
   status: ProgrammeStatus;
   continueTo: { sectionId: string; resume: boolean } | null;
+  /** Monthly groups (ADR-025): where the group is; self_paced otherwise. */
+  access: GroupAccess;
 };
 
 /** One card per programme on Home (design-gate decision 2026-11-08). */
 export async function listProgrammes(
-  ctx: Pick<ServerCtx, "db">,
+  ctx: Pick<ServerCtx, "db"> & Partial<Pick<ServerCtx, "now">>,
   actor: AccessContext,
 ): Promise<ProgrammeSummary[]> {
+  const today = sastToday(ctx.now?.() ?? new Date());
   const rows = await ctx.db
     .select({
       enrolmentId: enrolments.id,
       cohortName: cohorts.name,
       qualificationId: qualifications.id,
       qualificationTitle: qualifications.title,
+      rolling: cohorts.rolling,
+      startsOn: cohorts.startsOn,
+      endsOn: cohorts.endsOn,
     })
     .from(enrolments)
     .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
@@ -186,7 +195,13 @@ export async function listProgrammes(
     .orderBy(asc(qualifications.title));
 
   const result: ProgrammeSummary[] = [];
-  for (const r of rows) {
+  for (const { rolling, startsOn, endsOn, ...r } of rows) {
+    const access: GroupAccess = {
+      phase: rolling ? groupPhase(today, startsOn, endsOn) : "self_paced",
+      startsOn,
+      endsOn,
+      completed: false,
+    };
     const progress = await loadProgress(ctx, r.enrolmentId);
     const outline = await loadOutline(ctx, r.qualificationId, progress);
     const totalSections = outline.reduce((n, m) => n + m.sections.length, 0);
@@ -208,7 +223,13 @@ export async function listProgrammes(
           : totalSections > 0 && completedSections === totalSections
             ? "learning_complete"
             : "in_progress",
-      continueTo: continueTarget(outline, progress),
+      continueTo:
+        access.phase === "closed"
+          ? null
+          : access.phase === "waiting"
+            ? firstOf(outline)
+            : continueTarget(outline, progress),
+      access,
     });
   }
   return result;
@@ -239,14 +260,47 @@ async function countCompetentModules(
   return Number(rows[0]?.n ?? 0);
 }
 
-/** The learner's active enrolment for a programme, or throw. */
+/**
+ * What the learner is about to do, for monthly groups (ADR-025):
+ * - outline: the course page (always shown; it explains waiting or closed);
+ * - section: a lesson (before the start only the first one; nothing after the close);
+ * - results: assessment lists, results and the certificate (after the close only if completed);
+ * - work: starting or answering an assessment or task (only while the group is open).
+ */
+export type EnrolmentUse =
+  | { kind: "outline" }
+  | { kind: "section"; sectionId: string }
+  | { kind: "results" }
+  | { kind: "work" };
+
+export type GroupAccess = {
+  /** self_paced: not a monthly group (open or fixed cohort): no date gating. */
+  phase: "self_paced" | "waiting" | "open" | "closed";
+  startsOn: string;
+  endsOn: string | null;
+  completed: boolean;
+};
+
+/**
+ * The learner's current enrolment for a programme, or throw. With monthly
+ * groups a learner can have several enrolments (deferred, moved, a later
+ * group); the newest group wins. Rolling groups are gated by their dates.
+ */
 export async function requireEnrolment(
-  ctx: Pick<ServerCtx, "db">,
+  ctx: Pick<ServerCtx, "db"> & Partial<Pick<ServerCtx, "now">>,
   actor: AccessContext,
   qualificationId: string,
-): Promise<{ enrolmentId: string; cohortId: string }> {
+  use: EnrolmentUse = { kind: "work" },
+): Promise<{ enrolmentId: string; cohortId: string; access: GroupAccess }> {
   const [row] = await ctx.db
-    .select({ enrolmentId: enrolments.id, cohortId: enrolments.cohortId })
+    .select({
+      enrolmentId: enrolments.id,
+      cohortId: enrolments.cohortId,
+      status: enrolments.status,
+      rolling: cohorts.rolling,
+      startsOn: cohorts.startsOn,
+      endsOn: cohorts.endsOn,
+    })
     .from(enrolments)
     .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
     .where(
@@ -257,13 +311,43 @@ export async function requireEnrolment(
         eq(cohorts.qualificationId, qualificationId),
       ),
     )
+    .orderBy(desc(cohorts.startsOn), desc(enrolments.enrolledAt))
     .limit(1);
   if (!row)
     throw new LearningError(
       "not_enrolled",
       "You're not enrolled in this programme.",
     );
-  return row;
+  const completed = row.status === "completed";
+  const phase = row.rolling ? groupPhase(sastToday(ctx.now?.() ?? new Date()), row.startsOn, row.endsOn) : "self_paced";
+  const access: GroupAccess = { phase, startsOn: row.startsOn, endsOn: row.endsOn, completed };
+  const result = { enrolmentId: row.enrolmentId, cohortId: row.cohortId, access };
+  if (phase === "self_paced" || phase === "open" || use.kind === "outline") return result;
+  if (phase === "closed") {
+    if (use.kind === "results" && completed) return result;
+    throw new LearningError("group_closed", "Your group has closed.", qualificationId);
+  }
+  // Waiting for the start: only the first lesson, as orientation.
+  if (use.kind === "results") return result;
+  if (use.kind === "section" && use.sectionId === (await firstSectionId(ctx, qualificationId))) return result;
+  throw new LearningError("group_waiting", "Your group hasn't started yet.", qualificationId);
+}
+
+function firstOf(outline: OutlineModule[]): { sectionId: string; resume: boolean } | null {
+  const first = outline.find((m) => m.sections.length > 0)?.sections[0];
+  return first ? { sectionId: first.id, resume: false } : null;
+}
+
+/** The course's first lesson, in outline order. */
+export async function firstSectionId(ctx: Pick<ServerCtx, "db">, qualificationId: string): Promise<string | null> {
+  const [first] = await ctx.db
+    .select({ id: sections.id })
+    .from(sections)
+    .innerJoin(modules, eq(modules.id, sections.moduleId))
+    .where(eq(modules.qualificationId, qualificationId))
+    .orderBy(asc(modules.sortOrder), asc(modules.code), asc(sections.sortOrder), asc(sections.title))
+    .limit(1);
+  return first?.id ?? null;
 }
 
 export async function getProgramme(
@@ -271,7 +355,7 @@ export async function getProgramme(
   actor: AccessContext,
   qualificationId: string,
 ) {
-  const { enrolmentId } = await requireEnrolment(ctx, actor, qualificationId);
+  const { enrolmentId, access } = await requireEnrolment(ctx, actor, qualificationId, { kind: "outline" });
   const [q] = await ctx.db
     .select({ id: qualifications.id, title: qualifications.title, kind: qualifications.kind })
     .from(qualifications)
@@ -282,7 +366,9 @@ export async function getProgramme(
   return {
     qualification: q,
     outline,
-    continueTo: continueTarget(outline, progress),
+    continueTo:
+      access.phase === "closed" ? null : access.phase === "waiting" ? firstOf(outline) : continueTarget(outline, progress),
+    access,
   };
 }
 
@@ -469,11 +555,7 @@ export async function getSectionPage(
   sectionId: string,
 ): Promise<SectionPage> {
   const row = await loadSectionRow(ctx, sectionId);
-  const { enrolmentId } = await requireEnrolment(
-    ctx,
-    actor,
-    row.qualificationId,
-  );
+  const { enrolmentId } = await requireEnrolment(ctx, actor, row.qualificationId, { kind: "section", sectionId });
 
   await recordView(ctx, enrolmentId, sectionId);
 
@@ -514,7 +596,7 @@ async function enrolmentForSection(
     .innerJoin(modules, eq(modules.id, sections.moduleId))
     .where(eq(sections.id, sectionId));
   if (!row) throw new LearningError("not_found", "Section not found.");
-  return requireEnrolment(ctx, actor, row.qualificationId);
+  return requireEnrolment(ctx, actor, row.qualificationId, { kind: "section", sectionId });
 }
 
 export async function saveScrollPosition(

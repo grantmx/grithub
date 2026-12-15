@@ -13,7 +13,7 @@ import { type EmailMessage, digestEmail, notificationEmail, sendEmail } from "./
  * essential emails such as live-session changes are always sent.
  */
 
-export type NotificationKind = "announcement" | "discussion" | "message" | "ticket" | "session" | "certificate_issued";
+export type NotificationKind = "announcement" | "discussion" | "message" | "ticket" | "session" | "certificate_issued" | "course_group";
 export type Frequency = "instant" | "digest" | "off";
 export type EmailPrefs = { announcements: Frequency; discussions: Frequency; messages: Frequency; tickets: Frequency };
 
@@ -25,8 +25,10 @@ export const DEFAULT_EMAIL_PREFS: EmailPrefs = {
   tickets: "instant",
 };
 
-// Session changes and certificates (ADR-022) are always emailed: no preference applies.
-const PREF_FOR: Record<Exclude<NotificationKind, "session" | "certificate_issued">, keyof EmailPrefs> = {
+// Session changes, certificates (ADR-022) and monthly group messages (ADR-025)
+// are always emailed: no preference applies.
+const ALWAYS_EMAILED = ["session", "certificate_issued", "course_group"] as const;
+const PREF_FOR: Record<Exclude<NotificationKind, (typeof ALWAYS_EMAILED)[number]>, keyof EmailPrefs> = {
   announcement: "announcements",
   discussion: "discussions",
   message: "messages",
@@ -71,9 +73,9 @@ export async function notify(ctx: Ctx, recipientIds: readonly string[], input: N
     if (p.status === "suspended") continue;
     const freq: Frequency = input.noEmail
       ? "off"
-      : input.essential || input.kind === "session" || input.kind === "certificate_issued"
+      : input.essential || (ALWAYS_EMAILED as readonly string[]).includes(input.kind)
         ? "instant"
-        : ((p[PREF_FOR[input.kind]] as Frequency | null) ?? "instant");
+        : ((p[PREF_FOR[input.kind as keyof typeof PREF_FOR]] as Frequency | null) ?? "instant");
     const [row] = await ctx.db
       .insert(notifications)
       .values({ userId: p.id, kind: input.kind, title: input.title.slice(0, 300), link, digestPending: freq === "digest" })

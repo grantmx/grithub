@@ -479,6 +479,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/admin/intakes/page.tsx
+{
+  type __IsExpected<Specific extends AppPageConfig<"/admin/intakes">> = Specific
+  const handler = {} as typeof import("../../app/admin/intakes/page.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/admin/library/page.tsx
 {
   type __IsExpected<Specific extends AppPageConfig<"/admin/library">> = Specific
@@ -1217,6 +1226,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/admin/intakes/csv/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/admin/intakes/csv">> = Specific
+  const handler = {} as typeof import("../../app/admin/intakes/csv/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/api/admin/bundle/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/admin/bundle">> = Specific
@@ -1257,6 +1275,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/library-thumbnails">> = Specific
   const handler = {} as typeof import("../../app/api/cron/library-thumbnails/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/api/cron/monthly-groups/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/monthly-groups">> = Specific
+  const handler = {} as typeof import("../../app/api/cron/monthly-groups/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

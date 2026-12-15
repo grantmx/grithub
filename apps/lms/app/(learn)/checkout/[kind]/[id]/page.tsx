@@ -14,6 +14,8 @@ import { type CheckoutOffer, getCheckoutOffer } from "@/lib/server/checkout";
 import { isUuid } from "@/lib/server/input";
 import { OrderError } from "@/lib/server/orders";
 import { requirePage } from "@/lib/server/page";
+import { nextStartText } from "@/lib/intake";
+import { nextOpenStart } from "@/lib/server/monthlyGroups";
 
 export const metadata: Metadata = { title: "Who is it for?", robots: { index: false } };
 
@@ -41,6 +43,9 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
     throw e;
   }
 
+  // Monthly groups (ADR-025): when the course (or a bundle's first course) starts.
+  const next = await nextOpenStart(ctx, offer.kind === "course" ? id : (offer.courses[0]?.id ?? id));
+
   return (
     <div className={page.page}>
       <section className={page.panel} aria-labelledby="who-h">
@@ -56,6 +61,13 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
           person
         </p>
         {offer.kind === "bundle" ? <p className={ui.muted}>Includes {offer.courses.map((c) => c.title).join(", ")}.</p> : null}
+        {next ? (
+          <p className={ui.muted}>
+            {offer.kind === "bundle" ? "First course: " : null}
+            {nextStartText(next)}
+            {offer.kind === "bundle" ? ". Each next course starts in the first group after you finish the one before." : "."}
+          </p>
+        ) : null}
         {offer.iHaveAll ? (
           <p className={ui.muted}>
             You already have {offer.kind === "course" ? "this course" : "every course in it"}, so add the people

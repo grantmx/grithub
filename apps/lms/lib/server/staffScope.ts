@@ -1,5 +1,5 @@
-import { and, eq, gt, isNull, or } from "drizzle-orm";
-import { roleGrants } from "db";
+import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { cohorts, enrolments, roleGrants } from "db";
 import type { AccessContext, StaffRole } from "@/lib/access";
 import { writeAudit } from "./audit";
 import { AccessDeniedError } from "./auth";
@@ -50,4 +50,31 @@ export async function assertCohortScope(
     after: { target, result: "forbidden", reason: "cohort_not_assigned" },
   });
   throw new AccessDeniedError({ result: "forbidden", reason: "missing_role" });
+}
+
+/**
+ * Monthly groups (ADR-025, design.md §14 2026-12-15): each learner in a
+ * rolling group has one facilitator (20 at most). A staff member who is only
+ * a facilitator in that group sees only their own learners; SDP admins and
+ * anyone who is also the group's assessor or moderator see everyone.
+ * Returns the subset of `enrolmentIds` the actor may see in learner lists.
+ */
+export async function visibleEnrolmentIds(
+  ctx: Pick<ServerCtx, "db" | "now">,
+  actor: AccessContext,
+  enrolmentIds: string[],
+): Promise<Set<string>> {
+  if (actor.roles.has("sdp_admin") || enrolmentIds.length === 0) return new Set(enrolmentIds);
+  const rows = await ctx.db
+    .select({ id: enrolments.id, cohortId: enrolments.cohortId, facilitatorId: enrolments.facilitatorId, rolling: cohorts.rolling })
+    .from(enrolments)
+    .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
+    .where(inArray(enrolments.id, enrolmentIds));
+  if (!rows.some((r) => r.rolling)) return new Set(enrolmentIds);
+  const seesAll = await cohortScope(ctx, actor, ["assessor", "moderator"]);
+  return new Set(
+    rows
+      .filter((r) => !r.rolling || r.facilitatorId === null || r.facilitatorId === actor.userId || inScope(seesAll, r.cohortId))
+      .map((r) => r.id),
+  );
 }

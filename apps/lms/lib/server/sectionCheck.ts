@@ -75,11 +75,7 @@ async function enrolmentFor(
     .innerJoin(modules, eq(modules.id, sections.moduleId))
     .where(eq(sections.id, sectionId));
   if (!row) throw new LearningError("not_found", "Section not found.");
-  const { enrolmentId } = await requireEnrolment(
-    ctx,
-    actor,
-    row.qualificationId,
-  );
+  const { enrolmentId } = await requireEnrolment(ctx, actor, row.qualificationId, { kind: "section", sectionId });
   return { enrolmentId, userId: actor.userId };
 }
 

@@ -4,6 +4,7 @@ import type { AccessContext, Requirement, StaffRole } from "@/lib/access";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
 import { reportableCohortIds } from "./reports";
+import { visibleEnrolmentIds } from "./staffScope";
 
 /**
  * Staff → Learners (design.md §14, 2026-12-08): the learners a staff member
@@ -69,6 +70,7 @@ export async function listMyLearners(
     .orderBy(asc(cohorts.startsOn), asc(cohorts.name), asc(users.displayName));
 
   const reportable = await reportableCohortIds(ctx, a);
+  const visible = await visibleEnrolmentIds(ctx, a, rows.map((r) => r.enrolmentId));
   const rolesFor = (cohortId: string): CohortRole[] =>
     COHORT_ROLES.filter((r) =>
       grants.some((g) => g.role === r && (g.cohortId === null || g.cohortId === cohortId)),
@@ -76,6 +78,7 @@ export async function listMyLearners(
 
   const byCohort = new Map<string, MyLearnerCohort>();
   for (const r of rows) {
+    if (!visible.has(r.enrolmentId)) continue;
     let c = byCohort.get(r.cohortId);
     if (!c) {
       c = {

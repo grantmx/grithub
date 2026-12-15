@@ -244,7 +244,7 @@ async function statusOf(ctx: Db, list: Submission[], now: Date, schedule: { open
 }
 
 export async function listPracticalTasks(ctx: Ctx, actor: AccessContext, qualificationId: string): Promise<PracticalTask[]> {
-  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId);
+  const { enrolmentId, cohortId } = await requireEnrolment(ctx, actor, qualificationId, { kind: "results" });
   const rows = await ctx.db
     .select({ schedule: assessmentSchedules, brief: practicalBriefs, moduleCode: modules.code })
     .from(assessmentSchedules)

@@ -48,6 +48,7 @@ export async function qctoPanel(ctx: Ctx, actor: AccessContext | null) {
       startsOn: cohorts.startsOn,
       endsOn: cohorts.endsOn,
       eisaOn: cohorts.eisaOn,
+      rolling: cohorts.rolling,
       qualificationId: cohorts.qualificationId,
       qualificationTitle: qualifications.title,
     })
@@ -108,7 +109,8 @@ export async function qctoPanel(ctx: Ctx, actor: AccessContext | null) {
     })
     .filter((c) => c.daysLeft <= READINESS_WINDOW_DAYS)
     .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
-  const eisaNotSet = running.filter((c) => !c.eisaOn).map((c) => ({ cohortId: c.id, name: c.name }));
+  // Monthly groups have no EISA (ADR-025).
+  const eisaNotSet = running.filter((c) => !c.eisaOn && !c.rolling).map((c) => ({ cohortId: c.id, name: c.name }));
 
   // Last submission batch.
   const last = batches[0]

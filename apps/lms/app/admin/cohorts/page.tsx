@@ -1,17 +1,19 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import ui from "@/components/ui.module.css";
-import { listCohorts, listQualifications } from "@/lib/server/onboarding";
+import { groupCap } from "@/lib/intake";
+import { formatCohortDate, listAssessmentCentres, listCohorts, listQualifications } from "@/lib/server/onboarding";
 import { requirePage } from "@/lib/server/page";
-import { CreateCohortDialog, ModerationRateForm } from "../AdminForms";
+import { CreateCohortDialog, EditCohortDialog } from "../AdminForms";
 
 export const metadata: Metadata = { title: "Cohorts" };
 
 export default async function CohortsPage() {
   const { ctx } = await requirePage("/admin/cohorts");
-  const [cohorts, qualifications] = await Promise.all([
+  const [cohorts, qualifications, centres] = await Promise.all([
     listCohorts(ctx),
     listQualifications(ctx),
+    listAssessmentCentres(ctx),
   ]);
   return (
     <>
@@ -39,16 +41,21 @@ export default async function CohortsPage() {
           <tbody>
             {cohorts.map((c) => (
               <tr key={c.id}>
-                <td>{c.name}</td>
+                <td>
+                  {c.name}
+                  {/* Monthly groups (ADR-025): created by the nightly job. */}
+                  {c.rolling ? <span className={ui.muted}> · Monthly</span> : null}
+                </td>
                 <td>{c.qualificationTitle}</td>
                 <td>
-                  {c.startsOn} → {c.endsOn}
+                  {c.endsOn
+                    ? `${formatCohortDate(c.startsOn)} → ${formatCohortDate(c.endsOn)}`
+                    : `From ${formatCohortDate(c.startsOn)} (open)`}
                 </td>
-                <td>{c.learners}</td>
+                <td>{c.rolling ? `${c.placesTaken} / ${groupCap(c.facilitators)}` : c.learners}</td>
+                <td>{c.moderationRatePercent}%</td>
                 <td>
-                  <ModerationRateForm cohortId={c.id} cohortName={c.name} percent={c.moderationRatePercent} />
-                </td>
-                <td>
+                  <EditCohortDialog cohort={c} centres={centres} /> ·{" "}
                   <Link href={`/admin/people?cohort=${c.id}`}>People</Link>
                 </td>
               </tr>

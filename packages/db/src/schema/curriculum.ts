@@ -18,6 +18,7 @@ import { createdAt, id, tenantId, tenantKey, updatedAt } from "./columns";
 import {
   briefMode,
   contentKind,
+  courseIntake,
   courseKind,
   lifecycleStatus,
   moduleType,
@@ -63,6 +64,9 @@ export const qualifications = pgTable(
     skillsProgrammeId: text(),
     credits: integer(),
     durationDays: integer(),
+    // Monthly groups (ADR-025): paid courses start on the 1st Monday of each month
+    // and each group runs duration_days calendar days (short courses default 30).
+    intake: courseIntake().notNull().default("fixed"),
     // Final integrated summative assessment (FISA) settings from the programme document.
     fisaMaxHours: integer(),
     fisaPassMarkPercent: integer(),
@@ -123,6 +127,10 @@ export const qualifications = pgTable(
     check(
       "qualifications_credits_positive",
       sql`${t.credits} IS NULL OR ${t.credits} > 0`,
+    ),
+    check(
+      "qualifications_monthly_has_duration",
+      sql`${t.intake} <> 'monthly' OR ${t.kind} = 'short_course' OR ${t.durationDays} IS NOT NULL`,
     ),
     check(
       "qualifications_duration_positive",
