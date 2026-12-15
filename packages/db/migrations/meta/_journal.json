@@ -309,6 +309,20 @@
       "when": 1797324518228,
       "tag": "0043_library",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797330169461,
+      "tag": "0044_library_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797330880271,
+      "tag": "0045_library_thumbnails",
+      "breakpoints": true
     }
   ]
 }

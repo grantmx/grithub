@@ -326,7 +326,7 @@ describe("digital library", () => {
       pathname: pdf,
       title: "",
       description: "Fake handout",
-      categoryId: null,
+      categoryIds: [],
     });
     const docx = await stored("CV template.docx", ZIP);
     const docxId = await addLibraryFile(f.ctx, f.actor, {
@@ -603,32 +603,47 @@ describe("digital library", () => {
       url: "https://example.org/cv",
       title: "CV tips (fake)",
       description: "",
-      categoryId: careers,
+      categoryIds: [careers, coding, careers],
     });
     await expect(
       addLibraryLink(admin.ctx, admin.actor, {
         url: "https://example.org",
         title: "x",
         description: "",
-        categoryId: crypto.randomUUID(),
+        categoryIds: [careers, crypto.randomUUID()],
       }),
-    ).rejects.toThrow(/category no longer exists/);
+    ).rejects.toThrow(/category you picked no longer exists/);
     const learner = await person();
     const lib = await learnerLibrary(learner.ctx, learner.actor);
     expect(lib.categories[0]!.name).toBe("Coding (fake)");
     expect(lib.categories.map((c) => c.name)).toContain(
       "Careers and work (fake)",
     );
-    expect(lib.items.find((i) => i.id === link)?.categoryId).toBe(careers);
+    // In both categories (duplicates ignored), in the categories' order.
+    expect(lib.items.find((i) => i.id === link)?.categoryIds).toEqual([
+      coding,
+      careers,
+    ]);
 
     await expect(
       deleteLibraryCategory(admin.ctx, admin.actor, careers),
-    ).rejects.toThrow(/Move it to another category/);
+    ).rejects.toThrow(/Take it out of it first/);
     await updateLibraryResource(admin.ctx, admin.actor, {
       id: link,
       title: "CV tips (fake)",
       description: "",
-      categoryId: null,
+      categoryIds: [coding],
+    });
+    expect(
+      (await learnerLibrary(learner.ctx, learner.actor)).items.find(
+        (i) => i.id === link,
+      )?.categoryIds,
+    ).toEqual([coding]);
+    await updateLibraryResource(admin.ctx, admin.actor, {
+      id: link,
+      title: "CV tips (fake)",
+      description: "",
+      categoryIds: [],
     });
     await deleteLibraryCategory(admin.ctx, admin.actor, careers);
     await deleteLibraryCategory(admin.ctx, admin.actor, coding);

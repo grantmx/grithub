@@ -10,6 +10,7 @@ import { Markdown } from "@/lib/markdown";
 import type { PublicCourse } from "@/lib/server/coursePublic";
 import { Icon } from "../Icon";
 import learn from "../learn/learn.module.css";
+import { NqfChip } from "../learn/NqfChip";
 import page from "../page.module.css";
 import styles from "./course.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -81,9 +82,14 @@ export function CoursePageView({
             <p className={learn.cardMeta}>
               <span className={learn.kindChip}>Short course</span>
             </p>
+          ) : c.nqfLevel !== null ? (
+            <p className={learn.cardMeta}>
+              <NqfChip level={c.nqfLevel} />
+            </p>
           ) : null}
           <dl className={styles.facts}>
-            {facts.map((f) => (
+            {/* The level is the chip above; the syllabus keeps it as a fact. */}
+            {facts.filter((f) => f.key !== "level").map((f) => (
               <div key={f.key} className={styles.fact}>
                 <dt>{f.label}</dt>
                 <dd>

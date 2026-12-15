@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { addLibraryCategoryAction } from "@/app/admin/library-actions";
 import { Alert } from "@/components/Alert";
 import { Dialog, DialogActions } from "@/components/Dialog";
+import { MultiSelectChips } from "@/components/MultiSelectChips";
 import { SubmitButton } from "@/components/SubmitButton";
 import ui from "@/components/ui.module.css";
 import { LIBRARY_CATEGORY_MAX } from "@/lib/library";
@@ -13,22 +14,23 @@ import styles from "./library.module.css";
 type Category = { id: string; name: string };
 
 /**
- * The Category field in the library's add and edit dialogs (design.md §14,
- * 2026-12-15): a dropdown, and an **Add a category** link beside its label
- * that opens a small dialog on top. The new category is created straight
- * away, added to the end of the order, and selected here, so nobody has to
- * close the dialog they're in.
+ * The Categories field in the library's add and edit dialogs (design.md §14,
+ * 2026-12-15): the chip multi-select used for course topics (an item can be in
+ * several categories), with an **Add a category** link under it that opens a
+ * small dialog on top. The new category is created straight away, added to
+ * the end of the order and picked here, so nobody has to close the dialog
+ * they're in.
  */
 export function CategoryField({
   categories,
   initial,
 }: {
   categories: Category[];
-  initial?: string | null;
+  initial?: string[];
 }) {
   const id = useId();
   const [added, setAdded] = useState<Category[]>([]);
-  const [value, setValue] = useState(initial ?? "");
+  const [value, setValue] = useState<string[]>(initial ?? []);
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState("");
   // The page refreshes after the add, so a new category may arrive in both lists.
@@ -38,11 +40,22 @@ export function CategoryField({
   ];
 
   return (
-    <div className={ui.field}>
-      <div className={styles.labelRow}>
-        <label className={ui.label} htmlFor={`${id}-category`}>
-          Category
-        </label>
+    <div className={styles.categoryField}>
+      <MultiSelectChips
+        id={`${id}-categories`}
+        name="categoryId"
+        label="Categories"
+        options={all.map((c) => ({ value: c.id, label: c.name }))}
+        value={value}
+        onChange={setValue}
+        emptyText="Other (no category)"
+        hint={
+          all.length === 0
+            ? "No categories yet. Without one, it shows under “Other”."
+            : "It shows under each category picked. Leave empty for “Other”."
+        }
+      />
+      <div className={styles.categoryActions}>
         <button
           id={`${id}-add-category`}
           type="button"
@@ -51,28 +64,10 @@ export function CategoryField({
         >
           Add a category
         </button>
+        <span className={ui.hint} aria-live="polite">
+          {note}
+        </span>
       </div>
-      <select
-        id={`${id}-category`}
-        name="categoryId"
-        className={ui.select}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        aria-describedby={`${id}-category-note`}
-      >
-        <option value="">Other (no category)</option>
-        {all.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
-      <p id={`${id}-category-note`} className={ui.hint} aria-live="polite">
-        {note ||
-          (all.length === 0
-            ? "No categories yet. Without one, it shows under “Other”."
-            : "")}
-      </p>
       {adding
         ? createPortal(
             <AddCategoryDialog
@@ -84,11 +79,11 @@ export function CategoryField({
               }}
               onAdded={(c) => {
                 setAdded((xs) => [...xs, c]);
-                setValue(c.id);
-                setNote(`“${c.name}” added and selected.`);
+                setValue((v) => [...v, c.id]);
+                setNote(`“${c.name}” added and picked.`);
                 setAdding(false);
                 requestAnimationFrame(() =>
-                  document.getElementById(`${id}-category`)?.focus(),
+                  document.getElementById(`${id}-categories`)?.focus(),
                 );
               }}
             />,

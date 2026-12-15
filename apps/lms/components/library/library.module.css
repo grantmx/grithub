@@ -260,10 +260,188 @@
   color: var(--color-danger);
 }
 
-/* Category field: "Add a category" sits beside the label (2026-12-15). */
-.labelRow {
+/* Categories field: chip picker, then "Add a category" (2026-12-15). */
+.categoryField {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.categoryActions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-2);
+}
+
+/* ---- Cards for every item (2026-12-15) ---- */
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-6) var(--space-4);
+}
+
+.cards > li {
+  display: flex;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cardTitle {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.clamp {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.readMore {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+}
+
+.fullText {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* The type tile: shown when an item has no picture. */
+.tile {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  color: var(--tile-text);
+  background: var(--tile-zip);
+  text-align: left;
+}
+
+.tile > svg {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+}
+
+.tile[data-tone="pdf"] {
+  background: var(--tile-pdf);
+}
+.tile[data-tone="word"] {
+  background: var(--tile-word);
+}
+.tile[data-tone="powerpoint"] {
+  background: var(--tile-powerpoint);
+}
+.tile[data-tone="excel"] {
+  background: var(--tile-excel);
+}
+.tile[data-tone="image"] {
+  background: var(--tile-image);
+}
+.tile[data-tone="link"] {
+  background: var(--tile-link);
+}
+.tile[data-tone="video"] {
+  background: var(--tile-video);
+}
+
+.tileLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tileTitle {
+  font-weight: var(--weight-semibold);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Staff table: small picture beside the title. */
+.thumbCell {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.thumbSmall {
+  position: relative;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 36px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+}
+
+.thumbSmall img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbSmall .tile {
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+}
+
+.thumbSmall .tile > :not(.tileLabel) {
+  display: none;
+}
+
+.thumbSmall .tileLabel {
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}
+
+/* Edit dialog: current picture and its buttons. */
+.pictureField {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.pictureField .frame {
+  width: 192px;
+  margin: 0;
 }

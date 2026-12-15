@@ -3,6 +3,8 @@
 import { useId, useMemo, useState } from "react";
 import { recordLibraryPlayAction } from "@/app/admin/library-actions";
 import { Icon } from "@/components/Icon";
+import { DescriptionClamp } from "./DescriptionClamp";
+import { Picture } from "./Picture";
 import page from "@/components/page.module.css";
 import ui from "@/components/ui.module.css";
 import type { LibraryCategory, LibraryItem } from "@/lib/server/library";
@@ -53,12 +55,12 @@ export function LibraryBrowser({
     ...categories.map((c) => ({
       id: c.id,
       name: c.name,
-      items: shown.filter((i) => i.categoryId === c.id),
+      items: shown.filter((i) => i.categoryIds.includes(c.id)),
     })),
     {
       id: OTHER,
       name: "Other",
-      items: shown.filter((i) => !i.categoryId || !known.has(i.categoryId)),
+      items: shown.filter((i) => !i.categoryIds.some((c) => known.has(c))),
     },
   ].filter((g) => g.items.length > 0);
   const filtering = query.trim() !== "" || filter !== "all";
@@ -135,59 +137,40 @@ export function LibraryBrowser({
         </section>
       ) : null}
 
-      {groups.map((g) => {
-        const videos = g.items.filter((i) => i.kind === "video");
-        const rest = g.items.filter((i) => i.kind !== "video");
-        return (
-          <section
-            key={g.id}
-            className={page.panel}
-            aria-labelledby={`lib-${g.id}`}
-          >
-            <h2 id={`lib-${g.id}`} className={page.panelTitle}>
-              {g.name}
-            </h2>
-            {videos.length > 0 ? (
-              <ul className={styles.videos}>
-                {videos.map((v) => (
-                  <li key={v.id}>
-                    <VideoCard item={v} />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {rest.length > 0 ? (
-              <ul className={styles.rows}>
-                {rest.map((r) => (
-                  <li key={r.id} className={styles.row}>
-                    {r.kind === "document" ? (
-                      <FileRow item={r} />
-                    ) : (
-                      <LinkRow item={r} />
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        );
-      })}
+      {groups.map((g) => (
+        <section
+          key={g.id}
+          className={page.panel}
+          aria-labelledby={`lib-${g.id}`}
+        >
+          <h2 id={`lib-${g.id}`} className={page.panelTitle}>
+            {g.name}
+          </h2>
+          <ul className={styles.cards}>
+            {g.items.map((item) => (
+              <li key={item.id}>
+                <LibraryCard item={item} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
 
-function FileRow({ item }: { item: LibraryItem }) {
-  return (
-    <>
-      <Icon name="document" />
-      <div className={styles.rowText}>
-        <span className={styles.rowTitle}>{item.title}</span>
-        <span className={styles.meta}>{item.meta}</span>
-        {item.description ? (
-          <span className={styles.description}>{item.description}</span>
-        ) : null}
-      </div>
-      <div className={styles.rowActions}>
+/** Where pressing a file or link card goes: View for PDFs and images, else Download; links open. */
+function primaryHref(item: LibraryItem): string | null {
+  if (item.kind === "document")
+    return `/library/${item.id}/${item.viewable ? "view" : "download"}`;
+  if (item.kind === "link") return `/library/${item.id}/open`;
+  return null;
+}
+
+function Actions({ item }: { item: LibraryItem }) {
+  if (item.kind === "document")
+    return (
+      <>
         {item.viewable ? (
           <a
             href={`/library/${item.id}/view`}
@@ -206,50 +189,44 @@ function FileRow({ item }: { item: LibraryItem }) {
           <Icon name="download" size={18} />
           Download<span className={ui.srOnly}> {item.title}</span>
         </a>
-      </div>
-    </>
-  );
+      </>
+    );
+  if (item.kind === "link")
+    return (
+      <a
+        href={`/library/${item.id}/open`}
+        className={styles.action}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <Icon name="link" size={18} />
+        Open
+        <span className={ui.srOnly}> {item.title} (opens in a new tab)</span>
+      </a>
+    );
+  return null;
 }
 
-function LinkRow({ item }: { item: LibraryItem }) {
-  return (
-    <>
-      <Icon name="link" />
-      <div className={styles.rowText}>
-        <a
-          href={`/library/${item.id}/open`}
-          className={styles.rowLink}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {item.title}
-          <span className={ui.srOnly}> (opens in a new tab)</span>
-        </a>
-        {item.meta ? <span className={styles.meta}>{item.meta}</span> : null}
-        {item.description ? (
-          <span className={styles.description}>{item.description}</span>
-        ) : null}
-      </div>
-    </>
-  );
-}
-
-/** Thumbnail first; YouTube/Vimeo load only after the learner presses play. */
-function VideoCard({ item }: { item: LibraryItem }) {
+/**
+ * One library card (design.md §14, 2026-12-15): picture on top (16:9), then
+ * title, type and size, a 3-line description with Read more, and actions.
+ * Videos load their player in the picture's place when pressed.
+ */
+function LibraryCard({ item }: { item: LibraryItem }) {
   const [playing, setPlaying] = useState(false);
-  const video = item.video!;
+  const href = primaryHref(item);
   return (
-    <div className={styles.video}>
+    <article className={styles.card}>
       <div className={styles.frame}>
-        {playing ? (
+        {item.video && playing ? (
           <iframe
-            src={video.embedSrc}
+            src={item.video.embedSrc}
             title={item.title}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
           />
-        ) : (
+        ) : item.video ? (
           <button
             type="button"
             className={styles.poster}
@@ -258,27 +235,41 @@ function VideoCard({ item }: { item: LibraryItem }) {
               void recordLibraryPlayAction(item.id);
             }}
           >
-            {video.thumbnailUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- provider thumbnail (i.ytimg.com / i.vimeocdn.com), not optimised by Next.
-              <img
-                src={video.thumbnailUrl}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-              />
-            ) : null}
+            <Picture item={item} />
             <span className={styles.play}>
               <Icon name="play" size={28} />
             </span>
             <span className={ui.srOnly}>Play {item.title}</span>
           </button>
+        ) : (
+          <a
+            href={href ?? "#"}
+            className={styles.poster}
+            tabIndex={-1}
+            aria-hidden="true"
+            {...(item.kind === "link" || item.viewable
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
+          >
+            <Picture item={item} />
+          </a>
         )}
       </div>
-      <span className={styles.rowTitle}>{item.title}</span>
+      <h3 className={styles.cardTitle}>{item.title}</h3>
       <span className={styles.meta}>{item.meta}</span>
       {item.description ? (
-        <span className={styles.description}>{item.description}</span>
+        <DescriptionClamp
+          title={item.title}
+          meta={item.meta}
+          text={item.description}
+          actions={item.kind === "video" ? undefined : <Actions item={item} />}
+        />
       ) : null}
-    </div>
+      {item.kind === "video" ? null : (
+        <div className={styles.cardActions}>
+          <Actions item={item} />
+        </div>
+      )}
+    </article>
   );
 }

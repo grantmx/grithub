@@ -12,6 +12,7 @@ import type { CatalogueCourse } from "@/lib/server/catalogue";
 import { purchasesOn } from "@/lib/server/orders";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+import { NqfChip } from "./NqfChip";
 import { SubmitButton } from "@/components/SubmitButton";
 import clsx from "clsx";
 
@@ -99,7 +100,7 @@ export function CourseCard({
             // sets one; "From R…" when it can vary (design.md §14, 2026-12-13).
             <>
               {c.nqfLevel !== null ? (
-                <span className={styles.muted}>NQF level {c.nqfLevel}</span>
+                <NqfChip level={c.nqfLevel} />
               ) : null}
               {priceLabel(c) ? (
                 <span className={styles.priceLabel}>{priceLabel(c)}</span>

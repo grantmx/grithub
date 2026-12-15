@@ -16,6 +16,7 @@ import {
   addLibraryVideoAction,
   deleteLibraryResourceAction,
   lookupLibraryVideoAction,
+  refreshLibraryPictureAction,
   setLibraryShownAction,
   updateLibraryResourceAction,
 } from "@/app/admin/library-actions";
@@ -37,6 +38,9 @@ import {
 } from "@/lib/library";
 import type { StaffLibrary, StaffLibraryItem } from "@/lib/server/library";
 import { CategoryField } from "./CategoryField";
+import { DescriptionClamp } from "./DescriptionClamp";
+import { Picture } from "./Picture";
+import { PictureField } from "./PictureField";
 import { LibraryCategoriesDialog } from "./LibraryCategoriesDialog";
 import styles from "./library.module.css";
 
@@ -71,6 +75,8 @@ export function LibraryManager({ data }: { data: StaffLibrary }) {
   const [pending, startTransition] = useTransition();
   const searchId = useId();
   const catName = new Map(data.categories.map((c) => [c.id, c.name]));
+  const categoriesOf = (i: StaffLibraryItem) =>
+    i.categoryIds.flatMap((c) => catName.get(c) ?? []).join(", ") || "Other";
 
   const q = query.trim().toLowerCase();
   const rows = data.items.filter(
@@ -78,9 +84,7 @@ export function LibraryManager({ data }: { data: StaffLibrary }) {
       !q ||
       i.title.toLowerCase().includes(q) ||
       (i.description ?? "").toLowerCase().includes(q) ||
-      (i.categoryId ? (catName.get(i.categoryId) ?? "") : "other")
-        .toLowerCase()
-        .includes(q),
+      categoriesOf(i).toLowerCase().includes(q),
   );
 
   function done(message: string) {
@@ -92,6 +96,13 @@ export function LibraryManager({ data }: { data: StaffLibrary }) {
     setStatus({});
     startTransition(async () =>
       setStatus(await setLibraryShownAction(item.id, shown)),
+    );
+  }
+
+  function refreshPicture(item: StaffLibraryItem) {
+    setStatus({ success: `Making a picture for ${item.title}…` });
+    startTransition(async () =>
+      setStatus(await refreshLibraryPictureAction(item.id)),
     );
   }
 
@@ -186,7 +197,7 @@ export function LibraryManager({ data }: { data: StaffLibrary }) {
               <tr>
                 <th scope="col">Title</th>
                 <th scope="col">Type</th>
-                <th scope="col">Category</th>
+                <th scope="col">Categories</th>
                 <th scope="col" className={styles.num}>
                   Opened by
                 </th>
@@ -203,46 +214,51 @@ export function LibraryManager({ data }: { data: StaffLibrary }) {
                   className={i.published ? undefined : styles.hidden}
                 >
                   <td>
-                    <div className={styles.cellTitle}>
-                      {i.kind === "document" ? (
-                        <a
-                          href={`/library/${i.id}/${i.viewable ? "view" : "download"}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {i.title}
-                          <span className={ui.srOnly}>
-                            {" "}
-                            (opens in a new tab)
-                          </span>
-                        </a>
-                      ) : (
-                        <a
-                          href={i.url ?? "#"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {i.title}
-                          <span className={ui.srOnly}>
-                            {" "}
-                            (opens in a new tab)
-                          </span>
-                        </a>
-                      )}
-                      {i.description ? (
-                        <span className={styles.meta}>{i.description}</span>
-                      ) : null}
+                    <div className={styles.thumbCell}>
+                      <span className={styles.thumbSmall}>
+                        <Picture item={i} />
+                      </span>
+                      <div className={styles.cellTitle}>
+                        {i.kind === "document" ? (
+                          <a
+                            href={`/library/${i.id}/${i.viewable ? "view" : "download"}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {i.title}
+                            <span className={ui.srOnly}>
+                              {" "}
+                              (opens in a new tab)
+                            </span>
+                          </a>
+                        ) : (
+                          <a
+                            href={i.url ?? "#"}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {i.title}
+                            <span className={ui.srOnly}>
+                              {" "}
+                              (opens in a new tab)
+                            </span>
+                          </a>
+                        )}
+                        {i.description ? (
+                          <DescriptionClamp
+                            title={i.title}
+                            meta={i.meta}
+                            text={i.description}
+                          />
+                        ) : null}
+                      </div>
                     </div>
                   </td>
                   <td>
                     {KIND_LABEL[i.kind]}
                     <div className={styles.meta}>{i.meta}</div>
                   </td>
-                  <td>
-                    {i.categoryId
-                      ? (catName.get(i.categoryId) ?? "Other")
-                      : "Other"}
-                  </td>
+                  <td>{categoriesOf(i)}</td>
                   <td className={styles.num}>
                     {people(i.people)}
                     <div className={styles.meta}>
@@ -266,6 +282,19 @@ export function LibraryManager({ data }: { data: StaffLibrary }) {
                       >
                         Edit
                       </button>
+                      {i.kind !== "video" && !i.customPicture ? (
+                        <button
+                          type="button"
+                          className={styles.menuItem}
+                          disabled={pending}
+                          onClick={(e) => {
+                            closeMenu(e.currentTarget);
+                            refreshPicture(i);
+                          }}
+                        >
+                          Refresh picture
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className={styles.menuItem}
@@ -330,6 +359,7 @@ export function LibraryManager({ data }: { data: StaffLibrary }) {
           <EditForm
             item={open.item}
             categories={data.categories}
+            uploadsOn={data.uploadsOn}
             onCancel={() => setOpen(null)}
             onDone={done}
           />
@@ -358,14 +388,14 @@ function DetailFields({
   title,
   onTitle,
   description,
-  categoryId,
+  categoryIds,
   titleHint,
 }: {
   categories: Category[];
   title?: string;
   onTitle?: (v: string) => void;
   description?: string | null;
-  categoryId?: string | null;
+  categoryIds?: string[];
   titleHint?: string;
 }) {
   const id = useId();
@@ -406,7 +436,7 @@ function DetailFields({
           defaultValue={description ?? ""}
         />
       </div>
-      <CategoryField categories={categories} initial={categoryId} />
+      <CategoryField categories={categories} initial={categoryIds} />
     </>
   );
 }
@@ -479,7 +509,7 @@ function FileForm({ categories, onCancel, onDone }: FormProps) {
         blob.pathname,
         String(form.get("title") ?? ""),
         String(form.get("description") ?? ""),
-        String(form.get("categoryId") ?? ""),
+        form.getAll("categoryId").map(String),
       );
       if (res.error) return setState({ kind: "error", text: res.error });
       router.refresh();
@@ -655,7 +685,7 @@ function VideoFields({
         title={title}
         onTitle={setTitle}
         description={item?.description}
-        categoryId={item?.categoryId}
+        categoryIds={item?.categoryIds}
       />
     </>
   );
@@ -717,13 +747,15 @@ function EditForm({
   categories,
   onCancel,
   onDone,
-}: FormProps & { item: StaffLibraryItem }) {
+  uploadsOn,
+}: FormProps & { item: StaffLibraryItem; uploadsOn: boolean }) {
   const [state, action] = useActionState(updateLibraryResourceAction, {});
   useDone(state, onDone);
   return (
     <form action={action} className={ui.stack}>
       <FormError state={state} />
       <input type="hidden" name="resourceId" value={item.id} />
+      <PictureField item={item} uploadsOn={uploadsOn} />
       {item.kind === "video" ? (
         <VideoFields categories={categories} item={item} />
       ) : (
@@ -739,7 +771,7 @@ function EditForm({
             categories={categories}
             title={item.title}
             description={item.description}
-            categoryId={item.categoryId}
+            categoryIds={item.categoryIds}
           />
         </>
       )}

@@ -18,15 +18,22 @@ import {
   updateLibraryResource,
 } from "@/lib/server/library";
 import {
-  InputError,
   checkId,
   checkText,
   id,
+  ids,
+  InputError,
   isUuid,
   optionalId,
   optionalText,
   text,
 } from "@/lib/server/input";
+import {
+  makeAutomaticThumbnail,
+  refreshLibraryPicture,
+  setLibraryPicture,
+  resetLibraryPicture,
+} from "@/lib/server/libraryThumbs";
 import { RateLimitError } from "@/lib/server/ratelimit";
 import { getActor, getServerCtx } from "@/lib/server/request";
 import type { FormState } from "./actions";
@@ -70,10 +77,19 @@ async function run(
   return null;
 }
 
+/**
+ * Make a new item's automatic picture straight away (design.md §14,
+ * 2026-12-15). Never fails the save: without one the type tile shows and the
+ * daily job tries again.
+ */
+async function withPicture(ctx: Ctx, id: string) {
+  await makeAutomaticThumbnail(ctx, id).catch(() => "none");
+}
+
 const details = (form: FormData) => ({
   title: text(form, "title", 1000),
   description: optionalText(form, "description", 5000) ?? "",
-  categoryId: optionalId(form, "categoryId") ?? null,
+  categoryIds: ids(form, "categoryId", 100),
 });
 
 /** After a direct upload: check the file and add it. Called by the uploader, not a form. */
@@ -81,16 +97,21 @@ export async function addLibraryFileAction(
   pathname: string,
   title: string,
   description: string,
-  categoryId: string,
+  categoryIds: string[],
 ): Promise<FormState> {
   return (
     (await run(async (ctx, actor) =>
-      addLibraryFile(ctx, actor, {
-        pathname: checkText(pathname, 300),
-        title: checkText(title, 1000),
-        description: checkText(description, 5000),
-        categoryId: categoryId ? checkId(categoryId) : null,
-      }),
+      withPicture(
+        ctx,
+        await addLibraryFile(ctx, actor, {
+          pathname: checkText(pathname, 300),
+          title: checkText(title, 1000),
+          description: checkText(description, 5000),
+          categoryIds: Array.isArray(categoryIds)
+            ? categoryIds.slice(0, 100).map(checkId)
+            : [],
+        }),
+      ),
     )) ?? { success: "File added to the library." }
   );
 }
@@ -136,11 +157,14 @@ export async function addLibraryLinkAction(
   form: FormData,
 ): Promise<FormState> {
   return (
-    (await run((ctx, actor) =>
-      addLibraryLink(ctx, actor, {
-        ...details(form),
-        url: text(form, "url", 2000),
-      }),
+    (await run(async (ctx, actor) =>
+      withPicture(
+        ctx,
+        await addLibraryLink(ctx, actor, {
+          ...details(form),
+          url: text(form, "url", 2000),
+        }),
+      ),
     )) ?? {
       success: "Link added to the library.",
     }
@@ -153,13 +177,69 @@ export async function updateLibraryResourceAction(
   form: FormData,
 ): Promise<FormState> {
   return (
-    (await run((ctx, actor) =>
-      updateLibraryResource(ctx, actor, {
-        id: id(form, "resourceId"),
+    (await run(async (ctx, actor) => {
+      const resourceId = id(form, "resourceId");
+      const url = optionalText(form, "url", 2000);
+      await updateLibraryResource(ctx, actor, {
+        id: resourceId,
         ...details(form),
-        url: optionalText(form, "url", 2000),
-      }),
-    )) ?? { success: "Changes saved." }
+        url,
+      });
+      // A link's new address may have a different picture (own pictures are kept).
+      if (url !== undefined) await withPicture(ctx, resourceId);
+    })) ?? { success: "Changes saved." }
+  );
+}
+
+/** "Refresh picture": make the automatic picture again. */
+export async function refreshLibraryPictureAction(
+  resourceId: string,
+): Promise<FormState> {
+  let result = "none";
+  const state = await run(async (ctx, actor) => {
+    result = await refreshLibraryPicture(ctx, actor, checkId(resourceId));
+  });
+  return (
+    state ?? {
+      success:
+        result === "made"
+          ? "Picture refreshed."
+          : result === "custom"
+            ? "This item uses its own picture. Use the automatic picture from Edit first."
+            : "No picture could be made, so it shows its type tile.",
+    }
+  );
+}
+
+/** After a direct upload of a staff member's own picture: check, crop and keep it. */
+export async function setLibraryPictureAction(
+  resourceId: string,
+  pathname: string,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      setLibraryPicture(
+        ctx,
+        actor,
+        checkId(resourceId),
+        checkText(pathname, 300),
+      ),
+    )) ?? {
+      success: "Picture changed.",
+    }
+  );
+}
+
+/** "Use automatic picture". */
+export async function resetLibraryPictureAction(
+  resourceId: string,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      resetLibraryPicture(ctx, actor, checkId(resourceId)),
+    )) ?? {
+      success: "Back to the automatic picture.",
+    }
   );
 }
 

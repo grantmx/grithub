@@ -1,5 +1,10 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
-import { libraryCategories, libraryOpens, libraryResources } from "db";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  libraryCategories,
+  libraryOpens,
+  libraryResourceCategories,
+  libraryResources,
+} from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
 import {
   LIBRARY_CATEGORY_MAX,
@@ -11,7 +16,11 @@ import {
   formatSize,
   httpsUrl,
   oembedUrl,
+  PICTURE_MAX_BYTES,
+  type TileTone,
   parseLibraryPathname,
+  parsePicturePathname,
+  tileFor,
   parseVideoUrl,
   safeThumbnail,
   signatureMatches,
@@ -42,12 +51,12 @@ export const LIBRARY_MANAGERS = [
   "sdp_admin",
   "super_admin",
 ] as const;
-const MANAGE: Requirement = {
+export const MANAGE: Requirement = {
   kind: "roles",
   anyOf: LIBRARY_MANAGERS,
   stepUp: true,
 };
-const READ: Requirement = { kind: "user" };
+export const READ: Requirement = { kind: "user" };
 
 export class LibraryError extends Error {
   constructor(
@@ -80,11 +89,21 @@ export type LibraryItem = {
   kind: "document" | "link" | "video";
   title: string;
   description: string | null;
-  categoryId: string | null;
+  /** Its categories, in category order; empty = "Other". */
+  categoryIds: string[];
   /** Files: "PDF · 2.4 MB"; links: the site's host; videos: "YouTube" or "Vimeo". */
   meta: string;
   /** Files only: browsers can show it (View as well as Download). */
   viewable: boolean;
+  /**
+   * The item's picture: /library/:id/thumbnail?v=… (stored, private), or a
+   * video's provider picture; null = show the type tile.
+   */
+  thumbnail: string | null;
+  /** The type tile's colour family and label (e.g. "WORD"), when there's no picture. */
+  tile: { tone: TileTone; label: string };
+  /** Staff chose their own picture. */
+  customPicture: boolean;
   /** Videos only. */
   video: {
     provider: VideoProvider;
@@ -103,12 +122,21 @@ function hostOf(url: string | null): string {
   }
 }
 
-function toItem(r: Row): LibraryItem {
+function toItem(r: Row, categoryIds: string[]): LibraryItem {
+  const stored = r.thumbnailKey
+    ? `/library/${r.id}/thumbnail?v=${r.thumbnailKey
+        .split("/")
+        .pop()!
+        .replace(/\.jpg$/, "")}`
+    : null;
   const base = {
     id: r.id,
     title: r.title,
     description: r.description,
-    categoryId: r.categoryId,
+    categoryIds,
+    thumbnail: stored ?? (r.kind === "video" ? r.thumbnailUrl : null),
+    tile: tileFor(r.kind, r.fileName ?? r.storageKey, hostOf(r.url)),
+    customPicture: r.thumbnailCustom,
   };
   if (r.kind === "video" && r.videoProvider && r.videoId) {
     const provider = r.videoProvider as VideoProvider;
@@ -154,10 +182,34 @@ async function categories(ctx: Pick<Ctx, "db">) {
       id: libraryCategories.id,
       name: libraryCategories.name,
       // Qualified by hand: Drizzle leaves single-table columns unqualified.
-      resources: sql<number>`(select count(*)::int from library_resources r where r.category_id = "library_categories"."id")`,
+      resources: sql<number>`(select count(*)::int from library_resource_categories rc where rc.category_id = "library_categories"."id")`,
     })
     .from(libraryCategories)
     .orderBy(asc(libraryCategories.sortOrder), asc(libraryCategories.name));
+}
+
+/** Each item's category ids, in the categories' order. */
+async function categoryLinks(
+  ctx: Pick<Ctx, "db">,
+): Promise<Map<string, string[]>> {
+  const links = await ctx.db
+    .select({
+      resourceId: libraryResourceCategories.resourceId,
+      categoryId: libraryResourceCategories.categoryId,
+    })
+    .from(libraryResourceCategories)
+    .innerJoin(
+      libraryCategories,
+      eq(libraryCategories.id, libraryResourceCategories.categoryId),
+    )
+    .orderBy(asc(libraryCategories.sortOrder), asc(libraryCategories.name));
+  const byResource = new Map<string, string[]>();
+  for (const l of links)
+    byResource.set(l.resourceId, [
+      ...(byResource.get(l.resourceId) ?? []),
+      l.categoryId,
+    ]);
+  return byResource;
 }
 
 /** The Library page: published items for any signed-in user, newest first within each category. */
@@ -166,8 +218,9 @@ export async function learnerLibrary(
   actor: AccessContext | null,
 ): Promise<{ categories: LibraryCategory[]; items: LibraryItem[] }> {
   await authorize(ctx, actor, READ, "library.list");
-  const [cats, rows] = await Promise.all([
+  const [cats, links, rows] = await Promise.all([
     categories(ctx),
+    categoryLinks(ctx),
     ctx.db
       .select()
       .from(libraryResources)
@@ -180,7 +233,7 @@ export async function learnerLibrary(
   ]);
   return {
     categories: cats.map(({ id, name }) => ({ id, name })),
-    items: rows.map(toItem),
+    items: rows.map((r) => toItem(r, links.get(r.id) ?? [])),
   };
 }
 
@@ -208,8 +261,9 @@ export async function staffLibrary(
   actor: AccessContext | null,
 ): Promise<StaffLibrary> {
   await authorize(ctx, actor, MANAGE, "library.manage");
-  const [cats, rows, counts] = await Promise.all([
+  const [cats, links, rows, counts] = await Promise.all([
     categories(ctx),
+    categoryLinks(ctx),
     ctx.db
       .select()
       .from(libraryResources)
@@ -228,7 +282,7 @@ export async function staffLibrary(
     categories: cats,
     uploadsOn: evidenceStore().kind !== "none",
     items: rows.map((r) => ({
-      ...toItem(r),
+      ...toItem(r, links.get(r.id) ?? []),
       published: r.published,
       url: r.kind === "document" ? null : r.url,
       fileName: r.fileName,
@@ -244,12 +298,12 @@ export async function staffLibrary(
 type Details = {
   title: string;
   description: string;
-  categoryId: string | null;
+  categoryIds: string[];
 };
 
 async function details(
   ctx: Pick<Ctx, "db">,
-  input: { title: string; description: string; categoryId?: string | null },
+  input: { title: string; description: string; categoryIds?: string[] },
 ): Promise<Details> {
   const title = clip(input.title, LIBRARY_TITLE_MAX + 1);
   if (!title) throw new LibraryError("invalid", "Give it a title.");
@@ -264,19 +318,34 @@ async function details(
       "invalid",
       `Keep the description to ${LIBRARY_DESCRIPTION_MAX} characters.`,
     );
-  const categoryId = input.categoryId || null;
-  if (categoryId) {
-    const [c] = await ctx.db
+  const categoryIds = [...new Set(input.categoryIds ?? [])];
+  if (categoryIds.length > 0) {
+    const found = await ctx.db
       .select({ id: libraryCategories.id })
       .from(libraryCategories)
-      .where(eq(libraryCategories.id, categoryId));
-    if (!c)
+      .where(inArray(libraryCategories.id, categoryIds));
+    if (found.length !== categoryIds.length)
       throw new LibraryError(
         "invalid",
-        "That category no longer exists. Reload the page and try again.",
+        "A category you picked no longer exists. Reload the page and try again.",
       );
   }
-  return { title, description, categoryId };
+  return { title, description, categoryIds };
+}
+
+/** Replace an item's categories. */
+async function setCategories(
+  ctx: Pick<Ctx, "db">,
+  resourceId: string,
+  categoryIds: string[],
+) {
+  await ctx.db
+    .delete(libraryResourceCategories)
+    .where(eq(libraryResourceCategories.resourceId, resourceId));
+  if (categoryIds.length > 0)
+    await ctx.db
+      .insert(libraryResourceCategories)
+      .values(categoryIds.map((categoryId) => ({ resourceId, categoryId })));
 }
 
 async function added(
@@ -307,6 +376,16 @@ export async function libraryUploadPolicy(
   await enforceRateLimit(ctx, RATE_LIMITS.evidenceUpload, a.userId);
   if (evidenceStore().kind === "none")
     throw new LibraryError("invalid", "Uploads aren't available right now.");
+  // A staff member's own picture for an item (PNG/JPG, 5 MB).
+  const picture = parsePicturePathname(pathname);
+  if (picture) {
+    return {
+      allowedContentTypes: [fileTypeOf(picture)!.mime],
+      maximumSizeInBytes: PICTURE_MAX_BYTES,
+      addRandomSuffix: false,
+      validUntil: ctx.now().getTime() + 15 * 60 * 1000,
+    };
+  }
   const name = parseLibraryPathname(pathname);
   const type = name ? fileTypeOf(name) : null;
   if (!name) throw new LibraryError("invalid", "Upload path not allowed.");
@@ -331,7 +410,7 @@ export async function addLibraryFile(
     pathname: string;
     title: string;
     description: string;
-    categoryId?: string | null;
+    categoryIds?: string[];
   },
 ): Promise<string> {
   const a = await authorize(ctx, actor, MANAGE, "library.addFile");
@@ -380,7 +459,8 @@ export async function addLibraryFile(
   const [row] = await ctx.db
     .insert(libraryResources)
     .values({
-      ...d,
+      title: d.title,
+      description: d.description,
       kind: "document",
       storageKey: input.pathname,
       fileName: name,
@@ -392,6 +472,7 @@ export async function addLibraryFile(
       updatedBy: a.userId,
     })
     .returning({ id: libraryResources.id });
+  await setCategories(ctx, row!.id, d.categoryIds);
   await added(ctx, a.userId, row!.id, "document", {
     bytes: bytes.byteLength,
     sha256,
@@ -475,7 +556,7 @@ export async function addLibraryVideo(
     url: string;
     title: string;
     description: string;
-    categoryId?: string | null;
+    categoryIds?: string[];
   },
   fetchInfo: VideoInfoFetcher = oembedInfo,
 ): Promise<string> {
@@ -489,7 +570,8 @@ export async function addLibraryVideo(
   const [row] = await ctx.db
     .insert(libraryResources)
     .values({
-      ...d,
+      title: d.title,
+      description: d.description,
       kind: "video",
       url: ref.url,
       videoProvider: ref.provider,
@@ -500,6 +582,7 @@ export async function addLibraryVideo(
       updatedBy: a.userId,
     })
     .returning({ id: libraryResources.id });
+  await setCategories(ctx, row!.id, d.categoryIds);
   await added(ctx, a.userId, row!.id, "video", { provider: ref.provider });
   return row!.id;
 }
@@ -523,7 +606,7 @@ export async function addLibraryLink(
     url: string;
     title: string;
     description: string;
-    categoryId?: string | null;
+    categoryIds?: string[];
   },
 ): Promise<string> {
   const a = await authorize(ctx, actor, MANAGE, "library.addLink");
@@ -532,7 +615,8 @@ export async function addLibraryLink(
   const [row] = await ctx.db
     .insert(libraryResources)
     .values({
-      ...d,
+      title: d.title,
+      description: d.description,
       kind: "link",
       url,
       published: true,
@@ -540,6 +624,7 @@ export async function addLibraryLink(
       updatedBy: a.userId,
     })
     .returning({ id: libraryResources.id });
+  await setCategories(ctx, row!.id, d.categoryIds);
   await added(ctx, a.userId, row!.id, "link");
   return row!.id;
 }
@@ -568,7 +653,7 @@ export async function updateLibraryResource(
     id: string;
     title: string;
     description: string;
-    categoryId?: string | null;
+    categoryIds?: string[];
     url?: string;
   },
   fetchInfo: VideoInfoFetcher = oembedInfo,
@@ -593,8 +678,14 @@ export async function updateLibraryResource(
   }
   await ctx.db
     .update(libraryResources)
-    .set({ ...d, ...address, updatedBy: a.userId })
+    .set({
+      title: d.title,
+      description: d.description,
+      ...address,
+      updatedBy: a.userId,
+    })
     .where(eq(libraryResources.id, row.id));
+  await setCategories(ctx, row.id, d.categoryIds);
   await writeAudit(ctx, {
     action: "library.resource.updated",
     actorId: a.userId,
@@ -634,6 +725,7 @@ export async function deleteLibraryResource(
   const row = await existing(ctx, id);
   await ctx.db.delete(libraryResources).where(eq(libraryResources.id, row.id));
   if (row.storageKey) await evidenceStore().remove(row.storageKey);
+  if (row.thumbnailKey) await evidenceStore().remove(row.thumbnailKey);
   await writeAudit(ctx, {
     action: "library.resource.deleted",
     actorId: a.userId,
@@ -746,12 +838,12 @@ export async function deleteLibraryCategory(
   const a = await authorize(ctx, actor, MANAGE, "library.deleteCategory");
   const [used] = await ctx.db
     .select({ n: sql<number>`count(*)::int` })
-    .from(libraryResources)
-    .where(eq(libraryResources.categoryId, id));
+    .from(libraryResourceCategories)
+    .where(eq(libraryResourceCategories.categoryId, id));
   if ((used?.n ?? 0) > 0)
     throw new LibraryError(
       "invalid",
-      `${used!.n} ${used!.n === 1 ? "resource is" : "resources are"} in this category. Move ${used!.n === 1 ? "it" : "them"} to another category first.`,
+      `${used!.n} ${used!.n === 1 ? "resource is" : "resources are"} in this category. Take ${used!.n === 1 ? "it" : "them"} out of it first (Edit on each item).`,
     );
   const [row] = await ctx.db
     .delete(libraryCategories)
@@ -771,7 +863,7 @@ export async function deleteLibraryCategory(
 export type OpenMode = "view" | "download" | "open";
 
 /** Learners open published items; library managers may also open hidden ones (to check them). */
-async function openable(
+export async function openable(
   ctx: Ctx,
   actor: AccessContext,
   id: string,
@@ -804,13 +896,11 @@ export async function openLibraryResource(
       fileTypeOf(row.fileName ?? row.storageKey) ??
       fileTypeForMime(row.contentType);
     const download = mode === "download" || !type?.viewable;
-    await ctx.db
-      .insert(libraryOpens)
-      .values({
-        resourceId: row.id,
-        userId: a.userId,
-        kind: download ? "download" : "view",
-      });
+    await ctx.db.insert(libraryOpens).values({
+      resourceId: row.id,
+      userId: a.userId,
+      kind: download ? "download" : "view",
+    });
     return evidenceStore().signedGetUrl(row.storageKey, SIGNED_URL_TTL_MS, {
       download,
     });

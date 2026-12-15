@@ -1017,6 +1017,23 @@
   font-size: var(--text-sm);
 }
 
+/* NQF level chip: the kind chip in the level's tone (design.md §14, 2026-12-15). */
+.nqfChip {
+  --nqf-tone: var(--color-text-muted);
+  background: color-mix(in srgb, var(--nqf-tone) var(--alert-bg-amount), var(--color-surface));
+  color: color-mix(in srgb, var(--nqf-tone) var(--alert-text-amount), var(--alert-mix));
+}
+.nqfChip[data-level="1"] { --nqf-tone: var(--nqf-1); }
+.nqfChip[data-level="2"] { --nqf-tone: var(--nqf-2); }
+.nqfChip[data-level="3"] { --nqf-tone: var(--nqf-3); }
+.nqfChip[data-level="4"] { --nqf-tone: var(--nqf-4); }
+.nqfChip[data-level="5"] { --nqf-tone: var(--nqf-5); }
+.nqfChip[data-level="6"] { --nqf-tone: var(--nqf-6); }
+.nqfChip[data-level="7"] { --nqf-tone: var(--nqf-7); }
+.nqfChip[data-level="8"] { --nqf-tone: var(--nqf-8); }
+.nqfChip[data-level="9"] { --nqf-tone: var(--nqf-9); }
+.nqfChip[data-level="10"] { --nqf-tone: var(--nqf-10); }
+
 .priceLabel {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);

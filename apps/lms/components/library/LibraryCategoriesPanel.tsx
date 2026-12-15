@@ -388,7 +388,7 @@ function DeleteCategoryForm({
       <p>
         {category.resources === 0
           ? "No items are in this category. It comes off the Library page."
-          : `${plural(category.resources)} ${category.resources === 1 ? "is" : "are"} in this category. Move ${category.resources === 1 ? "it" : "them"} to another category (Edit on each item) before deleting it.`}
+          : `${plural(category.resources)} ${category.resources === 1 ? "is" : "are"} in this category. Take ${category.resources === 1 ? "it" : "them"} out of it (Edit on each item) before deleting it.`}
       </p>
       <DialogActions>
         <button type="button" className={ui.secondary} onClick={onCancel}>

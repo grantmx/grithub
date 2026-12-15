@@ -6,7 +6,9 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -56,9 +58,6 @@ export const libraryResources = pgTable(
     id: id(),
     tenantId: tenantId(),
     qualificationId: uuid().references(() => qualifications.id),
-    categoryId: uuid().references(() => libraryCategories.id, {
-      onDelete: "set null",
-    }),
     title: text().notNull(),
     description: text(),
     kind: libraryResourceKind().notNull(),
@@ -74,6 +73,17 @@ export const libraryResources = pgTable(
     videoProvider: text(),
     videoId: text(),
     thumbnailUrl: text(),
+    /**
+     * The item's picture (2026-12-15): a 640×360 JPEG in private storage,
+     * served through /library/:id/thumbnail. Made automatically (image files,
+     * PDF page 1, a preview saved inside Office files, a website's share
+     * image) unless `thumbnail_custom` (staff chose their own). Null = the
+     * type tile (videos use their provider's picture in `thumbnail_url`).
+     */
+    thumbnailKey: text(),
+    thumbnailCustom: boolean().notNull().default(false),
+    /** When a picture was last made or tried (the daily job retries after 7 days). */
+    thumbnailCheckedAt: timestamp({ withTimezone: true }),
     sortOrder: integer().notNull().default(0),
     published: boolean().notNull().default(false),
     createdBy: uuid().references(() => users.id),
@@ -83,7 +93,6 @@ export const libraryResources = pgTable(
   },
   (t) => [
     index("library_resources_qualification_idx").on(t.qualificationId),
-    index("library_resources_category_idx").on(t.categoryId),
     check(
       "library_resources_link_is_https",
       sql`${t.kind} <> 'link' OR ${t.url} ~ '^https://'`,
@@ -101,6 +110,28 @@ export const libraryResources = pgTable(
       "library_resources_thumbnail_is_https",
       sql`${t.thumbnailUrl} IS NULL OR ${t.thumbnailUrl} ~ '^https://'`,
     ),
+  ],
+);
+
+/**
+ * An item's categories (2026-12-15): an item may be in several, and shows in
+ * each one's panel on the Library page; with none it shows under "Other".
+ */
+export const libraryResourceCategories = pgTable(
+  "library_resource_categories",
+  {
+    tenantId: tenantId(),
+    resourceId: uuid()
+      .notNull()
+      .references(() => libraryResources.id, { onDelete: "cascade" }),
+    categoryId: uuid()
+      .notNull()
+      .references(() => libraryCategories.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.resourceId, t.categoryId] }),
+    index("library_resource_categories_category_idx").on(t.categoryId),
   ],
 );
 

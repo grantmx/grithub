@@ -323,3 +323,92 @@ export function httpsUrl(input: string): string | null {
     return null;
   }
 }
+
+// --- Pictures (thumbnails) ---------------------------------------------------------
+
+/** Every library picture is stored as a 640×360 (16:9) JPEG. */
+export const THUMB_WIDTH = 640;
+export const THUMB_HEIGHT = 360;
+/** Staff's own pictures: PNG or JPG, up to 5 MB, cropped to 16:9. */
+export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+export const PICTURE_ACCEPT = ".png,.jpg,.jpeg";
+
+/** Colour family of the type tile shown when an item has no picture. */
+export type TileTone =
+  | "pdf"
+  | "word"
+  | "powerpoint"
+  | "excel"
+  | "image"
+  | "zip"
+  | "link"
+  | "video";
+
+const TONE_BY_EXT: Record<string, TileTone> = {
+  pdf: "pdf",
+  doc: "word",
+  docx: "word",
+  odt: "word",
+  ppt: "powerpoint",
+  pptx: "powerpoint",
+  odp: "powerpoint",
+  xls: "excel",
+  xlsx: "excel",
+  ods: "excel",
+  csv: "excel",
+  png: "image",
+  jpg: "image",
+  jpeg: "image",
+  zip: "zip",
+};
+
+/** The type tile (design.md §14, 2026-12-15): a colour family and a short label such as "WORD". */
+export function tileFor(
+  kind: "document" | "link" | "video",
+  fileName: string | null,
+  host = "",
+): { tone: TileTone; label: string } {
+  if (kind === "video") return { tone: "video", label: "VIDEO" };
+  if (kind === "link") return { tone: "link", label: host || "WEBSITE" };
+  const ext = extensionOf(fileName ?? "");
+  const type = LIBRARY_FILE_TYPES[ext];
+  return {
+    tone: TONE_BY_EXT[ext] ?? "zip",
+    label: (type?.label ?? "FILE").toUpperCase(),
+  };
+}
+
+/** Where a file inside an Office/OpenDocument zip keeps its saved preview picture. */
+export const OFFICE_PREVIEW_ENTRIES = [
+  "docProps/thumbnail.jpeg",
+  "docProps/thumbnail.jpg",
+  "docProps/thumbnail.png",
+  "Thumbnails/thumbnail.png",
+];
+
+/** Extensions whose files are zips that may hold a saved preview picture. */
+export const OFFICE_ZIP_EXTS = new Set([
+  "docx",
+  "pptx",
+  "xlsx",
+  "odt",
+  "odp",
+  "ods",
+]);
+
+const PICTURE_PATH = new RegExp(
+  `^library-pictures/${UUID}/([\\w .-]{1,120}\\.(?:png|jpe?g))$`,
+  "i",
+);
+
+/** `library-pictures/<random uuid>/<safe name>`: a staff member's own picture, before it is processed. */
+export function picturePathname(folder: string, fileName: string): string {
+  return `library-pictures/${folder}/${safeFileName(fileName)}`;
+}
+
+/** The file name inside a valid picture upload path, or null. */
+export function parsePicturePathname(pathname: string): string | null {
+  const m = PICTURE_PATH.exec(pathname);
+  if (!m || m[1]!.includes("..") || m[1] !== safeFileName(m[1]!)) return null;
+  return m[1]!;
+}

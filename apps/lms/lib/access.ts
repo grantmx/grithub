@@ -70,7 +70,7 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/forbidden$/,
   /^\/api\/health$/,
   // Vercel Cron: authenticated by CRON_SECRET inside each handler.
-  /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup|section-audio|orders)$/,
+  /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup|section-audio|orders|library-thumbnails)$/,
   // Paystack webhook, server to server (ADR-024): checked by signature, source
   // address and order, then Paystack's verify call, in lib/server/orders.ts.
   /^\/api\/paystack\/webhook$/,
@@ -294,8 +294,9 @@ export function requirementFor(pathname: string): Requirement {
     return { kind: "user" };
   }
   // The Library and opening its items (design.md §14, 2026-12-15): every
-  // signed-in user; files open through 5-minute signed links, each open counted.
-  if (pathname === "/library" || /^\/library\/[^/]+\/(view|download|open)$/.test(pathname)) {
+  // signed-in user; files open through 5-minute signed links, each open
+  // counted; pictures (thumbnail) are served by the app with the item's visibility.
+  if (pathname === "/library" || /^\/library\/[^/]+\/(view|download|open|thumbnail)$/.test(pathname)) {
     return { kind: "user" };
   }
   // Learn and Browse courses (/learn/browse, design.md §14, 2026-12-13): any

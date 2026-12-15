@@ -815,6 +815,7 @@ describe("order routes per role", () => {
   it("the Paystack webhook and the orders cron are public (checked inside the handlers)", () => {
     expect(decide(requirementFor("/api/paystack/webhook"), null).result).toBe("allow");
     expect(decide(requirementFor("/api/cron/orders"), null).result).toBe("allow");
+    expect(decide(requirementFor("/api/cron/library-thumbnails"), null).result).toBe("allow");
     expect(decide(requirementFor("/api/paystack/other"), null).result).toBe("signin");
     expect(decide(requirementFor("/api/payfast/itn"), null).result).toBe("signin");
   });
@@ -828,6 +829,7 @@ const LIBRARY_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   ["/library/r1/view", [A, A, A, A, A, A]],
   ["/library/r1/download", [A, A, A, A, A, A]],
   ["/library/r1/open", [A, A, A, A, A, A]],
+  ["/library/r1/thumbnail", [A, A, A, A, A, A]],
   ["/admin/library", [F, F, F, F, A, F]],
   ["/staff/library", [F, A, F, F, A, F]],
   ["/api/library/upload", [F, A, F, F, A, F]],

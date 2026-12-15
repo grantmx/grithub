@@ -95,6 +95,29 @@
   /* Alerts (MUI "standard" look, 2026-12-06): pale tint of the tone behind,
      dark shade of the tone for text, the tone itself for the icon. */
   --color-info: #1565c0;
+  /* Library type tiles (design.md §14, 2026-12-15): white text on each, both
+     themes (all ≥ 5:1). */
+  --tile-pdf: #b3261e;
+  --tile-word: #1f5fb4;
+  --tile-powerpoint: #a8401f;
+  --tile-excel: #1d6f42;
+  --tile-image: #5b4b8a;
+  --tile-zip: #4a4f5c;
+  --tile-link: #2a6574;
+  --tile-video: #2e303b;
+  --tile-text: #ffffff;
+  /* NQF level chips (design.md §14, 2026-12-15): one tone per level, shown
+     like an alert (pale tint behind, dark shade for text; ≥ 6.9:1 both themes). */
+  --nqf-1: #6d4c41;
+  --nqf-2: #2e7d32;
+  --nqf-3: #00838f;
+  --nqf-4: #1565c0;
+  --nqf-5: #3949ab;
+  --nqf-6: #6a1b9a;
+  --nqf-7: #ad1457;
+  --nqf-8: #c62828;
+  --nqf-9: #e65100;
+  --nqf-10: #9e7700;
   --alert-bg-amount: 10%;
   --alert-text-amount: 62%;
   --alert-mix: #000000;

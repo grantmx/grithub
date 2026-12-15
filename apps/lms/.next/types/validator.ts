@@ -1217,6 +1217,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/api/cron/library-thumbnails/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/library-thumbnails">> = Specific
+  const handler = {} as typeof import("../../app/api/cron/library-thumbnails/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/api/cron/nightly-backup/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/nightly-backup">> = Specific

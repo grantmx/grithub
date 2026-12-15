@@ -58,6 +58,8 @@ export function MultiSelectChips({
   defaultValue = [],
   emptyText,
   hint,
+  value,
+  onChange,
 }: {
   id: string;
   name: string;
@@ -67,13 +69,26 @@ export function MultiSelectChips({
   /** Shown in the field when nothing is picked. */
   emptyText: string;
   hint?: string;
+  /**
+   * Controlled use (library categories, 2026-12-15): the picked values, so
+   * the caller can pick an option it just created. Omit for uncontrolled.
+   */
+  value?: string[];
+  onChange?: (next: string[]) => void;
 }) {
   const known = new Set(options.map((o) => o.value));
-  const [selected, setSelected] = useState(() =>
+  const [inner, setInner] = useState(() =>
     options
       .map((o) => o.value)
       .filter((v) => defaultValue.includes(v) && known.has(v)),
   );
+  const selected = value
+    ? options.map((o) => o.value).filter((v) => value.includes(v))
+    : inner;
+  const setSelected = (update: (s: string[]) => string[]) => {
+    if (value) onChange?.(update(selected));
+    else setInner(update);
+  };
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [announce, setAnnounce] = useState("");
