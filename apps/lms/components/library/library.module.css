@@ -259,3 +259,11 @@
   composes: menuItem;
   color: var(--color-danger);
 }
+
+/* Category field: "Add a category" sits beside the label (2026-12-15). */
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

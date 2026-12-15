@@ -36,6 +36,7 @@ import {
   titleFromFileName,
 } from "@/lib/library";
 import type { StaffLibrary, StaffLibraryItem } from "@/lib/server/library";
+import { CategoryField } from "./CategoryField";
 import { LibraryCategoriesDialog } from "./LibraryCategoriesDialog";
 import styles from "./library.module.css";
 
@@ -405,30 +406,7 @@ function DetailFields({
           defaultValue={description ?? ""}
         />
       </div>
-      <div className={ui.field}>
-        <label className={ui.label} htmlFor={`${id}-category`}>
-          Category
-        </label>
-        <select
-          id={`${id}-category`}
-          name="categoryId"
-          className={ui.select}
-          defaultValue={categoryId ?? ""}
-        >
-          <option value="">Other (no category)</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        {categories.length === 0 ? (
-          <p className={ui.hint}>
-            Add categories with the Categories button. Until then, items show
-            under “Other”.
-          </p>
-        ) : null}
-      </div>
+      <CategoryField categories={categories} initial={categoryId} />
     </>
   );
 }

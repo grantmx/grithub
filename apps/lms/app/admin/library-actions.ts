@@ -204,6 +204,27 @@ export async function saveLibraryCategoryAction(
   );
 }
 
+/**
+ * "Add a category" from inside an add or edit dialog (design.md §14,
+ * 2026-12-15): creates it straight away and returns it, so the dialog can
+ * select it. Not a form: called directly by the small category dialog.
+ */
+export async function addLibraryCategoryAction(
+  name: string,
+): Promise<{ id?: string; name?: string; error?: string }> {
+  let created: { id: string; name: string } | null = null;
+  const state = await run(async (ctx, actor) => {
+    const clean = checkText(name, 200).trim();
+    created = {
+      id: await saveLibraryCategory(ctx, actor, { name: clean }),
+      name: clean,
+    };
+  });
+  if (state?.error || !created)
+    return { error: state?.error ?? "Couldn't add the category." };
+  return created;
+}
+
 export async function reorderLibraryCategoriesAction(
   categoryIds: string[],
 ): Promise<FormState> {
