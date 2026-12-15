@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { completeSectionAction } from "@/app/(learn)/actions";
 import { Icon } from "@/components/Icon";
 import { FacilitatorNotes } from "@/components/comms/learner/FacilitatorNotes";
 import { CheckCard } from "@/components/learn/CheckCard";
+import { CompleteControl } from "@/components/learn/CompleteControl";
 import { Outline } from "@/components/learn/Outline";
 import { ScrollMemory } from "@/components/learn/ScrollMemory";
 import { FundisaOrb } from "@/components/learn/FundisaOrb";
@@ -18,27 +18,22 @@ import { posterUrl, readMuxConfig } from "@/lib/server/mux";
 import { requirePage } from "@/lib/server/page";
 import { getCheckView } from "@/lib/server/sectionCheck";
 import { notesForSection } from "@/lib/server/sectionNotes";
-import { SubmitButton } from "@/components/SubmitButton";
-import clsx from "clsx";
 
 export const metadata: Metadata = { title: "Section" };
 
 /**
  * Learning page (design.md L7, wireframe approved 2026-11-08): outline,
  * optional featured media, the text, one section check, Mark as completed,
- * Go to next item. Works without JavaScript; JS only adds scroll memory,
- * auto-opening the outline on wide screens, and the media player.
+ * Go to next item. Works without JavaScript; JS adds scroll memory,
+ * auto-opening the outline on wide screens, the media player, and in-place
+ * updates for the check and Mark as completed (no reload, 2026-12-15).
  */
 export default async function SectionPage({
   params,
   searchParams,
 }: {
   params: Promise<{ sectionId: string }>;
-  searchParams: Promise<{
-    resume?: string;
-    check?: string;
-    completed?: string;
-  }>;
+  searchParams: Promise<{ resume?: string }>;
 }) {
   const { sectionId } = await params;
   const sp = await searchParams;
@@ -111,34 +106,14 @@ export default async function SectionPage({
 
           <FacilitatorNotes notes={notes} />
 
-          <CheckCard sectionId={sectionId} view={check} notice={sp.check} />
+          <CheckCard sectionId={sectionId} view={check} />
 
           <div id="complete" className={styles.completeBar}>
-            {page.completedAt ? (
-              <p
-                className={clsx(styles.status, styles.statusDone)}
-                role={sp.completed ? "status" : undefined}
-              >
-                <Icon name="done" /> Section complete
-              </p>
-            ) : (
-              <form action={completeSectionAction}>
-                <input type="hidden" name="sectionId" value={sectionId} />
-                <SubmitButton
-                  type="submit"
-                  className={styles.secondary}
-                  disabled={!canComplete}
-                  aria-describedby={!canComplete ? "complete-hint" : undefined}
-                >
-                  <Icon name="done" /> Mark as completed
-                </SubmitButton>
-                {!canComplete ? (
-                  <p id="complete-hint" className={styles.hint}>
-                    Answer the check question first.
-                  </p>
-                ) : null}
-              </form>
-            )}
+            <CompleteControl
+              sectionId={sectionId}
+              completed={page.completedAt !== null}
+              canComplete={canComplete}
+            />
             {page.nextId ? (
               <Link
                 className={styles.button}

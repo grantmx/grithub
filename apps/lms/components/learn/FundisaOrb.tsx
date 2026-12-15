@@ -16,6 +16,7 @@ import {
   ORB_LARGE_QUERY,
   ORB_SIZE,
   type OrbPhase,
+  autoplayedKey,
   isSameOrigin,
   levelFromSamples,
   orbSignal,
@@ -23,6 +24,7 @@ import {
   skipBack,
 } from "@/lib/fundisa";
 import { Icon } from "../Icon";
+import { PanelBoundary } from "./PanelBoundary";
 import styles from "./learn.module.css";
 import clsx from "clsx";
 
@@ -54,6 +56,7 @@ export type FundisaOrbProps = {
    * Start talking when the page opens (design.md §14, 2026-12-10). Browsers
    * allow it with sound only after the learner has clicked in the app (a
    * client-side navigation keeps that click); otherwise the orb waits for a tap.
+   * Once per browser tab: after she has played, reloads don't start her again.
    */
   autoplay?: boolean;
   /**
@@ -64,6 +67,23 @@ export type FundisaOrbProps = {
    */
   codingPartner?: { scope: string };
 };
+
+/** sessionStorage can throw (storage disabled): treat that as "not played". */
+function readFlag(key: string): boolean {
+  try {
+    return sessionStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string): void {
+  try {
+    sessionStorage.setItem(key, "1");
+  } catch {
+    // Without storage she may autoplay again after a reload; nothing breaks.
+  }
+}
 
 function subscribeColumn(onChange: () => void): () => void {
   const mq = window.matchMedia(ORB_LARGE_QUERY);
@@ -233,9 +253,13 @@ export function FundisaOrb({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
-  // Autoplay: fetch and try to play as soon as the page opens.
+  const playedKey = autoplayedKey(source);
+
+  // Autoplay: fetch and try to play as soon as the page opens, but only the
+  // first time in this tab: once she has played, a refresh or any reload of
+  // the page leaves her resting until pressed (design.md §14, 2026-12-15).
   useEffect(() => {
-    if (!autoplay) return;
+    if (!autoplay || readFlag(playedKey)) return;
     autoAttempt.current = true;
     void start();
     // Once per page.
@@ -419,6 +443,7 @@ export function FundisaOrb({
           crossOrigin={measured ? "anonymous" : undefined}
           onPlay={() => {
             setPhase("playing");
+            writeFlag(playedKey);
             if (inviteKey) {
               localStorage.setItem(inviteKey, "1");
               setShowInvite(false);
@@ -462,12 +487,26 @@ export function FundisaOrb({
             </div>
             {panelTab && codingPartner ? (
               <div className={styles.orbPanelBody}>
-                <FundisaPanel
-                  transcript={transcript}
-                  storageScope={codingPartner.scope}
-                  tab={panelTab}
-                  onTabChange={setPanelTab}
-                />
+                <PanelBoundary
+                  fallback={
+                    <>
+                      <p className={styles.orbLaptopNote} role="status">
+                        Fundisa&apos;s chat and editor couldn&apos;t open right
+                        now. The lesson still works; try again later.
+                      </p>
+                      {transcript ? (
+                        <div className={styles.transcriptBody}>{transcript}</div>
+                      ) : null}
+                    </>
+                  }
+                >
+                  <FundisaPanel
+                    transcript={transcript}
+                    storageScope={codingPartner.scope}
+                    tab={panelTab}
+                    onTabChange={setPanelTab}
+                  />
+                </PanelBoundary>
               </div>
             ) : (
               <>

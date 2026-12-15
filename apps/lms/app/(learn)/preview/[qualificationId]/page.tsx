@@ -13,7 +13,7 @@ import { PageHero } from "@/components/PageHero";
 import { isUuid } from "@/lib/server/input";
 import { requirePage } from "@/lib/server/page";
 import { PreviewError, previewProgramme } from "@/lib/server/preview";
-import { moduleHeading } from "@/lib/moduleLabel";
+import { moduleHeading, PRACTICAL_MODULE_SUMMARY } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Preview course" };
 export const dynamic = "force-dynamic";
@@ -96,8 +96,10 @@ export default async function PreviewProgrammePage({
                 : m.type === "knowledge"
                   ? "Knowledge module"
                   : "Practical module"}{" "}
-              · {m.sections.length}{" "}
-              {m.sections.length === 1 ? "section" : "sections"}
+              ·{" "}
+              {m.type === "practical" && m.sections.length === 0
+                ? PRACTICAL_MODULE_SUMMARY
+                : `${m.sections.length} ${m.sections.length === 1 ? "section" : "sections"}`}
             </p>
             <ol className={styles.list}>
               {m.sections.map((s, i) => (

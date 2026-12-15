@@ -12,3 +12,10 @@ export function moduleName(code: string): string {
 export function moduleHeading(code: string, title: string): string {
   return `${moduleName(code)}: ${title}`;
 }
+
+/**
+ * What a Practical module asks of the learner, shown on the course page in
+ * place of a section count when the module has no lessons.
+ */
+export const PRACTICAL_MODULE_SUMMARY =
+  "Put what you've learnt into practice: complete the practical tasks and submit your evidence for an assessor to mark.";

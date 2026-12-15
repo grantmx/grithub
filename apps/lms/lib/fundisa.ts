@@ -121,3 +121,18 @@ export function isSameOrigin(src: string): boolean {
 function clamp01(n: number): number {
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
 }
+
+/**
+ * sessionStorage key marking that this audio has already started in this
+ * browser tab (design.md §14, 2026-12-15): autoplay happens once per tab, so
+ * a refresh or any reload of the page never makes Fundisa start again.
+ * Pressing the orb still plays. A file's key includes its ?v= version, so a
+ * new recording counts as new audio.
+ */
+export function autoplayedKey(
+  source: { kind: "file"; src: string } | { kind: "narration"; narrationId: string },
+): string {
+  return source.kind === "file"
+    ? `fundisa-autoplayed:file:${source.src}`
+    : `fundisa-autoplayed:narration:${source.narrationId}`;
+}

@@ -19,7 +19,7 @@ import { learnerSessions } from "@/lib/server/liveSessions";
 import { LearningError, getProgramme } from "@/lib/server/learning";
 import { listPracticalTasks } from "@/lib/server/practical";
 import { requirePage } from "@/lib/server/page";
-import { moduleHeading } from "@/lib/moduleLabel";
+import { moduleHeading, PRACTICAL_MODULE_SUMMARY } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Programme" };
 
@@ -112,7 +112,10 @@ export default async function ProgrammePage({
                   : m.type === "knowledge"
                     ? "Knowledge module"
                     : "Practical module"}{" "}
-                · {m.completed} of {m.sections.length} sections
+                ·{" "}
+                {m.type === "practical" && m.sections.length === 0
+                  ? PRACTICAL_MODULE_SUMMARY
+                  : `${m.completed} of ${m.sections.length} sections`}
                 {m.sections.length > 0 && m.completed === m.sections.length
                   ? " · Learning complete"
                   : ""}

@@ -2,12 +2,15 @@ import type { PreviewCheckView } from "@/lib/server/preview";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
+import { PreviewCheckForm } from "./PreviewCheckForm";
+import { FocusOnChange } from "./SectionForms";
 import clsx from "clsx";
 
 /**
  * The section check in course preview (design.md §14, 2026-12-06): the
  * learner's check card, plus "Next question in pool" to work through every
- * question, starting at question 1. Plain GET forms back to the same page:
+ * question, starting at question 1. Its buttons update the card in place
+ * (PreviewCheckForm, 2026-12-15: no page reload, Fundisa keeps talking);
  * nothing is saved, and it works without JavaScript. The card can be ignored;
  * "Go to next item" never waits for it.
  */
@@ -19,14 +22,13 @@ export function PreviewCheckCard({
   view: PreviewCheckView;
 }) {
   if (view.state === "none") return null;
-  const action = `/preview/section/${sectionId}#check`;
   const triesLeft = view.maxAttempts - view.tryNo;
   const next = view.position < view.total ? view.position + 1 : null;
 
   return (
     <section id="check" className={styles.check} aria-labelledby="check-title">
       <div className={styles.checkHeader}>
-        <h2 id="check-title" className={styles.checkTitle}>
+        <h2 id="check-title" tabIndex={-1} className={styles.checkTitle}>
           Check your understanding
         </h2>
         <span className={styles.hint}>
@@ -36,6 +38,10 @@ export function PreviewCheckCard({
       <p className={styles.hint}>
         Pool question {view.position} of {view.total}
       </p>
+      <FocusOnChange
+        watch={`${view.position}:${view.tryNo}:${view.state}`}
+        targetId="check-title"
+      />
 
       {view.state === "question" ? (
         <>
@@ -44,10 +50,12 @@ export function PreviewCheckCard({
               That didn&apos;t work. Please try again.
             </p>
           ) : null}
-          <form action={action} method="get" className={styles.stack}>
-            <input type="hidden" name="q" value={view.position} />
-            <input type="hidden" name="t" value={view.tryNo} />
-            <input type="hidden" name="n" value={view.nonce} />
+          <PreviewCheckForm
+            key={view.nonce}
+            sectionId={sectionId}
+            fields={{ q: view.position, t: view.tryNo, n: view.nonce }}
+            className={styles.stack}
+          >
             <fieldset className={styles.fieldset}>
               <legend className={styles.stem}>{view.stem}</legend>
               {view.options.map((o) => (
@@ -60,7 +68,7 @@ export function PreviewCheckCard({
             <SubmitButton type="submit" className={styles.button}>
               Check answer
             </SubmitButton>
-          </form>
+          </PreviewCheckForm>
         </>
       ) : (
         <div className={styles.stack} aria-live="polite">
@@ -93,19 +101,19 @@ export function PreviewCheckCard({
           </fieldset>
           {view.explanation ? <p>{view.explanation}</p> : null}
           {view.canRetry ? (
-            <form action={action} method="get">
-              <input type="hidden" name="q" value={view.position} />
-              <input type="hidden" name="t" value={view.tryNo + 1} />
+            <PreviewCheckForm
+              sectionId={sectionId}
+              fields={{ q: view.position, t: view.tryNo + 1 }}
+            >
               <SubmitButton type="submit" className={styles.secondary}>
                 Try again ({triesLeft} left)
               </SubmitButton>
-            </form>
+            </PreviewCheckForm>
           ) : null}
         </div>
       )}
 
-      <form action={action} method="get">
-        <input type="hidden" name="q" value={next ?? 1} />
+      <PreviewCheckForm sectionId={sectionId} fields={{ q: next ?? 1 }}>
         <SubmitButton type="submit" className={styles.secondary}>
           {next ? `Next question in pool (${next} of ${view.total})` : "Back to pool question 1"}
           {next ? (
@@ -115,7 +123,7 @@ export function PreviewCheckCard({
             </>
           ) : null}
         </SubmitButton>
-      </form>
+      </PreviewCheckForm>
     </section>
   );
 }

@@ -1,30 +1,22 @@
-import { retryCheckAction, submitCheckAction } from "@/app/(learn)/actions";
 import type { CheckView } from "@/lib/server/sectionCheck";
 import { Icon } from "../Icon";
 import styles from "./learn.module.css";
-import { SubmitButton } from "@/components/SubmitButton";
+import { AnswerForm, FocusOnChange, RetryForm } from "./SectionForms";
 import clsx from "clsx";
 
-// TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
-const NOTICES: Record<string, string> = {
-  choose: "Choose an answer first.",
-  required: "Answer the check question before marking this section complete.",
-  error: "That didn't work. Please try again.",
-};
-
 /**
- * Section check (design.md "Check card states"). Server-rendered forms: the
- * browser only ever receives option tokens and labels for an unanswered
- * question; correctness and the explanation appear after submitting.
+ * Section check (design.md "Check card states"). The browser only ever
+ * receives option tokens and labels for an unanswered question; correctness
+ * and the explanation are rendered here, on the server, after submitting.
+ * Check answer and Try again update the card in place without reloading the
+ * page (SectionForms, 2026-12-15).
  */
 export function CheckCard({
   sectionId,
   view,
-  notice,
 }: {
   sectionId: string;
   view: CheckView;
-  notice?: string;
 }) {
   if (view.state === "none") return null;
   const triesLeft = view.maxAttempts - view.attemptNo;
@@ -32,36 +24,26 @@ export function CheckCard({
   return (
     <section id="check" className={styles.check} aria-labelledby="check-title">
       <div className={styles.checkHeader}>
-        <h2 id="check-title" className={styles.checkTitle}>
+        <h2 id="check-title" tabIndex={-1} className={styles.checkTitle}>
           Check your understanding
         </h2>
         <span className={styles.hint}>
           Question {view.attemptNo} of up to {view.maxAttempts}
         </span>
       </div>
-      {notice && NOTICES[notice] ? (
-        <p role="alert" className={styles.alert}>
-          {NOTICES[notice]}
-        </p>
-      ) : null}
+      <FocusOnChange
+        watch={`${view.attemptId}:${view.state}`}
+        targetId="check-title"
+      />
 
       {view.state === "question" ? (
-        <form action={submitCheckAction} className={styles.stack}>
-          <input type="hidden" name="sectionId" value={sectionId} />
-          <input type="hidden" name="attemptId" value={view.attemptId} />
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.stem}>{view.stem}</legend>
-            {view.options.map((o) => (
-              <label key={o.token} className={styles.option}>
-                <input type="radio" name="token" value={o.token} required />
-                <span>{o.label}</span>
-              </label>
-            ))}
-          </fieldset>
-          <SubmitButton type="submit" className={styles.button}>
-            Check answer
-          </SubmitButton>
-        </form>
+        <AnswerForm
+          key={view.attemptId}
+          sectionId={sectionId}
+          attemptId={view.attemptId}
+          stem={view.stem}
+          options={view.options}
+        />
       ) : (
         <div className={styles.stack} aria-live="polite">
           <p className={view.correct ? styles.verdictOk : styles.verdictBad}>
@@ -101,12 +83,7 @@ export function CheckCard({
           </fieldset>
           {view.explanation ? <p>{view.explanation}</p> : null}
           {view.canRetry ? (
-            <form action={retryCheckAction}>
-              <input type="hidden" name="sectionId" value={sectionId} />
-              <SubmitButton type="submit" className={styles.secondary}>
-                Try again ({triesLeft} left)
-              </SubmitButton>
-            </form>
+            <RetryForm sectionId={sectionId} triesLeft={triesLeft} />
           ) : null}
         </div>
       )}

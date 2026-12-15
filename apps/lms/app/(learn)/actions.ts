@@ -30,8 +30,9 @@ import { getActor, getServerCtx } from "@/lib/server/request";
 import { retryCheck, submitCheckAnswer } from "@/lib/server/sectionCheck";
 
 /**
- * Learner actions. All are plain form posts that redirect back to the page,
- * so the learning page works without JavaScript (design.md §11).
+ * Learner actions. All are plain form posts, so the learning page works
+ * without JavaScript (design.md §11). Most redirect back to the page; the
+ * section check and Mark as completed return state instead (see below).
  */
 
 async function requireActor() {
@@ -97,39 +98,78 @@ export async function courseInterestAction(form: FormData): Promise<void> {
 const sectionUrl = (sectionId: string, hash = "") =>
   `/learn/section/${encodeURIComponent(sectionId)}${hash}`;
 
-export async function submitCheckAction(form: FormData): Promise<void> {
+/**
+ * What the section check and Mark as completed forms get back. They run with
+ * useActionState, so answering a question updates the page in place: no
+ * redirect, no reload, and Fundisa keeps talking (2026-12-15). On success the
+ * section page is revalidated, so its fresh state (result, next question,
+ * "Section complete") arrives in the same response. Without JavaScript the
+ * same forms post and the page renders with the notice.
+ */
+export type SectionFormState = {
+  /** Key of a message to show (CheckCard / CompleteControl NOTICES), or null. */
+  notice: "choose" | "required" | "error" | null;
+  /** True after this form's last action succeeded. */
+  done: boolean;
+};
+
+const ok: SectionFormState = { notice: null, done: true };
+const fail = (notice: NonNullable<SectionFormState["notice"]>): SectionFormState => ({
+  notice,
+  done: false,
+});
+
+export async function submitCheckAction(
+  _prev: SectionFormState,
+  form: FormData,
+): Promise<SectionFormState> {
   const { ctx, actor } = await requireActor();
   const sectionId = id(form, "sectionId");
   const token = optionalText(form, "token", 200);
-  if (!token) redirect(sectionUrl(sectionId, "?check=choose#check"));
+  if (!token) return fail("choose");
   try {
     await submitCheckAnswer(ctx, actor, id(form, "attemptId"), token);
   } catch (e) {
     if (e instanceof LearningError || e instanceof InputError)
-      redirect(sectionUrl(sectionId, "?check=error#check"));
+      return fail("error");
     throw e;
   }
-  redirect(sectionUrl(sectionId, "#check"));
+  revalidatePath(sectionUrl(sectionId));
+  return ok;
 }
 
-export async function retryCheckAction(form: FormData): Promise<void> {
+export async function retryCheckAction(
+  _prev: SectionFormState,
+  form: FormData,
+): Promise<SectionFormState> {
   const { ctx, actor } = await requireActor();
   const sectionId = id(form, "sectionId");
-  await retryCheck(ctx, actor, sectionId);
-  redirect(sectionUrl(sectionId, "#check"));
+  try {
+    await retryCheck(ctx, actor, sectionId);
+  } catch (e) {
+    if (e instanceof LearningError || e instanceof InputError)
+      return fail("error");
+    throw e;
+  }
+  revalidatePath(sectionUrl(sectionId));
+  return ok;
 }
 
-export async function completeSectionAction(form: FormData): Promise<void> {
+export async function completeSectionAction(
+  _prev: SectionFormState,
+  form: FormData,
+): Promise<SectionFormState> {
   const { ctx, actor } = await requireActor();
   const sectionId = id(form, "sectionId");
   try {
     await completeSection(ctx, actor, sectionId);
   } catch (e) {
     if (e instanceof LearningError && e.code === "check_required")
-      redirect(sectionUrl(sectionId, "?check=required#check"));
+      return fail("required");
     throw e;
   }
-  redirect(sectionUrl(sectionId, "?completed=1#complete"));
+  revalidatePath(sectionUrl(sectionId));
+  return ok;
 }
 
 /** How long a narration link works: long enough to listen, pause and come back. */

@@ -2,6 +2,7 @@ import { courseWelcomePath } from "@/lib/courseWelcome";
 import { describe, expect, it } from "vitest";
 import {
   FUNDISA_ORB_THEME,
+  autoplayedKey,
   isSameOrigin,
   levelFromSamples,
   orbSignal,
@@ -84,5 +85,23 @@ describe("Fundisa orb helpers", () => {
       preset: "calm",
       appearance: { upperColor: "#4c7b9a", highlightColor: "#dfe9ef" },
     });
+  });
+});
+
+// Autoplay once per browser tab (2026-12-15): a reload must not restart her.
+describe("autoplayedKey", () => {
+  it("names each narration and each file recording separately", () => {
+    const a = autoplayedKey({ kind: "narration", narrationId: "n1" });
+    expect(a).toBe(autoplayedKey({ kind: "narration", narrationId: "n1" }));
+    expect(a).not.toBe(autoplayedKey({ kind: "narration", narrationId: "n2" }));
+    expect(
+      autoplayedKey({ kind: "file", src: "/learn/courses/c/welcome?v=1" }),
+    ).not.toBe(autoplayedKey({ kind: "file", src: "/learn/courses/c/welcome?v=2" }));
+  });
+
+  it("never confuses a file with a narration of the same text", () => {
+    expect(autoplayedKey({ kind: "file", src: "n1" })).not.toBe(
+      autoplayedKey({ kind: "narration", narrationId: "n1" }),
+    );
   });
 });

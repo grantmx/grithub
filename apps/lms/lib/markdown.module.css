@@ -10,20 +10,20 @@
 }
 
 .prose h2 {
-  font-size: calc(var(--text-base) * 1.33);
+  font-size: calc(var(--text-base) * 2);
   line-height: 1.3;
-  margin-top: var(--space-8);
+  margin-top: calc(var(--space-8) * 2);
 }
 
 .prose h3 {
-  font-size: calc(var(--text-base) * 1.15);
+  font-size: calc(var(--text-base) * 1.5);
   line-height: 1.35;
-  margin-top: var(--space-6);
+  margin-top: calc(var(--space-6) * 2);
 }
 
 .prose h4 {
   font-size: var(--text-base);
-  margin-top: var(--space-6);
+  margin-top: calc(var(--space-6) * 2);
 }
 
 .prose p,
@@ -31,6 +31,7 @@
 .prose ol,
 .prose blockquote {
   margin-bottom: 0;
+  line-height: 1.8;
 }
 
 .prose ul,

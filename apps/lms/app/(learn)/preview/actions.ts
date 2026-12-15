@@ -1,9 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import type { NarrationGrant } from "@/app/(learn)/actions";
 import { AccessDeniedError, authorize } from "@/lib/server/auth";
 import { evidenceStore } from "@/lib/server/evidenceStore";
-import { InputError, checkId } from "@/lib/server/input";
+import { InputError, checkId, id, optionalText } from "@/lib/server/input";
 import {
   LearningError,
   currentNarrationFile,
@@ -15,6 +17,11 @@ import {
   readMuxConfig,
 } from "@/lib/server/mux";
 import { PREVIEW } from "@/lib/server/preview";
+import {
+  PREVIEW_CHECK_MAX_AGE_S,
+  encodePreviewCheck,
+  previewCheckCookie,
+} from "@/lib/previewCheckState";
 import { RATE_LIMITS, enforceRateLimit } from "@/lib/server/ratelimit";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
@@ -79,4 +86,51 @@ export async function previewPlaybackAction(
     }
     throw e;
   }
+}
+
+export type PreviewCheckFormState = { error: boolean };
+
+/**
+ * The preview check card's buttons (Check answer, Try again, Next question in
+ * pool), in place (2026-12-15): stores the card's state in a cookie for this
+ * lesson and refreshes the same page, so it never reloads and Fundisa keeps
+ * talking. Nothing is saved on the server. Without JavaScript the form posts
+ * and the page renders with the new state.
+ */
+export async function previewCheckAction(
+  _prev: PreviewCheckFormState,
+  form: FormData,
+): Promise<PreviewCheckFormState> {
+  const ctx = await getServerCtx();
+  let sectionId: string;
+  let value: string;
+  try {
+    await authorize(ctx, await getActor(ctx), PREVIEW, "preview.check");
+    sectionId = id(form, "sectionId");
+    const field = (k: string) => optionalText(form, k, 200);
+    value = encodePreviewCheck({
+      q: field("q"),
+      t: field("t"),
+      n: field("n"),
+      a: field("a"),
+    });
+  } catch (e) {
+    if (e instanceof InputError || e instanceof AccessDeniedError)
+      return { error: true };
+    throw e;
+  }
+  const path = `/preview/section/${sectionId}`;
+  (await cookies()).set(
+    previewCheckCookie(sectionId),
+    value,
+    {
+      httpOnly: true,
+      secure: ctx.config.secureCookies,
+      sameSite: "lax",
+      path,
+      maxAge: PREVIEW_CHECK_MAX_AGE_S,
+    },
+  );
+  revalidatePath(path);
+  return { error: false };
 }

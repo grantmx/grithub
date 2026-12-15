@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import {
   previewNarrationAction,
@@ -13,6 +14,10 @@ import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import { SectionBody } from "@/components/learn/SectionBody";
 import styles from "@/components/learn/learn.module.css";
 import { spokenDuration } from "@/lib/fundisa";
+import {
+  decodePreviewCheck,
+  previewCheckCookie,
+} from "@/lib/previewCheckState";
 import sheet from "@/components/page.module.css";
 import { PageHero } from "@/components/PageHero";
 import { isUuid } from "@/lib/server/input";
@@ -36,13 +41,10 @@ export const dynamic = "force-dynamic";
  */
 export default async function PreviewSectionPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ sectionId: string }>;
-  searchParams: Promise<{ q?: string; t?: string; n?: string; a?: string }>;
 }) {
   const { sectionId } = await params;
-  const sp = await searchParams;
   const { ctx, actor } = await requirePage(`/preview/section/${sectionId}`);
   if (!isUuid(sectionId)) notFound();
 
@@ -54,12 +56,15 @@ export default async function PreviewSectionPage({
     throw e;
   }
   const check = page.hasCheck
-    ? await previewCheck(ctx, actor, sectionId, {
-        q: typeof sp.q === "string" ? sp.q : undefined,
-        t: typeof sp.t === "string" ? sp.t : undefined,
-        n: typeof sp.n === "string" ? sp.n : undefined,
-        a: typeof sp.a === "string" ? sp.a : undefined,
-      })
+    ? await previewCheck(
+        ctx,
+        actor,
+        sectionId,
+        // The card's state, kept per lesson by previewCheckAction (no query string, so no reload).
+        decodePreviewCheck(
+          (await cookies()).get(previewCheckCookie(sectionId))?.value,
+        ),
+      )
     : ({ state: "none" } as const);
 
   const mux = readMuxConfig();
