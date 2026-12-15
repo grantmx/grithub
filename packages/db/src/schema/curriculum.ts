@@ -19,7 +19,6 @@ import {
   briefMode,
   contentKind,
   courseKind,
-  libraryResourceKind,
   lifecycleStatus,
   moduleType,
   publishStatus,
@@ -421,35 +420,4 @@ export const briefVariants = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [unique("brief_variants_brief_label_uq").on(t.briefId, t.label)],
-);
-
-/** Supplementary resources per programme (digital library, Form 5 4.2.7). */
-export const libraryResources = pgTable(
-  "library_resources",
-  {
-    id: id(),
-    qualificationId: uuid()
-      .notNull()
-      .references(() => qualifications.id),
-    title: text().notNull(),
-    description: text(),
-    kind: libraryResourceKind().notNull(),
-    url: text(),
-    storageKey: text(),
-    sortOrder: integer().notNull().default(0),
-    published: boolean().notNull().default(false),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [
-    index("library_resources_qualification_idx").on(t.qualificationId),
-    check(
-      "library_resources_link_is_https",
-      sql`${t.kind} <> 'link' OR ${t.url} ~ '^https://'`,
-    ),
-    check(
-      "library_resources_document_has_storage_key",
-      sql`${t.kind} <> 'document' OR ${t.storageKey} IS NOT NULL`,
-    ),
-  ],
 );

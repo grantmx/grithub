@@ -14,3 +14,4 @@ export * from "./catalogue";
 export * from "./content";
 export * from "./certificates";
 export * from "./orders";
+export * from "./library";

@@ -132,6 +132,15 @@ export function requirementFor(pathname: string): Requirement {
   if (/^\/admin\/courses\/[^/]+\/edit$/.test(pathname)) {
     return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
   }
+  // Digital library (design.md §14, 2026-12-15): managed by facilitators, SDP
+  // admins and super admins; Admin → Library for admins, Staff → Library for
+  // facilitators (the same page). The upload endpoint gives a client-upload token.
+  if (pathname === "/admin/library") {
+    return { kind: "roles", anyOf: ["sdp_admin", "super_admin"], stepUp: true };
+  }
+  if (pathname === "/staff/library" || pathname === "/api/library/upload") {
+    return { kind: "roles", anyOf: ["facilitator", "sdp_admin", "super_admin"], stepUp: true };
+  }
   // Course preview: lessons, checks and the final exam without enrolling;
   // nothing is saved (design.md §14, 2026-12-06).
   if (pathname === "/preview" || pathname.startsWith("/preview/")) {
@@ -282,6 +291,11 @@ export function requirementFor(pathname: string): Requirement {
     under("/sessions") ||
     pathname === "/account/notifications"
   ) {
+    return { kind: "user" };
+  }
+  // The Library and opening its items (design.md §14, 2026-12-15): every
+  // signed-in user; files open through 5-minute signed links, each open counted.
+  if (pathname === "/library" || /^\/library\/[^/]+\/(view|download|open)$/.test(pathname)) {
     return { kind: "user" };
   }
   // Learn and Browse courses (/learn/browse, design.md §14, 2026-12-13): any

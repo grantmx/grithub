@@ -17,11 +17,17 @@
  *   narration MP3s play from signed links there too (media-src).
  * - form-action: 'self' only. The buyer reaches Paystack's hosted checkout
  *   (ADR-024) by a link/redirect from /orders/<id>/pay, not a form post.
+ * - frame-src: only the library's video players (design.md §14,
+ *   2026-12-15): YouTube's privacy-enhanced no-cookie player and Vimeo's
+ *   player (dnt=1). They load only after the learner presses play.
  * - img-src allows any https: image because staff-authored Markdown may
  *   reference images by https URL (lib/markdown.tsx only allows https or /).
  */
 
 type Header = { key: string; value: string };
+
+/** The only pages the LMS may frame: library video players. */
+export const LIBRARY_PLAYERS = ["https://www.youtube-nocookie.com", "https://player.vimeo.com"];
 
 export function contentSecurityPolicy(opts: { dev: boolean }): string {
   const directives: Record<string, string[]> = {
@@ -49,7 +55,7 @@ export function contentSecurityPolicy(opts: { dev: boolean }): string {
       ...(opts.dev ? ["ws:"] : []),
     ],
     "worker-src": ["'self'", "blob:"],
-    "frame-src": ["'none'"],
+    "frame-src": LIBRARY_PLAYERS,
     "frame-ancestors": ["'none'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
@@ -88,7 +94,8 @@ export function securityHeaders(opts: { dev: boolean }): Header[] {
         "serial=()",
         "bluetooth=()",
         "browsing-topics=()",
-        "fullscreen=(self)",
+        // Library video players may go full screen (design.md §14, 2026-12-15).
+        `fullscreen=(self ${LIBRARY_PLAYERS.map((o) => `"${o}"`).join(" ")})`,
         "publickey-credentials-get=(self)",
         "publickey-credentials-create=(self)",
       ].join(", "),

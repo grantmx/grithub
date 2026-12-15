@@ -46,6 +46,15 @@ describe("security headers", () => {
     expect(csp).not.toContain("'unsafe-eval'");
   });
 
+  it("frames only the library's YouTube (no-cookie) and Vimeo players, which may go full screen", () => {
+    const csp = prod["Content-Security-Policy"]!;
+    expect(csp).toContain("frame-src https://www.youtube-nocookie.com https://player.vimeo.com;");
+    expect(csp).not.toMatch(/frame-src[^;]*youtube\.com(?!-)/);
+    expect(prod["Permissions-Policy"]).toContain(
+      'fullscreen=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com")',
+    );
+  });
+
   it("only allows eval and websockets in development", () => {
     const dev = contentSecurityPolicy({ dev: true });
     expect(dev).toContain("'unsafe-eval'");

@@ -11,7 +11,6 @@ import {
   continueTarget,
   getProgramme,
   getSectionPage,
-  listLibrary,
   listProgrammes,
   saveScrollPosition,
 } from "@/lib/server/learning";
@@ -228,17 +227,5 @@ describe("text is the core: sections work with no media", () => {
     );
     expect(html).toMatch(/<details[^>]*><summary>Transcript/);
     expect(html).toContain("[DEMO TRANSCRIPT]");
-  });
-});
-
-describe("library", () => {
-  it("lists published resources for the learner's programmes only", async () => {
-    const { ctx, actor } = await learner(1);
-    const lib = await listLibrary(ctx, actor);
-    expect(lib).toHaveLength(1);
-    expect(lib[0]!.resources.length).toBeGreaterThanOrEqual(2);
-    const outsider = await makeUser(t.db);
-    const o = await actorFor(makeCtx(t.db), outsider.id);
-    expect(await listLibrary(makeCtx(t.db), o.actor)).toEqual([]);
   });
 });

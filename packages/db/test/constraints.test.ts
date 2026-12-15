@@ -199,6 +199,31 @@ describe("learning content (captions, transcripts, library, progress)", () => {
     );
   });
 
+  it("library videos need a known provider, a clean id and an https link; resources need no programme", async () => {
+    const video = { title: "Video", kind: "video" as const, url: "https://www.youtube.com/watch?v=abcDEF12345" };
+    await expectPgError(
+      t.db.insert(s.libraryResources).values({ ...video, videoProvider: "dailymotion", videoId: "abcDEF12345" }),
+      PG.checkViolation,
+      /library_resources_video_fields/,
+    );
+    await expectPgError(
+      t.db.insert(s.libraryResources).values({ ...video, videoProvider: "youtube", videoId: "a/b" }),
+      PG.checkViolation,
+      /library_resources_video_fields/,
+    );
+    await expectPgError(
+      t.db.insert(s.libraryResources).values({ ...video, videoProvider: "youtube", videoId: "abcDEF12345", thumbnailUrl: "http://x.invalid/t.jpg" }),
+      PG.checkViolation,
+      /library_resources_thumbnail_is_https/,
+    );
+    await t.db.insert(s.libraryResources).values({ ...video, videoProvider: "youtube", videoId: "abcDEF12345" });
+  });
+
+  it("library category names are unique per tenant, ignoring case", async () => {
+    await t.db.insert(s.libraryCategories).values({ name: "Careers" });
+    await expectPgError(t.db.insert(s.libraryCategories).values({ name: "careers" }), PG.uniqueViolation);
+  });
+
   it("section progress is unique per enrolment and section, scroll 0-100", async () => {
     const f = await makeFixture(t.db);
     await t.db

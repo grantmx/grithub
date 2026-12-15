@@ -13,6 +13,8 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/people", label: "People", icon: "people" },
       { href: "/admin/cohorts", label: "Cohorts", icon: "cohorts" },
       { href: "/admin/courses", label: "Courses", icon: "courses" },
+      // Digital library manager (design.md §14, 2026-12-15).
+      { href: "/admin/library", label: "Library", icon: "library" },
       // Orders and paid seats (design.md §14, 2026-12-13).
       { href: "/admin/orders", label: "Orders", icon: "orders" },
       { href: "/admin/certificates", label: "Certificates", icon: "done" },
@@ -31,6 +33,7 @@ const PUBLISHER_NAV: NavGroup[] = [
     label: "Publishing",
     items: [
       { href: "/admin/courses", label: "Courses", icon: "courses" },
+      { href: "/admin/library", label: "Library", icon: "library" },
       { href: "/staff/content-review", label: "Content review", icon: "contentReview" },
       { href: "/staff/content-import", label: "Import a course", icon: "upload" },
     ],

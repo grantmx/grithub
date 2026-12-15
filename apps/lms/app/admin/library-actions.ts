@@ -1,0 +1,254 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { AccessDeniedError } from "@/lib/server/auth";
+import {
+  LibraryError,
+  addLibraryFile,
+  addLibraryLink,
+  addLibraryVideo,
+  deleteLibraryCategory,
+  deleteLibraryResource,
+  lookupLibraryVideo,
+  recordLibraryPlay,
+  reorderLibraryCategories,
+  saveLibraryCategory,
+  setLibraryResourceShown,
+  updateLibraryResource,
+} from "@/lib/server/library";
+import {
+  InputError,
+  checkId,
+  checkText,
+  id,
+  isUuid,
+  optionalId,
+  optionalText,
+  text,
+} from "@/lib/server/input";
+import { RateLimitError } from "@/lib/server/ratelimit";
+import { getActor, getServerCtx } from "@/lib/server/request";
+import type { FormState } from "./actions";
+
+/**
+ * Digital library actions (design.md §14, 2026-12-15), used by Admin → Library
+ * and Staff → Library (the same manager). `authorize` runs again inside
+ * lib/server/library.ts: facilitators, SDP admins and super admins manage;
+ * any signed-in user may record a video play.
+ */
+
+type Ctx = Awaited<ReturnType<typeof getServerCtx>>;
+type Actor = Awaited<ReturnType<typeof getActor>>;
+
+async function run(
+  fn: (ctx: Ctx, actor: Actor) => Promise<unknown>,
+): Promise<FormState | null> {
+  const ctx = await getServerCtx();
+  const actor = await getActor(ctx);
+  try {
+    await fn(ctx, actor);
+  } catch (e) {
+    if (e instanceof AccessDeniedError) {
+      redirect(
+        e.decision.result === "stepup"
+          ? "/account/passkeys?required=1&next=/staff/library"
+          : e.decision.result === "signin"
+            ? "/signin"
+            : "/forbidden",
+      );
+    }
+    if (e instanceof LibraryError || e instanceof InputError)
+      return { error: e.message };
+    if (e instanceof RateLimitError)
+      return { error: "Too many tries. Please wait a few minutes." };
+    throw e;
+  }
+  revalidatePath("/library");
+  revalidatePath("/admin/library");
+  revalidatePath("/staff/library");
+  return null;
+}
+
+const details = (form: FormData) => ({
+  title: text(form, "title", 1000),
+  description: optionalText(form, "description", 5000) ?? "",
+  categoryId: optionalId(form, "categoryId") ?? null,
+});
+
+/** After a direct upload: check the file and add it. Called by the uploader, not a form. */
+export async function addLibraryFileAction(
+  pathname: string,
+  title: string,
+  description: string,
+  categoryId: string,
+): Promise<FormState> {
+  return (
+    (await run(async (ctx, actor) =>
+      addLibraryFile(ctx, actor, {
+        pathname: checkText(pathname, 300),
+        title: checkText(title, 1000),
+        description: checkText(description, 5000),
+        categoryId: categoryId ? checkId(categoryId) : null,
+      }),
+    )) ?? { success: "File added to the library." }
+  );
+}
+
+export type VideoLookup = {
+  title: string | null;
+  thumbnailUrl: string | null;
+  error?: string;
+};
+
+/** "Paste link, auto-fill": the video's title and thumbnail. */
+export async function lookupLibraryVideoAction(
+  url: string,
+): Promise<VideoLookup> {
+  let found: VideoLookup = { title: null, thumbnailUrl: null };
+  const state = await run(async (ctx, actor) => {
+    const r = await lookupLibraryVideo(ctx, actor, checkText(url, 2000));
+    found = { title: r.title, thumbnailUrl: r.thumbnailUrl };
+  });
+  return state?.error
+    ? { title: null, thumbnailUrl: null, error: state.error }
+    : found;
+}
+
+export async function addLibraryVideoAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      addLibraryVideo(ctx, actor, {
+        ...details(form),
+        url: text(form, "url", 2000),
+      }),
+    )) ?? {
+      success: "Video added to the library.",
+    }
+  );
+}
+
+export async function addLibraryLinkAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      addLibraryLink(ctx, actor, {
+        ...details(form),
+        url: text(form, "url", 2000),
+      }),
+    )) ?? {
+      success: "Link added to the library.",
+    }
+  );
+}
+
+/** Edit title, description and category (and the address, for links and videos). */
+export async function updateLibraryResourceAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      updateLibraryResource(ctx, actor, {
+        id: id(form, "resourceId"),
+        ...details(form),
+        url: optionalText(form, "url", 2000),
+      }),
+    )) ?? { success: "Changes saved." }
+  );
+}
+
+export async function setLibraryShownAction(
+  resourceId: string,
+  shown: boolean,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      setLibraryResourceShown(ctx, actor, checkId(resourceId), shown === true),
+    )) ?? {
+      success: shown ? "Shown to learners again." : "Hidden from learners.",
+    }
+  );
+}
+
+export async function deleteLibraryResourceAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      deleteLibraryResource(ctx, actor, id(form, "resourceId")),
+    )) ?? { success: "Deleted." }
+  );
+}
+
+export async function saveLibraryCategoryAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const categoryId = optionalId(form, "categoryId");
+  return (
+    (await run((ctx, actor) =>
+      saveLibraryCategory(ctx, actor, {
+        id: categoryId,
+        name: text(form, "name", 200),
+      }),
+    )) ?? {
+      success: categoryId ? "Category saved." : "Category added.",
+    }
+  );
+}
+
+export async function reorderLibraryCategoriesAction(
+  categoryIds: string[],
+): Promise<FormState> {
+  if (
+    !Array.isArray(categoryIds) ||
+    categoryIds.length > 500 ||
+    !categoryIds.every(isUuid)
+  )
+    return {
+      error:
+        "Something in that form wasn't valid. Reload the page and try again.",
+    };
+  return (
+    (await run((ctx, actor) =>
+      reorderLibraryCategories(ctx, actor, categoryIds),
+    )) ?? {}
+  );
+}
+
+export async function deleteLibraryCategoryAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run((ctx, actor) =>
+      deleteLibraryCategory(ctx, actor, id(form, "categoryId")),
+    )) ?? { success: "Category deleted." }
+  );
+}
+
+/** A learner pressed play on a library video (usage counts). Never fails the player. */
+export async function recordLibraryPlayAction(
+  resourceId: string,
+): Promise<void> {
+  if (!isUuid(resourceId)) return;
+  const ctx = await getServerCtx();
+  try {
+    await recordLibraryPlay(ctx, await getActor(ctx), resourceId);
+  } catch (e) {
+    if (
+      e instanceof LibraryError ||
+      e instanceof AccessDeniedError ||
+      e instanceof RateLimitError
+    )
+      return;
+    throw e;
+  }
+}

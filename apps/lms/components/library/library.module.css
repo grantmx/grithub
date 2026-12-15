@@ -1,0 +1,261 @@
+/*
+ * Digital library (design.md §14, 2026-12-15): learner browser and the staff
+ * manager. Tokens only.
+ */
+
+/* ---- Learner: search and type chips ---- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.toolbar > :first-child {
+  flex: 1 1 18rem;
+  max-width: 32rem;
+}
+
+.chipButton {
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  gap: var(--space-1);
+}
+
+.chipIdle {
+  background: var(--color-surface);
+}
+
+.count {
+  opacity: 0.75;
+}
+
+/* ---- Learner: files and links ---- */
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.rowLink {
+  composes: rowTitle;
+  color: var(--color-link);
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.description {
+  font-size: var(--text-sm);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+}
+
+.action {
+  composes: secondary from "../ui.module.css";
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 599px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .rowActions {
+    flex-basis: 100%;
+    padding-left: calc(24px + var(--space-3));
+  }
+}
+
+/* ---- Learner: videos (thumbnail first, player after a press) ---- */
+
+.videos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+}
+
+.video {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+  margin-bottom: var(--space-2);
+}
+
+.frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-card);
+  transition: transform 120ms ease-out;
+}
+
+.poster:hover .play,
+.poster:focus-visible .play {
+  transform: scale(1.08);
+}
+
+.poster:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+/* ---- Staff manager ---- */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.addButton {
+  composes: secondary from "../ui.module.css";
+  gap: var(--space-1);
+}
+
+.search {
+  max-width: 28rem;
+}
+
+.cellTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 12rem;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hidden {
+  color: var(--color-text-muted);
+}
+
+.preview {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.preview img {
+  width: 128px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-input);
+  background: var(--color-surface-sunken);
+}
+
+.menuItem {
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  color: var(--color-text);
+  width: 100%;
+}
+
+.menuItem:hover {
+  background: var(--color-surface-sunken);
+}
+
+.menuItemDanger {
+  composes: menuItem;
+  color: var(--color-danger);
+}

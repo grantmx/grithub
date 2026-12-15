@@ -88,6 +88,7 @@ type Figures = {
   threads: number;
   conversations: number;
   library: number;
+  library_people: number;
   sessions: number;
   recordings: number;
   attendance_marked: number;
@@ -150,7 +151,8 @@ async function figures(ctx: Ctx, q: string): Promise<Figures> {
       (select count(*)::int from announcements a where a.cohort_id in (select id from chs) and a.published_at is not null) as announcements,
       (select count(*)::int from discussion_threads t where t.cohort_id in (select id from chs)) as threads,
       (select count(*)::int from conversations c where c.cohort_id in (select id from chs)) as conversations,
-      (select count(*)::int from library_resources l where l.qualification_id = ${q} and l.published) as library,
+      (select count(*)::int from library_resources l where l.published) as library,
+      (select count(distinct lo.user_id)::int from library_opens lo) as library_people,
       (select count(*)::int from live_sessions ls where ls.cohort_id in (select id from chs) and ls.cancelled_at is null) as sessions,
       (select count(*)::int from live_sessions ls where ls.cohort_id in (select id from chs) and ls.recording_url is not null) as recordings,
       (select count(*)::int from session_attendance sa join live_sessions ls on ls.id = sa.session_id where ls.cohort_id in (select id from chs)) as attendance_marked,
@@ -291,8 +293,14 @@ export async function readiness(ctx: Ctx, actor: AccessContext | null, qualifica
         };
       }
       case "4.2.7": {
+        // One library for every learner since 2026-12-15 (design.md §14).
         const p = f.library ? [] : ["No published library resources"];
-        return { status: st(p), facts: [`${n(f.library, "published library resource")}`], problems: p, links: [{ label: "Library", href: "/library", adminOnly: true }] };
+        return {
+          status: st(p),
+          facts: [`${n(f.library, "published library resource")}, opened by ${n(f.library_people, "person", "people")}`],
+          problems: p,
+          links: [{ label: "Library", href: "/admin/library", adminOnly: true }],
+        };
       }
       case "4.2.8": {
         const p = f.sessions ? [] : ["No live sessions scheduled yet"];

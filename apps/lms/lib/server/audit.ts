@@ -154,7 +154,18 @@ export type AuditAction =
   | "compliance.guide.rejected"
   | "compliance.guide.viewed"
   | "compliance.pack.exported"
-  | "compliance.backup.downloaded";
+  | "compliance.backup.downloaded"
+  // Digital library (design.md §14, 2026-12-15). Opens are counted in library_opens, not audited.
+  | "library.resource.added"
+  | "library.resource.updated"
+  | "library.resource.shown"
+  | "library.resource.hidden"
+  | "library.resource.deleted"
+  | "library.file.rejected"
+  | "library.category.created"
+  | "library.category.updated"
+  | "library.categories.reordered"
+  | "library.category.deleted";
 
 export async function writeAudit(
   ctx: Pick<ServerCtx, "db" | "ipHash">,

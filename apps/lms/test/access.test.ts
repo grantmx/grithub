@@ -819,3 +819,43 @@ describe("order routes per role", () => {
     expect(decide(requirementFor("/api/payfast/itn"), null).result).toBe("signin");
   });
 });
+
+// Digital library (design.md §14, 2026-12-15): everyone signed in reads it;
+// facilitators, SDP admins and super admins manage it.
+const LIBRARY_MATRIX: [string, ("allow" | "forbidden")[]][] = [
+  //                          learner fac assr  mod  admin eval
+  ["/library", [A, A, A, A, A, A]],
+  ["/library/r1/view", [A, A, A, A, A, A]],
+  ["/library/r1/download", [A, A, A, A, A, A]],
+  ["/library/r1/open", [A, A, A, A, A, A]],
+  ["/admin/library", [F, F, F, F, A, F]],
+  ["/staff/library", [F, A, F, F, A, F]],
+  ["/api/library/upload", [F, A, F, F, A, F]],
+];
+
+describe("library routes per role", () => {
+  for (const [route, expected] of LIBRARY_MATRIX) {
+    COMMS_ROLES.forEach((role, i) => {
+      it(`${role} → ${route}: ${expected[i]}`, () => {
+        const roles = role === "learner" ? [] : [role as StaffRole];
+        expect(decide(requirementFor(route), ctx(roles)).result).toBe(expected[i]);
+      });
+    });
+    it(`anonymous → ${route}: signin`, () => {
+      expect(decide(requirementFor(route), null).result).toBe("signin");
+    });
+  }
+
+  it("super admins manage the library; admins need a passkey, facilitators don't", () => {
+    for (const p of ["/admin/library", "/staff/library", "/api/library/upload"]) {
+      expect(decide(requirementFor(p), ctx(["super_admin"])).result).toBe("allow");
+      expect(decide(requirementFor(p), ctx(["super_admin"], { activePasskeys: 0 })).result).toBe("stepup");
+    }
+    expect(decide(requirementFor("/admin/library"), ctx(["sdp_admin"], { activePasskeys: 0 })).result).toBe("stepup");
+    expect(decide(requirementFor("/staff/library"), ctx(["facilitator"], { activePasskeys: 0 })).result).toBe("allow");
+  });
+
+  it("the library needs a finished account (setup first)", () => {
+    expect(decide(requirementFor("/library/r1/view"), ctx([], { setupComplete: false })).result).toBe("setup");
+  });
+});

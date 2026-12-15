@@ -182,9 +182,22 @@ export const qctoRowOutcome = pgEnum("qcto_row_outcome", [
   "rejected",
 ]);
 
+/**
+ * Digital library items (design.md §14, 2026-12-15): an uploaded file
+ * ("document"), a web link, or a YouTube/Vimeo video played in the page.
+ */
 export const libraryResourceKind = pgEnum("library_resource_kind", [
   "link",
   "document",
+  "video",
+]);
+
+/** How a learner opened a library item (usage counts for staff, Form 5 4.2.7). */
+export const libraryOpenKind = pgEnum("library_open_kind", [
+  "view",
+  "download",
+  "play",
+  "link",
 ]);
 
 // Practical briefs: learners submit evidence, or an assessor observes on an assessment day.

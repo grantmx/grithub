@@ -25,6 +25,7 @@ const ICONS: Record<string, IconName> = {
   "/staff/reports": "report",
   "/staff/sessions": "session",
   "/staff/section-notes": "sectionNotes",
+  "/staff/library": "library",
   "/staff/assessment-days": "calendar",
   "/staff/marking": "marking",
   "/staff/content-review": "contentReview",
@@ -86,6 +87,8 @@ export default async function StaffLayout({
         { href: "/staff/reports", label: "Reports", badge: reports || undefined },
         { href: "/staff/sessions", label: "Live sessions" },
         { href: "/staff/section-notes", label: "Section notes" },
+        // Library manager (design.md §14, 2026-12-15); admins also have Admin → Library.
+        { href: "/staff/library", label: "Library" },
         { href: "/staff/assessment-days", label: "Assessment days" },
       ],
     });

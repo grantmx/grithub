@@ -16,7 +16,8 @@ export interface EvidenceStore {
   readonly kind: "blob" | "memory" | "none";
   head(pathname: string): Promise<StoredObject | null>;
   read(pathname: string): Promise<Uint8Array | null>;
-  signedGetUrl(pathname: string, ttlMs: number): Promise<string>;
+  /** `download`: ask the browser to save the file rather than show it (library downloads). */
+  signedGetUrl(pathname: string, ttlMs: number, opts?: { download?: boolean }): Promise<string>;
   remove(pathname: string): Promise<void>;
   /** Server-side write (backups only; learner and staff files upload directly from the browser). */
   put(pathname: string, bytes: Uint8Array, contentType: string): Promise<StoredObject>;
@@ -40,12 +41,17 @@ function makeBlobStore(token?: string): EvidenceStore {
       if (!r || r.statusCode !== 200) return null;
       return new Uint8Array(await new Response(r.stream).arrayBuffer());
     },
-    async signedGetUrl(pathname, ttlMs) {
+    async signedGetUrl(pathname, ttlMs, opts) {
       if (token) throw new Error("Signed links are only issued for the evidence store.");
       const validUntil = Date.now() + ttlMs;
       const signed = await issueSignedToken({ pathname, operations: ["get"], validUntil });
       const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname, validUntil, access: "private" });
-      return presignedUrl;
+      if (!opts?.download) return presignedUrl;
+      // Like getDownloadUrl(): ?download=1 makes Blob send Content-Disposition:
+      // attachment. Not part of the signed payload (as with cache=0).
+      const u = new URL(presignedUrl);
+      u.searchParams.set("download", "1");
+      return u.toString();
     },
     async remove(pathname) {
       await del(pathname, auth);
@@ -77,8 +83,8 @@ function makeMemoryStore(memory: MemoryMap): EvidenceStore {
     async read(pathname) {
       return memory.get(pathname)?.bytes ?? null;
     },
-    async signedGetUrl(pathname, ttlMs) {
-      return `https://memory.invalid/${encodeURIComponent(pathname)}?exp=${Date.now() + ttlMs}`;
+    async signedGetUrl(pathname, ttlMs, opts) {
+      return `https://memory.invalid/${encodeURIComponent(pathname)}?exp=${Date.now() + ttlMs}${opts?.download ? "&download=1" : ""}`;
     },
     async remove(pathname) {
       memory.delete(pathname);

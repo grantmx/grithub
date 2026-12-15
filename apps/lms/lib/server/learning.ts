@@ -6,7 +6,6 @@ import {
   cohorts,
   contentItems,
   enrolments,
-  libraryResources,
   modules,
   qualifications,
   sectionAudio,
@@ -682,47 +681,6 @@ export async function getNarrationForLearner(
   await enrolmentForSection(ctx, actor, row.sectionId);
   const { pathname } = await currentNarrationFile(ctx, narrationId);
   return { pathname };
-}
-
-/** Digital library: published resources for each programme the learner is in. */
-export async function listLibrary(
-  ctx: Pick<ServerCtx, "db">,
-  actor: AccessContext,
-) {
-  const programmes = await ctx.db
-    .selectDistinct({ id: qualifications.id, title: qualifications.title })
-    .from(enrolments)
-    .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
-    .innerJoin(qualifications, eq(qualifications.id, cohorts.qualificationId))
-    .where(
-      and(eq(enrolments.userId, actor.userId), eq(enrolments.status, "active")),
-    );
-  if (programmes.length === 0) return [];
-  const resources = await ctx.db
-    .select()
-    .from(libraryResources)
-    .where(
-      and(
-        inArray(
-          libraryResources.qualificationId,
-          programmes.map((p) => p.id),
-        ),
-        eq(libraryResources.published, true),
-      ),
-    )
-    .orderBy(asc(libraryResources.sortOrder), asc(libraryResources.title));
-  return programmes.map((p) => ({
-    ...p,
-    resources: resources
-      .filter((r) => r.qualificationId === p.id)
-      .map((r) => ({
-        id: r.id,
-        title: r.title,
-        description: r.description,
-        kind: r.kind,
-        url: r.url,
-      })),
-  }));
 }
 
 /** "Coming up" on Home: upcoming assessment days and the latest announcement. */
