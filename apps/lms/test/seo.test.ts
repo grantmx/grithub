@@ -19,8 +19,8 @@ describe("shareMetadata (absolute share URLs, 2026-12-15)", () => {
   });
 
   it("leaves the image out when there is no cover", () => {
-    const m = shareMetadata({ appUrl: "https://lms.test.invalid", path: "/learn/bundles/b1", title: "Bundle", image: null });
-    expect(m.openGraph).toMatchObject({ url: "https://lms.test.invalid/learn/bundles/b1" });
+    const m = shareMetadata({ appUrl: "https://lms.test.invalid", path: "/learn/courses/bundles/b1", title: "Bundle", image: null });
+    expect(m.openGraph).toMatchObject({ url: "https://lms.test.invalid/learn/courses/bundles/b1" });
     expect(m.openGraph && "images" in m.openGraph ? m.openGraph.images : undefined).toBeUndefined();
     expect(m.twitter).toMatchObject({ card: "summary" });
   });

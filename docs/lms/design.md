@@ -1072,3 +1072,7 @@ Nothing is undecided in the design itself. One input is still pending:
 | 2026-12-15 | Monthly groups | Admin settings | A **"Monthly groups" panel on Admin → Courses → Edit** (SDP admins): "Start a group every month" switch, Duration (days), Facilitators, Assessor, Moderators, and the upcoming and current groups (dates, learners / cap, Edit) |
 | 2026-12-15 | Monthly groups | Extras | A weekly **pacing guide** in the outline with an on-track hint, and an **Intakes report** per course and group. No minimum group size or merging |
 | 2026-12-15 | Monthly groups | Existing learners | Paid learners already in open cohorts stay where they are |
+| 2026-12-16 | Course URLs | Catalogue and bundles | The catalogue moves from /learn/browse to **/learn/courses**; bundles move under it to **/learn/courses/bundles/<id>**, so no folder in a course URL is empty (SEO). Old URLs redirect permanently |
+| 2026-12-16 | Course URLs | Bundle list page | New **/learn/courses/bundles** page, laid out like the catalogue's Bundles section (same hero and cards); the catalogue's Bundles heading links to it ("All bundles ›") |
+| 2026-12-16 | Course URLs | Bundle breadcrumb | Bundle pages read "Browse courses › Bundles › <title>", following the URL |
+| 2026-12-16 | Sidebar | Current link | One sidebar link is highlighted at a time: a more specific link wins (Help, not Messages, on /messages/help/…) |

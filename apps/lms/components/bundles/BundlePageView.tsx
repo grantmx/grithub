@@ -12,7 +12,7 @@ import type { PublicBundle } from "@/lib/server/bundles";
 import styles from "./bundles.module.css";
 
 /**
- * Bundle page (/learn/bundles/<id>; design.md §14, 2026-12-13), laid out like a
+ * Bundle page (/learn/courses/bundles/<id>, was /learn/bundles/<id>; design.md §14, 2026-12-13), laid out like a
  * course page. Left: title, summary and each course on sale in it. Right:
  * the panel with the cover, course count, total (or "Your price" when the
  * viewer already has some courses), accredited price notes, and Buy.
@@ -28,7 +28,8 @@ export function BundlePageView({ b, learnCrumb, buyError }: { b: PublicBundle; l
       <header className={course.head}>
         {learnCrumb ? (
           <p className={course.crumb}>
-            <Link href="/learn/browse">Browse courses</Link> <span aria-hidden="true">›</span> {b.title}
+            <Link href="/learn/courses">Browse courses</Link> <span aria-hidden="true">›</span>{" "}
+            <Link href="/learn/courses/bundles">Bundles</Link> <span aria-hidden="true">›</span> {b.title}
           </p>
         ) : null}
         {!b.listed ? (

@@ -103,6 +103,20 @@ export function securityHeaders(opts: { dev: boolean }): Header[] {
   ];
 }
 
+/**
+ * Course and bundle covers may be shown by the marketing site on the same
+ * registrable domain (grithub.org.za program cards, 2026-12-16), so they are
+ * same-site rather than same-origin. Everything else stays same-origin.
+ */
+export const CROSS_SITE_IMAGE_PATHS = [
+  "/learn/courses/:courseId/cover",
+  "/learn/courses/bundles/:bundleId/cover",
+] as const;
+
+export const SHARED_IMAGE_HEADERS: Header[] = [
+  { key: "Cross-Origin-Resource-Policy", value: "same-site" },
+];
+
 /** Pages that must never be stored by browsers or shared caches (papers, results, staff views). */
 export const NO_STORE_PATHS = [
   "/learn/attempt/:path*",

@@ -44,7 +44,7 @@ export async function checkoutAction(_prev: CheckoutState, form: FormData): Prom
   let rows: Person[] = [];
   let company = "";
   let orderId: string;
-  let back = "/learn/browse";
+  let back = "/learn/courses";
   try {
     const kindRaw = text(form, "kind", 10);
     if (kindRaw !== "course" && kindRaw !== "bundle") throw new InputError();

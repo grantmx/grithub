@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 
 /**
  * Home's search and filter bar (design.md §14, 2026-12-03): a plain GET form
- * that opens Learn with the search and topic applied (/learn/browse?q=…&topic=…),
+ * that opens Learn with the search and topic applied (/learn/courses?q=…&topic=…),
  * so Learn is the one results page and it works without JavaScript.
  */
 export function CourseSearch({
@@ -14,7 +14,7 @@ export function CourseSearch({
 }) {
   return (
     <form
-      action="/learn/browse"
+      action="/learn/courses"
       method="get"
       role="search"
       aria-label="Find a course"

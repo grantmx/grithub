@@ -86,7 +86,7 @@ export async function POST(request: Request): Promise<Response> {
       revalidatePath("/admin/courses");
       revalidatePath(`/admin/courses/${courseId}/edit`);
       revalidatePath("/learn");
-      revalidatePath("/learn/browse");
+      revalidatePath("/learn/courses");
       revalidatePath("/");
       revalidatePath(`/courses/${courseId}`);
     }

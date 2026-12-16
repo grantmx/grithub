@@ -24,7 +24,7 @@ const ctx = (
 const ROUTES = [
   "/",
   "/learn",
-  "/learn/browse",
+  "/learn/courses",
   "/staff",
   "/staff/marking",
   "/staff/moderation",
@@ -115,7 +115,7 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/staff/progress": "forbidden",
     "/": "allow",
     "/learn": "allow",
-    "/learn/browse": "allow",
+    "/learn/courses": "allow",
     "/staff": "forbidden",
     "/staff/marking": "forbidden",
     "/staff/moderation": "forbidden",
@@ -164,7 +164,7 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/staff/progress": "allow",
     "/": "allow",
     "/learn": "allow",
-    "/learn/browse": "allow",
+    "/learn/courses": "allow",
     "/staff": "allow",
     "/staff/marking": "forbidden",
     "/staff/moderation": "forbidden",
@@ -213,7 +213,7 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/staff/progress": "forbidden",
     "/": "allow",
     "/learn": "allow",
-    "/learn/browse": "allow",
+    "/learn/courses": "allow",
     "/staff": "allow",
     "/staff/marking": "allow",
     "/staff/moderation": "forbidden",
@@ -262,7 +262,7 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/staff/progress": "forbidden",
     "/": "allow",
     "/learn": "allow",
-    "/learn/browse": "allow",
+    "/learn/courses": "allow",
     "/staff": "allow",
     "/staff/marking": "forbidden",
     "/staff/moderation": "allow",
@@ -311,7 +311,7 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/staff/progress": "allow",
     "/": "allow",
     "/learn": "allow",
-    "/learn/browse": "allow",
+    "/learn/courses": "allow",
     "/staff": "allow",
     "/staff/marking": "forbidden",
     "/staff/moderation": "forbidden",
@@ -360,7 +360,7 @@ const MATRIX: Record<string, Record<Route, "allow" | "forbidden">> = {
     "/staff/progress": "forbidden",
     "/": "allow",
     "/learn": "allow",
-    "/learn/browse": "allow",
+    "/learn/courses": "allow",
     "/staff": "forbidden",
     "/staff/marking": "forbidden",
     "/staff/moderation": "forbidden",
@@ -410,7 +410,9 @@ describe("route access per role", () => {
       "/learn/courses/q1/welcome",
       "/learn/courses/q1",
       "/learn/courses/q1/syllabus",
-      "/learn/browse",
+      "/learn/courses",
+      "/learn/courses/bundles",
+      "/api/public/courses",
     ]) {
       expect(decide(requirementFor(p), null).result).toBe("allow");
     }
@@ -418,7 +420,7 @@ describe("route access per role", () => {
 
   it("protected routes send anonymous visitors to sign in", () => {
     // Browse is public since 2026-12-15 (checked in "public routes need no session").
-    for (const p of ROUTES.filter((r) => r !== "/learn/browse"))
+    for (const p of ROUTES.filter((r) => r !== "/learn/courses"))
       expect(decide(requirementFor(p), null).result).toBe("signin");
   });
 
@@ -804,12 +806,18 @@ describe("order routes per role", () => {
   });
 
   it("bundle pages and covers are public (the page and the cover hide drafts themselves)", () => {
-    for (const p of ["/learn/bundles/b1", "/learn/bundles/b1/cover"]) expect(decide(requirementFor(p), null).result).toBe("allow");
-    expect(decide(requirementFor("/learn/bundles/b1/other"), null).result).toBe("signin");
+    for (const p of ["/learn/courses/bundles/b1", "/learn/courses/bundles/b1/cover"]) expect(decide(requirementFor(p), null).result).toBe("allow");
+    expect(decide(requirementFor("/learn/courses/bundles/b1/other"), null).result).toBe("signin");
   });
 
-  it("course pages and Browse live under /learn (2026-12-15); the rest of Learn still needs sign-in", () => {
-    for (const p of ["/learn", "/learn/q1", "/learn/courses", "/learn/courses/q1/other", "/learn/browse/x", "/courses/q1", "/bundles/b1"]) {
+  it("only the public course feed is open under /api/public (2026-12-16)", () => {
+    expect(decide(requirementFor("/api/public/courses"), null).result).toBe("allow");
+    for (const p of ["/api/public", "/api/public/courses/x", "/api/public/bundles"])
+      expect(decide(requirementFor(p), null).result).not.toBe("allow");
+  });
+
+  it("course pages, bundles and the catalogue live under /learn/courses (2026-12-16); the rest of Learn still needs sign-in", () => {
+    for (const p of ["/learn", "/learn/q1", "/learn/courses/q1/other", "/learn/courses/bundles/b1/x", "/learn/browse", "/learn/bundles/b1", "/courses/q1", "/bundles/b1"]) {
       expect(decide(requirementFor(p), null).result).toBe("signin");
     }
   });

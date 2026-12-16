@@ -25,11 +25,11 @@ export async function enrolAction(form: FormData) {
     if (e instanceof AccessDeniedError)
       redirect(e.decision.result === "setup" ? "/setup" : "/signin");
     if (e instanceof EnrolError || e instanceof InputError)
-      redirect("/learn/browse?enrol=error");
+      redirect("/learn/courses?enrol=error");
     throw e;
   }
   revalidatePath("/learn");
-  revalidatePath("/learn/browse");
+  revalidatePath("/learn/courses");
   revalidatePath("/");
   const course = `/learn/${qualificationId}`;
   const state = await getSetupState(ctx, actor.userId);

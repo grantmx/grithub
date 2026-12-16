@@ -60,7 +60,8 @@ export async function POST(request: Request): Promise<Response> {
     });
     revalidatePath("/admin/courses/bundles");
     revalidatePath(`/admin/courses/bundles/${saved.bundleId}/edit`);
-    revalidatePath("/learn/browse");
+    revalidatePath("/learn/courses");
+    revalidatePath("/learn/courses/bundles");
     revalidatePath(`/bundles/${saved.bundleId}`);
     return respond({ ok: true, message: saved.created ? "Bundle created." : "Bundle saved.", bundleId: saved.bundleId }, saved.bundleId);
   } catch (e) {

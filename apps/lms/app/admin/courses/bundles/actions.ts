@@ -28,7 +28,8 @@ export async function setBundlePublishedAction(form: FormData) {
     throw e;
   }
   revalidatePath("/admin/courses/bundles");
-  revalidatePath("/learn/browse");
+  revalidatePath("/learn/courses");
+  revalidatePath("/learn/courses/bundles");
   revalidatePath(`/bundles/${bundleId}`);
   redirect(`/admin/courses/bundles?done=${publish ? "published" : "unpublished"}`);
 }

@@ -24,7 +24,7 @@ import { BUY_MESSAGES, OrderError, ownedCourseIds, placeOrder, purchasesOn, reso
 /**
  * Bundles (phase 2 of docs/lms/bundles-and-payments.md; design.md §14,
  * 2026-12-13). SDP admins set them up on Admin → Courses → Bundles; learners
- * see published ones on Browse and at /learn/bundles/<id>, and buy them through the
+ * see published ones on Browse and at /learn/courses/bundles/<id>, and buy them through the
  * same Paystack checkout as single courses (lib/server/orders.ts). Pricing
  * rules are in lib/bundleOffer.ts. Audits hold ids and counts only.
  */
@@ -149,7 +149,7 @@ export type PublicBundle = Bundle & {
 };
 
 /**
- * The public bundle page (/learn/bundles/<id>): bundles on sale for everyone;
+ * The public bundle page (/learn/courses/bundles/<id>): bundles on sale for everyone;
  * anything else only for SDP admins, as a preview.
  */
 export async function getPublicBundle(ctx: Pick<ServerCtx, "db">, bundleId: string, actor: AccessContext | null): Promise<PublicBundle | null> {
@@ -344,7 +344,7 @@ export async function setBundlePublished(ctx: ServerCtx, actor: AccessContext | 
   });
 }
 
-/** /learn/bundles/<id>/cover: published bundles for everyone; drafts for SDP admins. */
+/** /learn/courses/bundles/<id>/cover: published bundles for everyone; drafts for SDP admins. */
 export async function bundleCoverForRequest(ctx: Pick<ServerCtx, "db">, bundleId: string, actor: AccessContext | null): Promise<{ key: string; listed: boolean } | null> {
   const [b] = await ctx.db
     .select({ key: bundles.coverBlobKey, status: bundles.status })

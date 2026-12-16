@@ -21,18 +21,18 @@ import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Browse courses" };
 
-/** Browse URL keeping the search, for the topic chips. */
+/** Catalogue URL keeping the search, for the topic chips. */
 function browseHref(q: string, topic: string): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (topic) params.set("topic", topic);
   const qs = params.toString();
-  return `/learn/browse${qs ? `?${qs}` : ""}`;
+  return `/learn/courses${qs ? `?${qs}` : ""}`;
 }
 
 /**
- * Browse courses (/learn/browse, design.md §14, 2026-12-13; moved off Learn's
- * #browse section): every published course once, in one wrapping grid, with
+ * Browse courses, the catalogue (design.md §14, 2026-12-13; moved off Learn's
+ * #browse section; at /learn/courses since 2026-12-16, was /learn/browse): every published course once, in one wrapping grid, with
  * "I'm interested" or Enrol. Topic chips ("All" first, one at a time) and
  * Home's search (?q=) filter the list; chips are plain links, so it works
  * without JavaScript.
@@ -82,9 +82,14 @@ export default async function BrowsePage({
 
       {showBundles ? (
         <section aria-labelledby="bundles" className={page.panel}>
-          <h2 id="bundles" className={page.panelTitle}>
-            Bundles
-          </h2>
+          <div className={page.panelHead}>
+            <h2 id="bundles" className={page.panelTitle}>
+              Bundles
+            </h2>
+            <Link href="/learn/courses/bundles" className={styles.textLink}>
+              All bundles <span aria-hidden="true">›</span>
+            </Link>
+          </div>
           <div className={styles.grid}>
             {bundles.map((b) => (
               <BundleCard key={b.id} b={b} />

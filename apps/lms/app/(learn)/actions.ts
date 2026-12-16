@@ -87,12 +87,12 @@ export async function courseInterestAction(form: FormData): Promise<void> {
     await setInterest(ctx, actor, qualificationId, interested);
   } catch (e) {
     if (e instanceof CatalogueError || e instanceof InputError)
-      redirect("/learn/browse?interest=error");
+      redirect("/learn/courses?interest=error");
     throw e;
   }
   // Back to where the button was (Browse with its filters, or Home's Featured
   // row / Interested tab), at the course.
-  redirect(`${await backTo("/learn/browse")}#course-${qualificationId}`);
+  redirect(`${await backTo("/learn/courses")}#course-${qualificationId}`);
 }
 
 const sectionUrl = (sectionId: string, hash = "") =>

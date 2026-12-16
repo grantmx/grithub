@@ -65,7 +65,7 @@ export function bundleWarnings(courses: readonly BundleCourseFacts[]): string[] 
   return out;
 }
 
-export const bundlePath = (id: string) => `/learn/bundles/${id}`;
-export const bundleCoverPath = (id: string, version: string) => `/learn/bundles/${id}/cover?v=${encodeURIComponent(version)}`;
+export const bundlePath = (id: string) => `/learn/courses/bundles/${id}`;
+export const bundleCoverPath = (id: string, version: string) => `/learn/courses/bundles/${id}/cover?v=${encodeURIComponent(version)}`;
 /** "1 course", "3 courses" */
 export const courseCount = (n: number) => `${n} course${n === 1 ? "" : "s"}`;

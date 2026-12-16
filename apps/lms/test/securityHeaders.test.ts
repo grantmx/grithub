@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import nextConfig from "@/next.config";
 import {
+  CROSS_SITE_IMAGE_PATHS,
   NO_STORE_PATHS,
   contentSecurityPolicy,
   securityHeaders,
@@ -53,6 +55,23 @@ describe("security headers", () => {
     expect(prod["Permissions-Policy"]).toContain(
       'fullscreen=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com")',
     );
+  });
+
+  it("keeps every route same-origin except course and bundle covers, which grithub.org.za may show (2026-12-16)", async () => {
+    expect(prod["Cross-Origin-Resource-Policy"]).toBe("same-origin");
+    const rules = await nextConfig.headers!();
+    const corp = (source: string) =>
+      rules
+        .filter((r) => r.source === source || r.source === "/:path*")
+        .flatMap((r) => r.headers)
+        .filter((h) => h.key === "Cross-Origin-Resource-Policy")
+        .at(-1)?.value;
+    expect([...CROSS_SITE_IMAGE_PATHS]).toEqual([
+      "/learn/courses/:courseId/cover",
+      "/learn/courses/bundles/:bundleId/cover",
+    ]);
+    for (const source of CROSS_SITE_IMAGE_PATHS) expect(corp(source)).toBe("same-site");
+    expect(corp("/learn/courses/:courseId")).toBe("same-origin");
   });
 
   it("only allows eval and websockets in development", () => {

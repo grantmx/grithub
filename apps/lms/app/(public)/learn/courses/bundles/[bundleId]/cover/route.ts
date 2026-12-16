@@ -4,7 +4,7 @@ import { isUuid } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
 /**
- * GET /learn/bundles/:bundleId/cover (design.md §14, 2026-12-13): a bundle's cover,
+ * GET /learn/courses/bundles/:bundleId/cover (design.md §14, 2026-12-13): a bundle's cover,
  * streamed from private storage like course covers. Public for published
  * bundles; drafts for SDP admins only; 404 otherwise. The URL carries the
  * image's content hash (?v=), so published covers cache for a day.

@@ -85,10 +85,15 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/learn\/courses\/[^/]+(\/syllabus)?$/,
   // Bundle pages and covers (design.md §14, 2026-12-13): public while on
   // sale; the page and the cover show anything else to SDP admins only.
-  /^\/learn\/bundles\/[^/]+(\/cover)?$/,
-  // Browse courses (design.md §14, 2026-12-15): public, like the course
-  // pages; signed-out visitors see published courses and bundles only.
-  /^\/learn\/browse$/,
+  // Under /learn/courses/bundles since 2026-12-16.
+  /^\/learn\/courses\/bundles\/[^/]+(\/cover)?$/,
+  // The course catalogue and the bundle list (design.md §14, 2026-12-15;
+  // at /learn/courses since 2026-12-16, was /learn/browse): public, like the
+  // course pages; signed-out visitors see published courses and bundles only.
+  /^\/learn\/courses(\/bundles)?$/,
+  // The public course feed for the marketing site's program cards
+  // (2026-12-16): published courses only, the signed-out catalogue view.
+  /^\/api\/public\/courses$/,
   // A claim link for a place someone bought you (design.md §14, 2026-12-13):
   // the token is the secret; claiming needs the invited email's account
   // (lib/server/claims.ts).
@@ -302,8 +307,8 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/library" || /^\/library\/[^/]+\/(view|download|open|thumbnail)$/.test(pathname)) {
     return { kind: "user" };
   }
-  // Learn (design.md §14, 2026-12-13): any signed-in user. Browse
-  // (/learn/browse) is public since 2026-12-15 (PUBLIC_PATHS above).
+  // Learn (design.md §14, 2026-12-13): any signed-in user. The catalogue
+  // (/learn/courses) is public since 2026-12-15 (PUBLIC_PATHS above).
   if (pathname === "/learn") return { kind: "user" };
   // Profile (design.md §14, 2026-11-14): the signed-in user's own details,
   // email preferences and passkeys. Replaces /more.

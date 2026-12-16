@@ -50,7 +50,7 @@ async function run(
   revalidatePath("/admin/courses");
   revalidatePath("/admin/courses/[qualificationId]/edit", "page");
   revalidatePath("/learn");
-  revalidatePath("/learn/browse");
+  revalidatePath("/learn/courses");
   revalidatePath("/");
   return null;
 }

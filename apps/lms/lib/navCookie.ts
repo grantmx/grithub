@@ -11,10 +11,10 @@ export const NAV_COLLAPSED_COOKIE = "lms_nav_collapsed";
  * give the lesson room (design.md §14, 2026-12-08). The saved preference is
  * left alone; other pages keep it.
  *
- * Browse and the public course and bundle pages also live under /learn
- * (2026-12-15) but are not lessons: they keep the full sidebar.
+ * The catalogue (/learn/courses) and the public course and bundle pages
+ * under it also live under /learn (2026-12-15, 2026-12-16) but are not lessons: they keep the full sidebar.
  */
-const FULL_SIDEBAR = /^\/learn\/(browse|courses\/|bundles\/)/;
+const FULL_SIDEBAR = /^\/learn\/courses(\/|$)/;
 
 export function isCourseView(pathname: string): boolean {
   if (FULL_SIDEBAR.test(pathname)) return false;

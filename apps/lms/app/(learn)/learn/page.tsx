@@ -14,7 +14,7 @@ import { listWaitingPlaces } from "@/lib/server/claims";
 export const metadata: Metadata = { title: "Learn" };
 
 /**
- * Learn (design.md §14, 2026-11-14; Browse moved to /learn/browse 2026-12-13):
+ * Learn (design.md §14, 2026-11-14; Browse moved to /learn/courses 2026-12-13):
  * the learner's programmes and a link to Browse courses. Learners with no
  * programmes go straight to Browse, and old /learn?q=…&topic=… links (and the
  * enrol / interest error returns) are passed on to it.
@@ -44,7 +44,7 @@ export default async function LearnPage({
     !problem;
   if (empty || passOn.size > 0) {
     const qs = passOn.toString();
-    redirect(`/learn/browse${qs ? `?${qs}` : ""}`);
+    redirect(`/learn/courses${qs ? `?${qs}` : ""}`);
   }
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
@@ -64,7 +64,7 @@ export default async function LearnPage({
             <h2 id="your-programmes" className={page.panelTitle}>
               Your programmes
             </h2>
-            <Link href="/learn/browse" className={styles.textLink}>
+            <Link href="/learn/courses" className={styles.textLink}>
               Browse courses <span aria-hidden="true">›</span>
             </Link>
           </div>

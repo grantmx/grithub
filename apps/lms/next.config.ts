@@ -1,6 +1,11 @@
 import path from "node:path";
 import type { NextConfig } from "next";
-import { NO_STORE_PATHS, securityHeaders } from "./lib/securityHeaders";
+import {
+  CROSS_SITE_IMAGE_PATHS,
+  NO_STORE_PATHS,
+  SHARED_IMAGE_HEADERS,
+  securityHeaders,
+} from "./lib/securityHeaders";
 
 // eslint-disable-next-line turbo/no-undeclared-env-vars -- NODE_ENV is set by Next itself
 const dev = process.env.NODE_ENV !== "production";
@@ -29,8 +34,14 @@ const nextConfig: NextConfig = {
     return [
       { source: "/courses/:id/:rest(cover|welcome|syllabus)", destination: "/learn/courses/:id/:rest", permanent: true },
       { source: "/courses/:id", destination: "/learn/courses/:id", permanent: true },
-      { source: "/bundles/:id/cover", destination: "/learn/bundles/:id/cover", permanent: true },
-      { source: "/bundles/:id", destination: "/learn/bundles/:id", permanent: true },
+      { source: "/bundles/:id/cover", destination: "/learn/courses/bundles/:id/cover", permanent: true },
+      { source: "/bundles/:id", destination: "/learn/courses/bundles/:id", permanent: true },
+      // The catalogue moved from /learn/browse to /learn/courses, and bundles
+      // under it (2026-12-16), so no folder in a course URL is empty.
+      { source: "/learn/browse", destination: "/learn/courses", permanent: true },
+      { source: "/learn/bundles", destination: "/learn/courses/bundles", permanent: true },
+      { source: "/learn/bundles/:id/cover", destination: "/learn/courses/bundles/:id/cover", permanent: true },
+      { source: "/learn/bundles/:id", destination: "/learn/courses/bundles/:id", permanent: true },
     ];
   },
   async headers() {
@@ -40,6 +51,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders({ dev }) },
       ...NO_STORE_PATHS.map((source) => ({ source, headers: noStore })),
+      // Later entries win: covers are same-site so grithub.org.za can show them.
+      ...CROSS_SITE_IMAGE_PATHS.map((source) => ({ source, headers: SHARED_IMAGE_HEADERS })),
     ];
   },
 };
