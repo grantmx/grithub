@@ -21,7 +21,7 @@ import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
 import { sha256Hex } from "./crypto";
 import { evidenceStore } from "./evidenceStore";
-import { LibraryError, MANAGE, READ, openable } from "./library";
+import { LibraryError, MANAGE, openable } from "./library";
 
 /**
  * Library pictures (design.md §14, 2026-12-15). Every item gets a 640×360
@@ -596,8 +596,8 @@ export async function libraryThumbnailBytes(
   actor: AccessContext | null,
   id: string,
 ): Promise<Uint8Array> {
-  const a = await authorize(ctx, actor, READ, "library.thumbnail");
-  const row = await openable(ctx, a, id);
+  // Public like the library itself (2026-12-16): hidden items only for managers.
+  const row = await openable(ctx, actor, id);
   const bytes = row.thumbnailKey
     ? await evidenceStore().read(row.thumbnailKey)
     : null;

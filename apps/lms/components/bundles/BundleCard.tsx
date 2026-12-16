@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plainText } from "@/lib/markdownParse";
 import clsx from "clsx";
 import { Icon } from "@/components/Icon";
 import styles from "@/components/learn/learn.module.css";
@@ -37,7 +38,7 @@ export function BundleCard({ b }: { b: Bundle }) {
           <span className={styles.priceLabel}>{formatPrice(b.totalCents)}</span>
         </p>
         <div className={styles.cardText}>
-          {b.summary ? <p className={styles.summary}>{b.summary}</p> : null}
+          {b.summary ? <p className={styles.summary}>{plainText(b.summary)}</p> : null}
         </div>
       </div>
       <div className={styles.cardActions}>

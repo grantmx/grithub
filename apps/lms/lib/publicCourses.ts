@@ -1,4 +1,5 @@
 import { courseCoverPath, coursePath, priceLabel } from "@/lib/courseOffer";
+import { plainText } from "@/lib/markdownParse";
 
 /**
  * The public course feed (GET /api/public/courses, 2026-12-16): published
@@ -61,7 +62,7 @@ export function publicCourseFeed(groups: FeedGroup[], appUrl: string): PublicCou
       byId.set(c.id, {
         id: c.id,
         title: c.title,
-        summary: c.summary,
+        summary: c.summary ? plainText(c.summary) : null,
         kind: c.kind,
         nqfLevel: c.nqfLevel,
         priceLabel: priceLabel(c),

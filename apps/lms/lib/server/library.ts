@@ -38,8 +38,9 @@ import { SIGNED_URL_TTL_MS, evidenceStore } from "./evidenceStore";
 import { RATE_LIMITS, enforceRateLimit } from "./ratelimit";
 
 /**
- * Digital library (Form 5 4.2.7; design.md §14, 2026-12-15). Every signed-in
- * user sees every published item. Facilitators, SDP admins and super admins
+ * Digital library (Form 5 4.2.7; design.md §14, 2026-12-15). Everyone sees
+ * every published item: public since 2026-12-16, so links to an item's page
+ * (/library/:id) can be shared with people who have no account. Facilitators, SDP admins and super admins
  * manage it (any of them may change any item), from Admin → Library or
  * Staff → Library. Files live in private storage and open only through
  * /library/:id/(view|download), which counts the open. Videos are YouTube or
@@ -56,7 +57,8 @@ export const MANAGE: Requirement = {
   anyOf: LIBRARY_MANAGERS,
   stepUp: true,
 };
-export const READ: Requirement = { kind: "user" };
+/** Reading is public (2026-12-16); signed-in readers are still authorised, for their open counts. */
+export const READ: Requirement = { kind: "public" };
 
 export class LibraryError extends Error {
   constructor(
@@ -78,6 +80,20 @@ const isUniqueViolation = (e: unknown) =>
 
 export function canManageLibrary(actor: AccessContext | null): boolean {
   return !!actor && LIBRARY_MANAGERS.some((r) => actor.roles.has(r));
+}
+
+/** The reader: the signed-in user (authorised) or null for a visitor. */
+async function reader(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  target: string,
+): Promise<AccessContext | null> {
+  return actor ? authorize(ctx, actor, READ, target) : null;
+}
+
+/** Visitors share one open limit per network address (hashed). */
+function rateKey(ctx: Ctx, a: AccessContext | null): string {
+  return a ? a.userId : `ip:${ctx.ipHash ?? "unknown"}`;
 }
 
 // --- What learners see --------------------------------------------------------
@@ -212,12 +228,12 @@ async function categoryLinks(
   return byResource;
 }
 
-/** The Library page: published items for any signed-in user, newest first within each category. */
+/** The Library page: published items for everyone, newest first within each category. */
 export async function learnerLibrary(
   ctx: Ctx,
   actor: AccessContext | null,
 ): Promise<{ categories: LibraryCategory[]; items: LibraryItem[] }> {
-  await authorize(ctx, actor, READ, "library.list");
+  await reader(ctx, actor, "library.list");
   const [cats, links, rows] = await Promise.all([
     categories(ctx),
     categoryLinks(ctx),
@@ -235,6 +251,49 @@ export async function learnerLibrary(
     categories: cats.map(({ id, name }) => ({ id, name })),
     items: rows.map((r) => toItem(r, links.get(r.id) ?? [])),
   };
+}
+
+export type LibraryResourcePage = {
+  item: LibraryItem;
+  /** Shown to everyone (false only for library managers checking a hidden item). */
+  published: boolean;
+  /** The breadcrumb's category: the item's first, or "Other" (id "other"). */
+  category: LibraryCategory;
+  /** Up to 4 other published items from that category. */
+  related: LibraryItem[];
+};
+
+export const LIBRARY_RELATED_MAX = 4;
+export const LIBRARY_OTHER: LibraryCategory = { id: "other", name: "Other" };
+
+/**
+ * One item's page, /library/:id (design.md §14, 2026-12-16): public for
+ * published items; hidden ones only for library managers, 404 for everyone
+ * else. Viewing the page isn't counted; opening, playing or downloading is.
+ */
+export async function libraryResource(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  id: string,
+): Promise<LibraryResourcePage> {
+  const a = await reader(ctx, actor, "library.item");
+  const row = await openable(ctx, a, id);
+  const { categories: cats, items } = await learnerLibrary(ctx, a);
+  const links = await categoryLinks(ctx);
+  const item = toItem(row, links.get(row.id) ?? []);
+  const known = new Set(cats.map((c) => c.id));
+  const firstId = item.categoryIds.find((c) => known.has(c));
+  const category = cats.find((c) => c.id === firstId) ?? LIBRARY_OTHER;
+  const related = items
+    .filter(
+      (i) =>
+        i.id !== item.id &&
+        (firstId
+          ? i.categoryIds.includes(firstId)
+          : !i.categoryIds.some((c) => known.has(c))),
+    )
+    .slice(0, LIBRARY_RELATED_MAX);
+  return { item, published: row.published, category, related };
 }
 
 // --- What staff see -------------------------------------------------------------
@@ -862,10 +921,10 @@ export async function deleteLibraryCategory(
 
 export type OpenMode = "view" | "download" | "open";
 
-/** Learners open published items; library managers may also open hidden ones (to check them). */
+/** Everyone opens published items; library managers may also open hidden ones (to check them). */
 export async function openable(
   ctx: Ctx,
-  actor: AccessContext,
+  actor: AccessContext | null,
   id: string,
 ): Promise<Row> {
   const [row] = await ctx.db
@@ -888,8 +947,8 @@ export async function openLibraryResource(
   id: string,
   mode: OpenMode,
 ): Promise<string> {
-  const a = await authorize(ctx, actor, READ, "library.open");
-  await enforceRateLimit(ctx, RATE_LIMITS.libraryOpen, a.userId);
+  const a = await reader(ctx, actor, "library.open");
+  await enforceRateLimit(ctx, RATE_LIMITS.libraryOpen, rateKey(ctx, a));
   const row = await openable(ctx, a, id);
   if (row.kind === "document" && row.storageKey && mode !== "open") {
     const type =
@@ -898,7 +957,7 @@ export async function openLibraryResource(
     const download = mode === "download" || !type?.viewable;
     await ctx.db.insert(libraryOpens).values({
       resourceId: row.id,
-      userId: a.userId,
+      userId: a?.userId ?? null,
       kind: download ? "download" : "view",
     });
     return evidenceStore().signedGetUrl(row.storageKey, SIGNED_URL_TTL_MS, {
@@ -908,23 +967,23 @@ export async function openLibraryResource(
   if (row.kind === "link" && row.url && mode === "open") {
     await ctx.db
       .insert(libraryOpens)
-      .values({ resourceId: row.id, userId: a.userId, kind: "link" });
+      .values({ resourceId: row.id, userId: a?.userId ?? null, kind: "link" });
     return row.url;
   }
   throw new LibraryError("not_found", "Not found");
 }
 
-/** A learner pressed play on a library video. */
+/** Someone pressed play on a library video. */
 export async function recordLibraryPlay(
   ctx: Ctx,
   actor: AccessContext | null,
   id: string,
 ): Promise<void> {
-  const a = await authorize(ctx, actor, READ, "library.play");
-  await enforceRateLimit(ctx, RATE_LIMITS.libraryOpen, a.userId);
+  const a = await reader(ctx, actor, "library.play");
+  await enforceRateLimit(ctx, RATE_LIMITS.libraryOpen, rateKey(ctx, a));
   const row = await openable(ctx, a, id);
   if (row.kind !== "video") throw new LibraryError("not_found", "Not found");
   await ctx.db
     .insert(libraryOpens)
-    .values({ resourceId: row.id, userId: a.userId, kind: "play" });
+    .values({ resourceId: row.id, userId: a?.userId ?? null, kind: "play" });
 }

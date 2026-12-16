@@ -1,0 +1,1 @@
+ALTER TABLE "library_opens" ALTER COLUMN "user_id" DROP NOT NULL;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plainText } from "@/lib/markdownParse";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { enrolAction } from "@/app/(learn)/enrol-actions";
 import { Alert } from "@/components/Alert";
@@ -52,6 +53,10 @@ export function CoursePageView({
   const assessment = assessmentText(c.finalExam);
   const lessonCount = c.modules.reduce((n, m) => n + m.lessons.length, 0);
   const taskCount = c.modules.reduce((n, m) => n + m.practicalTasks, 0);
+  // The Buy button shows the price ("Buy · R1 200"), so the facts drop their
+  // Price row when it's there (2026-12-16); the accredited price note moves
+  // under the button. Signed-out viewers ("Sign in to buy") keep the row.
+  const priceOnButton = priceShownOnButton(c);
 
   return (
     <div className={styles.layout}>
@@ -68,7 +73,7 @@ export function CoursePageView({
         ) : null}
         <h1 className={styles.title}>{c.title}</h1>
         {c.subtitle ? <p className={styles.subtitle}>{c.subtitle}</p> : null}
-        {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
+        {c.summary ? <p className={styles.summary}>{plainText(c.summary)}</p> : null}
       </header>
 
       <aside className={styles.panel} aria-label="Enrol" id="enrol">
@@ -94,7 +99,7 @@ export function CoursePageView({
           ) : null}
           <dl className={styles.facts}>
             {/* The level is the chip above; the syllabus keeps it as a fact. */}
-            {facts.filter((f) => f.key !== "level").map((f) => (
+            {facts.filter((f) => f.key !== "level" && !(priceOnButton && f.key === "price")).map((f) => (
               <div key={f.key} className={styles.fact}>
                 <dt>{f.label}</dt>
                 <dd>
@@ -239,6 +244,17 @@ function QuestionsValue({ value }: { value: string }) {
   );
 }
 
+/** Whether EnrolAction shows a "Buy · <price>" button or link for this viewer. */
+function priceShownOnButton(c: PublicCourse): boolean {
+  return (
+    c.buyable &&
+    c.viewer.signedIn &&
+    !c.viewer.enrolled &&
+    !c.viewer.paidSeat &&
+    courseOffer(c) !== "enrol"
+  );
+}
+
 /** The panel's primary action by course and viewer (design.md §14, 2026-12-06 and 2026-12-13). */
 function EnrolAction({
   c,
@@ -304,6 +320,11 @@ function EnrolAction({
     </Alert>
   ) : null;
   const buyLabel = `Buy · ${formatPrice(c.priceCents)}`;
+  // The Price fact's note, shown here when the button carries the price.
+  const priceNote =
+    c.kind === "accredited" && c.priceNote && priceShownOnButton(c) ? (
+      <p className={styles.actionNote}>{c.priceNote}</p>
+    ) : null;
 
   // Paid short course, or any paid course with monthly groups (ADR-025):
   // Buy first, then a smaller I'm interested.
@@ -321,6 +342,7 @@ function EnrolAction({
             Sign in to buy
           </Link>
         )}
+        {priceNote}
         <p className={styles.actionNote}>
           {c.viewer.signedIn ? (
             "For you or others · secure payment on Paystack"
@@ -349,6 +371,7 @@ function EnrolAction({
             <Link href={checkoutPath("course", c.id)} className={learn.actionLink}>
               {buyLabel}
             </Link>
+            {priceNote}
             <p className={styles.actionNote}>Pay now for a seat, for you or others; we&apos;ll complete registration with each person.</p>
           </div>
         ) : (

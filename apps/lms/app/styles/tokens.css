@@ -151,7 +151,8 @@
   --color-link: #8cb8d4;
   --color-brand: #f0505d;
   --color-primary: #f0505d;
-  --color-on-primary: #15161b;
+  /* White, as in light mode (2026-12-16): 3.5:1, fine for the 19px bold primary text. */
+  --color-on-primary: #ffffff;
   --color-success: #8dc26a;
   --color-danger: #f08a80;
   --color-warning: #e0b04a;
@@ -213,7 +214,8 @@
   --color-link: #8cb8d4;
   --color-brand: #f0505d;
   --color-primary: #f0505d;
-  --color-on-primary: #15161b;
+  /* White, as in light mode (2026-12-16): 3.5:1, fine for the 19px bold primary text. */
+  --color-on-primary: #ffffff;
   --color-success: #8dc26a;
   --color-danger: #f08a80;
   --color-warning: #e0b04a;

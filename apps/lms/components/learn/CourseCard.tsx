@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plainText } from "@/lib/markdownParse";
 import { courseInterestAction } from "@/app/(learn)/actions";
 import { enrolAction } from "@/app/(learn)/enrol-actions";
 import {
@@ -119,7 +120,7 @@ export function CourseCard({
         {/* Always rendered: one row of the card's subgrid, so the actions
             line up across cards even when a summary is missing. */}
         <div className={styles.cardText}>
-          {c.summary ? <p className={styles.summary}>{c.summary}</p> : null}
+          {c.summary ? <p className={styles.summary}>{plainText(c.summary)}</p> : null}
           {offer === "closed" && !buyOnPage ? (
             <p className={styles.hint}>Enrolment opens soon</p>
           ) : null}

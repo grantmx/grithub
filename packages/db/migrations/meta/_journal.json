@@ -330,6 +330,13 @@
       "when": 1797342140389,
       "tag": "0046_monthly_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797439464219,
+      "tag": "0047_library_opens_anonymous",
+      "breakpoints": true
     }
   ]
 }

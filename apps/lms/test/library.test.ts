@@ -25,7 +25,10 @@ import {
   addLibraryVideo,
   deleteLibraryCategory,
   deleteLibraryResource,
+  LIBRARY_OTHER,
+  LIBRARY_RELATED_MAX,
   learnerLibrary,
+  libraryResource,
   libraryUploadPolicy,
   lookupLibraryVideo,
   openLibraryResource,
@@ -246,7 +249,7 @@ afterAll(async () => {
 });
 
 describe("digital library", () => {
-  it("shows every published item to everyone signed in, including learners in no programme", async () => {
+  it("shows every published item to everyone, signed in or not, including learners in no programme", async () => {
     const outsider = await person();
     const lib = await learnerLibrary(outsider.ctx, outsider.actor);
     expect(lib.items.map((i) => i.title)).toEqual(
@@ -255,9 +258,96 @@ describe("digital library", () => {
         "DEMO: Further reading on networks (fake link)",
       ]),
     );
-    await expect(learnerLibrary(outsider.ctx, null)).rejects.toBeInstanceOf(
-      AccessDeniedError,
+    // Public since 2026-12-16 (design.md §14): visitors see the same list.
+    const visitor = await learnerLibrary(makeCtx(t.db), null);
+    expect(visitor.items.map((i) => i.id).sort()).toEqual(
+      lib.items.map((i) => i.id).sort(),
     );
+  });
+
+  it("gives each item a public page with its category and more from that category; hidden items are 404 except for staff", async () => {
+    const admin = await person({ roles: ["sdp_admin"], passkeys: 1 });
+    const cat = await saveLibraryCategory(admin.ctx, admin.actor, {
+      name: `Item page ${Date.now()}`,
+    });
+    const ids: string[] = [];
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      ids.push(
+        await addLibraryLink(admin.ctx, admin.actor, {
+          url: `https://example.org/page-${n}`,
+          title: `Item page link ${n} (fake)`,
+          description: n === 1 ? "Line one\nLine two" : "",
+          categoryIds: [cat],
+        }),
+      );
+    }
+    const visitorCtx = makeCtx(t.db);
+    const page = await libraryResource(visitorCtx, null, ids[0]!);
+    expect(page.item).toMatchObject({
+      id: ids[0],
+      kind: "link",
+      description: "Line one\nLine two",
+    });
+    expect(page.published).toBe(true);
+    expect(page.category).toEqual({ id: cat, name: expect.any(String) });
+    expect(page.related).toHaveLength(LIBRARY_RELATED_MAX);
+    expect(page.related.map((r) => r.id)).not.toContain(ids[0]);
+    for (const r of page.related) expect(r.categoryIds).toContain(cat);
+
+    // Items in no category fall under "Other", with other uncategorised items.
+    const loose = await addLibraryLink(admin.ctx, admin.actor, {
+      url: "https://example.org/loose",
+      title: "Loose link (fake)",
+      description: "",
+    });
+    const other = await libraryResource(visitorCtx, null, loose);
+    expect(other.category).toEqual(LIBRARY_OTHER);
+    for (const r of other.related) expect(r.categoryIds).toEqual([]);
+
+    await setLibraryResourceShown(admin.ctx, admin.actor, ids[1]!, false);
+    await expect(
+      libraryResource(visitorCtx, null, ids[1]!),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const learner = await person();
+    await expect(
+      libraryResource(learner.ctx, learner.actor, ids[1]!),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect(
+      (await libraryResource(admin.ctx, admin.actor, ids[1]!)).published,
+    ).toBe(false);
+    expect(
+      (await libraryResource(visitorCtx, null, ids[0]!)).related.map(
+        (r) => r.id,
+      ),
+    ).not.toContain(ids[1]);
+    await expect(
+      libraryResource(visitorCtx, null, "00000000-0000-4000-8000-000000000000"),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("lets visitors open files, links and videos, counted with no user", async () => {
+    const f = await person({ roles: ["facilitator"] });
+    const pdf = await addLibraryFile(f.ctx, f.actor, {
+      pathname: await stored("Visitor.pdf", PDF),
+      title: "Visitor (fake)",
+      description: "",
+    });
+    const visitor = makeCtx(t.db);
+    await expect(
+      openLibraryResource(visitor, null, pdf, "view"),
+    ).resolves.toContain("memory.invalid");
+    const opens = await t.db
+      .select()
+      .from(libraryOpens)
+      .where(eq(libraryOpens.resourceId, pdf));
+    expect(opens).toEqual([
+      expect.objectContaining({ userId: null, kind: "view" }),
+    ]);
+    const row = (await staffLibrary(f.ctx, f.actor)).items.find(
+      (i) => i.id === pdf,
+    )!;
+    // Visitors add opens but not people (people are signed-in users).
+    expect(row).toMatchObject({ people: 0, opens: 1 });
   });
 
   it("is managed by facilitators, SDP admins and super admins only (admins with a passkey)", async () => {

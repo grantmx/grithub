@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useMemo, useState } from "react";
-import { recordLibraryPlayAction } from "@/app/admin/library-actions";
 import { Icon } from "@/components/Icon";
 import { DescriptionClamp } from "./DescriptionClamp";
 import { Picture } from "./Picture";
@@ -24,8 +24,9 @@ const OTHER = "other";
 /**
  * The learner Library (design.md §14, 2026-12-15): a search box and type
  * chips, then one panel per staff-set category in their order, "Other" last.
- * Videos are thumbnail cards that load the player only when pressed; files
- * get View (PDFs and images) and Download; links open in a new tab.
+ * Each card's picture and title open the item's own page, /library/:id
+ * (2026-12-16, shareable); files keep View (PDFs and images) and Download,
+ * and links Open, as shortcuts. Videos play on the item's page.
  */
 export function LibraryBrowser({
   categories,
@@ -159,15 +160,11 @@ export function LibraryBrowser({
   );
 }
 
-/** Where pressing a file or link card goes: View for PDFs and images, else Download; links open. */
-function primaryHref(item: LibraryItem): string | null {
-  if (item.kind === "document")
-    return `/library/${item.id}/${item.viewable ? "view" : "download"}`;
-  if (item.kind === "link") return `/library/${item.id}/open`;
-  return null;
-}
+/** An item's own page (shareable). */
+export const libraryItemHref = (id: string) => `/library/${id}`;
 
-function Actions({ item }: { item: LibraryItem }) {
+/** View (PDFs and images) and Download for files, Open for links; nothing for videos. */
+export function Actions({ item }: { item: LibraryItem }) {
   if (item.kind === "document")
     return (
       <>
@@ -208,54 +205,34 @@ function Actions({ item }: { item: LibraryItem }) {
 }
 
 /**
- * One library card (design.md §14, 2026-12-15): picture on top (16:9), then
- * title, type and size, a 3-line description with Read more, and actions.
- * Videos load their player in the picture's place when pressed.
+ * One library card (design.md §14, 2026-12-15; 2026-12-16): picture on top
+ * (16:9), then title, type and size, a 3-line description with Read more, and
+ * the shortcuts. The picture and title open the item's page.
  */
-function LibraryCard({ item }: { item: LibraryItem }) {
-  const [playing, setPlaying] = useState(false);
-  const href = primaryHref(item);
+export function LibraryCard({ item }: { item: LibraryItem }) {
+  const href = libraryItemHref(item.id);
   return (
     <article className={styles.card}>
       <div className={styles.frame}>
-        {item.video && playing ? (
-          <iframe
-            src={item.video.embedSrc}
-            title={item.title}
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        ) : item.video ? (
-          <button
-            type="button"
-            className={styles.poster}
-            onClick={() => {
-              setPlaying(true);
-              void recordLibraryPlayAction(item.id);
-            }}
-          >
-            <Picture item={item} />
+        <Link
+          href={href}
+          className={styles.poster}
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <Picture item={item} />
+          {item.video ? (
             <span className={styles.play}>
               <Icon name="play" size={28} />
             </span>
-            <span className={ui.srOnly}>Play {item.title}</span>
-          </button>
-        ) : (
-          <a
-            href={href ?? "#"}
-            className={styles.poster}
-            tabIndex={-1}
-            aria-hidden="true"
-            {...(item.kind === "link" || item.viewable
-              ? { target: "_blank", rel: "noopener noreferrer" }
-              : {})}
-          >
-            <Picture item={item} />
-          </a>
-        )}
+          ) : null}
+        </Link>
       </div>
-      <h3 className={styles.cardTitle}>{item.title}</h3>
+      <h3 className={styles.cardTitle}>
+        <Link href={href} className={styles.cardLink}>
+          {item.title}
+        </Link>
+      </h3>
       <span className={styles.meta}>{item.meta}</span>
       {item.description ? (
         <DescriptionClamp

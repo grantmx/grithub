@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { plainText } from "@/lib/markdownParse";
 import clsx from "clsx";
 import { Alert } from "@/components/Alert";
 import { Icon } from "@/components/Icon";
@@ -22,6 +23,10 @@ export function BundlePageView({ b, learnCrumb, buyError }: { b: PublicBundle; l
   const ownedTitles = b.sellable.filter((c) => owned.has(c.id)).map((c) => c.title);
   const notes = b.sellable.filter((c) => c.kind === "accredited" && c.priceNote);
   const back = encodeURIComponent(bundlePath(b.id));
+  // The Buy button shows the price ("Buy · R53 980"), so the panel doesn't
+  // repeat it above (2026-12-16). Signed-out viewers see "Sign in to buy",
+  // so they keep the price above it.
+  const priceOnButton = b.viewer.signedIn && b.buyable && ownedTitles.length < b.sellable.length;
 
   return (
     <div className={course.layout}>
@@ -38,7 +43,7 @@ export function BundlePageView({ b, learnCrumb, buyError }: { b: PublicBundle; l
           </p>
         ) : null}
         <h1 className={course.title}>{b.title}</h1>
-        {b.summary ? <p className={course.summary}>{b.summary}</p> : null}
+        {b.summary ? <p className={course.summary}>{plainText(b.summary)}</p> : null}
       </header>
 
       <aside className={course.panel} aria-label="Buy" id="buy">
@@ -60,12 +65,13 @@ export function BundlePageView({ b, learnCrumb, buyError }: { b: PublicBundle; l
           {ownedTitles.length > 0 && ownedTitles.length < b.sellable.length ? (
             <div>
               <p className={course.meta}>
-                <span className={styles.owned}>{formatPrice(b.totalCents)}</span> · Your price
+                <span className={styles.owned}>{formatPrice(b.totalCents)}</span>
+                {priceOnButton ? null : " · Your price"}
               </p>
-              <p className={styles.total}>{formatPrice(b.viewer.yourCents)}</p>
+              {priceOnButton ? null : <p className={styles.total}>{formatPrice(b.viewer.yourCents)}</p>}
               <p className={course.actionNote}>You already have {ownedTitles.join(", ")}.</p>
             </div>
-          ) : (
+          ) : priceOnButton ? null : (
             <p className={styles.total}>{formatPrice(b.totalCents)}</p>
           )}
           {notes.map((c) => (

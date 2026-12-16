@@ -83,6 +83,10 @@ const PUBLIC_PATHS: RegExp[] = [
   // Course pages and syllabi (ADR-023): public for published courses; the
   // page shows drafts only to publishers and 404s everything else.
   /^\/learn\/courses\/[^/]+(\/syllabus)?$/,
+  // The Library (design.md §14, 2026-12-16): public, so item pages can be
+  // shared. Unpublished items are 404 except for library managers; files open
+  // through 5-minute signed links, each open counted (visitors with no user).
+  /^\/library(\/[^/]+(\/(view|download|open|thumbnail))?)?$/,
   // Bundle pages and covers (design.md §14, 2026-12-13): public while on
   // sale; the page and the cover show anything else to SDP admins only.
   // Under /learn/courses/bundles since 2026-12-16.
@@ -299,12 +303,6 @@ export function requirementFor(pathname: string): Requirement {
     under("/sessions") ||
     pathname === "/account/notifications"
   ) {
-    return { kind: "user" };
-  }
-  // The Library and opening its items (design.md §14, 2026-12-15): every
-  // signed-in user; files open through 5-minute signed links, each open
-  // counted; pictures (thumbnail) are served by the app with the item's visibility.
-  if (pathname === "/library" || /^\/library\/[^/]+\/(view|download|open|thumbnail)$/.test(pathname)) {
     return { kind: "user" };
   }
   // Learn (design.md §14, 2026-12-13): any signed-in user. The catalogue

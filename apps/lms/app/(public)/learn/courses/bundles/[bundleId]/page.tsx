@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { plainText } from "@/lib/markdownParse";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { BundlePageView } from "@/components/bundles/BundlePageView";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const ctx = await getServerCtx();
   const b = await getPublicBundle(ctx, bundleId, await getActor(ctx));
   if (!b) return { title: "Bundle" };
-  const description = b.summary ?? undefined;
+  const description = b.summary ? plainText(b.summary) : undefined;
   return {
     title: b.title,
     description,

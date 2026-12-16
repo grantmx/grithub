@@ -18,6 +18,16 @@ describe("shareMetadata (absolute share URLs, 2026-12-15)", () => {
     expect(m.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
+  it("keeps an outside https picture as it is (library videos, 2026-12-16)", () => {
+    const m = shareMetadata({
+      appUrl: "https://lms.test.invalid",
+      path: "/library/r1",
+      title: "Video",
+      image: { path: "https://img.test.invalid/vi/abc/hqdefault.jpg", alt: "" },
+    });
+    expect(m.openGraph).toMatchObject({ images: [{ url: "https://img.test.invalid/vi/abc/hqdefault.jpg" }] });
+  });
+
   it("leaves the image out when there is no cover", () => {
     const m = shareMetadata({ appUrl: "https://lms.test.invalid", path: "/learn/courses/bundles/b1", title: "Bundle", image: null });
     expect(m.openGraph).toMatchObject({ url: "https://lms.test.invalid/learn/courses/bundles/b1" });

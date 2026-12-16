@@ -137,7 +137,9 @@ export const libraryResourceCategories = pgTable(
 
 /**
  * Each time someone opens a library item (view, download, play, follow a
- * link). Staff see counts only (people and opens), never names.
+ * link). Staff see counts only (people and opens), never names. Since
+ * 2026-12-16 the library is public: a visitor who isn't signed in is counted
+ * with no user (user_id null).
  */
 export const libraryOpens = pgTable(
   "library_opens",
@@ -147,9 +149,7 @@ export const libraryOpens = pgTable(
     resourceId: uuid()
       .notNull()
       .references(() => libraryResources.id, { onDelete: "cascade" }),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id),
+    userId: uuid().references(() => users.id),
     kind: libraryOpenKind().notNull(),
     createdAt: createdAt(),
   },

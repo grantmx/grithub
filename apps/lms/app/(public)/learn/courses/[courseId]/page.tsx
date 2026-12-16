@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { plainText } from "@/lib/markdownParse";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { CoursePageView } from "@/components/course/CoursePageView";
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const ctx = await getServerCtx();
   const c = await getPublicCourse(ctx, courseId, await getActor(ctx));
   if (!c) return { title: "Course" };
-  const description = c.subtitle ?? c.summary ?? undefined;
+  const description = c.subtitle ?? (c.summary ? plainText(c.summary) : undefined);
   return {
     title: c.title,
     description,

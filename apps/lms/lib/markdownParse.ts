@@ -207,3 +207,23 @@ export function validateMarkdown(source: string): MarkdownIssue[] {
   }
   return issues;
 }
+
+/**
+ * Markdown as one line of plain text, for places that show text only: course
+ * and bundle card summaries, page summaries and meta descriptions (2026-12-16:
+ * summaries pasted with Markdown showed "**" and "#"). Drops images, keeps link
+ * text, and removes heading, quote, callout, list and emphasis marks.
+ */
+export function plainText(source: string): string {
+  return source
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s*>\s*\[!\w+\]\s*$/gm, "")
+    .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)/gm, "")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/(~~)(.+?)\1/g, "$2")
+    .replace(/(^|[^\w*])[*_](?=\S)(.+?)(?<=\S)[*_](?![\w*])/g, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim();
+}

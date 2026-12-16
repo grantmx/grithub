@@ -68,7 +68,8 @@ export default async function BrowsePage({
   // One wrapping grid, each course once (design.md §14, 2026-12-13).
   const shown = uniqueCourses(filterCatalogue(catalogue, { q, topic }));
 
-  // Bundles at the top, on "All" with no search (design.md §14, 2026-12-13).
+  // Bundles under the courses, on "All" with no search (design.md §14,
+  // 2026-12-13; moved below the courses 2026-12-16).
   const showBundles = bundles.length > 0 && !topic && !q;
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
@@ -79,24 +80,6 @@ export default async function BrowsePage({
         title="Browse courses"
         byline="Every course on offer."
       />
-
-      {showBundles ? (
-        <section aria-labelledby="bundles" className={page.panel}>
-          <div className={page.panelHead}>
-            <h2 id="bundles" className={page.panelTitle}>
-              Bundles
-            </h2>
-            <Link href="/learn/courses/bundles" className={styles.textLink}>
-              All bundles <span aria-hidden="true">›</span>
-            </Link>
-          </div>
-          <div className={styles.grid}>
-            {bundles.map((b) => (
-              <BundleCard key={b.id} b={b} />
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       <section aria-labelledby="browse" className={page.panel}>
         <div>
@@ -163,6 +146,24 @@ export default async function BrowsePage({
           </div>
         )}
       </section>
+
+      {showBundles ? (
+        <section aria-labelledby="bundles" className={page.panel}>
+          <div className={page.panelHead}>
+            <h2 id="bundles" className={page.panelTitle}>
+              Bundles
+            </h2>
+            <Link href="/learn/courses/bundles" className={styles.textLink}>
+              All bundles <span aria-hidden="true">›</span>
+            </Link>
+          </div>
+          <div className={styles.grid}>
+            {bundles.map((b) => (
+              <BundleCard key={b.id} b={b} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 

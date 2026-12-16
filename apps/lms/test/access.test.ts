@@ -419,8 +419,9 @@ describe("route access per role", () => {
   });
 
   it("protected routes send anonymous visitors to sign in", () => {
-    // Browse is public since 2026-12-15 (checked in "public routes need no session").
-    for (const p of ROUTES.filter((r) => r !== "/learn/courses"))
+    // Browse is public since 2026-12-15 (checked in "public routes need no
+    // session"); the Library since 2026-12-16 (checked in "library routes per role").
+    for (const p of ROUTES.filter((r) => r !== "/learn/courses" && r !== "/library"))
       expect(decide(requirementFor(p), null).result).toBe("signin");
   });
 
@@ -845,15 +846,20 @@ describe("order routes per role", () => {
   });
 });
 
-// Digital library (design.md §14, 2026-12-15): everyone signed in reads it;
-// facilitators, SDP admins and super admins manage it.
+// Digital library (design.md §14, 2026-12-15; public since 2026-12-16):
+// everyone reads it, signed in or not; facilitators, SDP admins and super
+// admins manage it.
+const LIBRARY_PUBLIC = [
+  "/library",
+  "/library/r1",
+  "/library/r1/view",
+  "/library/r1/download",
+  "/library/r1/open",
+  "/library/r1/thumbnail",
+];
 const LIBRARY_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   //                          learner fac assr  mod  admin eval
-  ["/library", [A, A, A, A, A, A]],
-  ["/library/r1/view", [A, A, A, A, A, A]],
-  ["/library/r1/download", [A, A, A, A, A, A]],
-  ["/library/r1/open", [A, A, A, A, A, A]],
-  ["/library/r1/thumbnail", [A, A, A, A, A, A]],
+  ...LIBRARY_PUBLIC.map((p): [string, ("allow" | "forbidden")[]] => [p, [A, A, A, A, A, A]]),
   ["/admin/library", [F, F, F, F, A, F]],
   ["/staff/library", [F, A, F, F, A, F]],
   ["/api/library/upload", [F, A, F, F, A, F]],
@@ -867,8 +873,9 @@ describe("library routes per role", () => {
         expect(decide(requirementFor(route), ctx(roles)).result).toBe(expected[i]);
       });
     });
-    it(`anonymous → ${route}: signin`, () => {
-      expect(decide(requirementFor(route), null).result).toBe("signin");
+    const anonymous = LIBRARY_PUBLIC.includes(route) ? "allow" : "signin";
+    it(`anonymous → ${route}: ${anonymous}`, () => {
+      expect(decide(requirementFor(route), null).result).toBe(anonymous);
     });
   }
 
@@ -881,7 +888,10 @@ describe("library routes per role", () => {
     expect(decide(requirementFor("/staff/library"), ctx(["facilitator"], { activePasskeys: 0 })).result).toBe("allow");
   });
 
-  it("the library needs a finished account (setup first)", () => {
-    expect(decide(requirementFor("/library/r1/view"), ctx([], { setupComplete: false })).result).toBe("setup");
+  it("the library is open before setup is finished, but other paths under it are not", () => {
+    expect(decide(requirementFor("/library/r1/view"), ctx([], { setupComplete: false })).result).toBe("allow");
+    for (const p of ["/library/r1/other", "/library/r1/view/x", "/libraryx"]) {
+      expect(decide(requirementFor(p), null).result).toBe("signin");
+    }
   });
 });

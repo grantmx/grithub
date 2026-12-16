@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { plainText } from "@/lib/markdownParse";
 
 /**
  * Share and search metadata for public course and bundle pages (2026-12-15):
@@ -13,13 +14,21 @@ export function shareMetadata(input: {
   path: string;
   title: string;
   description?: string;
-  /** Cover path with its version (courseCoverPath / bundleCoverPath), or null. */
+  /** Cover path with its version (courseCoverPath / bundleCoverPath), an absolute https URL, or null. */
   image: { path: string; alt: string } | null;
 }): Pick<Metadata, "alternates" | "openGraph" | "twitter"> {
   const origin = input.appUrl.replace(/\/+$/, "");
   const url = `${origin}${input.path}`;
   const images = input.image
-    ? [{ url: `${origin}${input.image.path}`, width: 640, height: 360, alt: input.image.alt }]
+    ? [
+        {
+          // Already absolute for outside pictures (a library video's YouTube/Vimeo picture).
+          url: /^https:\/\//.test(input.image.path) ? input.image.path : `${origin}${input.image.path}`,
+          width: 640,
+          height: 360,
+          alt: input.image.alt,
+        },
+      ]
     : undefined;
   return {
     alternates: { canonical: url },
@@ -85,7 +94,7 @@ export function courseJsonLd(
     "@id": url,
     url,
     name: c.title,
-    description: c.subtitle ?? c.summary ?? c.title,
+    description: c.subtitle ?? (c.summary ? plainText(c.summary) : c.title),
     ...(opts.image ? { image: `${origin}${opts.image}` } : {}),
     inLanguage: "en",
     provider: { "@type": "Organization", name: opts.provider.name, legalName: opts.provider.legalName, url: opts.provider.url },
