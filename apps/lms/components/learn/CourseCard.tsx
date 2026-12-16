@@ -86,11 +86,7 @@ export function CourseCard({
       </Link>
 
       <div className={styles.cardBody}>
-        <Heading id={titleId} className={styles.cardTitle}>
-          <Link href={href} className={styles.cardTitleLink}>
-            {c.title}
-          </Link>
-        </Heading>
+        
         <p className={styles.cardMeta}>
           {c.kind === "short_course" ? (
             <>
@@ -114,6 +110,12 @@ export function CourseCard({
             </>
           )}
         </p>
+
+        <Heading id={titleId} className={styles.cardTitle}>
+          <Link href={href} className={styles.cardTitleLink}>
+            {c.title}
+          </Link>
+        </Heading>
         {/* Always rendered: one row of the card's subgrid, so the actions
             line up across cards even when a summary is missing. */}
         <div className={styles.cardText}>

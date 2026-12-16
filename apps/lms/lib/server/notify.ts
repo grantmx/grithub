@@ -128,7 +128,7 @@ export async function unreadNotificationCount(ctx: Pick<ServerCtx, "db">, userId
 export async function openNotification(ctx: Pick<ServerCtx, "db" | "now">, actor: AccessContext, id: string): Promise<string> {
   const [row] = await ctx.db
     .update(notifications)
-    .set({ readAt: sql`coalesce(${notifications.readAt}, ${ctx.now()})` })
+    .set({ readAt: sql`coalesce(${notifications.readAt}, ${ctx.now().toISOString()}::timestamptz)` })
     .where(and(eq(notifications.id, id), eq(notifications.userId, actor.userId)))
     .returning({ link: notifications.link });
   return safeNext(row?.link, "/notifications");

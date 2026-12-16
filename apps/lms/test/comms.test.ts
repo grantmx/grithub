@@ -35,7 +35,7 @@ import {
   startConversation,
   unreadStaffConversations,
 } from "@/lib/server/messages";
-import { listNotifications, runWeeklyDigest, saveEmailPrefs, unreadNotificationCount } from "@/lib/server/notify";
+import { listNotifications, openNotification, runWeeklyDigest, saveEmailPrefs, unreadNotificationCount } from "@/lib/server/notify";
 import { addSectionNote, notesForSection } from "@/lib/server/sectionNotes";
 import { getCheckView, retryCheck, submitCheckAnswer } from "@/lib/server/sectionCheck";
 import {
@@ -123,6 +123,21 @@ describe("announcements", () => {
     expect(list[0]!.unread).toBe(false);
     const outsider = await w.as(w.ids.otherLearner);
     await expect(getLearnerAnnouncement(outsider.ctx, outsider.actor, second)).rejects.toBeInstanceOf(CommsError);
+  });
+
+  it("opening a notification marks it read once and returns its link; other users can't open it", async () => {
+    const learner = await w.as(w.ids.learner1);
+    const unread = (await listNotifications(learner.ctx, learner.actor)).find((n) => !n.readAt);
+    expect(unread).toBeDefined();
+    const outsider = await w.as(w.ids.otherLearner);
+    expect(await openNotification(outsider.ctx, outsider.actor, unread!.id)).toBe("/notifications");
+    expect(await openNotification(learner.ctx, learner.actor, unread!.id)).toBe(unread!.link);
+    const readAt = (await listNotifications(learner.ctx, learner.actor)).find((n) => n.id === unread!.id)!.readAt;
+    expect(readAt).not.toBeNull();
+    // Opening again keeps the first read time.
+    await openNotification({ ...learner.ctx, now: later(60_000) }, learner.actor, unread!.id);
+    const again = (await listNotifications(learner.ctx, learner.actor)).find((n) => n.id === unread!.id)!.readAt;
+    expect(again?.getTime()).toBe(readAt!.getTime());
   });
 
   it("honours email preferences: digest holds emails for the weekly summary; off sends none", async () => {
