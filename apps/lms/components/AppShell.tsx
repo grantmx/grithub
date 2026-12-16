@@ -7,6 +7,7 @@ import { Icon } from "./Icon";
 import type { IconName } from "./icons.generated";
 import { NavDrawer } from "./NavDrawer";
 import { NavLink } from "./NavLink";
+import { navExcludes } from "@/lib/navCurrent";
 import { TextSizeControl } from "./TextSizeControl";
 import styles from "./AppShell.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -17,6 +18,8 @@ export type NavItem = {
   icon: IconName;
   /** A count of new items (e.g. unseen moderation feedback). */
   badge?: number;
+  /** The path whose pages make this link current, when not `href`. */
+  match?: string;
 };
 /** A sidebar group; `label` shows as a small heading (staff role groups). */
 export type NavGroup = { label?: string; items: NavItem[] };
@@ -47,7 +50,12 @@ export const LEARNER_NAV: NavItem[] = [
 
 /** Support links, shown under the main ones. Profile is in the header. */
 export const LEARNER_ACCOUNT_NAV: NavItem[] = [
-  { href: "/messages/help/new", label: "Help", icon: "help" },
+  {
+    href: "/messages/help/new",
+    label: "Help",
+    icon: "help",
+    match: "/messages/help",
+  },
 ];
 
 /** The learner sidebar: main destinations, then support. */
@@ -111,6 +119,7 @@ export function AppShell({
   // Staff sidebars are long: on the icon rail they scroll, and names show as
   // a native tooltip instead of the learner rail's pop-out label.
   const longNav = nav.reduce((n, g) => n + g.items.length, 0) > 8;
+  const paths = nav.flatMap((g) => g.items.map((i) => i.match ?? i.href));
 
   const link = (item: NavItem) => (
     <li key={item.href}>
@@ -118,6 +127,8 @@ export function AppShell({
         href={item.href}
         className={styles.navLink}
         exact={item.href === "/" || item.href === home}
+        match={item.match}
+        excludes={navExcludes(item.match ?? item.href, paths)}
         tip={item.label}
       >
         <span className={styles.iconWrap}>

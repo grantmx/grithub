@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { isNavCurrent } from "@/lib/navCurrent";
 
 /**
  * Shell link (sidebar, header, account menu). Prefetches on intent (hover,
@@ -15,6 +16,8 @@ export function NavLink({
   href,
   className,
   exact = false,
+  match,
+  excludes,
   title,
   tip,
   "aria-label": ariaLabel,
@@ -23,6 +26,10 @@ export function NavLink({
   href: string;
   className?: string;
   exact?: boolean;
+  /** The path whose pages make this link current, when not `href`. */
+  match?: string;
+  /** More specific shell links that take the highlight when they match. */
+  excludes?: readonly string[];
   title?: string;
   /** Label for the icon-rail tooltip (NavDrawer shows it on hover or focus). */
   tip?: string;
@@ -31,9 +38,7 @@ export function NavLink({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const path = href.split("?")[0] ?? href;
-  const current =
-    pathname === path || (!exact && pathname.startsWith(`${path}/`));
+  const current = isNavCurrent(pathname, match ?? href, exact, excludes);
   const prefetch = () => {
     if (!current) router.prefetch(href);
   };

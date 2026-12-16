@@ -7,10 +7,10 @@ import Image from "next/image";
  * 2026-12-04). Decorative: empty alt, hidden and never downloaded on phones.
  */
 const ART = {
-  learn: "/assets/9175118_6461.svg",
+  learn: "/assets/online-learning-knowledge-acquisition-with-digital-tools.png",
   programme: "/assets/11667285_20943517.svg",
   practical: "/assets/11668623_20945227.svg",
-  library: "/assets/magnific_online-library-service-smartphone-stand-shelf-with-books-107791-3934_w4QotVI7EI.svg",
+  library: "/assets/reading-books-encyclopedias-students-studying-learning-public-library-events-free-tutoring-workshops-library-homework-help-concept-bright-vibrant-violet-isolated-illustration.png",
   messages: "/assets/group-people-chatting-each-other-using-phone.png",
   profile: "/assets/11669300_20945883.svg",
   help: "/assets/employees-giving-hands-helping-colleagues-walk-upstairs.png"

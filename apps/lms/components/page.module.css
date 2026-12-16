@@ -91,11 +91,12 @@
   flex-shrink: 0;
   align-self: stretch;
   align-items: center;
+  width: 50%;
 }
 
 .heroArt img {
   display: block;
-  width: 2.4rem;
+  width: 100%;
   height: auto;
 }
 
@@ -112,8 +113,8 @@
   }
 
   .heroArt img {
-    width: 60rem;
-    max-height: 40rem;
+    width: 100%;
+    height: auto;
   }
 }
 
