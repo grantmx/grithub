@@ -45,7 +45,7 @@ async function main() {
     const key = readBackupKey();
     if (!key) {
       console.error(
-        "This file is encrypted: set BACKUP_ENCRYPTION_KEY (base64, 32 bytes).",
+        "This file is encrypted: set BACKUP_ENCRYPTION_KEY (32 bytes: 64 hex characters or base64).",
       );
       process.exit(1);
     }

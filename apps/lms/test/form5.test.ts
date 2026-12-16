@@ -168,6 +168,17 @@ describe("backups", () => {
     expect(ok.store.kind).toBe("blob");
   });
 
+  it("reads the backup key as 64 hex characters or base64 of 32 bytes", () => {
+    const bytes = randomBytes(32);
+    expect(readBackupKey({ BACKUP_ENCRYPTION_KEY: bytes.toString("hex") })?.equals(bytes)).toBe(true);
+    expect(readBackupKey({ BACKUP_ENCRYPTION_KEY: bytes.toString("hex").toUpperCase() })?.equals(bytes)).toBe(true);
+    expect(readBackupKey({ BACKUP_ENCRYPTION_KEY: bytes.toString("base64") })?.equals(bytes)).toBe(true);
+    expect(readBackupKey({ BACKUP_ENCRYPTION_KEY: ` ${bytes.toString("base64")}\n` })?.equals(bytes)).toBe(true);
+    expect(readBackupKey({ BACKUP_ENCRYPTION_KEY: randomBytes(16).toString("hex") })).toBeNull();
+    expect(readBackupKey({ BACKUP_ENCRYPTION_KEY: "   " })).toBeNull();
+    expect(readBackupKey({})).toBeNull();
+  });
+
   it("logs a failed run when the key is missing, and restore tests need an admin", async () => {
     const saved = process.env.BACKUP_ENCRYPTION_KEY;
     delete process.env.BACKUP_ENCRYPTION_KEY;

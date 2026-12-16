@@ -27,11 +27,14 @@ const VIEW: Requirement = { kind: "roles", anyOf: ["sdp_admin", "external_evalua
 
 type Ctx = Pick<ServerCtx, "db" | "now" | "ipHash">;
 
-/** BACKUP_ENCRYPTION_KEY: base64 of 32 random bytes. */
-export function readBackupKey(env: NodeJS.ProcessEnv = process.env): Buffer | null {
-  const raw = env.BACKUP_ENCRYPTION_KEY;
+/**
+ * BACKUP_ENCRYPTION_KEY: 32 random bytes, as 64 hex characters
+ * (`openssl rand -hex 32`) or base64 (`openssl rand -base64 32`).
+ */
+export function readBackupKey(env: Record<string, string | undefined> = process.env): Buffer | null {
+  const raw = env.BACKUP_ENCRYPTION_KEY?.trim();
   if (!raw) return null;
-  const key = Buffer.from(raw, "base64");
+  const key = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, "hex") : Buffer.from(raw, "base64");
   return key.length === 32 ? key : null;
 }
 
