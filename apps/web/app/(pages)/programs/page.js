@@ -2,7 +2,8 @@ import Image from "next/image";
 import ribbon from '@/styles/ribbon.module.scss'
 import Style from "../../(pages)/page.module.scss";
 import Link from "next/link";
-import clsx from "clsx";
+import CourseCard from "@/components/programs/CourseCard";
+import { getLmsCourses, LMS_CATALOGUE_URL } from "@/services/lms/lms.service";
 
 
 export const metadata = {
@@ -21,7 +22,9 @@ export const metadata = {
 
 
 
-export default function Programs(){
+export default async function Programs(){
+    const courses = await getLmsCourses()
+
     return(
         <>
             <section className="container-xxl d-flex pt-5 flex-column mb-5" id="programs">
@@ -98,198 +101,21 @@ export default function Programs(){
                 </div>
                
 
-                <div className="container-xxl col-12 d-flex justify-content-between flex-wrap">
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                            <div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-                            <Image src="/assets/web-design.svg" width={400} height={200} className={Style.cardTopOverflow} alt="html" />
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">Web Designer</h3>
-                                <p className="card-text">
-                                    <strong>QCTO Accredited Course:</strong> By the end of this course, you will be able to design and build a multi-page website using HTML, CSS and JavaScript. You will have a basic understanding of how the internet works, how to select a hosting service, and publish your hand-made website for the world to see.
-                                </p>
-                                
-                                <p className="d-grid">
-                                    <Link 
-                                        href="/programs/web-designer" 
-                                        title="learn more about Web Designer"
-                                        className="btn rounded-pill btn-danger btn-lg"
-                                    >
-                                        Read more &nbsp;&rsaquo;
-                                    </Link>
-                                </p>
-                            </div>
+                {courses.length > 0 && (
+                    <>
+                        <div className="container-xxl col-12 d-flex justify-content-between flex-wrap">
+                            {courses.map((course) => (
+                                <CourseCard key={course.id} course={course} medium="programs" />
+                            ))}
                         </div>
-                    </div>
 
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                            <div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-                            <Image src="/assets/html.png" width={150} height={150} className={Style.cardTopOverflow} alt="html" />
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">Website (HTML) Programmer</h3>
-                                <p className="card-text"><strong>QCTO Accredited Course:</strong> By the end of this course, you will be able to describe how the world wide web works and have a basic understanding of the internet. You would have designed and built your own multi-page website, select a hosting service, and publish your hand-made website for the world to see.</p>
-                                
-                                <p className="d-grid">
-                                    <Link 
-                                        href="/programs/websites-for-beginners" 
-                                        title="learn more about websites for beginners"
-                                        className="btn rounded-pill btn-danger btn-lg"
-                                    >
-                                        Read more &nbsp;&rsaquo;
-                                    </Link>
-                                </p>
-
-                            </div>
-                        </div>
-                    </div>
-
-                    
-
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                            <div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-                            <Image src="/assets/js.png" width={150} height={150} className={Style.cardTopOverflow} alt="javascript"  />
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">JavaScript Programmer</h3>
-                                
-                                <p className="card-text"><strong>QCTO Accredited Course:</strong> Learn the history of JavaScript; how to write proper functional JavaScript syntax and Object Oriented Programming concepts; You should be able to iterate data and show the results in the browser and have completed a JavaScript application.</p>
-                                
-
-                                <p className="d-grid">
-                                    <Link 
-                                        href="/programs/intro-into-javascript" 
-                                        title="learn more about Intro into JavaScript"
-                                        className="btn rounded-pill btn-danger btn-lg"
-                                    >
-                                        Read more &nbsp;&rsaquo;
-                                    </Link>
-                                </p>
-
-                                {/* <p className="d-grid">
-                                    <a href="https://grithub-za-1.hubspotpagebuilder.com/javascript" target='_blank' className="btn rounded-pill btn-success btn-lg" rel="noreferrer">
-                                        Register
-                                    </a>
-                                </p> */}
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                        <div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-                            <Image src="/assets/programmer.svg" width={150} height={150} className={Style.cardTopOverflow} alt="Hackathons"/>
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">Technopreneur</h3>
-
-                                <p className="card-text">
-                                    <strong>QCTO Accredited Course:</strong> This is a class that will take you from a beginner to a professional technopreneur.  You will learn how to ideate, validate, build and launch a technology startup.  This class is for those who want to learn to build and launch a technology startup.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                        <div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-                            <Image src="/assets/cyber-security.svg" width={150} height={150} className={Style.cardTopOverflow} alt="Hackathons"/>
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">CyberSecurity Defender</h3>
-
-                                <p className="card-text">
-                                    <strong>QCTO Accredited Course:</strong> This is a class that will take you from a beginner to a professional in cyber security.  You will learn how to protect systems, networks, and data from cyber threats.  This class is for those who want to learn to secure and defend technology infrastructures.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                        <div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-                            <Image src="/assets/gaming.svg" width={150} height={150} className={Style.cardTopOverflow} alt="Hackathons"/>
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">End User Computing (Basic, Intermediate, Advanced)</h3>
-
-                                <p className="card-text">
-                                    <strong>QCTO Accredited Course:</strong> This is a class that will take you from a beginner to a professional in end user computing.  You will learn how to effectively use and manage computer systems, software, and applications.  This class is for those who want to enhance their productivity and technical skills.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                            <div className={clsx(ribbon.ribbon_top_right, ribbon.ribbon__purple)}><span>Workforce</span></div>
-                            <Image src="/assets/chip.svg" width={150} height={150} className={Style.cardTopOverflow} alt="Hackathons"/>
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">Artificial Intelligence</h3>
-
-                                <p className="card-text">
-                                    This is a class that will take you from a beginner to a competent user in artificial intelligence applications.  You will learn how to build and deploy AI models and applications.  This class is for those who want to learn to create intelligent systems and solutions.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                            <div className={clsx(ribbon.ribbon_top_right, ribbon.ribbon__purple)}><span>Workforce</span></div>
-                            <Image src="/assets/react.png" width={150} height={150} className={Style.cardTopOverflow} alt="react"  />
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">React (Advanced)</h3>
-                                <p className="card-text">
-                                    Learn how to easily build stateful component based UIs and applications using the Javascript React.js library.  You will learn how to setup React, learn the fundaments such as components, props and state, techniques, pitfalls and strengths.
-                                </p>
-                                
-
-                                <p className="d-grid">
-                                    <Link 
-                                        href="/programs/react-advanced" 
-                                        title="learn more about React (Advanced)"
-                                        className="btn rounded-pill btn-danger btn-lg"
-                                    >
-                                        Read more &nbsp;&rsaquo;
-                                    </Link>
-                                </p>
-                                
-                                
-                            </div>
-                        </div>
-                    </div>
-
-
-                    <div className="col-xl-4 col-md-6 col-12 p-3">
-                        <div className="card shadow-sm position-relative h-100 align-items-center">
-                            <div className={clsx(ribbon.ribbon_top_right, ribbon.ribbon__purple)}><span>Workforce</span></div>
-                            <Image src="/assets/nextjs.png" width={150} height={150} className={Style.cardTopOverflow} alt="nextjs"  />
-                            <div className="card-body d-flex flex-column justify-content-between">
-                                <h3 className="card-title fs-4 fw-bold">Next.js (Advanced)</h3>
-                                <p className="card-text">
-                                    Next.js is a React framework used in tens of thousands of production-facing websites and web applications, including many of the world's largest brands. Learn about page based routing, SSR and ISR pre-rendering, code splitting, and API routes, 
-                                </p>
-                                
-
-                                <p className="d-grid">
-                                    <Link 
-                                        href="/programs/nextjs-advanced" 
-                                        title="learn more about Next.js (Advanced)"
-                                        className="btn rounded-pill btn-danger btn-lg"
-                                    >
-                                        Read more &nbsp;&rsaquo;
-                                    </Link>
-                                </p>
-                        
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                        <p className="mt-4">
+                            <a href={LMS_CATALOGUE_URL} title="browse all our courses" className="btn rounded-pill btn-outline-danger btn-lg px-4">
+                                Browse all courses &nbsp;&rsaquo;
+                            </a>
+                        </p>
+                    </>
+                )}
 
 
 

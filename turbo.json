@@ -47,6 +47,7 @@
         "airTable_coworking_base_id",
         "paystack_secret_key",
         "paystack_public_key",
+        "LMS_URL",
         "resend_api_key"
       ],
       "inputs": [
