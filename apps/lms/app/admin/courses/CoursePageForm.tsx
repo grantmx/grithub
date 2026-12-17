@@ -7,7 +7,6 @@ import learn from "@/components/learn/learn.module.css";
 import review from "@/components/review/review.module.css";
 import ui from "@/components/ui.module.css";
 import { PRICE_NOTE_MAX, courseCoverPath } from "@/lib/courseOffer";
-import { WELCOME_MAX, estimateSpokenSeconds } from "@/lib/courseWelcome";
 import { Markdown, validateMarkdown } from "@/lib/markdown";
 import styles from "./courses.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -18,16 +17,36 @@ const OVERVIEW_MAX = 20_000;
 const ALT_MAX = 200;
 const SUBTITLE_MAX = 120;
 
-type Status =
+export type Status =
   | { ok: true; message: string }
   | { ok: false; error: string }
   | null;
 
 /**
+ * Post a course-page panel to /api/admin/course-page (JSON back). Each panel
+ * sends only its own fields; the server leaves the rest unchanged.
+ */
+export async function postCoursePage(form: HTMLFormElement): Promise<Status> {
+  try {
+    const res = await fetch("/api/admin/course-page", {
+      method: "POST",
+      body: new FormData(form),
+      headers: { Accept: "application/json" },
+    });
+    const data = (await res.json().catch(() => null)) as Status;
+    return (
+      data ?? { ok: false, error: "Something went wrong. Nothing was saved." }
+    );
+  } catch {
+    return { ok: false, error: "You seem to be offline. Nothing was saved." };
+  }
+}
+
+/**
  * Admin → Courses → Edit, under the course's topic and description (design.md
  * §14, 2026-12-06): cover image, overview (Markdown with a live preview, as
- * in the lesson-text editor), for short courses the price, and the coding
- * partner setting (2026-12-11). Posts to
+ * in the lesson-text editor) and the price. Fundisa's welcome and the coding
+ * partner setting have their own panel and save (FundisaForm, 2026-12-17). Posts to
  * /api/admin/course-page (covers are larger than a server action allows).
  * Works without JavaScript: the form posts and the page reloads with the
  * outcome in `initial`.
@@ -44,9 +63,6 @@ export function CoursePageForm({
     subtitle: string | null;
     priceCents: number | null;
     priceNote: string | null;
-    codingPartner: boolean;
-    welcomeScript: string | null;
-    welcome: { src: string; durationSeconds: number } | null;
     cover: { alt: string; version: string } | null;
   };
   initial: Status;
@@ -59,9 +75,7 @@ export function CoursePageForm({
   const preview = useDeferredValue(overview);
   const issues = validateMarkdown(preview);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [remove, setRemove] = useState(false);
   const [paid, setPaid] = useState(course.priceCents !== null);
-  const [welcome, setWelcome] = useState(course.welcomeScript ?? "");
 
   // Free the local preview of a chosen file.
   useEffect(
@@ -71,38 +85,19 @@ export function CoursePageForm({
     [chosen],
   );
 
-  const hasImage = Boolean(chosen) || (Boolean(course.cover) && !remove);
+  const hasImage = Boolean(chosen) || Boolean(course.cover);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setPending(true);
     setStatus(null);
-    try {
-      const res = await fetch("/api/admin/course-page", {
-        method: "POST",
-        body: new FormData(e.currentTarget),
-        headers: { Accept: "application/json" },
-      });
-      const data = (await res.json().catch(() => null)) as Status;
-      setStatus(
-        data ?? {
-          ok: false,
-          error: "Something went wrong. Nothing was saved.",
-        },
-      );
-      if (data?.ok) {
-        setChosen(null);
-        setRemove(false);
-        router.refresh();
-      }
-    } catch {
-      setStatus({
-        ok: false,
-        error: "You seem to be offline. Nothing was saved.",
-      });
-    } finally {
-      setPending(false);
+    const data = await postCoursePage(e.currentTarget);
+    setStatus(data);
+    if (data?.ok) {
+      setChosen(null);
+      router.refresh();
     }
+    setPending(false);
   }
 
   return (
@@ -130,7 +125,7 @@ export function CoursePageForm({
                 src={chosen}
                 alt="Preview of the chosen image, cropped to 16:9"
               />
-            ) : course.cover && !remove ? (
+            ) : course.cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={courseCoverPath(id, course.cover.version)}
@@ -142,8 +137,9 @@ export function CoursePageForm({
               </span>
             )}
           </div>
-          <div className={ui.stack}>
-            <div className={ui.field}>
+          {/* Picker and alt text side by side, right of the preview (§14, 2026-12-17). */}
+          <div className={styles.inlineRow}>
+            <div className={clsx(ui.field, styles.inlineWide)}>
               <label className={ui.label} htmlFor={`cover-${id}`}>
                 {course.cover ? "Replace image" : "Choose image"}
               </label>
@@ -157,7 +153,6 @@ export function CoursePageForm({
                 onChange={(e) => {
                   const f = e.currentTarget.files?.[0];
                   setChosen(f ? URL.createObjectURL(f) : null);
-                  if (f) setRemove(false);
                 }}
               />
               <p id={`cover-hint-${id}`} className={ui.hint}>
@@ -165,7 +160,7 @@ export function CoursePageForm({
                 16:9 and saved small (640×360) for low-data phones.
               </p>
             </div>
-            <div className={ui.field}>
+            <div className={clsx(ui.field, styles.inlineWide)}>
               <label className={ui.label} htmlFor={`alt-${id}`}>
                 Alt text
               </label>
@@ -184,19 +179,6 @@ export function CoursePageForm({
                 &ldquo;A microphone on a desk&rdquo;.
               </p>
             </div>
-            {course.cover ? (
-              <label className={ui.checkbox}>
-                <input
-                  type="checkbox"
-                  name="removeCover"
-                  value="1"
-                  checked={remove}
-                  disabled={Boolean(chosen)}
-                  onChange={(e) => setRemove(e.currentTarget.checked)}
-                />
-                <span>Remove image (cards show the tile instead)</span>
-              </label>
-            ) : null}
           </div>
         </div>
       </fieldset>
@@ -222,8 +204,8 @@ export function CoursePageForm({
         </p>
       </div>
 
-      {/* ---- Overview ------------------------------------------------------- */}
-      <div className={review.editor}>
+      {/* ---- Overview: source above its preview (§14, 2026-12-17) ----------- */}
+      <div className={styles.overviewEditor}>
         <div className={ui.field}>
           <label className={ui.label} htmlFor={`overview-${id}`}>
             Overview (Markdown)
@@ -265,46 +247,6 @@ export function CoursePageForm({
           ))}
         </ul>
       ) : null}
-
-      {/* ---- Fundisa's welcome (design.md §14, 2026-12-13) ------------------- */}
-      <fieldset className={styles.group}>
-        <legend className={ui.label}>Fundisa&apos;s welcome</legend>
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor={`welcome-${id}`}>
-            Welcome script
-          </label>
-          <textarea
-            id={`welcome-${id}`}
-            name="welcomeScript"
-            className={ui.textarea}
-            placeholder=" "
-            rows={6}
-            value={welcome}
-            maxLength={WELCOME_MAX}
-            onChange={(e) => setWelcome(e.currentTarget.value)}
-            spellCheck
-            aria-describedby={`welcome-hint-${id}`}
-          />
-          <p id={`welcome-hint-${id}`} className={ui.hint}>
-            What Fundisa says when a learner opens this course&apos;s home page,
-            in plain spoken sentences. It is also shown as the transcript. Saving
-            a changed script records it, which can take up to half a minute.
-            Leave blank for no welcome. {welcome.length}/{WELCOME_MAX}
-            {welcome.trim() ? ` · about ${estimateSpokenSeconds(welcome.trim().length)} seconds` : ""}
-          </p>
-        </div>
-        {course.welcome ? (
-          <div className={ui.field}>
-            <span className={ui.label}>Current recording</span>
-            <audio
-              controls
-              preload="none"
-              src={course.welcome.src}
-              aria-label={`Fundisa's welcome for ${course.title}`}
-            />
-          </div>
-        ) : null}
-      </fieldset>
 
       {/* ---- Price ----------------------------------------------------------- */}
       {course.kind === "short_course" ? (
@@ -361,67 +303,50 @@ export function CoursePageForm({
         <fieldset className={styles.group}>
           <legend className={ui.label}>Price</legend>
           <input type="hidden" name="price" value="amount" />
-          <div className={clsx(ui.field, styles.price)}>
-            <label className={ui.label} htmlFor={`rand-${id}`}>
-              Amount in rand
-            </label>
-            <input
-              id={`rand-${id}`}
-              name="priceRand"
-              className={ui.input}
-              inputMode="decimal"
-              placeholder="18000"
-              defaultValue={
-                course.priceCents ? String(course.priceCents / 100) : ""
-              }
-              aria-describedby={`rand-hint-${id}`}
-            />
-            <p id={`rand-hint-${id}`} className={ui.hint}>
-              Shown on the card and course page. Leave blank to show no price.
-            </p>
-          </div>
-          <div className={ui.field}>
-            <label className={ui.label} htmlFor={`price-note-${id}`}>
-              Price note (optional)
-            </label>
-            <input
-              id={`price-note-${id}`}
-              name="priceNote"
-              className={ui.input}
-              placeholder=" "
-              maxLength={PRICE_NOTE_MAX}
-              defaultValue={course.priceNote ?? ""}
-              aria-describedby={`price-note-hint-${id}`}
-            />
-            <p id={`price-note-hint-${id}`} className={ui.hint}>
-              When the price can vary, say how, e.g. &ldquo;Bursaries and SETA
-              funding available&rdquo;. The card then shows &ldquo;From&rdquo;
-              before the amount, and the note shows under the price on the
-              course page and syllabus.
-            </p>
+          {/* Amount and note on one line (§14, 2026-12-17). */}
+          <div className={styles.inlineRow}>
+            <div className={clsx(ui.field, styles.inlineNarrow)}>
+              <label className={ui.label} htmlFor={`rand-${id}`}>
+                Amount in rand
+              </label>
+              <input
+                id={`rand-${id}`}
+                name="priceRand"
+                className={ui.input}
+                inputMode="decimal"
+                placeholder="18000"
+                defaultValue={
+                  course.priceCents ? String(course.priceCents / 100) : ""
+                }
+                aria-describedby={`rand-hint-${id}`}
+              />
+              <p id={`rand-hint-${id}`} className={ui.hint}>
+                Shown on the card and course page. Leave blank to show no price.
+              </p>
+            </div>
+            <div className={clsx(ui.field, styles.inlineWide)}>
+              <label className={ui.label} htmlFor={`price-note-${id}`}>
+                Price note (optional)
+              </label>
+              <input
+                id={`price-note-${id}`}
+                name="priceNote"
+                className={ui.input}
+                placeholder=" "
+                maxLength={PRICE_NOTE_MAX}
+                defaultValue={course.priceNote ?? ""}
+                aria-describedby={`price-note-hint-${id}`}
+              />
+              <p id={`price-note-hint-${id}`} className={ui.hint}>
+                When the price can vary, say how, e.g. &ldquo;Bursaries and SETA
+                funding available&rdquo;. The card then shows &ldquo;From&rdquo;
+                before the amount, and the note shows under the price on the
+                course page and syllabus.
+              </p>
+            </div>
           </div>
         </fieldset>
       )}
-
-      {/* ---- Coding partner (design.md §14, 2026-12-11) ---------------------- */}
-      <fieldset className={styles.group}>
-        <legend className={ui.label}>Coding partner</legend>
-        <input type="hidden" name="codingPartnerShown" value="1" />
-        <label className={ui.checkbox}>
-          <input
-            type="checkbox"
-            name="codingPartner"
-            value="1"
-            defaultChecked={course.codingPartner}
-            aria-describedby={`coding-hint-${id}`}
-          />
-          <span>Coding course: show Fundisa&apos;s chat and code editor</span>
-        </label>
-        <p id={`coding-hint-${id}`} className={ui.hint}>
-          For HTML, CSS and JavaScript courses. Learners open it from the
-          narration orb on a laptop.
-        </p>
-      </fieldset>
 
       {status ? (
         <Alert
@@ -431,18 +356,16 @@ export function CoursePageForm({
           {status.ok ? status.message : status.error}
         </Alert>
       ) : null}
-      <div className={ui.row}>
-        <SubmitButton
-          type="submit"
-          className={ui.secondary}
-          disabled={pending || issues.length > 0}
-        >
-          {pending ? "Saving…" : "Save course page"}
-        </SubmitButton>
-      </div>
       <p className={ui.hint}>
         Changes made here are kept when the course is imported again.
       </p>
+      <SubmitButton
+        type="submit"
+        className={styles.saveButton}
+        disabled={pending || issues.length > 0}
+      >
+        {pending ? "Saving…" : "Save course page"}
+      </SubmitButton>
     </form>
   );
 }

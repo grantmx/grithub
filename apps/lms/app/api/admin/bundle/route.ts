@@ -70,8 +70,17 @@ export async function POST(request: Request): Promise<Response> {
       const error = e.decision.result === "stepup" ? "Add a passkey to make changes." : "You can't change bundles.";
       return respond({ ok: false, error }, bundleId, 403);
     }
+    // Drizzle's "Failed query" message carries the parameters (the title and
+    // description), so only the database's own message is logged for those;
+    // other errors (e.g. Vercel Blob's) log their message, which holds ids only.
     const err = e instanceof Error ? e : new Error(String(e));
-    console.error(`bundle save failed: ${err.constructor.name}: ${err.cause instanceof Error ? err.cause.message : "query failed"}`);
+    const detail =
+      err.cause instanceof Error
+        ? err.cause.message
+        : err.message.startsWith("Failed query")
+          ? "query failed"
+          : err.message.slice(0, 300);
+    console.error(`bundle save failed: ${err.constructor.name}: ${detail}`);
     return respond({ ok: false, error: "Something went wrong. Nothing was saved." }, bundleId, 500);
   }
 }

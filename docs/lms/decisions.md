@@ -221,7 +221,7 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - A completed enrolment keeps access to the course, its results and the certificate (`requireEnrolment` accepts active and completed).
   - Attempts on a final exam come in blocks of `max_attempts`. The next block opens `FINAL_RETRY_WAIT_MS` (7 days) after the last attempt of a block was submitted.
   - The certificate is issued inside the grading transaction. The bell notification and email follow and always send (no preference applies).
-  - The PDF embeds Inter and Playfair Display (`apps/lms/assets/fonts`, OFL), with the QR code drawn as vectors.
+  - The PDF embeds Inter and Playfair Display (`apps/lms/public/fonts`, OFL), with the QR code drawn as vectors.
   - Signatures are normalised to a PNG of at most 800 × 300 and kept in the private evidence store.
 - **Consequences:** This supersedes the README non-goal "Issuing certificates" for short courses only; the QCTO still certifies accredited qualifications. The import package for short courses is a separate slim format (`course.yaml`, see content-import.md); the importer synthesises one curriculum component per module so the existing tables and NOT NULL references stay unchanged. Open sign-up exposes the LMS to the public: rate limits, no account enumeration, and audit payloads with ids only. The QCTO advertising restriction (phases.md) still applies to accredited programmes. Short courses are outside Form 5.
 

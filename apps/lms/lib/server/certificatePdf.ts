@@ -14,7 +14,7 @@ import { CERTIFICATE_BRAND } from "./certificates";
  * QR code and number bottom-right, small grey disclaimer. Rendered on demand
  * and never stored (it carries the ID number).
  *
- * Fonts and the logo are read from the app folder (assets/fonts,
+ * Fonts and the logo are read from the app folder (public/fonts,
  * public/brand); next.config.ts traces them into the serverless function.
  */
 
@@ -125,7 +125,7 @@ export async function renderCertificatePdf(input: CertificatePdfInput): Promise<
   doc.setCreationDate(input.issuedAt);
   doc.setModificationDate(input.issuedAt);
 
-  const embed = async (file: string) => doc.embedFont(await asset("assets", "fonts", file), { subset: true });
+  const embed = async (file: string) => doc.embedFont(await asset("public", "fonts", file), { subset: true });
   const pair = async (latin: string, ext: string): Promise<FontPair> => {
     let loaded: Promise<PDFFont> | undefined;
     return { latin: await embed(latin), ext: () => (loaded ??= embed(ext)) };

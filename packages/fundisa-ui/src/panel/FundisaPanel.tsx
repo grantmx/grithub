@@ -70,6 +70,11 @@ export type FundisaPanelProps = {
   storageScope: string;
   tab: FundisaTab;
   onTabChange: (tab: FundisaTab) => void;
+  /**
+   * Show the Editor tab (coding programmes on laptops). Without it the panel
+   * is the chat alone: no tabs, no code suggestions (design.md §14, 2026-12-17).
+   */
+  editor?: boolean;
 };
 
 /** How long typing pauses before the preview reloads. */
@@ -78,16 +83,25 @@ const MAX_CONSOLE = 200;
 
 /**
  * Fundisa's panel (design.md §14, 2026-12-11): tabs Chat · Editor, built from
- * AI Elements. Lives inside the orb's side drawer on coding programmes,
- * laptops only. Replies are placeholders until the chat route exists; they
- * already use the gated reply format, and the panel renders only that format.
+ * AI Elements. Lives inside the orb's side drawer on lesson pages: the
+ * Editor tab only on coding programmes on laptops, the chat everywhere.
+ * Replies are placeholders until the chat route exists; they already use the
+ * gated reply format, and the panel renders only that format.
  */
 export function FundisaPanel({
   transcript,
   storageScope,
   tab,
   onTabChange,
+  editor = true,
 }: FundisaPanelProps) {
+  if (!editor) {
+    return (
+      <div className="fundisa-root flex h-full min-h-0 flex-col">
+        <ChatTab transcript={transcript} editor={false} />
+      </div>
+    );
+  }
   return (
     <div className="fundisa-root flex h-full min-h-0 flex-col">
       <Tabs
@@ -100,7 +114,7 @@ export function FundisaPanel({
           <TabsTrigger value="editor">Editor</TabsTrigger>
         </TabsList>
         <TabsContent value="chat" className="flex min-h-0 flex-1 flex-col">
-          <ChatTab transcript={transcript} />
+          <ChatTab transcript={transcript} editor />
         </TabsContent>
         <TabsContent value="editor" className="flex min-h-0 flex-1 flex-col">
           <EditorTab storageScope={storageScope} />
@@ -142,7 +156,13 @@ function Reply({ reply }: { reply: GatedReply }) {
   );
 }
 
-function ChatTab({ transcript }: { transcript: string | null }) {
+function ChatTab({
+  transcript,
+  editor,
+}: {
+  transcript: string | null;
+  editor: boolean;
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     transcript ? [transcriptMessage(transcript)] : [],
   );
@@ -156,7 +176,7 @@ function ChatTab({ transcript }: { transcript: string | null }) {
     setMessages((m) => [
       ...m,
       { id: `l${n}`, from: "learner", text: q },
-      { id: `f${n}`, from: "fundisa", reply: placeholderReply(q) },
+      { id: `f${n}`, from: "fundisa", reply: placeholderReply(q, { editor }) },
     ]);
     setText("");
   }
@@ -178,7 +198,9 @@ function ChatTab({ transcript }: { transcript: string | null }) {
               >
                 <FundisaName />
                 <MessageContent
-                  className={cn(m.kind === "transcript" && "whitespace-pre-line")}
+                  className={cn(
+                    m.kind === "transcript" && "whitespace-pre-line",
+                  )}
                 >
                   <Reply reply={m.reply} />
                 </MessageContent>
@@ -190,11 +212,14 @@ function ChatTab({ transcript }: { transcript: string | null }) {
       </Conversation>
 
       <div className="flex flex-col gap-2 border-t p-4">
-        <Suggestions>
-          {SUGGESTIONS.map((s) => (
-            <Suggestion key={s} suggestion={s} onClick={ask} />
-          ))}
-        </Suggestions>
+        {/* The quick actions are about code: coding programmes only. */}
+        {editor ? (
+          <Suggestions>
+            {SUGGESTIONS.map((s) => (
+              <Suggestion key={s} suggestion={s} onClick={ask} />
+            ))}
+          </Suggestions>
+        ) : null}
         <PromptInput onSubmit={(msg) => ask(msg.text)}>
           <PromptInputBody>
             <PromptInputTextarea

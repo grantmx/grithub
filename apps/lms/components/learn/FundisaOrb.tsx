@@ -45,7 +45,11 @@ export type OrbSource =
     };
 
 export type FundisaOrbProps = {
-  source: OrbSource;
+  /**
+   * The audio, or null when the lesson has none yet: the orb then rests and
+   * opens Fundisa's chat when pressed (design.md §14, 2026-12-17).
+   */
+  source: OrbSource | null;
   /** Screen-reader name before play, e.g. "Listen to this lesson, 2 minutes". */
   label: string;
   /** Shown in the side drawer; no Transcript button without one. */
@@ -60,12 +64,13 @@ export type FundisaOrbProps = {
    */
   autoplay?: boolean;
   /**
-   * Coding programmes (design.md §14, 2026-12-11): on laptops a Code button
-   * opens Fundisa's panel (Chat · Editor) in the side drawer, and Transcript
-   * opens its Chat, where the transcript is Fundisa's first message. `scope`
-   * keeps the editor's files per lesson in this browser.
+   * Fundisa's chat (lesson pages, every course, phones too; design.md §14,
+   * 2026-12-17): Transcript opens the chat, where the transcript is Fundisa's
+   * first message. `editor` (coding programmes, 2026-12-11) adds the Editor
+   * tab and a Code button on laptops. `scope` keeps the editor's files per
+   * lesson in this browser.
    */
-  codingPartner?: { scope: string };
+  chat?: { scope: string; editor: boolean };
 };
 
 /** sessionStorage can throw (storage disabled): treat that as "not played". */
@@ -97,7 +102,8 @@ function subscribeColumn(onChange: () => void): () => void {
  * laptops, 72px on phones). Click/tap plays and pauses; hover or
  * keyboard focus (laptop) or a pausing touch (phone) shows one row under the
  * orb: ↺ 10 s, Play/Pause, Transcript and (coding programmes, laptops) Code.
- * With `autoplay` it starts by itself when the browser allows.
+ * With `autoplay` it starts by itself when the browser allows. Without a
+ * `source` (no audio yet) it rests, and pressing it opens Fundisa's chat.
  */
 export function FundisaOrb({
   source,
@@ -105,7 +111,7 @@ export function FundisaOrb({
   transcript,
   invite,
   autoplay = false,
-  codingPartner,
+  chat,
 }: FundisaOrbProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const drawerRef = useRef<HTMLDialogElement>(null);
@@ -182,6 +188,7 @@ export function FundisaOrb({
     url: string;
     measurable: boolean;
   } | null> {
+    if (!source) return null;
     if (source.kind === "file")
       return { url: source.src, measurable: isSameOrigin(source.src) };
     try {
@@ -253,13 +260,13 @@ export function FundisaOrb({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
-  const playedKey = autoplayedKey(source);
+  const playedKey = source ? autoplayedKey(source) : null;
 
   // Autoplay: fetch and try to play as soon as the page opens, but only the
   // first time in this tab: once she has played, a refresh or any reload of
   // the page leaves her resting until pressed (design.md §14, 2026-12-15).
   useEffect(() => {
-    if (!autoplay || readFlag(playedKey)) return;
+    if (!autoplay || !playedKey || readFlag(playedKey)) return;
     autoAttempt.current = true;
     void start();
     // Once per page.
@@ -296,6 +303,11 @@ export function FundisaOrb({
   }
 
   function onOrbPress() {
+    // No audio yet: the orb is the way into her chat.
+    if (!source) {
+      if (chat) openDrawer("chat");
+      return;
+    }
     const touch = pointerType.current === "touch";
     // Still fetching the link: the press waits for it. Link here (autoplay
     // stalled or blocked): treat the press as the learner's own play.
@@ -314,7 +326,7 @@ export function FundisaOrb({
 
   async function onError() {
     // A signed link may expire during a long pause: fetch a fresh one once.
-    if (source.kind === "file" || retried.current) {
+    if (!source || source.kind === "file" || retried.current) {
       setPhase("unavailable");
       return;
     }
@@ -336,8 +348,9 @@ export function FundisaOrb({
     if (el) el.currentTime = skipBack(el.currentTime);
   }
 
-  // The panel is laptop-only (design.md §14, 2026-12-11).
-  const panel = codingPartner && wide === true;
+  // The chat opens on any screen; the editor is laptop-only (design.md §14,
+  // 2026-12-11 and 2026-12-17).
+  const editor = chat?.editor === true && wide === true;
 
   function openDrawer(tab: FundisaTab | null = null) {
     setPanelTab(tab);
@@ -346,7 +359,7 @@ export function FundisaOrb({
   }
 
   function openTranscript() {
-    openDrawer(panel ? "chat" : null);
+    openDrawer(chat ? "chat" : null);
   }
 
   const orbLabel =
@@ -362,7 +375,7 @@ export function FundisaOrb({
     <aside
       className={styles.orbDock}
       data-open={touchOpen ? "true" : undefined}
-      aria-label="Listen"
+      aria-label={source ? "Listen" : "Fundisa"}
     >
       <button
         type="button"
@@ -370,6 +383,7 @@ export function FundisaOrb({
         onPointerDown={(e) => (pointerType.current = e.pointerType)}
         onClick={onOrbPress}
         aria-label={orbLabel}
+        aria-haspopup={source ? undefined : "dialog"}
       >
         {wide === null ? (
           <span className={styles.orbPlaceholder} aria-hidden="true" />
@@ -394,46 +408,53 @@ export function FundisaOrb({
         </p>
       ) : null}
 
-      {/* One row at the bottom (design.md §14, 2026-12-11). */}
-      <div className={styles.orbControls}>
-        <button
-          type="button"
-          className={styles.orbControl}
-          onClick={back}
-          disabled={!src}
-          aria-label="Back 10 seconds"
-        >
-          <Icon name="replay10" />
-        </button>
-        <button
-          type="button"
-          className={styles.orbControl}
-          onClick={phase === "playing" ? pause : resume}
-          disabled={phase === "loading" || phase === "unavailable"}
-          aria-label={phase === "playing" ? "Pause" : "Play"}
-        >
-          <Icon name={phase === "playing" ? "pause" : "play"} />
-        </button>
-        {transcript ? (
-          <button
-            type="button"
-            className={styles.orbControl}
-            onClick={openTranscript}
-          >
-            Transcript
-          </button>
-        ) : null}
-        {panel ? (
-          <button
-            type="button"
-            className={styles.orbControl}
-            onClick={() => openDrawer("editor")}
-            aria-haspopup="dialog"
-          >
-            <Icon name="code" /> Code
-          </button>
-        ) : null}
-      </div>
+      {/* One row at the bottom (design.md §14, 2026-12-11). Without audio
+          there is nothing to play: only Code, on coding programmes. */}
+      {source || editor ? (
+        <div className={styles.orbControls}>
+          {source ? (
+            <>
+              <button
+                type="button"
+                className={styles.orbControl}
+                onClick={back}
+                disabled={!src}
+                aria-label="Back 10 seconds"
+              >
+                <Icon name="replay10" />
+              </button>
+              <button
+                type="button"
+                className={styles.orbControl}
+                onClick={phase === "playing" ? pause : resume}
+                disabled={phase === "loading" || phase === "unavailable"}
+                aria-label={phase === "playing" ? "Pause" : "Play"}
+              >
+                <Icon name={phase === "playing" ? "pause" : "play"} />
+              </button>
+              {transcript ? (
+                <button
+                  type="button"
+                  className={styles.orbControl}
+                  onClick={openTranscript}
+                >
+                  Transcript
+                </button>
+              ) : null}
+            </>
+          ) : null}
+          {editor ? (
+            <button
+              type="button"
+              className={styles.orbControl}
+              onClick={() => openDrawer("editor")}
+              aria-haspopup="dialog"
+            >
+              <Icon name="code" /> Code
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {src ? (
         <audio
@@ -443,7 +464,7 @@ export function FundisaOrb({
           crossOrigin={measured ? "anonymous" : undefined}
           onPlay={() => {
             setPhase("playing");
-            writeFlag(playedKey);
+            if (playedKey) writeFlag(playedKey);
             if (inviteKey) {
               localStorage.setItem(inviteKey, "1");
               setShowInvite(false);
@@ -470,7 +491,10 @@ export function FundisaOrb({
           }}
         >
           <div
-            className={clsx(styles.orbDrawerPanel, panelTab && styles.orbDrawerFill)}
+            className={clsx(
+              styles.orbDrawerPanel,
+              panelTab && styles.orbDrawerFill,
+            )}
           >
             <div className={styles.orbDrawerHead}>
               <h2 id={drawerTitleId} className={styles.cardTitle}>
@@ -485,38 +509,39 @@ export function FundisaOrb({
                 <Icon name="close" />
               </button>
             </div>
-            {panelTab && codingPartner ? (
+            {panelTab && chat ? (
               <div className={styles.orbPanelBody}>
+                {chat.editor && !editor ? (
+                  <p className={styles.orbLaptopNote}>
+                    To code with Fundisa, open this lesson on a laptop.
+                  </p>
+                ) : null}
                 <PanelBoundary
                   fallback={
                     <>
                       <p className={styles.orbLaptopNote} role="status">
-                        Fundisa&apos;s chat and editor couldn&apos;t open right
-                        now. The lesson still works; try again later.
+                        Fundisa&apos;s chat couldn&apos;t open right now. The
+                        lesson still works; try again later.
                       </p>
                       {transcript ? (
-                        <div className={styles.transcriptBody}>{transcript}</div>
+                        <div className={styles.transcriptBody}>
+                          {transcript}
+                        </div>
                       ) : null}
                     </>
                   }
                 >
                   <FundisaPanel
                     transcript={transcript}
-                    storageScope={codingPartner.scope}
-                    tab={panelTab}
+                    storageScope={chat.scope}
+                    tab={editor ? panelTab : "chat"}
                     onTabChange={setPanelTab}
+                    editor={editor}
                   />
                 </PanelBoundary>
               </div>
             ) : (
-              <>
-                {codingPartner ? (
-                  <p className={styles.orbLaptopNote}>
-                    To code with Fundisa, open this lesson on a laptop.
-                  </p>
-                ) : null}
-                <div className={styles.transcriptBody}>{transcript}</div>
-              </>
+              <div className={styles.transcriptBody}>{transcript}</div>
             )}
           </div>
         </dialog>

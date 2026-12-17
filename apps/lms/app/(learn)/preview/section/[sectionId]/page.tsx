@@ -154,23 +154,30 @@ export default async function PreviewSectionPage({
         </div>
       </article>
 
-      {page.narration ? (
-        <FundisaOrb
-          autoplay
-          source={{
-            kind: "narration",
-            narrationId: page.narration.id,
-            action: previewNarrationAction,
-          }}
-          label={`Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`}
-          transcript={page.narration.transcript}
-          codingPartner={
-            page.qualification.codingPartner
-              ? { scope: page.section.id }
-              : undefined
-          }
-        />
-      ) : null}
+      {/* Fundisa on every lesson: with no audio yet she rests and her
+          chat opens when pressed (design.md §14, 2026-12-17). */}
+      <FundisaOrb
+        autoplay
+        source={
+          page.narration
+            ? {
+                kind: "narration",
+                narrationId: page.narration.id,
+                action: previewNarrationAction,
+              }
+            : null
+        }
+        label={
+          page.narration
+            ? `Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`
+            : "Ask Fundisa about this lesson"
+        }
+        transcript={page.narration?.transcript ?? null}
+        chat={{
+          scope: page.section.id,
+          editor: page.qualification.codingPartner,
+        }}
+      />
     </div>
   );
 }

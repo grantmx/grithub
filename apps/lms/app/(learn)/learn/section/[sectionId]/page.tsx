@@ -44,7 +44,11 @@ export default async function SectionPage({
     page = await getSectionPage(ctx, actor, sectionId);
   } catch (e) {
     // Monthly groups: before the start or after the close, the course page explains (ADR-025).
-    if (e instanceof LearningError && (e.code === "group_waiting" || e.code === "group_closed") && e.qualificationId) {
+    if (
+      e instanceof LearningError &&
+      (e.code === "group_waiting" || e.code === "group_closed") &&
+      e.qualificationId
+    ) {
       redirect(`/learn/${e.qualificationId}`);
     }
     if (e instanceof LearningError) notFound();
@@ -137,19 +141,26 @@ export default async function SectionPage({
         </div>
       </article>
 
-      {page.narration ? (
-        <FundisaOrb
-          autoplay
-          source={{ kind: "narration", narrationId: page.narration.id }}
-          label={`Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`}
-          transcript={page.narration.transcript}
-          codingPartner={
-            page.qualification.codingPartner
-              ? { scope: page.section.id }
-              : undefined
-          }
-        />
-      ) : null}
+      {/* Fundisa on every lesson: with no audio yet she rests and her
+          chat opens when pressed (design.md §14, 2026-12-17). */}
+      <FundisaOrb
+        autoplay
+        source={
+          page.narration
+            ? { kind: "narration", narrationId: page.narration.id }
+            : null
+        }
+        label={
+          page.narration
+            ? `Listen to this lesson, ${spokenDuration(page.narration.durationSeconds)}`
+            : "Ask Fundisa about this lesson"
+        }
+        transcript={page.narration?.transcript ?? null}
+        chat={{
+          scope: page.section.id,
+          editor: page.qualification.codingPartner,
+        }}
+      />
     </div>
   );
 }

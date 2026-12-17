@@ -43,7 +43,6 @@ export function BundleForm({
   const [pending, setPending] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set(bundle?.courseIds ?? []));
   const [chosen, setChosen] = useState<string | null>(null);
-  const [remove, setRemove] = useState(false);
   useEffect(() => () => {
     if (chosen) URL.revokeObjectURL(chosen);
   }, [chosen]);
@@ -52,7 +51,7 @@ export function BundleForm({
   const shown = choices.filter((c) => c.published || picked.has(c.id));
   const selling = shown.filter((c) => picked.has(c.id) && c.published && !(c.kind === "accredited" && c.priceCents === null));
   const total = selling.reduce((t, c) => t + (c.priceCents ?? 0), 0);
-  const hasImage = Boolean(chosen) || (Boolean(bundle?.cover) && !remove);
+  const hasImage = Boolean(chosen) || Boolean(bundle?.cover);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -68,7 +67,6 @@ export function BundleForm({
       setStatus(data ?? { ok: false, error: "Something went wrong. Nothing was saved." });
       if (data?.ok) {
         setChosen(null);
-        setRemove(false);
         router.refresh();
       }
     } catch {
@@ -115,7 +113,7 @@ export function BundleForm({
             {chosen ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={chosen} alt="Preview of the chosen image, cropped to 16:9" />
-            ) : bundle?.cover && !remove ? (
+            ) : bundle?.cover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={bundleCoverPath(bundle.id, bundle.cover.version)} alt={bundle.cover.alt} />
             ) : (
@@ -139,7 +137,6 @@ export function BundleForm({
                 onChange={(e) => {
                   const f = e.currentTarget.files?.[0];
                   setChosen(f ? URL.createObjectURL(f) : null);
-                  if (f) setRemove(false);
                 }}
               />
               <p id="bundle-cover-hint" className={ui.hint}>
@@ -152,12 +149,6 @@ export function BundleForm({
               </label>
               <input id="bundle-alt" name="coverAlt" className={ui.input} placeholder=" " maxLength={200} defaultValue={bundle?.cover?.alt ?? ""} required={hasImage} />
             </div>
-            {bundle?.cover ? (
-              <label className={ui.checkbox}>
-                <input type="checkbox" name="removeCover" value="1" checked={remove} disabled={Boolean(chosen)} onChange={(e) => setRemove(e.currentTarget.checked)} />
-                <span>Remove image (the card shows the tile instead)</span>
-              </label>
-            ) : null}
           </div>
         </div>
       </fieldset>

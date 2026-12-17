@@ -7,6 +7,7 @@ import { MultiSelectChips } from "@/components/MultiSelectChips";
 import { SubmitButton } from "@/components/SubmitButton";
 import { EditCohortDialog } from "../AdminForms";
 import { saveMonthlySettingsAction } from "../monthly-actions";
+import styles from "./courses.module.css";
 
 type Panel = {
   intake: "fixed" | "monthly";
@@ -86,69 +87,74 @@ export function MonthlyGroupsPanel({
           Start a group every month
         </label>
         {!paid ? <span className={ui.hint}>Monthly groups are for paid courses: set a price first.</span> : null}
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="durationDays">
-            Duration (days)
-          </label>
-          <input
-            placeholder=" "
-            id="durationDays"
-            name="durationDays"
-            type="number"
-            min={1}
-            max={3650}
-            step={1}
-            defaultValue={panel.durationDays ?? ""}
-            className={ui.input}
-            style={{ width: "10rem" }}
-            aria-describedby="durationDays-hint"
-            required={monthly && panel.kind === "accredited"}
-          />
-          <span id="durationDays-hint" className={ui.hint}>
-            {panel.kind === "accredited"
-              ? "Calendar days, from the Skills Programme document."
-              : "Calendar days. Leave empty for 30."}
-          </span>
+        {/* Every control on one row; wraps when narrow
+            (design.md §14, 2026-12-17). Hints stay under each control. */}
+        <div className={styles.inlineRow}>
+          <div className={`${ui.field} ${styles.inlineNarrow}`}>
+            <label className={ui.label} htmlFor="durationDays">
+              Duration (days)
+            </label>
+            <input
+              placeholder=" "
+              id="durationDays"
+              name="durationDays"
+              type="number"
+              min={1}
+              max={3650}
+              step={1}
+              defaultValue={panel.durationDays ?? ""}
+              className={ui.input}
+              aria-describedby="durationDays-hint"
+              required={monthly && panel.kind === "accredited"}
+            />
+            <span id="durationDays-hint" className={ui.hint}>
+              {panel.kind === "accredited"
+                ? "Calendar days, from the Skills Programme document."
+                : "Calendar days. Leave empty for 30."}
+            </span>
+          </div>
+          <div className={styles.inlineWide}>
+            <MultiSelectChips
+              id="facilitatorId"
+              name="facilitatorId"
+              label="Facilitators"
+              options={options}
+              defaultValue={of("facilitator")}
+              emptyText="No facilitators"
+              hint="Group size is 20 learners per facilitator; learners are shared out evenly."
+            />
+          </div>
+          <div className={`${ui.field} ${styles.inlineWide}`}>
+            <label className={ui.label} htmlFor="assessorId">
+              Assessor
+            </label>
+            <select id="assessorId" name="assessorId" className={ui.select} defaultValue={assessor}>
+              <option value="">Not set</option>
+              {panel.candidates.map((c) => (
+                <option key={c.userId} value={c.userId}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={styles.inlineWide}>
+            <MultiSelectChips
+              id="moderatorId"
+              name="moderatorId"
+              label="Moderators"
+              options={options}
+              defaultValue={of("moderator")}
+              emptyText="No moderators"
+              hint="Staff changes apply to groups that haven't started."
+            />
+          </div>
         </div>
-        <MultiSelectChips
-          id="facilitatorId"
-          name="facilitatorId"
-          label="Facilitators"
-          options={options}
-          defaultValue={of("facilitator")}
-          emptyText="No facilitators"
-          hint="Group size is 20 learners per facilitator; learners are shared out evenly."
-        />
-        <div className={ui.field}>
-          <label className={ui.label} htmlFor="assessorId">
-            Assessor
-          </label>
-          <select id="assessorId" name="assessorId" className={ui.select} defaultValue={assessor}>
-            <option value="">Not set</option>
-            {panel.candidates.map((c) => (
-              <option key={c.userId} value={c.userId}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <MultiSelectChips
-          id="moderatorId"
-          name="moderatorId"
-          label="Moderators"
-          options={options}
-          defaultValue={of("moderator")}
-          emptyText="No moderators"
-          hint="Staff changes apply to groups that haven't started."
-        />
         {options.length === 0 ? (
           <span className={ui.hint}>No staff yet: invite them in Admin → People → Staff first.</span>
         ) : null}
-        <div>
-          <SubmitButton type="submit" className={ui.button} disabled={pending}>
-            {pending ? "Saving…" : "Save monthly groups"}
-          </SubmitButton>
-        </div>
+        <SubmitButton type="submit" className={styles.saveButton} disabled={pending}>
+          {pending ? "Saving…" : "Save monthly groups"}
+        </SubmitButton>
       </form>
 
       {panel.groups.length > 0 ? (

@@ -30,10 +30,14 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ ok: false, error: "Bad origin." }, { status: 403 });
   }
   const wantsJson = (request.headers.get("accept") ?? "").includes("application/json");
+  // Which panel posted: the course page, or Fundisa's (design.md §14, 2026-12-17).
+  let panel: "page" | "fundisa" = "page";
   const respond = (result: Result, courseId: string | null, status = 200) => {
     if (wantsJson) return Response.json(result, { status });
     const params = new URLSearchParams(
-      result.ok ? { pageSaved: courseId ?? "" } : { pageError: result.error, course: courseId ?? "" },
+      result.ok
+        ? { [panel === "fundisa" ? "fundisaSaved" : "pageSaved"]: courseId ?? "" }
+        : { [panel === "fundisa" ? "fundisaError" : "pageError"]: result.error, course: courseId ?? "" },
     );
     return new Response(null, {
       status: 303,
@@ -55,6 +59,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     return respond({ ok: false, error: "That didn't upload. Please try again." }, null, 400);
   }
+  if (form.get("panel") === "fundisa") panel = "fundisa";
   const courseId = String(form.get("qualificationId") ?? "");
   if (!isUuid(courseId)) return respond({ ok: false, error: "Course not found." }, null, 400);
 
@@ -64,10 +69,11 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const { changed } = await saveCoursePage(ctx, actor, {
       qualificationId: courseId,
-      overview: String(form.get("overview") ?? ""),
+      // Each panel sends only its own fields; a field left out stays unchanged.
+      overview: form.has("overview") ? String(form.get("overview")) : undefined,
       // Older forms without the field leave the subtitle unchanged.
       subtitle: form.has("subtitle") ? String(form.get("subtitle")) : undefined,
-      coverAlt: String(form.get("coverAlt") ?? ""),
+      coverAlt: form.has("coverAlt") ? String(form.get("coverAlt")) : undefined,
       coverFile,
       removeCover: form.get("removeCover") === "1",
       // Older forms without the field leave the setting unchanged.
@@ -90,7 +96,8 @@ export async function POST(request: Request): Promise<Response> {
       revalidatePath("/");
       revalidatePath(`/courses/${courseId}`);
     }
-    return respond({ ok: true, message: changed.length ? "Course page saved." : "Nothing changed." }, courseId);
+    const saved = panel === "fundisa" ? "Fundisa's settings saved." : "Course page saved.";
+    return respond({ ok: true, message: changed.length ? saved : "Nothing changed." }, courseId);
   } catch (e) {
     if (e instanceof CoursePageError) return respond({ ok: false, error: e.message }, courseId, 400);
     if (e instanceof AccessDeniedError) {

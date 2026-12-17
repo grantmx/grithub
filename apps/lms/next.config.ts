@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   turbopack: { root: path.join(__dirname, "..", "..") },
   // The certificate PDF reads its fonts and the logo from disk (ADR-022).
   outputFileTracingIncludes: {
-    "/certificates/[number]/pdf": ["./assets/fonts/*.ttf", "./public/brand/grithub-logo-horz.svg"],
+    "/certificates/[number]/pdf": ["./public/fonts/*.ttf", "./public/brand/grithub-logo-horz.svg"],
   },
   // Server actions: same-origin only (Next's default Origin check) and a
   // 1 MB body cap, stated explicitly (CSV imports are the largest payload).

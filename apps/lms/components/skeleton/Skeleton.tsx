@@ -50,14 +50,17 @@ export function SkeletonPage({
   children,
   label = "Loading",
   className = page.page,
+  ownPanels = false,
 }: {
   children: ReactNode;
   label?: string;
+  /** The page draws its own panels (data-own-panels): the shell drops its single panel. */
+  ownPanels?: boolean;
   /** Layout of the blocks (default: the learner page column). */
   className?: string;
 }) {
   return (
-    <div aria-busy="true">
+    <div aria-busy="true" data-own-panels={ownPanels ? "" : undefined}>
       <p role="status" className={ui.srOnly}>
         {label}…
       </p>

@@ -50,14 +50,19 @@ export function transcriptMessage(transcript: string): ChatMessage {
 }
 
 /** Stand-in reply until the chat route exists. Never echoes code back. */
-export function placeholderReply(question: string): GatedReply {
+export function placeholderReply(
+  question: string,
+  { editor = true }: { editor?: boolean } = {},
+): GatedReply {
   const asked = question.trim().replace(/\s+/g, " ");
   const short = asked.length > 80 ? `${asked.slice(0, 77)}…` : asked;
   return {
     explanation:
       `I can't answer yet: my chat is still being connected. ` +
       `Soon I'll help with “${short}” right here. ` +
-      `Until then, try the lesson text, and practise in my editor.`,
+      (editor
+        ? `Until then, try the lesson text, and practise in my editor.`
+        : `Until then, everything you need is in the lesson text.`),
     code_blocks: [],
   };
 }

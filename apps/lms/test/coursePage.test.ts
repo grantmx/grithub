@@ -159,6 +159,41 @@ describe("saveCoursePage", () => {
     expect(audits.map((a) => (a.after as { codingPartner?: boolean }).codingPartner)).toEqual([true, false]);
   });
 
+  it("leaves the course page's fields alone when the Fundisa panel saves on its own (design.md §14, 2026-12-17)", async () => {
+    const q = await course("short_course");
+    const { ctx, actor } = await person(["sdp_admin"]);
+    await saveCoursePage(ctx, actor, {
+      ...base,
+      qualificationId: q.id,
+      overview: "## Who it's for\n\nAnyone.",
+      subtitle: "One line",
+      coverAlt: "A microphone",
+      coverFile: await photo(40),
+      price: { paid: true, rand: "450" },
+    });
+    const before = await row(q.id);
+
+    // What the Fundisa panel posts: no overview, subtitle, alt text or price.
+    const r = await saveCoursePage(ctx, actor, {
+      qualificationId: q.id,
+      coverFile: null,
+      removeCover: false,
+      welcomeScript: "",
+      codingPartner: !before.codingPartner,
+    });
+    expect(r.changed).toEqual(["codingPartner"]);
+    const after = await row(q.id);
+    expect(after).toMatchObject({
+      overview: before.overview,
+      subtitle: before.subtitle,
+      coverBlobKey: before.coverBlobKey,
+      coverAlt: before.coverAlt,
+      priceCents: before.priceCents,
+      overviewEditedAt: before.overviewEditedAt,
+      coverEditedAt: before.coverEditedAt,
+    });
+  });
+
   it("refuses bad input with a plain message and saves nothing", async () => {
     const q = await course("short_course");
     const { ctx, actor } = await person(["sdp_admin"]);

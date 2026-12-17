@@ -9,6 +9,7 @@ import { listAssessmentCentres } from "@/lib/server/onboarding";
 import { requirePage } from "@/lib/server/page";
 import { CourseListingForm, PublishCourseForm } from "../../CourseForms";
 import { CoursePageForm } from "../../CoursePageForm";
+import { FundisaForm } from "../../FundisaForm";
 import { MonthlyGroupsPanel } from "../../MonthlyGroupsPanel";
 import styles from "../../courses.module.css";
 import { COURSE_STATUS } from "../../status";
@@ -16,9 +17,11 @@ import { COURSE_STATUS } from "../../status";
 export const metadata: Metadata = { title: "Edit course" };
 
 /**
- * Admin → Courses → one course (design.md §14, 2026-12-06): the course
- * page's cover, overview and price on the left, and publish (drafts) or its
- * Learn card's topic and description on the right (2026-12-11). Reached from the course title or "Edit" in the list.
+ * Admin → Courses → one course (design.md §14, 2026-12-06): one column of
+ * panels, one per save (2026-12-17): the course page (cover, overview,
+ * price), Fundisa (welcome, recording, coding partner), then publish (drafts) or its Learn card's topic
+ * and description, then monthly groups (SDP admins). Reached from the course
+ * title or "Edit" in the list.
  */
 export default async function EditCoursePage({
   params,
@@ -29,6 +32,8 @@ export default async function EditCoursePage({
   searchParams: Promise<{
     pageSaved?: string;
     pageError?: string;
+    fundisaSaved?: string;
+    fundisaError?: string;
     course?: string;
   }>;
 }) {
@@ -50,6 +55,12 @@ export default async function EditCoursePage({
       : sp.course === course.id && typeof sp.pageError === "string"
         ? ({ ok: false, error: sp.pageError.slice(0, 300) } as const)
         : null;
+  const fundisaStatus =
+    sp.fundisaSaved === course.id
+      ? ({ ok: true, message: "Fundisa's settings saved." } as const)
+      : sp.course === course.id && typeof sp.fundisaError === "string"
+        ? ({ ok: false, error: sp.fundisaError.slice(0, 300) } as const)
+        : null;
   const publishable = !course.archived && course.status !== "active";
   // Interested learners are personal data: SDP admins only (not super admins).
   const seesLearners = actor.roles.has("sdp_admin");
@@ -58,18 +69,21 @@ export default async function EditCoursePage({
     ? await Promise.all([getMonthlyPanel(ctx, actor, course.id), listAssessmentCentres(ctx)])
     : [null, []];
   return (
-    <div className={ui.stack}>
-      <p>
-        <Link href="/admin/courses">← Courses</Link>
-      </p>
-      <div>
+    // One shell panel per block on the grey page, not the shell's single
+    // panel (design.md §14, 2026-12-17; as Content review, 2026-12-09).
+    <div className={ui.stack} data-own-panels="">
+      <header className={styles.section}>
+        <p style={{ margin: 0 }}>
+          <Link href="/admin/courses">← Courses</Link>
+        </p>
         <div
           className={ui.row}
           style={{ justifyContent: "space-between", alignItems: "center" }}
         >
           <h1 className={ui.h1}>{course.title}</h1>
           {/* Course preview (design.md §14, 2026-12-06). */}
-          <Link href={`/preview/${course.id}`} className={ui.secondary}>
+          {/* Red primary, like the saves (§14, 2026-12-17). */}
+          <Link href={`/preview/${course.id}`} className={ui.button}>
             Preview as learner
           </Link>
         </div>
@@ -86,32 +100,37 @@ export default async function EditCoursePage({
             `${course.interested} interested`
           )}
         </p>
-      </div>
+      </header>
 
-      {/* Two columns from 1024px: course page left, Learn card right
-          (design.md §14, 2026-12-11); stacked, course page first. */}
-      <div className={styles.editLayout}>
+      {/* One column, one panel per save (design.md §14, 2026-12-17). */}
+      <div className={styles.section}>
         <CoursePageForm course={course} initial={pageStatus} />
-
-        <section className={ui.stack} aria-labelledby="listing-heading">
-          <h2 id="listing-heading" className={ui.h2}>
-            {publishable ? "Publish" : "Learn card"}
-          </h2>
-          {publishable ? (
-            <PublishCourseForm course={course} topics={topics} />
-          ) : (
-            <CourseListingForm course={course} topics={topics} />
-          )}
-        </section>
       </div>
+
+      <div className={styles.section}>
+        <FundisaForm course={course} initial={fundisaStatus} />
+      </div>
+
+      <section className={styles.section} aria-labelledby="listing-heading">
+        <h2 id="listing-heading" className={ui.h2}>
+          {publishable ? "Publish" : "Learn card"}
+        </h2>
+        {publishable ? (
+          <PublishCourseForm course={course} topics={topics} />
+        ) : (
+          <CourseListingForm course={course} topics={topics} />
+        )}
+      </section>
 
       {monthly ? (
-        <MonthlyGroupsPanel
-          qualificationId={course.id}
-          paid={course.priceCents !== null}
-          panel={monthly}
-          centres={centres}
-        />
+        <div className={styles.section}>
+          <MonthlyGroupsPanel
+            qualificationId={course.id}
+            paid={course.priceCents !== null}
+            panel={monthly}
+            centres={centres}
+          />
+        </div>
       ) : null}
     </div>
   );

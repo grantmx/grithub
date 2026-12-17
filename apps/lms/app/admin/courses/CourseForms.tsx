@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import ui from "@/components/ui.module.css";
+import styles from "./courses.module.css";
 import type { FormState } from "../actions";
 import {
   publishCourseAction,
@@ -92,7 +93,11 @@ export function CourseListingForm({
           on the Learn page.
         </p>
       </div>
-      <SubmitButton type="submit" className={ui.secondary} disabled={pending}>
+      <SubmitButton
+        type="submit"
+        className={styles.saveButton}
+        disabled={pending}
+      >
         Save {course.title}
       </SubmitButton>
     </form>
@@ -145,7 +150,11 @@ export function PublishCourseForm({
           Learners see it on the course card. {length}/{SUMMARY_MAX}
         </p>
       </div>
-      <SubmitButton type="submit" className={ui.button} disabled={pending}>
+      <SubmitButton
+        type="submit"
+        className={styles.saveButton}
+        disabled={pending}
+      >
         Publish {course.title}
       </SubmitButton>
     </form>

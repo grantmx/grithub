@@ -48,22 +48,59 @@
   max-width: 24rem;
 }
 
-/* ---- Edit page: course page left, Learn card right (§14, 2026-12-11) ----
-   Stacked below 1024px with the course page first; the right column is a
-   fixed 320px (like the list page's Topics) and is not sticky. */
+/* ---- Edit page: one column, one panel per save (§14, 2026-12-17) ----
+   The shell's own page panel, once per block; the page root carries
+   data-own-panels so the shell drops its single panel. */
 
-.editLayout {
-  display: grid;
-  gap: var(--space-6);
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
+.section {
+  composes: panel from "../../../components/AppShell.module.css";
 }
 
-/* Media queries ignore the 62.5% root: 64rem here is 1024px. */
-@media (min-width: 64rem) {
-  .editLayout {
-    grid-template-columns: minmax(0, 1fr) 32rem;
-  }
+/* Overview: the Markdown source above its preview, both full width. */
+.overviewEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---- Inline rows: several controls on one line (§14, 2026-12-17) ----
+   Labels float in the boxes, so every control lifts by the same 1.2rem and
+   the boxes line up along the top; hints stay under each control. Wraps onto
+   more lines when the panel is too narrow. */
+
+.inlineRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.inlineNarrow {
+  flex: 0 1 14rem;
+  min-width: 0;
+}
+
+.inlineWide {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+/* An audio player in a row (Fundisa's current recording): room for its
+   controls, full width inside. */
+.inlineAudio {
+  flex: 0 1 32rem;
+  min-width: 0;
+}
+
+.inlineAudio audio {
+  width: 100%;
+}
+
+/* Each panel's save: the red primary button, full width, last in the panel
+   (§14, 2026-12-17). */
+.saveButton {
+  composes: button from "../../../components/ui.module.css";
+  width: 100%;
 }
 
 /* ---- List page: heading row, table + topics column (§14, 2026-12-06) ---- */

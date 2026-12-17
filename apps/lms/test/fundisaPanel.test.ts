@@ -37,6 +37,14 @@ describe("replies", () => {
     expect(r.explanation).toContain("…");
     expect(r.explanation.length).toBeLessThan(400);
   });
+
+  it("only mentions the editor where there is one (design.md §14, 2026-12-17)", () => {
+    expect(placeholderReply("What is a prompt?").explanation).toContain("editor");
+    const chatOnly = placeholderReply("What is a prompt?", { editor: false });
+    expect(chatOnly.explanation).not.toContain("editor");
+    expect(chatOnly.explanation).toContain("What is a prompt?");
+    expect(chatOnly.code_blocks).toEqual([]);
+  });
 });
 
 describe("editor files", () => {

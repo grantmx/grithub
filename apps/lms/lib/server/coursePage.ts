@@ -34,12 +34,15 @@ export class CoursePageError extends Error {
 
 export type CoursePageInput = {
   qualificationId: string;
-  /** Markdown; blank = no overview. */
-  overview: string;
+  /**
+   * Markdown; blank = no overview. Left out = unchanged (the Fundisa panel
+   * saves on its own, design.md §14, 2026-12-17).
+   */
+  overview?: string;
   /** One line under the title; blank = none. Left out = unchanged. Counts as an overview edit. */
   subtitle?: string;
-  /** Alt text for the current or new cover. */
-  coverAlt: string;
+  /** Alt text for the current or new cover. Left out (with no new file) = unchanged. */
+  coverAlt?: string;
   /** A newly chosen image, or null to keep the current one. */
   coverFile: Uint8Array | null;
   removeCover: boolean;
@@ -85,7 +88,8 @@ export async function saveCoursePage(
   if (!course) throw new CoursePageError("Course not found.");
 
   // ---- Overview ---------------------------------------------------------------
-  const overview = input.overview.replace(/\r\n/g, "\n").trim() || null;
+  const overview =
+    input.overview === undefined ? course.overview : input.overview.replace(/\r\n/g, "\n").trim() || null;
   if (overview && overview.length > OVERVIEW_MAX) {
     throw new CoursePageError(`Keep the overview to ${OVERVIEW_MAX} characters or fewer.`);
   }
@@ -137,7 +141,7 @@ export async function saveCoursePage(
     } else if (input.removeCover) {
       coverBlobKey = null;
       coverAlt = null;
-    } else if (coverBlobKey) {
+    } else if (coverBlobKey && input.coverAlt !== undefined) {
       coverAlt = cleanAlt(input.coverAlt);
     }
   } catch (e) {
