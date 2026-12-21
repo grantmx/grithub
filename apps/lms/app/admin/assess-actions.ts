@@ -9,12 +9,13 @@ import {
   addVariant,
   createBrief,
   publishBrief,
+  publishBriefs,
   removeCriterion,
   removeVariant,
   scheduleBrief,
 } from "@/lib/server/briefAuthoring";
 import { PracticalError } from "@/lib/server/practical";
-import { InputError, checkId, id, text } from "@/lib/server/input";
+import { InputError, checkId, id, ids, text } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
 /** Admin assessment authoring actions (SDP admin + passkey, checked in lib/server/authoring.ts). */
@@ -153,6 +154,19 @@ export async function briefPartAction(form: FormData) {
       return `${back}?done=published`;
     }
     return back;
+  });
+}
+
+/** Bulk publish from the Practical tasks table: the ticked drafts, after the confirm dialog. */
+export async function publishBriefsAction(form: FormData) {
+  const back = "/admin/practical";
+  await runBrief(back, async (ctx, actor) => {
+    const briefIds = ids(form, "briefId", 200);
+    if (briefIds.length === 0) throw new PracticalError("invalid", "Tick at least one task to publish.");
+    const { published, failed } = await publishBriefs(ctx, actor, briefIds);
+    const params = new URLSearchParams({ published: String(published.length) });
+    if (failed.length) params.set("error", `Not published: ${failed.map((f) => `${f.title} (${f.message})`).join("; ")}`);
+    return `${back}?${params}`;
   });
 }
 

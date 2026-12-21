@@ -31,7 +31,7 @@ type Ctx = ServerCtx;
 
 export async function listBriefs(ctx: Ctx, actor: AccessContext | null) {
   await authorize(ctx, actor, ADMIN, "briefs.list");
-  return ctx.db
+  const rows = await ctx.db
     .select({
       id: practicalBriefs.id,
       title: practicalBriefs.title,
@@ -48,6 +48,21 @@ export async function listBriefs(ctx: Ctx, actor: AccessContext | null) {
     .innerJoin(modules, eq(modules.id, practicalBriefs.moduleId))
     .innerJoin(qualifications, eq(qualifications.id, modules.qualificationId))
     .orderBy(asc(qualifications.title), asc(modules.code), asc(practicalBriefs.title));
+  // Why a draft can't be published yet (null once it can): drives the bulk-publish checkboxes.
+  return Promise.all(
+    rows.map(async (r) => ({
+      ...r,
+      blocker: r.status === "draft" ? await publishBlocker(ctx, r.id, r.criteria, r.variants) : null,
+    })),
+  );
+}
+
+/** The first thing stopping a draft brief from being published, or null when it is ready. */
+async function publishBlocker(ctx: Ctx, briefId: string, criteria: number, activeVariants: number): Promise<string | null> {
+  const problems = publishProblems(criteria, activeVariants);
+  if (problems.length) return problems[0]!;
+  if (!(await isApproved(ctx, "practical_brief", briefId, 1))) return "Needs assessor and moderator approval";
+  return null;
 }
 
 export async function practicalModules(ctx: Ctx, actor: AccessContext | null) {
@@ -344,6 +359,34 @@ export async function publishBrief(ctx: Ctx, actor: AccessContext | null, briefI
     .set({ status: "published", publishedAt: ctx.now() })
     .where(eq(practicalBriefs.id, briefId));
   await writeAudit(ctx, { action: "admin.brief.published", actorId: a.userId, entityType: "practical_brief", entityId: briefId, after: { criteria: criteria.length, variants: variants.length } });
+}
+
+export type BulkPublishResult = {
+  published: string[];
+  failed: { title: string; message: string }[];
+};
+
+/**
+ * Publish several draft briefs at once. Each goes through publishBrief, so the
+ * same rules apply (criteria, variants, approval); a brief that can't be
+ * published is reported and the rest still go ahead.
+ */
+export async function publishBriefs(ctx: Ctx, actor: AccessContext | null, briefIds: string[]): Promise<BulkPublishResult> {
+  await authorize(ctx, actor, ADMIN, "briefs.publish");
+  const result: BulkPublishResult = { published: [], failed: [] };
+  for (const briefId of new Set(briefIds)) {
+    const [row] = await ctx.db.select({ title: practicalBriefs.title, status: practicalBriefs.status }).from(practicalBriefs).where(eq(practicalBriefs.id, briefId));
+    if (!row) continue;
+    if (row.status === "published") continue;
+    try {
+      await publishBrief(ctx, actor, briefId);
+      result.published.push(row.title);
+    } catch (e) {
+      if (!(e instanceof PracticalError)) throw e;
+      result.failed.push({ title: row.title, message: e.message });
+    }
+  }
+  return result;
 }
 
 export async function scheduleBrief(

@@ -1,11 +1,14 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { createBriefAction } from "@/app/admin/assess-actions";
+import {
+  createBriefAction,
+  publishBriefsAction,
+} from "@/app/admin/assess-actions";
 import ui from "@/components/ui.module.css";
 import { listBriefs, practicalModules } from "@/lib/server/briefAuthoring";
 import { requirePage } from "@/lib/server/page";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
+import { BriefTable } from "./BriefTable";
 import { moduleName, moduleHeading } from "@/lib/moduleLabel";
 
 export const metadata: Metadata = { title: "Practical tasks" };
@@ -14,62 +17,45 @@ export const metadata: Metadata = { title: "Practical tasks" };
 export default async function PracticalAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; published?: string }>;
 }) {
   const { ctx, actor } = await requirePage("/admin/practical");
-  const { error } = await searchParams;
+  const { error, published } = await searchParams;
+  const done =
+    published && /^\d{1,3}$/.test(published) && published !== "0"
+      ? published
+      : null;
   const [rows, mods] = await Promise.all([
     listBriefs(ctx, actor),
     practicalModules(ctx, actor),
   ]);
   return (
     <>
-      <h1 className={ui.h1}>Practical tasks</h1>
+      {done ? (
+        <Alert role="status" tone="success">
+          Published {done} {done === "1" ? "task" : "tasks"}.
+        </Alert>
+      ) : null}
       {error ? (
         <Alert role="alert" tone="error">
           {error}
         </Alert>
       ) : null}
-      <div className={ui.tableWrap}>
-        <table className={ui.table}>
-          <thead>
-            <tr>
-              <th scope="col">Task</th>
-              <th scope="col">Module</th>
-              <th scope="col">Assessed by</th>
-              <th scope="col">Criteria</th>
-              <th scope="col">Variants</th>
-              <th scope="col">Attempts</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((b) => (
-              <tr key={b.id}>
-                <td>
-                  <Link href={`/admin/practical/${b.id}`}>{b.title}</Link>
-                </td>
-                <td>
-                  {moduleName(b.moduleCode)} · {b.component}
-                </td>
-                <td>
-                  {b.mode === "observed"
-                    ? "Observation on the day"
-                    : "Evidence submission"}
-                </td>
-                <td>{b.criteria}</td>
-                <td>{b.variants}</td>
-                <td>{b.maxAttempts}</td>
-                <td
-                  className={b.status === "published" ? ui.statusOk : undefined}
-                >
-                  {b.status === "published" ? "✓ Published" : "Draft"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <BriefTable
+        publishAction={publishBriefsAction}
+        rows={rows.map((b) => ({
+          id: b.id,
+          title: b.title,
+          course: b.qualificationTitle,
+          module: `${moduleName(b.moduleCode)} · ${b.component}`,
+          mode: b.mode,
+          criteria: b.criteria,
+          variants: b.variants,
+          maxAttempts: b.maxAttempts,
+          published: b.status === "published",
+          blocker: b.blocker,
+        }))}
+      />
 
       <h2 className={ui.h2}>New practical task</h2>
       <form
