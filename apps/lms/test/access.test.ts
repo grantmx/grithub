@@ -617,7 +617,6 @@ describe("communication and support routes per role", () => {
 
   it("cron endpoints are reachable without a session (the handler checks CRON_SECRET)", () => {
     expect(decide(requirementFor("/api/cron/weekly-digest"), null).result).toBe("allow");
-    expect(decide(requirementFor("/api/cron/overdue-tickets"), null).result).toBe("allow");
     expect(decide(requirementFor("/api/cron/anything-else"), null).result).toBe("signin");
   });
 });

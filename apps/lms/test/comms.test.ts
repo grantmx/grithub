@@ -44,7 +44,6 @@ import {
   raiseTicket,
   reopenTicket,
   replyToTicket,
-  runOverdueTicketEmails,
   setTicketStatus,
 } from "@/lib/server/tickets";
 import { makeCommsWorld } from "./commsWorld";
@@ -386,18 +385,11 @@ describe("support tickets", () => {
     await expect(raiseTicket(l2.ctx, l2.actor, { category: "admin", subject: "Q4", body: "x" })).rejects.toMatchObject({ code: "rate_limited" });
   });
 
-  it("emails each handler once a day about overdue tickets, without learner names", async () => {
+  it("lists overdue tickets for staff", async () => {
     const l1 = await w.as(w.ids.learner1, () => new Date(Date.now() - 10 * 86_400_000));
     await raiseTicket(l1.ctx, l1.actor, { category: "academic", subject: "Old question", body: "x" });
     const fac = await w.as(w.ids.facilitator);
     expect((await listStaffTickets(fac.ctx, fac.actor, "overdue")).length).toBeGreaterThan(0);
-    memoryOutbox.length = 0;
-    const r = await runOverdueTicketEmails(fac.ctx);
-    expect(r.ran).toBe(true);
-    const mail = sent("demo.facilitator@example.invalid");
-    expect(mail).toHaveLength(1);
-    expect(mail[0]!.text).not.toContain("Learner One");
-    expect((await runOverdueTicketEmails(fac.ctx)).ran).toBe(false);
   });
 });
 

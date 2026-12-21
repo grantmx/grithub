@@ -70,7 +70,7 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/forbidden$/,
   /^\/api\/health$/,
   // Vercel Cron: authenticated by CRON_SECRET inside each handler.
-  /^\/api\/cron\/(weekly-digest|overdue-tickets|nightly-backup|section-audio|orders|library-thumbnails|monthly-groups)$/,
+  /^\/api\/cron\/(weekly-digest|nightly-backup|section-audio|orders|library-thumbnails|monthly-groups)$/,
   // Paystack webhook, server to server (ADR-024): checked by signature, source
   // address and order, then Paystack's verify call, in lib/server/orders.ts.
   /^\/api\/paystack\/webhook$/,

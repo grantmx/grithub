@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { cohorts, enrolments, roleGrants, supportTickets, ticketReplies, users } from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
 import { MAX_TITLE, TICKET_FIRST_REPLY_HOURS, TICKET_RESOLVE_HOURS } from "@/lib/comms";
@@ -6,8 +6,7 @@ import { addWorkingHours } from "@/lib/workingTime";
 import { writeAudit } from "./audit";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
-import { CommsError, claimJobRun, cohortStaff, enforceLimit, enforcePostLimit, learnerCohorts, requireText } from "./comms";
-import { notificationEmail, sendEmail } from "./email";
+import { CommsError, cohortStaff, enforceLimit, enforcePostLimit, learnerCohorts, requireText } from "./comms";
 import { markReadByLink, notify } from "./notify";
 import { RATE_LIMITS } from "./ratelimit";
 import { cohortScope, inScope } from "./staffScope";
@@ -18,8 +17,8 @@ import { cohortScope, inScope } from "./staffScope";
  * SAST, skipping public holidays). Academic tickets go to the cohort's
  * facilitators; technical and admin tickets to SDP admins; staff can
  * reassign. Staff close tickets; a learner can reopen a resolved ticket
- * until it is closed. Overdue tickets show on staff lists and in one daily
- * email to each handler.
+ * until it is closed. Overdue tickets show on staff lists and the sidebar
+ * badge only; no reminder emails.
  */
 
 export const TICKET_CATEGORIES = ["academic", "technical", "admin"] as const;
@@ -456,56 +455,4 @@ export async function ticketSummary(ctx: Ctx, actor: AccessContext | null, since
     resolved: resolved.length,
     resolvedOnTime: resolved.filter((r) => r.resolvedAt! <= r.resolveDueAt).length,
   };
-}
-
-/**
- * Daily 07:00 SAST: one email to each handler listing how many of their
- * tickets are overdue (no learner names). Runs once per day.
- */
-export async function runOverdueTicketEmails(ctx: Ctx): Promise<{ ran: boolean; emails: number }> {
-  const day = new Date(ctx.now().getTime() + 2 * 3_600_000).toISOString().slice(0, 10);
-  if (!(await claimJobRun(ctx, "overdue-tickets", day))) return { ran: false, emails: 0 };
-  const now = ctx.now();
-  const open = await ctx.db
-    .select({
-      id: supportTickets.id,
-      category: supportTickets.category,
-      cohortId: supportTickets.cohortId,
-      assignedTo: supportTickets.assignedTo,
-      status: supportTickets.status,
-      firstRespondedAt: supportTickets.firstRespondedAt,
-      firstResponseDueAt: supportTickets.firstResponseDueAt,
-      resolveDueAt: supportTickets.resolveDueAt,
-    })
-    .from(supportTickets)
-    .where(or(eq(supportTickets.status, "open"), eq(supportTickets.status, "in_progress")));
-  const perHandler = new Map<string, number>();
-  for (const t of open) {
-    if (!isOverdue(t, now)) continue;
-    for (const h of await handlers(ctx, t)) perHandler.set(h, (perHandler.get(h) ?? 0) + 1);
-  }
-  if (perHandler.size === 0) return { ran: true, emails: 0 };
-  const people = await ctx.db
-    .select({ id: users.id, email: users.email })
-    .from(users)
-    .where(and(inArray(users.id, [...perHandler.keys()]), eq(users.status, "active")));
-  let emails = 0;
-  for (const p of people) {
-    const n = perHandler.get(p.id)!;
-    try {
-      await sendEmail(
-        notificationEmail(
-          p.email,
-          `${n} overdue support ticket${n === 1 ? "" : "s"}`,
-          [`You have ${n} support ticket${n === 1 ? "" : "s"} past the response target.`],
-          `${ctx.config.appUrl}/staff/tickets?filter=overdue`,
-          "See overdue tickets",
-        ),
-      );
-      emails++;
-    } catch (e) {
-      console.error(`[tickets] overdue email failed: ${(e as Error).message}`);
-    }
-  }
-  return { ran: true, emails };
 }
