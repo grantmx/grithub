@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 import {
   CROSS_SITE_IMAGE_PATHS,
   NO_STORE_PATHS,
+  PRACTICE_HEADERS,
+  PRACTICE_PATHS,
   SHARED_IMAGE_HEADERS,
   securityHeaders,
 } from "./lib/securityHeaders";
@@ -53,6 +55,9 @@ const nextConfig: NextConfig = {
       ...NO_STORE_PATHS.map((source) => ({ source, headers: noStore })),
       // Later entries win: covers are same-site so grithub.org.za can show them.
       ...CROSS_SITE_IMAGE_PATHS.map((source) => ({ source, headers: SHARED_IMAGE_HEADERS })),
+      // The practice endpoint is called from other origins (ADR-027); its
+      // responses are never cached and carry no cookies or credentials.
+      ...PRACTICE_PATHS.map((source) => ({ source, headers: [...PRACTICE_HEADERS, ...noStore] })),
     ];
   },
 };

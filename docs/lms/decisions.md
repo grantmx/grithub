@@ -276,6 +276,17 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - The LMS developer holds both **system owner** and **technical custodian** roles for now (dossier T-01); a deputy role is still to be named.
 - **Consequences:** `readiness.ts` returns `na` for 4.4 whatever the course, so a new accredited course never shows "Needs attention" there. If a qualification with a Workplace module is ever added, this ADR must be reopened and the rule made per qualification. Rows computed from cohort activity (4.2.3 to 4.2.8, 4.2.10, 4.2.11, 4.3.x) and the per-qualification learner guide (4.2.2, 4.3.2) cannot be answered globally and still turn Ready only when a cohort or guide exists. Honest gaps stay on record: no backup internet line or generator, load-test figures not yet measured, quality-partner acceptance of the self-built LMS evidence (T-21) not yet confirmed.
 
+## ADR-027: Practice endpoint for the HTML Programmer practicals
+
+- **Status:** Accepted (2026-12-21, owner). Built on branch `feat/lms-practice-endpoint`; ships **switched off** (`PRACTICE_ENDPOINT_ENABLED`).
+- **Context:** Learners on the HTML Programmer skills programme (SP-230372) need a public test API that answers `fetch()` and `<form>` posts from pages on `localhost:5500` and GitHub Pages, in place of httpbin.org and a facilitator's server. Some practicals also need live WebSocket messages. The LMS is the only GRIT Hub app with a database and a public API surface, but it holds learner records.
+- **Decision:**
+  - **`/api/practice` in the LMS app**, public and cross-origin by design (`*`, no credentials): echo (`/post`, `/get`), saved collections (`/<name>`), `/slow`, `/fail`. It reads no session, user or other LMS table and only `PRACTICE_*` environment variables. Off unless `PRACTICE_ENDPOINT_ENABLED` is exactly `true` (503 otherwise).
+  - **Storage in the LMS Postgres**: a new `practice_items` table (migration 0048, `tenant_id` per the tenancy rules) and `practice:`-prefixed rows in `rate_limit_buckets`. Items expire after 24 hours and a collection keeps 100; a daily cron purges. Added beyond the brief because the table sits in the production database: 16 KB per saved item and 20 000 rows in all.
+  - **Rate limit** 60 requests a minute per IP (`PRACTICE_RATE_LIMIT_PER_MINUTE`), counted in Postgres so it holds across serverless instances.
+  - **WebSockets are a separate service**, `services/practice-ws`, because Vercel functions cannot hold a connection open and nothing else in the repo runs as a long-lived process. It is a standalone package (not a Yarn workspace) with a Dockerfile, deployed by hand to a host that supports it. Nothing is deployed by this change.
+- **Consequences:** Throw-away learner data now passes through the production database, even though it is isolated by table and by code. If that is not acceptable, give the practice routes their own Neon database and role (a `PRACTICE_DATABASE_URL`), which this change does not do. Behind a shared network (a class in the hub) learners share one rate limit. The WebSocket host is a new thing to pay for and monitor. A learner who ignores the warning and posts personal data creates data that is deleted within 24 hours but is not covered by the LMS's POPIA controls; the banner and the handout say so.
+
 ## Open questions
 
 ### Compliance and governance

@@ -117,6 +117,16 @@ export const SHARED_IMAGE_HEADERS: Header[] = [
   { key: "Cross-Origin-Resource-Policy", value: "same-site" },
 ];
 
+/**
+ * The practice endpoint (ADR-027) is called from pages on other origins
+ * (localhost, GitHub Pages). CORS itself is set by the route handler.
+ */
+export const PRACTICE_PATHS = ["/api/practice", "/api/practice/:path*"] as const;
+
+export const PRACTICE_HEADERS: Header[] = [
+  { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+];
+
 /** Pages that must never be stored by browsers or shared caches (papers, results, staff views). */
 export const NO_STORE_PATHS = [
   "/learn/attempt/:path*",
