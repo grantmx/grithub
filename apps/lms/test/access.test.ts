@@ -413,6 +413,9 @@ describe("route access per role", () => {
       "/learn/courses",
       "/learn/courses/bundles",
       "/api/public/courses",
+      "/api/practice",
+      "/api/practice/post",
+      "/api/practice/orders/3",
     ]) {
       expect(decide(requirementFor(p), null).result).toBe("allow");
     }
@@ -842,6 +845,13 @@ describe("order routes per role", () => {
     expect(decide(requirementFor("/api/cron/library-thumbnails"), null).result).toBe("allow");
     expect(decide(requirementFor("/api/paystack/other"), null).result).toBe("signin");
     expect(decide(requirementFor("/api/payfast/itn"), null).result).toBe("signin");
+  });
+
+  it("the practice endpoint and its purge cron are public; nothing next to them is (ADR-027)", () => {
+    for (const p of ["/api/practice", "/api/practice/post", "/api/practice/get", "/api/practice/slow", "/api/practice/orders/3", "/api/cron/practice-purge"])
+      expect(decide(requirementFor(p), null).result).toBe("allow");
+    for (const p of ["/api/practices", "/api/practice-x", "/api/cron/practice-purge/x", "/api/admin/practice"])
+      expect(decide(requirementFor(p), null).result).toBe("signin");
   });
 });
 

@@ -70,7 +70,12 @@ const PUBLIC_PATHS: RegExp[] = [
   /^\/forbidden$/,
   /^\/api\/health$/,
   // Vercel Cron: authenticated by CRON_SECRET inside each handler.
-  /^\/api\/cron\/(weekly-digest|nightly-backup|section-audio|orders|library-thumbnails|monthly-groups)$/,
+  /^\/api\/cron\/(weekly-digest|nightly-backup|section-audio|orders|library-thumbnails|monthly-groups|practice-purge)$/,
+  // Practice endpoint for the HTML Programmer practicals (ADR-027): public and
+  // cross-origin by design, so learners can call it from pages they build.
+  // It reads no session and no LMS data, and is off unless
+  // PRACTICE_ENDPOINT_ENABLED is "true" (lib/practice/handler.ts).
+  /^\/api\/practice(\/.*)?$/,
   // Paystack webhook, server to server (ADR-024): checked by signature, source
   // address and order, then Paystack's verify call, in lib/server/orders.ts.
   /^\/api\/paystack\/webhook$/,
