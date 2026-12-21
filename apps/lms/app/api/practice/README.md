@@ -9,12 +9,13 @@ Decision record: ADR-027 in [docs/lms/decisions.md](../../../../../docs/lms/deci
 | Variable | Needed | What it does |
 | --- | --- | --- |
 | `PRACTICE_ENDPOINT_ENABLED` | to turn it on | Must be exactly `true`. Anything else, or unset, and every route answers **503** `{ "error": "The practice endpoint is switched off right now..." }`. It ships **off**. |
+| `PRACTICE_DATABASE_URL` | to save to `/<name>` | Connection string of the **separate practice database** (below). Never the LMS `DATABASE_URL`. Without it the echo routes, `/slow`, `/fail` and the banner still work (rate-limited in memory) and saving answers 503. |
 | `PRACTICE_RATE_LIMIT_PER_MINUTE` | optional | Requests per minute per IP address. Default `60`. Raise it if a whole class shares one network (they all count as one address). |
 | `PRACTICE_IP_HASH_SECRET` | optional | Any random string. Keys the hash of each IP address in the rate-limit table. Without it a fixed label is used. IP addresses are never stored raw either way. |
 
-**To switch it off** (abuse, an incident, end of the course): in Vercel, set `PRACTICE_ENDPOINT_ENABLED` to `false` (or delete it) for the Production environment and redeploy. Env changes only apply to new deployments. Switched off, no route touches the database. Preflight (`OPTIONS`) requests still get their 204, on purpose: a page then reads the 503 message instead of an unexplained "CORS error". Saved items simply expire; the daily purge keeps running.
+**To switch it off** (abuse, an incident, end of the course): in Vercel, set `PRACTICE_ENDPOINT_ENABLED` to `false` (or delete it) for the Production environment and redeploy. Env changes only apply to new deployments. Switched off, no route touches any database. Preflight (`OPTIONS`) requests still get their 204, on purpose: a page then reads the 503 message instead of an unexplained "CORS error". Saved items simply expire; the daily purge keeps running.
 
-All three are registered in `apps/lms/turbo.json` and `apps/lms/.env.example`.
+All four are registered in `apps/lms/turbo.json` and `apps/lms/.env.example`.
 
 ## Routes
 
@@ -47,18 +48,29 @@ Collections are namespaced by a learner key: `?key=my-made-up-word` or the heade
 | Items per collection | 100; the oldest are dropped | n/a |
 | Lifetime | 24 hours from saving | hidden at once, deleted by the next save in that collection and by the daily purge |
 | Whole practice table | 20 000 rows | 503 "practice space is full" until rows expire |
-| Requests | `PRACTICE_RATE_LIMIT_PER_MINUTE` per IP (default 60), fixed one-minute window | 429 with `Retry-After` and a clear message |
+| Requests | `PRACTICE_RATE_LIMIT_PER_MINUTE` per IP (default 60), fixed one-minute window, counted in the practice database (in memory per instance if that is unreachable) | 429 with `Retry-After` and a clear message |
 | `/slow` | 10 000 ms | capped |
 
-The 16 KB item cap and the 20 000-row cap are additions to the brief: collections live in the production Postgres, so a learner's loop must not be able to fill it.
+The 16 KB item cap and the 20 000-row cap are additions to the brief, so a learner's loop cannot fill the practice database (20 000 x 16 KB is at most about 320 MB, inside a free Neon project's 1 GB).
 
-Storage is the `practice_items` table (migration `0048_practice_items.sql`; `tenant_id` nullable with the default tenant, per the tenancy rules). Rate limits reuse `rate_limit_buckets` with keys starting `practice:`. The daily cron `GET /api/cron/practice-purge` (04:30 UTC, `CRON_SECRET`, see `vercel.json`) deletes expired items and rate-limit rows older than an hour.
+## The practice database (separate from the LMS)
+
+Collections and rate-limit counters live in their **own Postgres database**, reached only through `PRACTICE_DATABASE_URL`. The practice code never opens the LMS connection (`getDb`), and the LMS migrations do not create these tables. The tables (`practice_items`, `practice_rate_buckets`) are defined in `lib/server/practiceSchema.ts`; they have no `tenant_id` because the database holds no LMS data.
+
+Set it up once, for free:
+
+1. Create a new project at [neon.com](https://neon.com) on the Free plan (a different project from the LMS one), in the region closest to the Vercel functions. Copy its connection string (the pooled one is fine).
+2. Create the tables: `PRACTICE_DATABASE_URL='<connection string>' yarn workspace lms practice:migrate` (safe to run again; it never reads `DATABASE_URL`). The LMS Vercel build does **not** do this for you.
+3. In Vercel (Production), set `PRACTICE_DATABASE_URL` and then `PRACTICE_ENDPOINT_ENABLED=true`, and redeploy.
+
+Neon's free compute sleeps after about 5 idle minutes, so the first save after a quiet spell takes an extra second or two. That is normal.
+
+The daily cron `GET /api/cron/practice-purge` (04:30 UTC, `CRON_SECRET`, see `vercel.json`) deletes expired items and rate-limit rows older than an hour from the practice database (it does nothing if `PRACTICE_DATABASE_URL` is unset).
 
 ## Safety
 
-- No auth, and the routes read no session, user or other LMS table; the only environment variables they read start with `PRACTICE_`. `test/practiceHandler.test.ts` fails if the practice code starts importing sessions or reading other variables.
+- No auth, and the routes read no session, user or other LMS table; the only environment variables they read start with `PRACTICE_` (the purge cron also checks `CRON_SECRET`). `test/practiceHandler.test.ts` fails if the practice code starts using the LMS connection, `DATABASE_URL`, sessions or other variables.
 - Request bodies, keys and IP addresses are never logged; failures log the error name only.
-- It uses the app's database connection (same `DATABASE_URL`), so the separation from LMS data is by code and by table, not by credentials. See ADR-027 for the option of a separate database.
 - Responses are `Cache-Control: private, no-store` and `Cross-Origin-Resource-Policy: cross-origin` (`next.config.ts`, `lib/securityHeaders.ts`).
 
 ## Things that surprise people
@@ -69,7 +81,7 @@ Storage is the `practice_items` table (migration `0048_practice_items.sql`; `ten
 
 ## Files
 
-`lib/practice/` (config, http helpers, echo, handler: plain Request in, Response out) - `lib/server/practiceStore.ts` (Postgres store, limiter, purge) - `app/api/practice/[[...path]]/route.ts` - `app/api/cron/practice-purge/route.ts` - `packages/db/src/schema/practice.ts` - tests `test/practiceHandler.test.ts`, `test/practiceStore.test.ts`, `test/access.test.ts`.
+`lib/practice/` (config, http helpers, echo, memory limiter, handler: plain Request in, Response out) - `lib/server/practiceStore.ts` (store, limiter, purge) - `lib/server/practiceDb.ts` (the separate connection) - `lib/server/practiceSchema.ts` (tables and SQL) - `scripts/practice-migrate.ts` - `app/api/practice/[[...path]]/route.ts` - `app/api/cron/practice-purge/route.ts` - tests `test/practiceHandler.test.ts`, `test/practiceStore.test.ts`, `test/access.test.ts`.
 
 ## Try it
 
@@ -80,4 +92,4 @@ curl -s -i -X POST "$B/orders?key=sam-1" -H 'Content-Type: application/json' -d 
 curl -s "$B/orders?key=sam-1"
 ```
 
-Run it locally against a **local** Postgres (`packages/db/README.md`), never against the production database.
+Locally, point `PRACTICE_DATABASE_URL` at a scratch database in your local Docker Postgres (`packages/db/README.md`), then run `yarn workspace lms practice:migrate`.

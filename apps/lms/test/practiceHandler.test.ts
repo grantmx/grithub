@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import nextConfig from "@/next.config";
+import { memoryLimit } from "@/lib/practice/memoryLimit";
 import { PRACTICE_LIMITS, readPracticeConfig, type PracticeConfig } from "@/lib/practice/config";
 import {
   handlePractice,
@@ -401,12 +402,27 @@ describe("practice endpoint: wiring", () => {
     const files = [
       ...readdirSync(path.resolve(__dirname, "../lib/practice")).map((f) => path.resolve(__dirname, "../lib/practice", f)),
       path.resolve(__dirname, "../lib/server/practiceStore.ts"),
+      path.resolve(__dirname, "../lib/server/practiceDb.ts"),
+      path.resolve(__dirname, "../lib/server/practiceSchema.ts"),
+      path.resolve(__dirname, "../app/api/cron/practice-purge/route.ts"),
       path.resolve(__dirname, "../app/api/practice/[[...path]]/route.ts"),
     ];
     for (const f of files) {
       const src = readFileSync(f, "utf8");
-      expect(src, f).not.toMatch(/readAuthConfig|SESSION_SECRET|loadAccessContext|sessionCookieName|getServerCtx|from "db"[^;]*\b(users|sessions)\b/);
-      expect(src, f).not.toMatch(/process\.env\.(?!PRACTICE_)/);
+      expect(src, f).not.toMatch(/readAuthConfig|SESSION_SECRET|loadAccessContext|sessionCookieName|getServerCtx|\bgetDb\b|(?<!PRACTICE_)DATABASE_URL|rate_limit_buckets|from "db"[^;]*\b(users|sessions)\b/);
+      expect(src, f).not.toMatch(/process\.env\.(?!PRACTICE_|CRON)/);
     }
+  });
+});
+
+describe("practice endpoint: memory fallback limiter", () => {
+  it("counts per address for a minute, then starts over", () => {
+    const t0 = 1_000_000;
+    for (let i = 0; i < 3; i++) expect(memoryLimit("fallback-a", 3, t0 + i).allowed).toBe(true);
+    const over = memoryLimit("fallback-a", 3, t0 + 10);
+    expect(over.allowed).toBe(false);
+    expect(over.retryAfterSeconds).toBeGreaterThanOrEqual(1);
+    expect(memoryLimit("fallback-b", 3, t0 + 10).allowed).toBe(true);
+    expect(memoryLimit("fallback-a", 3, t0 + 61_000).allowed).toBe(true);
   });
 });

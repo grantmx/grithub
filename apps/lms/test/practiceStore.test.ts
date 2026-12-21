@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { practiceItems, users } from "db";
 import { PRACTICE_LIMITS, type PracticeConfig } from "@/lib/practice/config";
 import { handlePractice } from "@/lib/practice/handler";
+import { PRACTICE_SCHEMA_SQL, practiceItems } from "@/lib/server/practiceSchema";
 import {
-  RATE_PREFIX,
   createPracticeLimiter,
   createPracticeStore,
   purgePractice,
@@ -11,10 +10,16 @@ import {
 import { createTestDb, type TestDb } from "./helpers";
 
 // The real Postgres store, on a throw-away test database (see test/helpers.ts).
+// Production uses a SEPARATE practice database; here a fresh database stands in
+// for it, with only the practice schema applied on top of the LMS migrations.
 
 let t: TestDb;
+let lmsHadPracticeTables = true;
 beforeAll(async () => {
   t = await createTestDb();
+  const before = await t.sql`select count(*)::int as n from information_schema.tables where table_name in ('practice_items', 'practice_rate_buckets')`;
+  lmsHadPracticeTables = before[0]!.n > 0;
+  await t.sql.unsafe(PRACTICE_SCHEMA_SQL);
 });
 afterAll(async () => {
   await t?.teardown();
@@ -116,12 +121,6 @@ describe("practice store (Postgres)", () => {
     await expect(t.db.insert(practiceItems).values({ namespace: "x", collection: "x".repeat(65), itemId: 1, body: {} })).rejects.toThrow();
     await expect(t.db.insert(practiceItems).values({ namespace: "x", collection: "x", itemId: 0, body: {} })).rejects.toThrow();
   });
-
-  it("gives new rows the default tenant (tenancy readiness) and a 24-hour expiry", async () => {
-    await store().add("tenant-check", fresh(), { a: 1 });
-    const [row] = await t.sql`select tenant_id from practice_items where namespace = 'tenant-check'`;
-    expect(row!.tenant_id).toBe("00000000-0000-4000-8000-000000000001");
-  });
 });
 
 describe("practice rate limit (Postgres)", () => {
@@ -140,32 +139,30 @@ describe("practice rate limit (Postgres)", () => {
     const limit = createPracticeLimiter(getDb, config({ ratePerMinute: 1 }));
     expect((await limit("198.51.100.7")).allowed).toBe(true);
     expect((await limit("198.51.100.7")).allowed).toBe(false);
-    await t.sql`update rate_limit_buckets set window_start = now() - interval '61 seconds' where key like ${`${RATE_PREFIX}%`}`;
+    await t.sql`update practice_rate_buckets set window_start = now() - interval '61 seconds'`;
     expect((await limit("198.51.100.7")).allowed).toBe(true);
   });
 
   it("never stores an IP address, only a keyed hash with the practice prefix", async () => {
     const limit = createPracticeLimiter(getDb, config());
     await limit("192.0.2.55");
-    const keys = (await t.sql`select key from rate_limit_buckets`).map((r) => String(r.key));
+    const keys = (await t.sql`select key from practice_rate_buckets`).map((r) => String(r.key));
     expect(keys.length).toBeGreaterThan(0);
     for (const k of keys) {
       expect(k).not.toContain("192.0.2.55");
-      expect(k).toMatch(new RegExp(`^${RATE_PREFIX}[0-9a-f]{64}$`));
+      expect(k).toMatch(/^[0-9a-f]{64}$/);
     }
   });
 
-  it("the purge removes old practice buckets and leaves other limiters' rows alone", async () => {
-    await t.sql`insert into rate_limit_buckets (key, window_start, count) values
-      ('practice:stale', now() - interval '2 hours', 5),
-      ('practice:recent', now(), 5),
-      ('passkey-signin:abc', now() - interval '2 hours', 5)`;
+  it("the purge removes old rate-limit rows and keeps recent ones", async () => {
+    await t.sql`insert into practice_rate_buckets (key, window_start, count) values
+      ('stale', now() - interval '2 hours', 5),
+      ('recent', now(), 5)`;
     const out = await purgePractice(t.db);
     expect(out.buckets).toBeGreaterThanOrEqual(1);
-    const keys = (await t.sql`select key from rate_limit_buckets`).map((r) => String(r.key));
-    expect(keys).not.toContain("practice:stale");
-    expect(keys).toContain("practice:recent");
-    expect(keys).toContain("passkey-signin:abc");
+    const keys = (await t.sql`select key from practice_rate_buckets`).map((r) => String(r.key));
+    expect(keys).not.toContain("stale");
+    expect(keys).toContain("recent");
   });
 });
 
@@ -194,10 +191,16 @@ describe("practice endpoint end to end (handler + Postgres)", () => {
     expect(limited.headers.get("access-control-allow-origin")).toBe("*");
   });
 
-  it("does not touch any LMS table: users stay empty", async () => {
-    const rows = await t.db.select({ id: users.id }).from(users);
-    expect(rows).toEqual([]);
+  it("is a separate database: the LMS migrations create no practice tables, and the practice tables reference nothing", async () => {
+    expect(lmsHadPracticeTables).toBe(false);
+    const fks = await t.sql`select count(*)::int as n from information_schema.table_constraints where constraint_type = 'FOREIGN KEY' and table_name in ('practice_items', 'practice_rate_buckets')`;
+    expect(fks[0]!.n).toBe(0);
+  });
+
+  it("never writes to the LMS tables, even though the test database has them", async () => {
+    const buckets = await t.sql`select count(*)::int as n from rate_limit_buckets`;
     const audit = await t.sql`select count(*)::int as n from audit_log`;
-    expect(audit[0]!.n).toBe(0);
+    const users = await t.sql`select count(*)::int as n from users`;
+    expect([buckets[0]!.n, audit[0]!.n, users[0]!.n]).toEqual([0, 0, 0]);
   });
 });

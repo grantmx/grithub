@@ -1,14 +1,16 @@
 import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
-import { practiceItems, type Database } from "db";
+import type { Database } from "db";
 import { hmacHex } from "./crypto";
+import { practiceItems } from "./practiceSchema";
 import { PRACTICE_LIMITS, type PracticeConfig } from "@/lib/practice/config";
 import type { LimitResult, PracticeItem, PracticeStore } from "@/lib/practice/handler";
 
 /**
- * Postgres side of the practice endpoint (ADR-027). It touches only
- * `practice_items` and the `practice:`-prefixed rows of `rate_limit_buckets`:
- * no sessions, users, learners or any other LMS table. The caller passes a
- * database getter, so a switched-off endpoint never opens a connection.
+ * Postgres side of the practice endpoint (ADR-027). It runs on the separate
+ * PRACTICE database (practiceDb.ts) and touches only `practice_items` and
+ * `practice_rate_buckets`: nothing of the LMS is reachable from here. The
+ * caller passes a database getter, so a switched-off endpoint never opens a
+ * connection.
  */
 
 const toItem = (row: { itemId: number; body: Record<string, unknown> }): PracticeItem => ({
@@ -16,10 +18,10 @@ const toItem = (row: { itemId: number; body: Record<string, unknown> }): Practic
   ...row.body,
 });
 
-export function createPracticeStore(getDb: () => Database): PracticeStore {
+export function createPracticeStore(dbFn: () => Database): PracticeStore {
   return {
     async add(namespace, collection, body) {
-      const db = getDb();
+      const db = dbFn();
       return db.transaction(async (tx) => {
         // One writer at a time per collection, so ids never repeat.
         await tx.execute(
@@ -48,7 +50,7 @@ export function createPracticeStore(getDb: () => Database): PracticeStore {
     },
 
     async list(namespace, collection) {
-      const rows = await getDb()
+      const rows = await dbFn()
         .select({ itemId: practiceItems.itemId, body: practiceItems.body })
         .from(practiceItems)
         .where(
@@ -64,7 +66,7 @@ export function createPracticeStore(getDb: () => Database): PracticeStore {
     },
 
     async get(namespace, collection, id) {
-      const [row] = await getDb()
+      const [row] = await dbFn()
         .select({ itemId: practiceItems.itemId, body: practiceItems.body })
         .from(practiceItems)
         .where(
@@ -82,18 +84,17 @@ export function createPracticeStore(getDb: () => Database): PracticeStore {
 }
 
 const WINDOW_SECONDS = 60;
-export const RATE_PREFIX = "practice:";
 
 /**
- * Fixed one-minute window per client IP, in the shared `rate_limit_buckets`
- * table so the limit holds across serverless instances. The IP is hashed with
- * the practice key, never stored raw.
+ * Fixed one-minute window per client IP, in `practice_rate_buckets` so the
+ * limit holds across serverless instances. The IP is hashed with the practice
+ * key, never stored raw.
  */
-export function createPracticeLimiter(getDb: () => Database, config: PracticeConfig) {
+export function createPracticeLimiter(dbFn: () => Database, config: PracticeConfig) {
   return async (ip: string | null): Promise<LimitResult> => {
-    const key = `${RATE_PREFIX}${hmacHex(config.ipSecret, ip ?? "unknown")}`;
-    const rows = await getDb().execute<{ count: number; window_start: Date | string }>(sql`
-      INSERT INTO rate_limit_buckets AS b (key, window_start, count)
+    const key = hmacHex(config.ipSecret, ip ?? "unknown");
+    const rows = await dbFn().execute<{ count: number; window_start: Date | string }>(sql`
+      INSERT INTO practice_rate_buckets AS b (key, window_start, count)
       VALUES (${key}, now(), 1)
       ON CONFLICT (key) DO UPDATE SET
         count = CASE WHEN b.window_start < now() - make_interval(secs => ${WINDOW_SECONDS})
@@ -114,9 +115,7 @@ export function createPracticeLimiter(getDb: () => Database, config: PracticeCon
 export async function purgePractice(db: Database): Promise<{ items: number; buckets: number }> {
   const items = await db.delete(practiceItems).where(lte(practiceItems.expiresAt, sql`now()`)).returning({ id: practiceItems.id });
   const buckets = await db.execute<{ key: string }>(sql`
-    DELETE FROM rate_limit_buckets
-    WHERE key LIKE ${`${RATE_PREFIX}%`} AND window_start < now() - interval '1 hour'
-    RETURNING key
+    DELETE FROM practice_rate_buckets WHERE window_start < now() - interval '1 hour' RETURNING key
   `);
   return { items: items.length, buckets: buckets.length };
 }
