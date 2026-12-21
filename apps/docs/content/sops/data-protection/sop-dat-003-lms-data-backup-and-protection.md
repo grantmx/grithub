@@ -4,9 +4,9 @@
 | --- | --- |
 | **SOP code** | SOP-DAT-003 |
 | **Department** | Data Protection and Information Security |
-| **Process owner** | [TBC: role, for example the technical custodian of the LMS] |
+| **Process owner** | The technical custodian of the LMS (GRIT Hub's LMS developer, decision 2026-12-21) |
 | **Approved by** | [TBC: per the Delegation of Authority] |
-| **Version** | 0.1 (DRAFT - owner to review) |
+| **Version** | 0.2 (DRAFT - owner to review) |
 | **Review cycle** | Annually, after any restore failure or incident, or when the hosting changes |
 | **Related policy** | [POPIA Policy](/policies/popia-policy) |
 | **QCTO Form 5** | Row [4.1.6](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/form5-mapping.md#41-documented-process-implementation-management-and-administration-of-online-delivery) (how LMS data is stored, backed up and protected; where; how often) |
@@ -23,8 +23,8 @@ This SOP explains how learner and assessment data in the LMS is protected, backe
 
 | Role | Responsibility |
 | --- | --- |
-| **Technical custodian** | Keeps backups running, runs restore tests, manages hosting access and keys. [TBC: role] |
-| **Second key holder** | Holds the second offline copy of the encryption keys. [TBC: role] |
+| **Technical custodian** | Keeps backups running, runs restore tests, manages hosting access and keys. Held by GRIT Hub's LMS developer, who is also the system owner (decision 2026-12-21). |
+| **Second key holder** | Holds the second offline copy of the encryption keys. [TBC: role. The technical custodian holds the first copy, so this must be a different person or role, ideally the deputy who is still to be named.] |
 | **SDP admin** (LMS role) | Records restore tests on the Form 5 readiness dashboard. |
 | **Information Officer** | Approves this SOP; leads any incident ([SOP-DAT-001](/sops/data-protection/sop-dat-001-personal-information-incidents-and-requests)). |
 | **External evaluator** (LMS role) | May view the backup and restore log during a visit (read-only). |
@@ -68,7 +68,7 @@ This SOP explains how learner and assessment data in the LMS is protected, backe
 
 ### Part F: Real recovery
 
-1. **Only the system owner decides** to restore the live LMS from backup. [TBC: role] Treat it as an incident: record it, and if personal information may have been lost or exposed, follow [SOP-DAT-001](/sops/data-protection/sop-dat-001-personal-information-incidents-and-requests).
+1. **Only the system owner decides** to restore the live LMS from backup. The system owner is GRIT Hub's LMS developer (decision 2026-12-21), who is also the technical custodian, so name a deputy who can decide when they are unavailable. Treat it as an incident: record it, and if personal information may have been lost or exposed, follow [SOP-DAT-001](/sops/data-protection/sop-dat-001-personal-information-incidents-and-requests).
 
 ## 4. Required forms, records and evidence
 
@@ -105,3 +105,4 @@ This SOP explains how learner and assessment data in the LMS is protected, backe
 | Version | Date | Author | Summary of change |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-10 | LMS project team | Initial draft (DRAFT - owner to review) |
+| 0.2 | 2026-12-21 | LMS project team | Set the process owner, technical custodian and system owner roles (global Form 5 answers, ADR-026) |

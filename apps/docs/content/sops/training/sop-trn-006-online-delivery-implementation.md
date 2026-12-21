@@ -6,7 +6,7 @@
 | **Department** | Training and Quality Assurance |
 | **Process owner** | [TBC: role, for example the Curriculum Development and Qualifications Director] |
 | **Approved by** | [TBC: per the Delegation of Authority] |
-| **Version** | 0.1 (DRAFT - owner to review) |
+| **Version** | 0.2 (DRAFT - owner to review) |
 | **Review cycle** | Annually, or when QCTO requirements or the LMS change |
 | **Related policies** | [Training (Teaching and Learning) Policy](/policies/training-teaching-and-learning-policy), [QCTO Quality Assurance](/policies/qcto-quality-assurance-policies) |
 | **QCTO Form 5** | Section 4.1, rows [4.1.1 to 4.1.6](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/form5-mapping.md#41-documented-process-implementation-management-and-administration-of-online-delivery) |
@@ -110,3 +110,4 @@ The LMS has six roles. Each person is given only the roles they need, for the co
 | Version | Date | Author | Summary of change |
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-10 | LMS project team | Initial draft (DRAFT - owner to review) |
+| 0.2 | 2026-12-21 | LMS project team | Set the technical custodian and system owner roles; Form 5 section 4.4 is not applicable for every programme (global Form 5 answers, ADR-026) |
