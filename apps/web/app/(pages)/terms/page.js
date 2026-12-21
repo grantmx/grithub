@@ -78,7 +78,17 @@ function Terms(){
 
                     <p>Participation in GRIT Hub events, workshops, and community activities is voluntary. While reasonable care is taken to ensure a safe environment, GRIT Hub is not liable for any injury, loss, or damage that may occur during participation.</p>
 
-                    <p>By attending events or participating in programmes, you acknowledge that photographs, video recordings, or other media may be captured. You grant GRIT Hub permission to use such media for marketing, reporting, documentation, and partner or funder communication purposes.</p>
+                    <p>By attending events or participating in programmes, you acknowledge that photographs, video recordings, or other media may be captured. You grant GRIT Hub permission to use such media for marketing, reporting, documentation, and partner or funder communication purposes. If you do not want to be photographed or recorded, or you want an image of you removed, tell a member of staff at the event or email <a href="mailto:workforce@grithub.org.za">workforce@grithub.org.za</a> and we will stop using it and remove it where we reasonably can. Photographs or video of a person under 18 are only used for these purposes with the consent of a parent or guardian.</p>
+
+                    <h2 className="display-5 mt-5" id="event-check-in-and-electronic-signatures">
+                        <a href="#event-check-in-and-electronic-signatures" className={Style.headerAnchor}>Event Check-in, Kiosks & Electronic Signatures</a>
+                    </h2>
+
+                    <p>Some events and our Hub use a check-in kiosk or a link sent to your phone. When you check in, you agree to give us information that is true, complete and your own, and not to check in or sign for another person. We use the information you give as set out in our <Link href="/privacy">Privacy Policy</Link>, and at check-in we show you a notice and ask for your consent where the law requires it.</p>
+
+                    <p>Where an event asks you to sign a document, such as a consent form, a photo release or a non-disclosure agreement, you may do so electronically by drawing your signature on a screen. You agree that a signature given this way is your signature and binds you in the same way as a handwritten one, in line with the Electronic Communications and Transactions Act, 2002. Signed copies are stored securely and, where you gave us an email address, emailed to you.</p>
+
+                    <p>Some events, such as youth programmes, ask for additional information, including special personal information such as race and disability, and for the consent of a parent or guardian where a participant is under 18. This is only collected with the consent described in our Privacy Policy. Where a “Prefer not to say” option is offered, choosing it will not affect your participation. Receiving news and event updates is always optional and is never a condition of attending an event.</p>
 
                     <h2 className="display-5  mt-5" id="payments-and-refunds">
                         <a href="#payments-and-refunds" className={Style.headerAnchor}>Payments & Refunds</a>
@@ -183,7 +193,9 @@ function Terms(){
                         <a href="#privacy-and-security" className={Style.headerAnchor}>Privacy & Security</a>
                     </h2>
 
-                    <p>Please review our <Link href="/privacy">Privacy Policy</Link>, which also governs your use of our Service.&nbsp;Your use of the Service constitutes acceptance of the Privacy Policy and you further acknowledge and agree that GRIT Hub may in its sole discretion preserve or disclose your User Content as well as your personal information if required to do so by law or in the good faith belief that such action is reasonably necessary to: enforce the Terms, comply with the legal process, respond to claims, and/or protect the rights, property, or personal safety of GRIT Hub, its Users, or the general public.</p>
+                    <p>Please review our <Link href="/privacy">Privacy Policy</Link>, which also governs your use of our Service.&nbsp;By using the Service you acknowledge that you have read the Privacy Policy. GRIT Hub may preserve or disclose your User Content and your personal information where the law requires it, or where it is permitted by the Protection of Personal Information Act, 2013 (POPIA) and GRIT Hub believes in good faith that doing so is reasonably necessary to: enforce the Terms, comply with legal process, respond to claims, and/or protect the rights, property, or personal safety of GRIT Hub, its Users, or the general public.</p>
+
+                    <p>You have rights under POPIA, including to access, correct and delete your personal information, to object to its processing, to withdraw your consent, and to complain to the Information Regulator. Nothing in these Terms limits those rights. How to exercise them is explained in the Privacy Policy.</p>
 
                     <h2 className="display-5 mt-5" id="general-information">
                         <a href="#general-information" className={Style.headerAnchor}>General Information</a>
@@ -230,6 +242,8 @@ function Terms(){
 
                     <p>THIS LIMITATION OF LIABILITY SECTION APPLIES WHETHER THE ALLEGED LIABILITY IS BASED ON CONTRACT, TORT, NEGLIGENCE, STRICT LIABILITY, OR ANY OTHER BASIS, EVEN IF GRIT HUB HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. THE FOREGOING LIMITATION OF LIABILITY SHALL APPLY TO THE FULLEST EXTENT PERMITTED BY LAW IN THE APPLICABLE JURISDICTION.</p>
 
+                    <p>Nothing in these Terms excludes or limits any liability, right or remedy that cannot lawfully be excluded or limited, including under POPIA and the Consumer Protection Act, 2008.</p>
+
                     <h2 className="display-5 mt-5" id="general">
                         <a href="#general" className={Style.headerAnchor}>General</a>
                     </h2>
@@ -238,13 +252,13 @@ function Terms(){
 
                     <p><strong>Notification Procedures.</strong> GRIT Hub may provide notifications, whether such notifications are required by law or are for marketing or other business related purposes, to you via email notice, written or hard copy notice, or through conspicuous posting of such notice on our website, as determined by GRIT Hub in our sole discretion. GRIT Hub reserves the right to determine the form and means of providing notifications to our Users, provided that you may opt out of certain means of notification as described in the Terms and in the Privacy Policy.</p>
 
-                    <p><strong>Entire Agreement/Severability</strong>. &nbsp;The Terms, together with any other legal notices and agreements published by GRIT Hub via the Service, shall constitute the entire agreement between you and GRIT Hub concerning the Service. &nbsp;If any provision of the Terms is deemed invalid by a court of competent jurisdiction, the invalidity of such provision shall not affect the validity of the remaining provisions of the Terms, which shall remain in full force and effect.&nbsp; To the extent of any conflict between GRIT Hub’s Privacy Policy and these Terms, these Terms shall control.</p>
+                    <p><strong>Entire Agreement/Severability</strong>. &nbsp;The Terms, together with any other legal notices and agreements published by GRIT Hub via the Service, shall constitute the entire agreement between you and GRIT Hub concerning the Service. &nbsp;If any provision of the Terms is deemed invalid by a court of competent jurisdiction, the invalidity of such provision shall not affect the validity of the remaining provisions of the Terms, which shall remain in full force and effect.&nbsp; To the extent of any conflict between GRIT Hub’s Privacy Policy and these Terms, the Privacy Policy controls in respect of how personal information is processed.</p>
 
                     <p><strong>No Waiver.</strong> &nbsp;No waiver of any term of the Terms shall be deemed a further or continuing waiver of such term or any other term, and GRIT Hub's failure to assert any right or provision under the Terms shall not constitute a waiver of such right or provision.</p>
 
                     
                   
-                    <p className="mt-5"><em>These Terms of Use are effective as of January 1, 2026.</em></p>
+                    <p className="mt-5"><em>These Terms of Use are effective as of January 1, 2026. Last updated December 2026.</em></p>
 			
                 </article>
             </section>

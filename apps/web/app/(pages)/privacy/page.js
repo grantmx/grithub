@@ -22,12 +22,13 @@ async function PrivacyPolicy(){
                     
                     <h1 className="display-1">Privacy Policy</h1>
                     
-                    <p className="lead">This Privacy Policy explains how the Garden Route Innovation & Technology Hub NPC (“GRIT Hub”, “we”, “our”, or “us”) collects, uses, processes, and protects personal information obtained through our website, programmes, services, events, and related activities. By accessing our website or participating in any of our programmes or services, you agree to the terms of this Privacy Policy.</p>
+                    <p className="lead">This Privacy Policy explains how the Garden Route Innovation & Technology Hub NPC (“GRIT Hub”, “we”, “our”, or “us”) collects, uses, processes, and protects personal information obtained through our website, programmes, services, events, and related activities. By accessing our website or participating in our programmes or services, you acknowledge that you have read this Privacy Policy. Where POPIA requires your consent, for example for special personal information or direct marketing, we ask for it separately and you may withdraw it at any time.</p>
 
                     <h2 className="display-5 mt-5" id="responsible-party">
                         <a href="#responsible-party" className={Style.headerAnchor}>1. Responsible Party</a>
                     </h2>
                     <p>For the purposes of the Protection of Personal Information Act (POPIA), GRIT Hub is the Responsible Party and is accountable for the collection, processing, and safeguarding of personal information. We determine the purpose and means of processing personal data and are committed to handling such information lawfully, transparently, and securely.</p>
+                    <p>Our Information Officer, Marshall Grant, is registered with the Information Regulator (registration number 2026-075583) and is responsible for compliance with POPIA and for dealing with requests and complaints. You can contact them at <a href="mailto:workforce@grithub.org.za">workforce@grithub.org.za</a>.</p>
 
                     <h2 className="display-5 mt-5" id="information-we-collect">
                         <a href="#information-we-collect" className={Style.headerAnchor}>2. Information We Collect</a>
@@ -43,14 +44,15 @@ async function PrivacyPolicy(){
                     <h2 className="display-5 mt-5" id="sharing-of-personal-information">
                         <a href="#sharing-of-personal-information" className={Style.headerAnchor}>4. Sharing of Personal Information</a>
                     </h2>
-                    <p>GRIT Hub may share personal information with trusted third parties where necessary to deliver programmes and meet compliance obligations. This may include accreditation bodies, training authorities, funding partners, educational institutions, and service providers. Personal information is only shared to the extent required and in accordance with applicable laws.</p>
+                    <p>GRIT Hub may share personal information with trusted third parties where necessary to deliver programmes and meet compliance obligations. This may include accreditation bodies, training authorities, funding partners, educational institutions, and service providers. Personal information is only shared to the extent required and in accordance with applicable laws. Where a funder or partner needs reporting on a programme, we share only what that report requires and, wherever possible, in aggregated or de-identified form.</p>
                     <p>GRIT Hub does not sell personal information. Any sharing of data is done responsibly and with appropriate safeguards in place.</p>
 
                     <h2 className="display-5 mt-5" id="event-and-kiosk-check-in">
                         <a href="#event-and-kiosk-check-in" className={Style.headerAnchor}>5. Event & Kiosk Check-in</a>
                     </h2>
                     <p>When you check in at a GRIT Hub event, workshop or our Hub, we collect your name, phone number, email address, company or organisation, and, where the event asks for them, your photograph, your signature, your answers to event questions, and any documents you sign (for example a consent form or non-disclosure agreement). We use this to check you in, keep our premises secure, keep a record of attendance, and report to funders and partners on our programmes. Signed copies of documents are stored securely and, where you gave us your email address, emailed to you.</p>
-                    <p>Check-in records are kept only for as long as needed for these purposes or as the law and our funders require, and are then deleted or de-identified.</p>
+                    <p>Your name, phone number and email address are needed to check you in. Everything else we ask for is either optional or specific to the event, and the check-in screen will tell you when something is required. If you choose not to give required information we may not be able to check you in or register you for that event.</p>
+                    <p>Check-in records are kept for 12 months after the event, unless the law or a funding agreement requires us to keep them longer, and are then deleted or de-identified. Records of programme participation, assessment and certification are kept for the longer periods described in the Data Retention section below.</p>
 
                     <h2 className="display-5 mt-5" id="special-personal-information">
                         <a href="#special-personal-information" className={Style.headerAnchor}>6. Special Personal Information (Youth Programmes)</a>
@@ -94,17 +96,19 @@ async function PrivacyPolicy(){
                     <h2 className="display-5 mt-5" id="data-retention">
                         <a href="#data-retention" className={Style.headerAnchor}>13. Data Retention</a>
                     </h2>
-                    <p>GRIT Hub retains personal information only for as long as necessary to fulfil the purposes for which it was collected. This includes retaining certain records for compliance with legal, regulatory, and accreditation requirements. Programme-related records, including assessment and certification data, may be retained for extended periods as required by applicable standards.</p>
+                    <p>GRIT Hub retains personal information only for as long as necessary to fulfil the purposes for which it was collected. Event and kiosk check-in records are kept for 12 months after the event. This includes retaining certain records for compliance with legal, regulatory, and accreditation requirements. Programme-related records, including assessment and certification data, may be retained for extended periods as required by applicable standards.</p>
 
                     <h2 className="display-5 mt-5" id="your-rights">
                         <a href="#your-rights" className={Style.headerAnchor}>14. Your Rights</a>
                     </h2>
-                    <p>In accordance with the Protection of Personal Information Act, you have the right to request access to the personal information we hold about you, request corrections to inaccurate or incomplete information, and request deletion where appropriate. Requests can be made using the contact details provided below.</p>
+                    <p>In accordance with the Protection of Personal Information Act, you have the right to request access to the personal information we hold about you, request corrections to inaccurate or incomplete information, and request deletion where appropriate. You may also object to the processing of your personal information, withdraw a consent you have given, and object to direct marketing at any time. Withdrawing consent does not affect processing that took place before you withdrew it, or processing we are required by law to continue.</p>
+                    <p>Requests can be made to our Information Officer using the contact details below. We will respond within a reasonable time and may need to confirm your identity first.</p>
+                    <p>If you believe we have not handled your personal information lawfully, you may complain to the Information Regulator (South Africa) at <a href="mailto:complaints.popia@inforegulator.org.za">complaints.popia@inforegulator.org.za</a> or <a href="https://www.inforegulator.org.za" target="_blank" rel="noopener noreferrer">www.inforegulator.org.za</a>. We would appreciate the chance to resolve it with you first.</p>
 
                     <h2 className="display-5 mt-5" id="security">
                         <a href="#security" className={Style.headerAnchor}>15. Security</a>
                     </h2>
-                    <p>GRIT Hub takes reasonable technical and organisational measures to protect personal information against loss, misuse, unauthorised access, or disclosure. While we strive to safeguard all information, no method of transmission over the internet or electronic storage is completely secure, and users provide information at their own risk.</p>
+                    <p>GRIT Hub takes reasonable technical and organisational measures to protect personal information against loss, misuse, unauthorised access, or disclosure. These include encryption in transit, access controls, and using only operators that are bound to keep information secure. No method of transmission over the internet or electronic storage is completely secure, but we will act on any suspected security compromise promptly. If personal information is accessed or acquired without authorisation, we will notify the Information Regulator and the people affected as POPIA requires.</p>
 
                     <h2 className="display-5 mt-5" id="third-party-websites-and-services">
                         <a href="#third-party-websites-and-services" className={Style.headerAnchor}>16. Third-Party Websites & Services</a>
