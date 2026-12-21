@@ -176,23 +176,6 @@ describe("practice WebSocket relay: limits and housekeeping", () => {
     expect(relay!.connections()).toBe(1);
   });
 
-  it("notices a disconnect straight away even when the other side's TCP connection lingers (behind a proxy)", async () => {
-    const host = await start();
-    const a = await connect(host, "/status");
-    await a.next();
-    const b = await connect(host, "/status");
-    await a.next(); await b.next();
-    // Like a slow proxy: the client finishes the close handshake but never closes TCP.
-    const raw = (b.ws as unknown as { _socket: { end: () => void; destroy: () => void } })._socket;
-    raw.end = () => undefined;
-    raw.destroy = () => undefined;
-    b.ws.close();
-    const started = Date.now();
-    expect(JSON.parse(await a.next())).toEqual({ type: "status", text: "Someone disconnected", online: 1 });
-    expect(Date.now() - started).toBeLessThan(1500);
-    expect(relay!.connections()).toBe(1);
-  });
-
   it("closes a connection that floods messages (1008)", async () => {
     const host = await start({ maxMessages: 5, messageWindowMs: 5000 });
     const a = await connect(host);

@@ -42,8 +42,6 @@ type ClientState = { channel: string; mode: Mode; room: string; alive: boolean; 
 const ROOM_RE = /^[A-Za-z0-9_-]{1,64}$/;
 /** Do not pile messages onto a client that is not reading them. */
 const MAX_BUFFERED_BYTES = 1024 * 1024;
-/** Time to let our last bytes leave before a finished connection is torn down. */
-const SETTLE_MS = 200;
 
 const BANNER = [
   "GRIT Hub practice WebSocket relay",
@@ -116,12 +114,6 @@ export function createPracticeWs(overrides: Partial<Options> = {}): PracticeWs {
       clients.set(ws, state);
       if (mode === "status") status(state.channel, "Someone connected");
 
-      // Behind a proxy (Render) the other side of the TCP connection can linger
-      // for ten seconds or more after a clean close, and ws waits for it before
-      // it says "close". Once our side has sent everything (the close handshake
-      // is done) there is nothing left to wait for, so finish it off. That is
-      // what makes "Someone disconnected" arrive straight away.
-      socket.once("finish", () => setTimeout(() => ws.terminate(), SETTLE_MS).unref());
       ws.on("pong", () => { state.alive = true; });
       ws.on("error", () => ws.terminate());
       ws.on("message", (data, isBinary) => {
