@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useMemo, useRef, useEffect, useState } from "react";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import { SubmitButton } from "@/components/SubmitButton";
+import { NewTaskDialog, type ModuleOption } from "./NewTaskDialog";
 import ui from "@/components/ui.module.css";
 import styles from "@/components/review/review.module.css";
 import clsx from "clsx";
@@ -50,9 +51,13 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function BriefTable({
   rows,
   publishAction,
+  modules,
+  createAction,
 }: {
   rows: BriefRow[];
   publishAction: (form: FormData) => Promise<void>;
+  modules: ModuleOption[];
+  createAction: (form: FormData) => Promise<void>;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
@@ -106,15 +111,18 @@ export function BriefTable({
         <h1 className={ui.h1} style={{ margin: 0 }}>
           Practical tasks
         </h1>
-        {count > 0 ? (
-          <button
-            type="button"
-            className={ui.button}
-            onClick={() => setConfirming(true)}
-          >
-            {label}
-          </button>
-        ) : null}
+        <div className={ui.row}>
+          {count > 0 ? (
+            <button
+              type="button"
+              className={ui.button}
+              onClick={() => setConfirming(true)}
+            >
+              {label}
+            </button>
+          ) : null}
+          <NewTaskDialog modules={modules} createAction={createAction} />
+        </div>
       </div>
 
       <div className={ui.row} role="group" aria-label="Filter practical tasks">
