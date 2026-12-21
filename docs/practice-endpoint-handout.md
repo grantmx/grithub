@@ -60,4 +60,4 @@ Everyone shares one pile unless you add a key: `?key=my-made-up-word` on the add
 
 ## Live messages (WebSockets)
 
-For the live-chat practicals your facilitator gives you a second address that starts with `wss://`. Add `?room=my-made-up-word` to get a room of your own. The same personal-data rule applies, and nothing you send is kept. The live server sleeps when nobody uses it, so if your first connection fails, wait a minute and try again.
+For the live-chat practicals your facilitator gives you a second address that starts with `wss://`. Add `?room=my-made-up-word` to get a room of your own. The same personal-data rule applies, and nothing you send is kept. The live server sleeps when nobody uses it, so if your first connection fails, wait a minute and try again. When someone leaves, the "Someone disconnected" message and the number online can take about 10 seconds to update. That is the server, not your code.

@@ -77,6 +77,12 @@ Chosen because it is free, runs this folder's `Dockerfile` as it is, and support
 - Free instances are small (512 MB, a fraction of a CPU). The 200-connection cap is the same, but a very busy class will feel it.
 - Free plans change. If Render changes or removes it, this Dockerfile runs unchanged on Railway (Root Directory `services/practice-ws`, then Settings > Networking > Generate Domain), Fly.io or any host that runs a container, though those are not free today. A paid Render instance removes the sleep.
 
+### Known behaviour behind Render's proxy: disconnects are noticed late
+
+Measured on the live service (2026-12-21): when a client closes its connection, the client side finishes in a fraction of a second, but **Render's proxy only tells our server about it roughly 10 seconds later**. An abrupt drop (Wi-Fi gone, no close frame) is noticed later still, after the heartbeat (up to about a minute). Locally, with no proxy, it is instant.
+
+What learners see on `/status`: "Someone connected" is immediate, but "Someone disconnected" and the `online` count lag by about 10 seconds. Ordinary messages are not affected (an `order-ready` message arrives in under a second). Tell the facilitator before PM-04-PS04 so a late "disconnected" is not mistaken for a bug in a learner's code. Nothing in this service can notice a disconnect before the proxy reports it (an attempt to tear connections down earlier was tried and reverted, 39179e1 and its revert). A host whose proxy passes closes straight through would remove the lag.
+
 ### After deploying
 
 ```bash
