@@ -2,10 +2,10 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { backupRuns, cohorts, learnerQctoProfiles, providerAccreditations, users } from "db";
+import { backupRuns, cohorts, curriculumReferences, learnerQctoProfiles, providerAccreditations, users } from "db";
 import { seedDemo } from "db/seed";
 import type { AccessContext, StaffRole } from "@/lib/access";
-import { backupItemStatus, documentStatus } from "@/lib/form5";
+import { WORKPLACE_NOT_APPLICABLE_STATEMENT, backupItemStatus, documentStatus } from "@/lib/form5";
 import { addWorkingDays, monthsBefore } from "@/lib/workingTime";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { KEEP_BACKUPS, type BackupHeader, backupLog, decryptBackup, encryptBackup, logRestoreTest, readBackupKey, runNightlyBackup } from "@/lib/server/backup";
@@ -93,6 +93,19 @@ describe("references and the learner guide", () => {
     expect(r.items.find((i) => i.code === "4.1.5")!.status).toBe("ready");
     expect(r.items.find((i) => i.code === "4.1.5")!.document!.title).toBe("ISP contract renewed (fake)");
     expect(r.manualStillNeeded.map((m) => m.code)).not.toContain("4.1.5");
+  });
+
+  it("4.4 is not applicable for every course, with or without a per-course curriculum reference", async () => {
+    const ctx = makeCtx(t.db);
+    await t.db.update(curriculumReferences).set({ archivedAt: new Date() }).where(eq(curriculumReferences.qualificationId, qualificationId));
+    const r = await readiness(ctx, admin(), qualificationId);
+    for (const code of ["4.4.1", "4.4.2", "4.4.3"]) {
+      const item = r.items.find((i) => i.code === code)!;
+      expect({ code, status: item.status, problems: item.problems }).toEqual({ code, status: "na", problems: [] });
+      expect(item.facts).toContain(WORKPLACE_NOT_APPLICABLE_STATEMENT);
+    }
+    expect(r.counts.attention).toBe(r.items.filter((i) => i.status === "attention").length);
+    await t.db.update(curriculumReferences).set({ archivedAt: null }).where(eq(curriculumReferences.qualificationId, qualificationId));
   });
 
   it("uploads the learner guide as a verified PDF and opens it through an audited link", async () => {

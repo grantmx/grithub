@@ -35,14 +35,14 @@ The LMS has six roles. Each person is given only the roles they need, for the co
 | **Assessor** (LMS role) | Runs assessment days, marks, and records competence decisions. |
 | **Moderator** (LMS role) | Samples and moderates assessor decisions; releases results. |
 | **External evaluator** (LMS role) | QCTO or quality-partner representative with read-only, time-limited access during a visit. |
-| **Technical custodian** | Keeps the LMS running: deployments, backups, restore tests and access keys. [TBC: role] |
+| **Technical custodian** | Keeps the LMS running: deployments, backups, restore tests and access keys. Held by GRIT Hub's LMS developer, who is also the system owner (decision 2026-12-21; a deputy is still to be named). |
 | **Information Officer** | Approves how personal information is handled ([SOP-DAT-001](/sops/data-protection/sop-dat-001-personal-information-incidents-and-requests)). |
 
 ## 3. Step-by-step operating procedure
 
 ### Part A: Before a qualification goes online
 
-1. **Confirm the module structure.** The process owner confirms from the curriculum document that the qualification has only Knowledge and Practical modules. The SDP admin records the curriculum document reference on the Form 5 readiness dashboard (this is what marks 4.4 as not applicable).
+1. **Confirm the module structure.** The process owner confirms from the curriculum document that the qualification has only Knowledge and Practical modules. Form 5 section 4.4 is not applicable to every GRIT Hub programme, and the dashboard shows this automatically; the SDP admin may also record the curriculum document reference on a course's dashboard as optional extra evidence.
 2. **Load the content.** Follow [SOP-TRN-008 Knowledge Module Delivery](/sops/training/sop-trn-008-knowledge-module-delivery) and [SOP-TRN-009 Practical Module Delivery](/sops/training/sop-trn-009-practical-module-delivery).
 3. **Prepare assessments.** Follow [SOP-TRN-010 Question Bank Development and Randomization](/sops/training/sop-trn-010-question-bank-development-and-randomization).
 4. **Assign staff.** The SDP admin gives each cohort one assessor, at least one facilitator and a moderator, and sets the cohort's moderation sampling rate.
@@ -79,7 +79,7 @@ The LMS has six roles. Each person is given only the roles they need, for the co
 | Form 5 readiness dashboard (live) | LMS; SDP admin | Live system |
 | Licence and contract references (4.1.1, 4.1.3, 4.1.5, 4.2.9) | SDP admin, in the LMS | [TBC] |
 | The licence and contract documents | [TBC: role and location] | [TBC] |
-| Curriculum document reference per qualification (4.4 not applicable) | SDP admin, in the LMS | [TBC] |
+| Curriculum document reference per qualification (optional; 4.4 is not applicable for every course) | SDP admin, in the LMS | [TBC] |
 | Evidence pack exports and their fingerprints | LMS audit log; [TBC: where exported copies are filed] | [TBC] |
 | Evaluator access records | LMS audit log | [TBC] |
 

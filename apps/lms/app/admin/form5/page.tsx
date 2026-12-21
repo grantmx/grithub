@@ -189,8 +189,8 @@ export default async function Form5Page({
       <details className={styles.details}>
         <summary>
           {r.curriculumRef
-            ? "Replace the curriculum reference"
-            : "Record the curriculum reference that confirms there is no workplace module"}
+            ? "Replace the curriculum reference (optional)"
+            : "Optional: record the curriculum page that confirms there is no workplace module"}
         </summary>
         <form action={curriculumReferenceAction} className={styles.form}>
           <input type="hidden" name="back" value={`${back}#sec-4.4`} />

@@ -6,6 +6,7 @@ import {
   type Form5Section,
   type ItemStatus,
   MANUAL_ITEMS,
+  WORKPLACE_NOT_APPLICABLE_STATEMENT,
   backupItemStatus,
   documentStatus,
   statusCounts,
@@ -348,17 +349,17 @@ export async function readiness(ctx: Ctx, actor: AccessContext | null, qualifica
       case "4.4.1":
       case "4.4.2":
       case "4.4.3": {
-        if (!curriculumRef) return { status: "attention", facts: ["Not applicable: no workplace module"], problems: ["Record the curriculum document reference that confirms this"], links: [] };
-        return {
-          status: "na",
-          facts: [
-            "Not applicable: no workplace module",
+        // Global answer (2026-12-21): every GRIT Hub programme has only Knowledge and Practical
+        // modules, so 4.4 is not applicable for every course. The per-course curriculum reference
+        // is optional extra evidence; it no longer decides the status.
+        const facts = ["Not applicable: no workplace module", WORKPLACE_NOT_APPLICABLE_STATEMENT];
+        if (curriculumRef) {
+          facts.push(
             `${curriculumRef.documentTitle}, ${curriculumRef.curriculumCode} v${curriculumRef.version}, ${curriculumRef.location}${curriculumRef.note ? ` (${curriculumRef.note})` : ""}`,
             `Recorded by ${curriculumRef.recordedBy}, ${curriculumRef.createdAt.toISOString().slice(0, 10)}`,
-          ],
-          problems: [],
-          links: [],
-        };
+          );
+        }
+        return { status: "na", facts, problems: [], links: [] };
       }
       default:
         return { status: "attention", facts: [], problems: ["Not tracked"], links: [] };

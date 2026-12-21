@@ -9,9 +9,11 @@
 | Product name           | GRIT Hub Learning (Form 5 4.1.2)                                                                                                                                                                                                                 |
 | Owner                  | GRIT Hub (Garden Route Innovation and Technology Hub). Developed in-house.                                                                                                                                                                       |
 | Source code            | GRIT Hub's own repository (`apps/lms`, `packages/db`). No third-party LMS product, so **no vendor licence** applies.                                                                                                                             |
-| System owner (role)    | **TODO(T-01)**: name the accountable role (for example Operations Manager) and the person who signs this dossier.                                                                                                                                |
-| Technical custodian    | **TODO(T-01)**: role responsible for deployments, keys and restore tests.                                                                                                                                                                        |
+| System owner (role)    | GRIT Hub's LMS developer holds this role for now (decision 2026-12-21): accountable for the LMS, signs this dossier and accepts its risks. **TODO(T-01)**: name a deputy role. |
+| Technical custodian    | The same person for now (decision 2026-12-21): deployments, encryption keys, weekly backup checks, restore tests every 90 days. **TODO(T-01)**: name a deputy role so key custody is not a single point of failure. |
 | Licence evidence 4.1.3 | Ownership statement (this page) + hosting subscriptions (table below) + capacity statement ([03](03-capacity-and-load-test.md)). **TODO(T-21)**: confirm with the QCTO or quality partner that this is acceptable evidence for a self-built LMS. |
+
+The agreed wording for every organisation-wide Form 5 answer (OS licence, LMS licence, connectivity, ISP, Zoom, workplace module) is in [form5-global-answers.md](../compliance/form5-global-answers.md).
 
 Contracts, invoices and licences are kept by GRIT Hub, **never in this repository** (it is public). The Form 5 dashboard records a reference to each one (title, issuer, where it is kept, valid-until date).
 

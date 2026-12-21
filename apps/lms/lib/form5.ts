@@ -22,6 +22,13 @@ export const MANUAL_ITEMS: Record<string, string> = {
   "4.2.9": "Conferencing licence (Zoom subscription)",
 };
 
+/**
+ * 4.4 is not applicable to any GRIT Hub programme (owner decision 2026-12-21):
+ * programmes have only Knowledge and Practical modules. One statement, shown on every course.
+ */
+export const WORKPLACE_NOT_APPLICABLE_STATEMENT =
+  "All GRIT Hub programmes on this LMS consist of Knowledge and Practical modules only; none has a Workplace module, logbook or mentor sign-off.";
+
 export const FORM5_ITEMS: { code: string; section: Form5Section; title: string }[] = [
   { code: "4.1.1", section: "4.1", title: "Valid licence for the operating system used by the SDP" },
   { code: "4.1.2", section: "4.1", title: "Name of the LMS used by the SDP" },

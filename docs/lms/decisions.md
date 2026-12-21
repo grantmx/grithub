@@ -266,6 +266,16 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - Free courses keep the open cohort (self-paced, no groups). 12-month Occupational Certificates keep fixed cohorts with EISA dates; monthly groups have no EISA.
 - **Consequences:** Many more cohorts (one per paid course per month), all created and staffed automatically. `requireEnrolment` must choose the learner's current enrolment and gate content by the group's dates. Learners already in open cohorts of paid courses stay there.
 
+## ADR-026: Global Form 5 answers
+
+- **Status:** Accepted (2026-12-21, owner).
+- **Context:** GRIT Hub built and owns the LMS, and the Form 5 section 4 dashboard was asking for the same evidence per course (notably a curriculum reference for each qualification to show 4.4 is not applicable). Several items are the same for every course: operating system, LMS ownership and capacity, connectivity, ISP, conferencing licence, backups.
+- **Decision:**
+  - Items 4.1.1, 4.1.3, 4.1.4, 4.1.5, 4.1.6 and 4.2.9 are answered **once for the organisation**, using the wording in `docs/lms/compliance/form5-global-answers.md` (hub computers run Windows and macOS; learners may use their own devices; fibre line with inverter/UPS; the ISP is Afrihost; paid Zoom Pro; LMS self-built so no vendor licence).
+  - **4.4.1 to 4.4.3 are Not applicable for every accredited course** (no GRIT Hub programme has a Workplace module). The dashboard no longer needs a per-course curriculum reference; it stays available as optional extra evidence.
+  - The LMS developer holds both **system owner** and **technical custodian** roles for now (dossier T-01); a deputy role is still to be named.
+- **Consequences:** `readiness.ts` returns `na` for 4.4 whatever the course, so a new accredited course never shows "Needs attention" there. If a qualification with a Workplace module is ever added, this ADR must be reopened and the rule made per qualification. Rows computed from cohort activity (4.2.3 to 4.2.8, 4.2.10, 4.2.11, 4.3.x) and the per-qualification learner guide (4.2.2, 4.3.2) cannot be answered globally and still turn Ready only when a cohort or guide exists. Honest gaps stay on record: no backup internet line or generator, load-test figures not yet measured, quality-partner acceptance of the self-built LMS evidence (T-21) not yet confirmed.
+
 ## Open questions
 
 ### Compliance and governance
