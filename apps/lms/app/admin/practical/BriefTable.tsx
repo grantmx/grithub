@@ -153,7 +153,7 @@ export function BriefTable({
                   <td>{b.maxAttempts}</td>
                   <td className={b.published ? ui.statusOk : undefined}>
                     {b.published ? (
-                      "✓ Published"
+                      "Published"
                     ) : (
                       <>
                         Draft

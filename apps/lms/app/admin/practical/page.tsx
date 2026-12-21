@@ -21,10 +21,7 @@ export default async function PracticalAdminPage({
 }) {
   const { ctx, actor } = await requirePage("/admin/practical");
   const { error, published } = await searchParams;
-  const done =
-    published && /^\d{1,3}$/.test(published) && published !== "0"
-      ? published
-      : null;
+  const done = (published && /^\d{1,3}$/.test(published) && published !== "0") ? published : null;
   const [rows, mods] = await Promise.all([
     listBriefs(ctx, actor),
     practicalModules(ctx, actor),
