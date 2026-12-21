@@ -44,33 +44,63 @@ async function PaymentCallback({ searchParams }){
     // fail, and just log for follow-up. The hosted Paystack page only round-trips the
     // customer's email/amount, so the rest of the booking is recovered from the
     // "Pending Booking Data" stashed on their Users record before checkout.
+    //
+    // GRIT Hub staff are emailed in every case (booking recorded, recording failed, or no
+    // booking data found) so a paid booking never goes unnoticed.
+    const amountRands = transaction.amount / 100;
+    let metadata = null;
+    let created = false;
+    let problem = null;
+
     try {
-        const metadata = await claimPendingCoworkingBooking(transaction.customer?.email);
+        metadata = await claimPendingCoworkingBooking(transaction.customer?.email);
 
         if( !metadata ){
+            problem = "no pending booking details were found for this email";
             console.error("No pending co-working booking found for", transaction.customer?.email, paystackReference);
         } else {
-            const { created } = await recordCoworkingBooking({
+            ({ created } = await recordCoworkingBooking({
                 reference: paystackReference,
-                amountRands: transaction.amount / 100,
+                amountRands,
                 paidAt: transaction.paid_at,
                 metadata
-            });
-
-            if( created ){
-                const { sendBookingConfirmationEmail } = await import("@/services/emails/sendBookingConfirmationEmail");
-
-                await sendBookingConfirmationEmail({
-                    metadata,
-                    amountRands: transaction.amount / 100
-                }).catch(err => console.error("Failed to send booking confirmation email", err));
-            }
+            }));
         }
     } catch(err) {
+        problem = "saving the booking to Airtable failed";
         console.error("Failed to record co-working booking in Airtable", err);
     }
 
+    try {
+        await sendBookingEmails({ metadata, created, problem, transaction, reference: paystackReference, amountRands });
+    } catch(err) {
+        console.error("Failed to send booking emails", err);
+    }
+
     redirect("/cowork/book/success");
+}
+
+
+async function sendBookingEmails({ metadata, created, problem, transaction, reference, amountRands }){
+    const { sendBookingConfirmationEmail } = await import("@/services/emails/sendBookingConfirmationEmail");
+    const { sendBookingNotificationEmail, sendUnmatchedBookingPaymentEmail } = await import("@/services/emails/sendBookingNotificationEmail");
+
+    if( metadata && ( created || problem ) ){
+        // created === false with no problem means the callback was reloaded: already emailed.
+        await sendBookingConfirmationEmail({ metadata, amountRands })
+            .catch(err => console.error("Failed to send booking confirmation email", err));
+
+        await sendBookingNotificationEmail({
+            metadata,
+            amountRands,
+            reference,
+            paidAt: transaction.paid_at,
+            warning: problem ? `${problem}. Add it to Airtable manually.` : undefined
+        }).catch(err => console.error("Failed to send booking notification email", err));
+    } else if( problem ){
+        await sendUnmatchedBookingPaymentEmail({ transaction, reference, reason: problem })
+            .catch(err => console.error("Failed to send unmatched booking payment email", err));
+    }
 }
 
 

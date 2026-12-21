@@ -46,49 +46,78 @@ async function PrivacyPolicy(){
                     <p>GRIT Hub may share personal information with trusted third parties where necessary to deliver programmes and meet compliance obligations. This may include accreditation bodies, training authorities, funding partners, educational institutions, and service providers. Personal information is only shared to the extent required and in accordance with applicable laws.</p>
                     <p>GRIT Hub does not sell personal information. Any sharing of data is done responsibly and with appropriate safeguards in place.</p>
 
+                    <h2 className="display-5 mt-5" id="event-and-kiosk-check-in">
+                        <a href="#event-and-kiosk-check-in" className={Style.headerAnchor}>5. Event & Kiosk Check-in</a>
+                    </h2>
+                    <p>When you check in at a GRIT Hub event, workshop or our Hub, we collect your name, phone number, email address, company or organisation, and, where the event asks for them, your photograph, your signature, your answers to event questions, and any documents you sign (for example a consent form or non-disclosure agreement). We use this to check you in, keep our premises secure, keep a record of attendance, and report to funders and partners on our programmes. Signed copies of documents are stored securely and, where you gave us your email address, emailed to you.</p>
+                    <p>Check-in records are kept only for as long as needed for these purposes or as the law and our funders require, and are then deleted or de-identified.</p>
+
+                    <h2 className="display-5 mt-5" id="special-personal-information">
+                        <a href="#special-personal-information" className={Style.headerAnchor}>6. Special Personal Information (Youth Programmes)</a>
+                    </h2>
+                    <p>Some youth programmes, such as those for young people not in employment, education or training (NEET), ask for your identity number, date of birth, gender, race, whether you have a disability, and your highest qualification. Race and disability information is “special personal information” under POPIA. We collect it only with your explicit consent, and only for funder, B-BBEE and programme reporting. You may choose “Prefer not to say” for race and for disability, and doing so will not affect your participation.</p>
+                    <p>Your identity number is used to recognise you across events so that you only need to give your details once. It is never shown on public check-in screens.</p>
+
+                    <h2 className="display-5 mt-5" id="children">
+                        <a href="#children" className={Style.headerAnchor}>7. Children and Under-18s</a>
+                    </h2>
+                    <p>If you are under 18, a parent or guardian must consent to us processing your personal information on your behalf. At youth events we ask for the parent or guardian’s name and consent before we register you.</p>
+
+                    <h2 className="display-5 mt-5" id="service-providers-and-cross-border-transfers">
+                        <a href="#service-providers-and-cross-border-transfers" className={Style.headerAnchor}>8. Service Providers & Cross-Border Transfers</a>
+                    </h2>
+                    <p>We use trusted service providers, known as operators under POPIA, to store and process information on our behalf. For event and kiosk check-in these include Airtable (records), Vercel (hosting and file storage), Neon (database), Redis (temporary check-in links) and Resend (email). Their servers are outside South Africa, mainly in the United States and Singapore.</p>
+                    <p>We only use operators that are bound by data processing agreements requiring an adequate level of protection, as POPIA section 72 requires, and we use encryption in transit. Where we ask for your consent at check-in, that consent also covers this storage outside South Africa. We do not sell your personal information or share it for anyone else’s marketing.</p>
+
+                    <h2 className="display-5 mt-5" id="news-and-event-updates">
+                        <a href="#news-and-event-updates" className={Style.headerAnchor}>9. News & Event Updates (Marketing)</a>
+                    </h2>
+                    <p>We send news and event updates only to people who have opted in, for example by ticking the optional “receive news and event updates” box at check-in. Opting in is never required to attend an event or use our services. You can unsubscribe at any time by using the link in our messages or by emailing workforce@grithub.org.za. Leaving the box unticked at a later check-in does not by itself withdraw an earlier opt-in; to withdraw it, contact us.</p>
+
+
                     <h2 className="display-5 mt-5" id="communication-and-messaging-platforms">
-                        <a href="#communication-and-messaging-platforms" className={Style.headerAnchor}>5. Communication & Messaging Platforms</a>
+                        <a href="#communication-and-messaging-platforms" className={Style.headerAnchor}>10. Communication & Messaging Platforms</a>
                     </h2>
                     <p>GRIT Hub uses a range of communication channels, including email, phone, and third-party messaging platforms such as WhatsApp, to coordinate programmes and engage with participants. By participating in our programmes, you consent to being contacted through these channels. While we take reasonable steps to protect your information, communications conducted via third-party platforms are subject to their own privacy and security practices, which are outside of GRIT Hub’s control.</p>
 
                     <h2 className="display-5 mt-5" id="cookies-and-website-usage">
-                        <a href="#cookies-and-website-usage" className={Style.headerAnchor}>6. Cookies & Website Usage</a>
+                        <a href="#cookies-and-website-usage" className={Style.headerAnchor}>11. Cookies & Website Usage</a>
                     </h2>
                     <p>Our website may use cookies and similar technologies to enhance user experience, analyse site usage, and improve performance. This includes the collection of information such as IP address, pages visited, and time spent on the site. You may adjust your browser settings to refuse cookies; however, this may affect the functionality of certain features of the website.</p>
 
                     <h2 className="display-5 mt-5" id="online-payments-and-donations">
-                        <a href="#online-payments-and-donations" className={Style.headerAnchor}>7. Online Payments & Donations</a>
+                        <a href="#online-payments-and-donations" className={Style.headerAnchor}>12. Online Payments & Donations</a>
                     </h2>
                     <p>Where payments or donations are made through our website, relevant personal and transaction information is collected to process the transaction. Payment details, including credit card information, are handled securely through trusted third-party PCI-compliant payment processors.</p>
                     <p>As a registered Public Benefit Organisation, GRIT Hub may collect donor information for the purposes of processing donations, issuing receipts, and reporting on the use of funds. Donor information is handled with care and is not used for unrelated marketing purposes without consent.</p>
 
                     <h2 className="display-5 mt-5" id="data-retention">
-                        <a href="#data-retention" className={Style.headerAnchor}>8. Data Retention</a>
+                        <a href="#data-retention" className={Style.headerAnchor}>13. Data Retention</a>
                     </h2>
                     <p>GRIT Hub retains personal information only for as long as necessary to fulfil the purposes for which it was collected. This includes retaining certain records for compliance with legal, regulatory, and accreditation requirements. Programme-related records, including assessment and certification data, may be retained for extended periods as required by applicable standards.</p>
 
                     <h2 className="display-5 mt-5" id="your-rights">
-                        <a href="#your-rights" className={Style.headerAnchor}>9. Your Rights</a>
+                        <a href="#your-rights" className={Style.headerAnchor}>14. Your Rights</a>
                     </h2>
                     <p>In accordance with the Protection of Personal Information Act, you have the right to request access to the personal information we hold about you, request corrections to inaccurate or incomplete information, and request deletion where appropriate. Requests can be made using the contact details provided below.</p>
 
                     <h2 className="display-5 mt-5" id="security">
-                        <a href="#security" className={Style.headerAnchor}>10. Security</a>
+                        <a href="#security" className={Style.headerAnchor}>15. Security</a>
                     </h2>
                     <p>GRIT Hub takes reasonable technical and organisational measures to protect personal information against loss, misuse, unauthorised access, or disclosure. While we strive to safeguard all information, no method of transmission over the internet or electronic storage is completely secure, and users provide information at their own risk.</p>
 
                     <h2 className="display-5 mt-5" id="third-party-websites-and-services">
-                        <a href="#third-party-websites-and-services" className={Style.headerAnchor}>11. Third-Party Websites & Services</a>
+                        <a href="#third-party-websites-and-services" className={Style.headerAnchor}>16. Third-Party Websites & Services</a>
                     </h2>
                     <p>Our website and programmes may include links to third-party websites or services. GRIT Hub is not responsible for the privacy practices or content of such external platforms. Users are encouraged to review the privacy policies of any third-party services they engage with.</p>
 
                     <h2 className="display-5 mt-5" id="updates-to-this-policy">
-                        <a href="#updates-to-this-policy" className={Style.headerAnchor}>12. Updates to This Policy</a>
+                        <a href="#updates-to-this-policy" className={Style.headerAnchor}>17. Updates to This Policy</a>
                     </h2>
                     <p>GRIT Hub reserves the right to update or modify this Privacy Policy from time to time. Any changes will be effective upon posting on our website. Continued use of our services constitutes acceptance of the updated policy.</p>
 
                     <h2 className="display-5 mt-5" id="contact-information">
-                        <a href="#contact-information" className={Style.headerAnchor}>13. Contact Information</a>
+                        <a href="#contact-information" className={Style.headerAnchor}>18. Contact Information</a>
                     </h2>
                     <ul>
                         <li>CIPC Registration Number is: 2021/502703/08</li>
@@ -99,7 +128,7 @@ async function PrivacyPolicy(){
                         <li>Email is: <a href="mailto:workforce@grithub.org.za">workforce@grithub.org.za</a></li>
                     </ul>
 
-                    <p className="mt-5"><em>These Privacy Policy terms are effective as of January 1, 2026.</em></p>
+                    <p className="mt-5"><em>These Privacy Policy terms are effective as of January 1, 2026. Last updated December 2026 (version 2026-12). The version of the notice shown at check-in matches this version.</em></p>
 
                 </article>             
             </section>

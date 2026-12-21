@@ -4,6 +4,7 @@ import ResendService from "@/services/resend.service";
 import formatPrice from "@/lib/utils/formatPrice";
 import { bookingSettings, officeLocation } from "@/lib/constants";
 import { getStaticMapUrl } from "@/services/google/staticMap.service";
+import { escapeHtml } from "@/services/emails/sendBookingNotificationEmail";
 
 export async function sendBookingConfirmationEmail({ metadata, amountRands }){
     const workspace = metadata.stoep_addon
@@ -24,7 +25,7 @@ export async function sendBookingConfirmationEmail({ metadata, amountRands }){
     const mapLinkUrl = `https://www.google.com/maps/search/?api=1&query=${officeLocation.lat},${officeLocation.lng}`;
 
     const message = `
-        <p>Hi ${metadata.first_name}, your co-working booking is confirmed. Here are the details:</p>
+        <p>Hi ${escapeHtml(metadata.first_name)}, your co-working booking is confirmed. Here are the details:</p>
         <ul>
             <li><strong>Workspace</strong>: ${workspace}</li>
             <li><strong>Arrival</strong>: ${metadata.date} @ ${metadata.arrival}</li>

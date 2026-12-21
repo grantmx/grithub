@@ -1,4 +1,12 @@
-import { del, get, head, issueSignedToken, presignUrl, put } from "@vercel/blob";
+import {
+  del,
+  get,
+  head,
+  issueSignedToken,
+  list,
+  presignUrl,
+  put,
+} from "@vercel/blob";
 
 /**
  * Private evidence storage (design-gate decision 2026-11-08: Vercel Blob,
@@ -10,17 +18,35 @@ import { del, get, head, issueSignedToken, presignUrl, put } from "@vercel/blob"
  * BLOB_READ_WRITE_TOKEN is set), "memory" (tests), otherwise uploads are off.
  */
 
-export type StoredObject = { pathname: string; size: number; contentType: string };
+export type StoredObject = {
+  pathname: string;
+  size: number;
+  contentType: string;
+};
 
 export interface EvidenceStore {
   readonly kind: "blob" | "memory" | "none";
   head(pathname: string): Promise<StoredObject | null>;
   read(pathname: string): Promise<Uint8Array | null>;
   /** `download`: ask the browser to save the file rather than show it (library downloads). */
-  signedGetUrl(pathname: string, ttlMs: number, opts?: { download?: boolean }): Promise<string>;
+  signedGetUrl(
+    pathname: string,
+    ttlMs: number,
+    opts?: { download?: boolean },
+  ): Promise<string>;
   remove(pathname: string): Promise<void>;
   /** Server-side write (backups only; learner and staff files upload directly from the browser). */
-  put(pathname: string, bytes: Uint8Array, contentType: string): Promise<StoredObject>;
+  put(
+    pathname: string,
+    bytes: Uint8Array,
+    contentType: string,
+  ): Promise<StoredObject>;
+  /**
+   * Throws when the store can't be reached with these credentials (a wrong or
+   * revoked token). `head` reads any failure as "not there", so callers about
+   * to spend money on a file (narration) check first.
+   */
+  check(): Promise<void>;
 }
 
 /** Vercel Blob driver. `token` selects the store; omitted = BLOB_READ_WRITE_TOKEN (evidence). */
@@ -31,7 +57,11 @@ function makeBlobStore(token?: string): EvidenceStore {
     async head(pathname) {
       try {
         const h = await head(pathname, auth);
-        return { pathname: h.pathname, size: h.size, contentType: h.contentType };
+        return {
+          pathname: h.pathname,
+          size: h.size,
+          contentType: h.contentType,
+        };
       } catch {
         return null;
       }
@@ -42,10 +72,20 @@ function makeBlobStore(token?: string): EvidenceStore {
       return new Uint8Array(await new Response(r.stream).arrayBuffer());
     },
     async signedGetUrl(pathname, ttlMs, opts) {
-      if (token) throw new Error("Signed links are only issued for the evidence store.");
+      if (token)
+        throw new Error("Signed links are only issued for the evidence store.");
       const validUntil = Date.now() + ttlMs;
-      const signed = await issueSignedToken({ pathname, operations: ["get"], validUntil });
-      const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname, validUntil, access: "private" });
+      const signed = await issueSignedToken({
+        pathname,
+        operations: ["get"],
+        validUntil,
+      });
+      const { presignedUrl } = await presignUrl(signed, {
+        operation: "get",
+        pathname,
+        validUntil,
+        access: "private",
+      });
       if (!opts?.download) return presignedUrl;
       // Like getDownloadUrl(): ?download=1 makes Blob send Content-Disposition:
       // attachment. Not part of the signed payload (as with cache=0).
@@ -55,6 +95,9 @@ function makeBlobStore(token?: string): EvidenceStore {
     },
     async remove(pathname) {
       await del(pathname, auth);
+    },
+    async check() {
+      await list({ limit: 1, ...auth });
     },
     async put(pathname, bytes, contentType) {
       const r = await put(pathname, Buffer.from(bytes), {
@@ -78,7 +121,9 @@ function makeMemoryStore(memory: MemoryMap): EvidenceStore {
     kind: "memory",
     async head(pathname) {
       const o = memory.get(pathname);
-      return o ? { pathname, size: o.bytes.byteLength, contentType: o.contentType } : null;
+      return o
+        ? { pathname, size: o.bytes.byteLength, contentType: o.contentType }
+        : null;
     },
     async read(pathname) {
       return memory.get(pathname)?.bytes ?? null;
@@ -89,6 +134,7 @@ function makeMemoryStore(memory: MemoryMap): EvidenceStore {
     async remove(pathname) {
       memory.delete(pathname);
     },
+    async check() {},
     async put(pathname, bytes, contentType) {
       memory.set(pathname, { bytes, contentType });
       return { pathname, size: bytes.byteLength, contentType };
@@ -114,10 +160,16 @@ const noStore: EvidenceStore = {
   async put() {
     throw new Error("Evidence storage is not configured");
   },
+  async check() {
+    throw new Error("Evidence storage is not configured");
+  },
 };
 
-export function evidenceStore(env: NodeJS.ProcessEnv = process.env): EvidenceStore {
-  const choice = env.EVIDENCE_STORE ?? (env.BLOB_READ_WRITE_TOKEN ? "blob" : "none");
+export function evidenceStore(
+  env: NodeJS.ProcessEnv = process.env,
+): EvidenceStore {
+  const choice =
+    env.EVIDENCE_STORE ?? (env.BLOB_READ_WRITE_TOKEN ? "blob" : "none");
   if (choice === "memory") return memoryStore;
   if (choice === "blob" && env.BLOB_READ_WRITE_TOKEN) return blobStore;
   return noStore;
@@ -137,21 +189,41 @@ export function blobStoreId(token: string): string | null {
  * fallback to the evidence store; without it the nightly run logs a failure.
  * BACKUP_STORE=memory is for tests.
  */
-export function backupStore(env: Record<string, string | undefined> = process.env): { store: EvidenceStore; problem: string | null } {
-  if (env.BACKUP_STORE === "memory") return { store: backupMemoryStore, problem: null };
+export function backupStore(
+  env: Record<string, string | undefined> = process.env,
+): { store: EvidenceStore; problem: string | null } {
+  if (env.BACKUP_STORE === "memory")
+    return { store: backupMemoryStore, problem: null };
   const token = env.BACKUP_BLOB_READ_WRITE_TOKEN;
   if (!token) {
-    return { store: noStore, problem: "BACKUP_BLOB_READ_WRITE_TOKEN is not set (backups need their own private store)." };
+    return {
+      store: noStore,
+      problem:
+        "BACKUP_BLOB_READ_WRITE_TOKEN is not set (backups need their own private store).",
+    };
   }
   const evidence = env.BLOB_READ_WRITE_TOKEN;
-  if (evidence && (token === evidence || (blobStoreId(token) !== null && blobStoreId(token) === blobStoreId(evidence)))) {
-    return { store: noStore, problem: "BACKUP_BLOB_READ_WRITE_TOKEN points at the evidence store; use a separate store." };
+  if (
+    evidence &&
+    (token === evidence ||
+      (blobStoreId(token) !== null &&
+        blobStoreId(token) === blobStoreId(evidence)))
+  ) {
+    return {
+      store: noStore,
+      problem:
+        "BACKUP_BLOB_READ_WRITE_TOKEN points at the evidence store; use a separate store.",
+    };
   }
   return { store: makeBlobStore(token), problem: null };
 }
 
 /** Test helper: simulate a finished direct upload. */
-export function putTestObject(pathname: string, bytes: Uint8Array, contentType: string) {
+export function putTestObject(
+  pathname: string,
+  bytes: Uint8Array,
+  contentType: string,
+) {
   memory.set(pathname, { bytes, contentType });
 }
 

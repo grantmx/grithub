@@ -100,7 +100,10 @@ async function audioScripts(ctx: Db, sectionId: string) {
 }
 
 /** True when the section has published text, i.e. it has been approved. */
-async function sectionIsPublished(ctx: Db, sectionId: string): Promise<boolean> {
+async function sectionIsPublished(
+  ctx: Db,
+  sectionId: string,
+): Promise<boolean> {
   const [row] = await ctx.db
     .select({ id: contentItems.id })
     .from(contentItems)
@@ -157,7 +160,12 @@ export async function queueSectionAudio(
     } else {
       await ctx.db
         .update(sectionAudio)
-        .set({ scriptHash: hash, status: "pending", attempts: 0, lastError: null })
+        .set({
+          scriptHash: hash,
+          status: "pending",
+          attempts: 0,
+          lastError: null,
+        })
         .where(eq(sectionAudio.id, row.id));
       out.queued.push(s.language);
     }
@@ -167,7 +175,8 @@ export async function queueSectionAudio(
   for (const row of existing) {
     if (scripts.some((s) => s.language === row.language)) continue;
     await ctx.db.delete(sectionAudio).where(eq(sectionAudio.id, row.id));
-    if (row.blobPathname && store) await store.remove(row.blobPathname).catch(() => {});
+    if (row.blobPathname && store)
+      await store.remove(row.blobPathname).catch(() => {});
     if (isAudioLanguage(row.language)) out.removed.push(row.language);
   }
   return out;
@@ -179,20 +188,19 @@ export async function queueAllSectionAudio(
   store?: EvidenceStore,
   sectionIds?: string[],
 ): Promise<{ sections: number; queued: number }> {
-  const ids =
-    sectionIds ??
-    [
-      ...new Set(
-        (
-          await ctx.db
-            .select({ sectionId: sectionMediaScripts.sectionId })
-            .from(sectionMediaScripts)
-            .where(eq(sectionMediaScripts.kind, "audio"))
-        ).map((r) => r.sectionId),
-      ),
-    ];
+  const ids = sectionIds ?? [
+    ...new Set(
+      (
+        await ctx.db
+          .select({ sectionId: sectionMediaScripts.sectionId })
+          .from(sectionMediaScripts)
+          .where(eq(sectionMediaScripts.kind, "audio"))
+      ).map((r) => r.sectionId),
+    ),
+  ];
   let queued = 0;
-  for (const id of ids) queued += (await queueSectionAudio(ctx, id, store)).queued.length;
+  for (const id of ids)
+    queued += (await queueSectionAudio(ctx, id, store)).queued.length;
   return { sections: ids.length, queued };
 }
 
@@ -201,12 +209,29 @@ export type GenerateResult = {
   failed: number;
   skipped: number;
   characters: number;
+  /** Set when the run stopped early because a file couldn't be saved. */
+  stopped?: "storage";
 };
+
+/**
+ * The private Blob store refused access before any ElevenLabs request was
+ * made (a wrong or revoked BLOB_READ_WRITE_TOKEN): nothing was claimed or spent.
+ */
+export class StorageUnavailableError extends Error {
+  constructor(cause: unknown) {
+    super(
+      `The audio store can't be reached (${cause instanceof Error ? cause.message : "unknown error"}).`,
+    );
+    this.name = "StorageUnavailableError";
+  }
+}
 
 /**
  * Make the MP3s for queued narration (oldest first, at most `limit`). Each
  * one is one ElevenLabs request; failures are recorded with a short code and
- * retried on later runs up to MAX_ATTEMPTS.
+ * retried on later runs up to MAX_ATTEMPTS. The store is checked before the
+ * first request (StorageUnavailableError), and a failed save stops the run, so
+ * a storage problem never pays for audio that can't be kept.
  */
 export async function generatePendingSectionAudio(
   ctx: Pick<ServerCtx, "db" | "ipHash">,
@@ -218,26 +243,47 @@ export async function generatePendingSectionAudio(
     actorId?: string | null;
   },
 ): Promise<GenerateResult> {
-  const result: GenerateResult = { generated: 0, failed: 0, skipped: 0, characters: 0 };
+  const result: GenerateResult = {
+    generated: 0,
+    failed: 0,
+    skipped: 0,
+    characters: 0,
+  };
   const rows = await ctx.db
     .select()
     .from(sectionAudio)
     .where(
       or(
         eq(sectionAudio.status, "pending"),
-        and(eq(sectionAudio.status, "failed"), lt(sectionAudio.attempts, MAX_ATTEMPTS)),
+        and(
+          eq(sectionAudio.status, "failed"),
+          lt(sectionAudio.attempts, MAX_ATTEMPTS),
+        ),
       ),
     )
     .orderBy(sectionAudio.updatedAt)
     .limit(deps.limit ?? 20);
 
+  if (rows.length > 0) {
+    try {
+      await deps.store.check();
+    } catch (e) {
+      throw new StorageUnavailableError(e);
+    }
+  }
+
   for (const row of rows) {
-    if (!isAudioLanguage(row.language) || !(await sectionIsPublished(ctx, row.sectionId))) {
+    if (
+      !isAudioLanguage(row.language) ||
+      !(await sectionIsPublished(ctx, row.sectionId))
+    ) {
       result.skipped += 1;
       continue;
     }
     const language = row.language;
-    const script = (await audioScripts(ctx, row.sectionId)).find((s) => s.language === language)?.script;
+    const script = (await audioScripts(ctx, row.sectionId)).find(
+      (s) => s.language === language,
+    )?.script;
     if (!script) {
       result.skipped += 1;
       continue;
@@ -274,8 +320,12 @@ export async function generatePendingSectionAudio(
           outputFormat: NARRATION.outputFormat,
         });
         if (bytes.byteLength === 0) throw new SpeechError("empty");
-        size = (await deps.store.put(pathname, bytes, "audio/mpeg")).size;
         result.characters += script.length;
+        try {
+          size = (await deps.store.put(pathname, bytes, "audio/mpeg")).size;
+        } catch {
+          throw new SaveError();
+        }
       }
       await ctx.db
         .update(sectionAudio)
@@ -304,7 +354,12 @@ export async function generatePendingSectionAudio(
       });
       result.generated += 1;
     } catch (e) {
-      const code = e instanceof SpeechError ? e.code : "storage";
+      const code =
+        e instanceof SpeechError
+          ? e.code
+          : e instanceof SaveError
+            ? "storage_write"
+            : "error";
       await ctx.db
         .update(sectionAudio)
         .set({ status: "failed", lastError: code })
@@ -317,10 +372,18 @@ export async function generatePendingSectionAudio(
         after: { language, code, attempt: row.attempts + 1 },
       });
       result.failed += 1;
+      // The rest would be paid for and lost the same way: stop here.
+      if (e instanceof SaveError) {
+        result.stopped = "storage";
+        break;
+      }
     }
   }
   return result;
 }
+
+/** The MP3 was made (and paid for) but couldn't be saved. */
+class SaveError extends Error {}
 
 export type SectionNarration = {
   id: string;
@@ -352,12 +415,15 @@ export async function narrationForSection(
       ),
     );
   if (!row?.readyHash || !row.sizeBytes || !row.blobPathname) return null;
-  const script = (await audioScripts(ctx, sectionId)).find((s) => s.language === language)?.script;
+  const script = (await audioScripts(ctx, sectionId)).find(
+    (s) => s.language === language,
+  )?.script;
   if (!script || narrationHash(script, language) !== row.readyHash) return null;
   return {
     id: row.id,
     language,
-    durationSeconds: row.durationSeconds ?? estimateDurationSeconds(row.sizeBytes),
+    durationSeconds:
+      row.durationSeconds ?? estimateDurationSeconds(row.sizeBytes),
     sizeBytes: row.sizeBytes,
     transcript: script,
   };
@@ -398,10 +464,20 @@ export async function narrationStatus(ctx: Db): Promise<NarrationStatus> {
   const published = new Set<string>();
   for (const s of scripts) {
     if (!isAudioLanguage(s.language)) continue;
-    if (!published.has(s.sectionId) && !(await sectionIsPublished(ctx, s.sectionId))) continue;
+    if (
+      !published.has(s.sectionId) &&
+      !(await sectionIsPublished(ctx, s.sectionId))
+    )
+      continue;
     published.add(s.sectionId);
-    const row = rows.find((r) => r.sectionId === s.sectionId && r.language === s.language);
-    if (row?.status === "ready" && row.readyHash === narrationHash(s.script, s.language)) continue;
+    const row = rows.find(
+      (r) => r.sectionId === s.sectionId && r.language === s.language,
+    );
+    if (
+      row?.status === "ready" &&
+      row.readyHash === narrationHash(s.script, s.language)
+    )
+      continue;
     out.toGenerate += 1;
     out.charactersToGenerate += s.script.length;
   }
@@ -410,7 +486,11 @@ export async function narrationStatus(ctx: Db): Promise<NarrationStatus> {
 }
 
 /** Who may start a narration run by hand (it spends ElevenLabs credits). */
-const NARRATION_RUNNER: Requirement = { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
+const NARRATION_RUNNER: Requirement = {
+  kind: "roles",
+  anyOf: ["sdp_admin"],
+  stepUp: true,
+};
 
 /**
  * CLI run (`content:audio`): an SDP admin queues every published section whose
@@ -423,6 +503,9 @@ export async function runNarration(
 ): Promise<{ queued: number } & GenerateResult> {
   const a = await authorize(ctx, actor, NARRATION_RUNNER, "content.audio.run");
   const { queued } = await queueAllSectionAudio(ctx, deps.store);
-  const generated = await generatePendingSectionAudio(ctx, { ...deps, actorId: a.userId });
+  const generated = await generatePendingSectionAudio(ctx, {
+    ...deps,
+    actorId: a.userId,
+  });
   return { queued, ...generated };
 }

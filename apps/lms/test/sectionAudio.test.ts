@@ -37,6 +37,7 @@ import {
   narrationHash,
   narrationStatus,
   queueSectionAudio,
+  StorageUnavailableError,
   runNarration,
 } from "@/lib/server/sectionAudio";
 import {
@@ -270,23 +271,19 @@ describe("section narration", () => {
         sortOrder: 99,
       })
       .returning();
-    await t.db
-      .insert(contentItems)
-      .values({
-        sectionId: draftSection!.id,
-        kind: "text",
-        title: "Fake",
-        body: "Fake draft text.",
-        sortOrder: 1,
-        status: "draft",
-      });
-    await t.db
-      .insert(sectionMediaScripts)
-      .values({
-        sectionId: draftSection!.id,
-        kind: "audio",
-        script: SCRIPT_V1,
-      });
+    await t.db.insert(contentItems).values({
+      sectionId: draftSection!.id,
+      kind: "text",
+      title: "Fake",
+      body: "Fake draft text.",
+      sortOrder: 1,
+      status: "draft",
+    });
+    await t.db.insert(sectionMediaScripts).values({
+      sectionId: draftSection!.id,
+      kind: "audio",
+      script: SCRIPT_V1,
+    });
     expect(await queueSectionAudio(makeCtx(t.db), draftSection!.id)).toEqual({
       queued: [],
       unchanged: [],
@@ -391,6 +388,47 @@ describe("section narration", () => {
       (await generatePendingSectionAudio(makeCtx(t.db), { engine, store }))
         .generated,
     ).toBe(1);
+  });
+
+  it("makes no ElevenLabs request when the store refuses access", async () => {
+    await queueSectionAudio(makeCtx(t.db), sectionId);
+    const engine = new FakeEngine();
+    const denied = {
+      ...store,
+      async check() {
+        throw new Error("Access denied");
+      },
+    };
+    await expect(
+      generatePendingSectionAudio(makeCtx(t.db), { engine, store: denied }),
+    ).rejects.toBeInstanceOf(StorageUnavailableError);
+    expect(engine.calls).toHaveLength(0);
+    // Nothing claimed: the row keeps its attempts for a run with a good token.
+    expect(await row()).toMatchObject({ status: "pending", attempts: 0 });
+  });
+
+  it("stops the run when a made MP3 can't be saved, and says why", async () => {
+    await queueSectionAudio(makeCtx(t.db), sectionId);
+    const engine = new FakeEngine();
+    const cantSave = {
+      ...store,
+      async head() {
+        return null; // not saved by an earlier test
+      },
+      async put(): Promise<never> {
+        throw new Error("Access denied");
+      },
+    };
+    const r = await generatePendingSectionAudio(makeCtx(t.db), {
+      engine,
+      store: cantSave,
+    });
+    expect(r).toMatchObject({ generated: 0, failed: 1, stopped: "storage" });
+    expect(engine.calls).toHaveLength(1);
+    expect(await row()).toMatchObject({
+      status: "failed",
+      lastError: "storage_write",
+    });
   });
 
   it("removes narration when the script is removed from the package", async () => {

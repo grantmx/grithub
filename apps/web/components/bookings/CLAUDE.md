@@ -34,7 +34,7 @@ These two sibling step components use different, incompatible router APIs. Don't
 Paystack then redirects to `app/(pages)/cowork/book/payment/callback`, which:
 - verifies the `reference` with `services/paystack/paystack.service.js` (Transaction Verify);
 - recovers the pending booking by the customer's email (`claimPendingCoworkingBooking`), because the Payment Page only carries email/name/amount back;
-- records it in Airtable, idempotently by Paystack reference (`recordCoworkingBooking`), and sends the confirmation email;
+- records it in Airtable, idempotently by Paystack reference (`recordCoworkingBooking`), and sends the customer a confirmation email plus a staff notification (`services/emails/sendBookingNotificationEmail.js`, to `bookingNotificationEmail` in `lib/constants.js`). If the pending booking is missing or Airtable fails, staff still get an email so the payment can be followed up by hand. `ResendService.send()` throws on Resend errors, so failures show up in the logs;
 - redirects to `/cowork/book/success`, or `/cowork/book/cancel` if verification fails.
 
 There's no webhook: a payment whose customer never reaches the callback isn't recorded automatically. The amount comes from the browser's `cost` (computed in `BookingDetails.jsx`), not recomputed on the server. PayFast isn't used here (its code elsewhere in the app is unused legacy).
