@@ -109,6 +109,20 @@ describe("content package validation", () => {
     expect(errorsOf(f).some((e) => e.code === "unknown_component" && e.message.includes("KM-01-KT99-KT9999"))).toBe(true);
   });
 
+  it("reports decimals in fields stored as whole numbers (the database would refuse them)", () => {
+    const topic = (f: PackageFiles, from: string, to: string) => {
+      f.set("modules/01-fake/module.yaml", f.get("modules/01-fake/module.yaml")!.replace(from, to));
+    };
+    const f = syntheticPackage();
+    topic(f, "weight_percent: 100", "weight_percent: 4.5");
+    f.set("modules/01-fake/sections/01-one.md", section1.replace("estimated_minutes: 5", "estimated_minutes: 5.5"));
+    f.set("qualification.yaml", f.get("qualification.yaml")!.replace("credits: 6}", "credits: 6.5}"));
+    const messages = errorsOf(f).map((e) => e.message);
+    expect(messages.some((m) => m.includes("weight_percent 4.5 must be a whole number"))).toBe(true);
+    expect(messages.some((m) => m.includes("credits 6.5 must be a whole number"))).toBe(true);
+    expect(messages.some((m) => m.includes("estimated_minutes 5.5 must be a whole number"))).toBe(true);
+  });
+
   it("reports a correct answer that is not one of the options", () => {
     const f = syntheticPackage();
     const rows = checkRows();

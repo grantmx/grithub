@@ -190,6 +190,8 @@ const num = (v: unknown): number | null => {
   if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);
   return null;
 };
+/** Fields that are stored as whole numbers: a decimal would fail the database insert. */
+const whole = (v: number | null): boolean => v === null || Number.isInteger(v);
 const moduleRefOf = (id: string): string | null => id.match(/\b((?:KM|PM)-\d{2})\b/)?.[1] ?? null;
 
 export function packageHash(files: PackageFiles): string {
@@ -247,6 +249,7 @@ function parseQctoPackage(files: PackageFiles, assets: ReadonlySet<string>): { p
   if (!curriculumCode) add("error", "qualification", "qualification.yaml", "curriculum_code is required.");
   if (!title) add("error", "qualification", "qualification.yaml", "name is required.");
   if (nqf === null) add("error", "qualification", "qualification.yaml", "nqf_level is required.");
+  else if (!whole(nqf)) add("error", "qualification", "qualification.yaml", `nqf_level ${nqf} must be a whole number.`);
 
   const modules: ModuleData[] = [];
   const comps = (q.components ?? {}) as Record<string, unknown>;
@@ -264,6 +267,7 @@ function parseQctoPackage(files: PackageFiles, assets: ReadonlySet<string>): { p
   }
   if (modules.length === 0) add("error", "module", "qualification.yaml", "No modules are listed under components.");
   for (const m of modules) if (m.credits === null || m.credits <= 0) add("error", "module", "qualification.yaml", `Module ${m.ref} needs positive credits.`);
+  for (const m of modules) if (!whole(m.credits)) add("error", "module", "qualification.yaml", `Module ${m.ref} credits ${m.credits} must be a whole number.`);
 
   const known = new Set(["name", "type", "skills_programme_id", "curriculum_code", "saqa_id", "nqf_level", "credits", "duration_days", "components", "fisa", "sdp_confirmed", "status_of_this_file", ...COURSE_PAGE_KEYS, "price_rand"]);
   const notStored = Object.keys(q).filter((k) => !known.has(k));
@@ -287,6 +291,9 @@ function parseQctoPackage(files: PackageFiles, assets: ReadonlySet<string>): { p
     todos,
     notStored,
   };
+  for (const [field, v] of [["credits", qualification.credits], ["duration_days", qualification.durationDays], ["fisa.max_time_hours", qualification.fisaMaxHours], ["fisa.pass_mark_percent", qualification.fisaPassMarkPercent]] as const) {
+    if (!whole(v)) add("error", "qualification", "qualification.yaml", `${field} ${v} must be a whole number.`);
+  }
   for (const t of todos) add("info", "todo", "qualification.yaml", `${t} is TODO: imported as empty.`);
 
   // ---- Curriculum components -----------------------------------------------
@@ -309,6 +316,7 @@ function parseQctoPackage(files: PackageFiles, assets: ReadonlySet<string>): { p
       componentIds.add(ref);
       const w = r.values.weight_percent ? num(r.values.weight_percent) : null;
       if (r.values.weight_percent && (w === null || w < 0 || w > 100)) add("error", "component", where, `weight_percent "${r.values.weight_percent}" is not 0 to 100.`);
+      else if (!whole(w)) add("error", "component", where, `weight_percent "${r.values.weight_percent}" must be a whole number.`);
       components.push({
         ref,
         moduleRef: r.values.module ?? "",
@@ -378,6 +386,7 @@ function parseQctoPackage(files: PackageFiles, assets: ReadonlySet<string>): { p
       const w = num(rec.weight_percent);
       checkComponent(id, `${base}/module.yaml topics`);
       if (w === null) add("error", "topic_weight", `${base}/module.yaml`, `Topic ${id} has no weight_percent.`);
+      else if (!whole(w)) add("error", "topic_weight", `${base}/module.yaml`, `Topic ${id} weight_percent ${w} must be a whole number.`);
       else {
         topicWeights.set(id, w);
         const c = components.find((x) => x.ref === id);
@@ -419,6 +428,7 @@ function parseQctoPackage(files: PackageFiles, assets: ReadonlySet<string>): { p
       const minutes = num(fm.data.estimated_minutes);
       if (num(rec.estimated_minutes) !== null && minutes !== null && num(rec.estimated_minutes) !== minutes) add("warning", "section", file, "estimated_minutes differs from module.yaml; the front matter value is used.");
       if (minutes !== null && minutes <= 0) add("error", "section", file, "estimated_minutes must be positive.");
+      else if (!whole(minutes)) add("error", "section", file, `estimated_minutes ${minutes} must be a whole number.`);
       if (asString(fm.data.status) && asString(fm.data.status) !== "draft") add("warning", "status", file, `Status "${asString(fm.data.status)}" in the package is ignored: everything imports as draft.`);
       const sectionComponents = asStringList(fm.data.components);
       for (const c of sectionComponents) checkComponent(c, file);
