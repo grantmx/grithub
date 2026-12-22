@@ -70,8 +70,18 @@ export async function POST(request: Request): Promise<Response> {
         } else if (e instanceof ImportError) {
           send({ type: "result", state: { stage: "upload", error: e.message } });
         } else {
-          // Details stay in the server log; the page shows a plain message.
-          console.error("content import failed", e instanceof Error ? e.name : "unknown");
+          // The cause stays in the server log; the page shows a plain message.
+          // Drizzle's "Failed query" message carries the query parameters
+          // (package text), so only the database's own message is logged for
+          // those. Same pattern as the course-page save route.
+          const err = e instanceof Error ? e : new Error(String(e));
+          const detail =
+            err.cause instanceof Error
+              ? err.cause.message
+              : err.message.startsWith("Failed query")
+                ? "query failed"
+                : err.message;
+          console.error(`content import failed: ${err.constructor.name}: ${detail}`);
           send({ type: "result", state: { stage: "upload", error: "Something went wrong. Nothing was saved. Please try again." } });
         }
       } finally {
