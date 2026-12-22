@@ -5,7 +5,7 @@ import { AccessDeniedError } from "@/lib/server/auth";
 import { memoryOutbox } from "@/lib/server/email";
 import { OnboardingError, resendInvitation, updatePersonDetails } from "@/lib/server/onboarding";
 import { grantRole, inviteStaff, listStaff, revokeRole } from "@/lib/server/staff";
-import { grantLabel } from "@/lib/staffRoles";
+import { grantLabel, groupGrantsByRole } from "@/lib/staffRoles";
 import { actorFor, createTestDb, makeCohort, makeCtx, makeUser, type TestDb } from "./helpers";
 
 // Admin → People → Staff (design.md S8; §14, 2026-12-06). All data is fake.
@@ -310,6 +310,34 @@ describe("listStaff", () => {
     const mods = await listStaff(ctx, actor, "moderator");
     expect(mods.some((p) => p.userId === res.userId)).toBe(true);
     expect(all.find((p) => p.userId === actor.userId)!.pending).toBeNull();
+  });
+
+  it("lists each cohort's course and start date, grouped by role for the roles modal", async () => {
+    const { ctx, actor } = await admin();
+    const c1 = await makeCohort(t.db);
+    const c2 = await makeCohort(t.db);
+    const res = await inviteStaff(ctx, actor, {
+      name: "Fake Grouped Staff",
+      email: fakeEmail(),
+      role: "assessor",
+      cohorts: [c1.id, c2.id],
+    });
+    if (!res.ok) throw new Error("expected ok");
+    await grantRole(ctx, actor, res.userId, { role: "moderator", cohorts: "all" });
+    await grantRole(ctx, actor, res.userId, { role: "moderator", cohorts: [c1.id] });
+
+    const me = (await listStaff(ctx, actor)).find((p) => p.userId === res.userId)!;
+    const cohortGrant = me.grants.find((g) => g.cohortId === c1.id)!;
+    expect(cohortGrant.courseTitle).toEqual(expect.any(String));
+    expect(cohortGrant.cohortStartsOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const sections = groupGrantsByRole(me.grants);
+    expect(sections.map((s) => s.label)).toEqual(["Assessor", "Moderator"]);
+    expect(sections[0]!.chip).toBe("Assessor · 2");
+    expect(sections[1]!.chip).toBe("Moderator · All cohorts + 1");
+    expect(sections[1]!.allCohorts).toBe(true);
+    const listed = sections[0]!.courses.flatMap((c) => c.cohorts.map((k) => k.id));
+    expect(listed).toHaveLength(2);
   });
 
   it("re-sends a staff invitation without a cohort", async () => {

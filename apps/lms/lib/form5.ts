@@ -77,12 +77,16 @@ export function ageDays(at: Date | null, now: Date): number | null {
   return at ? Math.floor((now.getTime() - at.getTime()) / DAY) : null;
 }
 
-/** A manual document's status: missing → manual; expired or expiring within 30 days → attention. */
+/**
+ * A manual document's status: missing, or recorded without its file → manual
+ * (the file is required since 2026-12-22); expired or expiring within 30 days → attention.
+ */
 export function documentStatus(
-  doc: { validUntil: string | null } | null,
+  doc: { validUntil: string | null; file: unknown } | null,
   now: Date,
 ): { status: ItemStatus; note: string | null } {
   if (!doc) return { status: "manual", note: null };
+  if (!doc.file) return { status: "manual", note: "Attach the file for this document" };
   if (!doc.validUntil) return { status: "ready", note: null };
   const until = new Date(`${doc.validUntil}T23:59:59+02:00`);
   const days = Math.floor((until.getTime() - now.getTime()) / DAY);

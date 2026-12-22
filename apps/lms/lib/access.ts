@@ -124,6 +124,10 @@ export function requirementFor(pathname: string): Requirement {
   if (pathname === "/api/compliance/guide-upload") {
     return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
   }
+  // Manual Form 5 document file direct upload token (2026-12-22): same rule as the guide.
+  if (pathname === "/api/compliance/document-upload") {
+    return { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
+  }
   // Import a course: the streaming check/import endpoint (design.md §14,
   // 2026-12-05). Admins only since 2026-12-08; staff review, they don't import.
   if (pathname === "/api/content-import") {

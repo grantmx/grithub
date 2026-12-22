@@ -95,6 +95,22 @@
   align-items: center;
 }
 
+/* A search box and its button on one line: the box takes the spare width. */
+.searchRow {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.searchRow .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.searchRow > button {
+  flex: none;
+}
+
 .spread {
   display: flex;
   flex-wrap: wrap;

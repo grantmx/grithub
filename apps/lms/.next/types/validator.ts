@@ -1271,6 +1271,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/api/compliance/document-upload/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/compliance/document-upload">> = Specific
+  const handler = {} as typeof import("../../app/api/compliance/document-upload/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/api/compliance/guide-upload/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/compliance/guide-upload">> = Specific
@@ -1325,6 +1334,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/api/cron/practice-purge/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/practice-purge">> = Specific
+  const handler = {} as typeof import("../../app/api/cron/practice-purge/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/api/cron/section-audio/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/cron/section-audio">> = Specific
@@ -1374,6 +1392,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/api/paystack/webhook">> = Specific
   const handler = {} as typeof import("../../app/api/paystack/webhook/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/api/practice/[[...path]]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/api/practice/[[...path]]">> = Specific
+  const handler = {} as typeof import("../../app/api/practice/[[...path]]/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check
@@ -1446,6 +1473,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/staff/evidence/communication/pdf">> = Specific
   const handler = {} as typeof import("../../app/staff/evidence/communication/pdf/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
+// Validate ../../app/staff/evidence/form5/document/[itemCode]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/staff/evidence/form5/document/[itemCode]">> = Specific
+  const handler = {} as typeof import("../../app/staff/evidence/form5/document/[itemCode]/route.js")
   type __Check = __IsExpected<typeof handler>
   // @ts-ignore
   type __Unused = __Check

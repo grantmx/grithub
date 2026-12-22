@@ -67,7 +67,7 @@ export function SummaryBar({ counts }: { counts: Readiness["counts"] }) {
  * Form 5 links served by route handlers (learner guide, evidence pack): no
  * prefetch (each open is audited), and the browser opens them itself.
  */
-const FILE_LINK = /^\/staff\/evidence\/form5\/(guide|pack)\b/;
+const FILE_LINK = /^\/staff\/evidence\/form5\/(guide|pack|document)\b/;
 
 function EvidenceLinks({ item }: { item: ReadinessItem }) {
   if (item.links.length === 0) return <span className={styles.muted}>—</span>;
@@ -112,6 +112,7 @@ function LiveCheck({ item }: { item: ReadinessItem }) {
           {d.validUntil ? `; valid until ${d.validUntil}` : ""}
           {d.notes ? ` (${d.notes})` : ""} · recorded by {d.recordedBy},{" "}
           {dateFmt.format(d.createdAt)}
+          {d.file ? ` · file ${d.file.name}, SHA-256 ${d.file.sha256.slice(0, 12)}…` : ""}
         </li>
       ) : null}
     </ul>
@@ -191,7 +192,7 @@ export function ManualStillNeeded({
       <h2 id="manual-needed">Still needs a manual document</h2>
       {items.length === 0 ? (
         <p className={styles.muted}>
-          None: every manual document has a reference recorded.
+          None: every manual document has a reference and its file.
         </p>
       ) : (
         <ul className={styles.lines}>

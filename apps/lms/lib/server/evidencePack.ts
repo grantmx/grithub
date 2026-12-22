@@ -189,12 +189,13 @@ export async function exportEvidencePack(
         for (const f of it.facts) w.text(f, { size: 8, indent: 20 });
         for (const p of it.problems) w.text(`! ${p}`, { size: 8, indent: 20 });
         if (it.document) w.text(`Document: ${it.document.title}${it.document.issuer ? `, ${it.document.issuer}` : ""}; kept at ${it.document.location}${it.document.validUntil ? `; valid until ${it.document.validUntil}` : ""}`, { size: 8, indent: 20 });
+        if (it.document?.file) w.text(`File: "${it.document.file.name}", ${it.document.file.sizeBytes} bytes, SHA-256 ${it.document.file.sha256}`, { size: 8, indent: 20 });
       }
       w.gap();
     }
     w.rule();
     w.text("Still needs a manual document", { bold: true });
-    if (r.manualStillNeeded.length === 0) w.text("None: every manual document has a reference recorded.", { size: 9 });
+    if (r.manualStillNeeded.length === 0) w.text("None: every manual document has a reference and its file.", { size: 9 });
     for (const m of r.manualStillNeeded) w.text(`${m.code}  ${m.label}`, { size: 9, indent: 8 });
     w.gap();
     w.text("Document references", { bold: true });

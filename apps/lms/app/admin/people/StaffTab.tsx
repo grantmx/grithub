@@ -3,11 +3,12 @@ import ui from "@/components/ui.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
 import type { AccessContext } from "@/lib/access";
 import type { ServerCtx } from "@/lib/server/context";
-import { STAFF_FILTERS, type StaffFilter, listStaff } from "@/lib/server/staff";
-import { grantLabel } from "@/lib/staffRoles";
+import { STAFF_FILTERS, type StaffFilter, type StaffMember, listStaff } from "@/lib/server/staff";
+import { groupGrantsByRole } from "@/lib/staffRoles";
 import { deactivateStaffAction, resendStaffInviteAction } from "../staff-actions";
 import { RowMenu } from "@/components/RowMenu";
 import { type CohortOption, EditPersonDialog, ManageRolesDialog } from "./StaffDialogs";
+import { StaffRolesCell } from "./StaffRolesCell";
 import clsx from "clsx";
 
 const FILTER_LABELS: Record<StaffFilter, string> = {
@@ -24,9 +25,25 @@ const DONE: Record<string, string> = {
   deactivated: "Account deactivated and signed out everywhere.",
 };
 
+function manageablePerson(p: StaffMember) {
+  return {
+    userId: p.userId,
+    name: p.name,
+    isLearner: p.isLearner,
+    grants: p.grants.map((g) => ({
+      id: g.id,
+      role: g.role,
+      cohortName: g.cohortName,
+      expiresAt: g.expiresAt ? new Date(g.expiresAt).toISOString() : null,
+      expired: g.expired,
+    })),
+  };
+}
+
 /**
- * Admin → People → Staff (design.md S8; §14, 2026-12-06): name, email, role
- * chips and role filter chips; only people still setting up get a tag.
+ * Admin → People → Staff (design.md S8; §14, 2026-12-06): name, email, status tag
+ * (own column; only people still setting up or deactivated get one), role summary
+ * chips that open a modal (2026-12-22) and role filter chips.
  */
 export async function StaffTab({
   ctx,
@@ -82,6 +99,7 @@ export async function StaffTab({
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Email</th>
+              <th scope="col">Status</th>
               <th scope="col">Roles</th>
               <th scope="col">
                 <span className={ui.srOnly}>Actions</span>
@@ -91,41 +109,38 @@ export async function StaffTab({
           <tbody>
             {staff.length === 0 ? (
               <tr>
-                <td colSpan={4} className={ui.muted}>
+                <td colSpan={5} className={ui.muted}>
                   {filter === "all" ? "No staff yet. Use Invite staff to add your team." : "Nobody has this role yet."}
                 </td>
               </tr>
             ) : (
               staff.map((p) => (
                 <tr key={p.userId}>
-                  <td>
-                    {p.name}
+                  <td>{p.name}</td>
+                  <td>{p.email}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>
                     {p.pending === "invited" ? (
-                      <>
-                        {" "}
-                        <span className={ui.chip}>✉ Invited</span>
-                      </>
+                      <span className={ui.chip}>✉ Invited</span>
                     ) : p.pending === "expired" ? (
-                      <>
-                        {" "}
-                        <span className={clsx(ui.chip, ui.statusWarn)}>! Invite expired</span>
-                      </>
+                      <span className={clsx(ui.chip, ui.statusWarn)}>! Invite expired</span>
                     ) : p.deactivated ? (
-                      <>
-                        {" "}
-                        <span className={clsx(ui.chip, ui.statusBad)}>✗ Deactivated</span>
-                      </>
+                      <span className={clsx(ui.chip, ui.statusBad)}>✗ Deactivated</span>
                     ) : null}
                   </td>
-                  <td>{p.email}</td>
                   <td>
-                    <span className={ui.chips}>
-                      {p.grants.map((g) => (
-                        <span key={g.id} className={clsx(ui.chip, g.expired && ui.muted)}>
-                          {grantLabel(g)}
-                        </span>
-                      ))}
-                    </span>
+                    <StaffRolesCell
+                      name={p.name}
+                      sections={groupGrantsByRole(p.grants)}
+                      manage={
+                        p.deactivated ? null : (
+                          <ManageRolesDialog
+                            selfId={actor.userId}
+                            cohorts={cohorts}
+                            person={manageablePerson(p)}
+                          />
+                        )
+                      }
+                    />
                   </td>
                   <td>
                     {p.deactivated ? null : (
@@ -133,22 +148,7 @@ export async function StaffTab({
                           <EditPersonDialog
                             person={{ userId: p.userId, name: p.name, email: p.email, invited: Boolean(p.pending) }}
                           />
-                          <ManageRolesDialog
-                            selfId={actor.userId}
-                            cohorts={cohorts}
-                            person={{
-                              userId: p.userId,
-                              name: p.name,
-                              isLearner: p.isLearner,
-                              grants: p.grants.map((g) => ({
-                                id: g.id,
-                                role: g.role,
-                                cohortName: g.cohortName,
-                                expiresAt: g.expiresAt ? new Date(g.expiresAt).toISOString() : null,
-                                expired: g.expired,
-                              })),
-                            }}
-                          />
+                          <ManageRolesDialog selfId={actor.userId} cohorts={cohorts} person={manageablePerson(p)} />
                           {p.pending ? (
                             <form action={resendStaffInviteAction}>
                               <input type="hidden" name="userId" value={p.userId} />

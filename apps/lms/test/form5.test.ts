@@ -1,15 +1,16 @@
 import { randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
-import { PDFDocument } from "pdf-lib";
+import { and, eq, isNull } from "drizzle-orm";
+import { PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { backupRuns, cohorts, curriculumReferences, learnerQctoProfiles, providerAccreditations, users } from "db";
+import { backupRuns, cohorts, complianceDocuments, curriculumReferences, learnerQctoProfiles, providerAccreditations, users } from "db";
 import { seedDemo } from "db/seed";
 import type { AccessContext, StaffRole } from "@/lib/access";
 import { WORKPLACE_NOT_APPLICABLE_STATEMENT, backupItemStatus, documentStatus } from "@/lib/form5";
 import { addWorkingDays, monthsBefore } from "@/lib/workingTime";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { KEEP_BACKUPS, type BackupHeader, backupLog, decryptBackup, encryptBackup, logRestoreTest, readBackupKey, runNightlyBackup } from "@/lib/server/backup";
-import { confirmGuideUpload, guidePrefix, guideUploadPolicy, guideUrl, recordDocument } from "@/lib/server/complianceDocs";
+import { documentFilePrefix, documentStoragePath } from "@/lib/documentFiles";
+import { confirmDocumentFile, confirmGuideUpload, documentFileUrl, documentUploadPolicy, guidePrefix, guideUploadPolicy, guideUrl, recordDocument, removeDocumentFile } from "@/lib/server/complianceDocs";
 import { backupStore, blobStoreId, evidenceStore, putTestObject } from "@/lib/server/evidenceStore";
 import { exportEvidencePack, packSamples, pseudonymiser } from "@/lib/server/evidencePack";
 import { qctoPanel } from "@/lib/server/qctoPanel";
@@ -75,6 +76,22 @@ describe("DEMO walkthrough: every Form 5 item, as the external evaluator", () =>
   });
 });
 
+/** All page text of a PDF (its content streams, decoded), for checking what a pack says. Long lines may wrap. */
+async function pdfText(bytes: Uint8Array): Promise<string> {
+  const doc = await PDFDocument.load(bytes);
+  let out = "";
+  for (const [, obj] of doc.context.enumerateIndirectObjects())
+    if (obj instanceof PDFRawStream) out += Buffer.from(decodePDFRawStream(obj).decode()).toString("latin1");
+  // pdf-lib writes standard-font text as hex strings (<48656c6c6f> Tj): turn them back into text.
+  return out.replace(/<([0-9a-fA-F]+)>\s*Tj/g, (_m, hex: string) => `(${Buffer.from(hex, "hex").toString("latin1")}) Tj`);
+}
+
+async function onePagePdf() {
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  return pdf.save();
+}
+
 describe("references and the learner guide", () => {
   it("records manual document references; expiry within 30 days needs attention", async () => {
     const ctx = makeCtx(t.db);
@@ -86,7 +103,13 @@ describe("references and the learner guide", () => {
     ).rejects.toMatchObject({ code: "invalid" });
     const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
     await recordDocument(ctx, admin(), { itemCode: "4.1.5", title: "ISP contract (fake)", issuer: "ISP (fake)", location: "Compliance drive > ISP", validUntil: soon, notes: "" });
+    // A reference alone is not enough: the file is required (2026-12-22).
     let r = await readiness(ctx, admin(), qualificationId);
+    expect(r.items.find((i) => i.code === "4.1.5")).toMatchObject({ status: "manual", problems: ["Attach the file for this document"] });
+    const isp = `${documentFilePrefix("4.1.5")}isp-contract.pdf`;
+    putTestObject(isp, await onePagePdf(), "application/pdf");
+    await confirmDocumentFile(ctx, admin(), { itemCode: "4.1.5", pathname: isp, fileName: "isp-contract.pdf" });
+    r = await readiness(ctx, admin(), qualificationId);
     expect(r.items.find((i) => i.code === "4.1.5")).toMatchObject({ status: "attention", problems: [`Expires soon (${soon})`] });
     await recordDocument(ctx, admin(), { itemCode: "4.1.5", title: "ISP contract renewed (fake)", issuer: "ISP (fake)", location: "Compliance drive > ISP", validUntil: "2030-12-31", notes: "" });
     r = await readiness(ctx, admin(), qualificationId);
@@ -130,6 +153,115 @@ describe("references and the learner guide", () => {
     expect(await guideUrl(ctx, evaluator(), qualificationId)).toContain("memory.invalid");
     expect(await auditActions(t.db, ids.evaluator)).toContain("compliance.guide.viewed");
     await expect(guideUrl(ctx, facilitator(), qualificationId)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe("manual document files (2026-12-22)", () => {
+  const docType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+  it("issues upload tokens to SDP admins only, for a manual item and its own folder, with the allowed types", async () => {
+    const ctx = makeCtx(t.db);
+    const path = `${documentFilePrefix("4.1.1")}os.pdf`;
+    const policy = await documentUploadPolicy(ctx, admin(), "4.1.1", path);
+    expect(policy.allowedContentTypes).toEqual(expect.arrayContaining(["application/pdf", "image/jpeg", "image/png", docType]));
+    expect(policy.allowedContentTypes).not.toContain("application/zip");
+    expect(policy.maximumSizeInBytes).toBe(20 * 1024 * 1024);
+    await expect(documentUploadPolicy(ctx, evaluator(), "4.1.1", path)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(documentUploadPolicy(ctx, admin(), "4.2.3", `${documentFilePrefix("4.2.3")}x.pdf`)).rejects.toMatchObject({ code: "invalid" });
+    await expect(documentUploadPolicy(ctx, admin(), "4.1.1", `${documentFilePrefix("4.1.5")}x.pdf`)).rejects.toMatchObject({ code: "invalid" });
+    await expect(documentUploadPolicy(ctx, admin(), "4.1.1", `${documentFilePrefix("4.1.1")}../x.pdf`)).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("stores files under plain-ASCII paths (a macOS screenshot name has a narrow no-break space)", () => {
+    expect(documentStoragePath("4.1.5", "Screenshot 2026-12-22 at 9.38.31\u202fAM.png")).toBe("compliance/4.1.5/Screenshot-2026-12-22-at-9.38.31-AM.png");
+    expect(documentStoragePath("4.1.5", "Afrihost contract (signed) é.PDF")).toBe("compliance/4.1.5/Afrihost-contract-signed-e.pdf");
+    expect(documentStoragePath("4.1.5", "...")).toBe("compliance/4.1.5/document");
+    for (const n of ["a b.pdf", "日本語.docx", "x\u202fy.png", "../../etc/passwd"]) expect(documentStoragePath("4.1.5", n)).toMatch(/^compliance\/4\.1\.5\/[A-Za-z0-9._-]+$/);
+  });
+
+  it("rejects a disallowed type, an empty file and contents that don't match the type, and deletes them", async () => {
+    const ctx = makeCtx(t.db);
+    const cases: [string, Uint8Array, string, string][] = [
+      ["zip", new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1]), "application/zip", "a.zip"],
+      ["fake pdf", new TextEncoder().encode("hello"), "application/pdf", "a.pdf"],
+      ["pdf named .docx", await onePagePdf(), docType, "a.docx"],
+      ["wrong extension", await onePagePdf(), "application/pdf", "a.exe"],
+    ];
+    for (const [label, bytes, mime, name] of cases) {
+      const path = `${documentFilePrefix("4.1.1")}${name}`;
+      putTestObject(path, bytes, mime);
+      await expect(confirmDocumentFile(ctx, admin(), { itemCode: "4.1.1", pathname: path, fileName: name }), label).rejects.toMatchObject({ code: "invalid" });
+      expect(await evidenceStore().head(path), label).toBeNull();
+    }
+    expect(await auditActions(t.db, ids.admin)).toContain("compliance.document.file_rejected");
+    const r = await readiness(ctx, admin(), qualificationId);
+    expect(r.items.find((i) => i.code === "4.1.1")!.status).toBe("manual");
+  });
+
+  it("attaching a file with no reference creates one from the item's name and makes the row Ready; the link is audited and open to evaluators", async () => {
+    const ctx = makeCtx(t.db);
+    const path = `${documentFilePrefix("4.2.9")}zoom.pdf`;
+    putTestObject(path, await onePagePdf(), "application/pdf");
+    await expect(confirmDocumentFile(ctx, evaluator(), { itemCode: "4.2.9", pathname: path, fileName: "zoom.pdf" })).rejects.toBeInstanceOf(AccessDeniedError);
+    await confirmDocumentFile(ctx, admin(), { itemCode: "4.2.9", pathname: path, fileName: "Zoom invoice.pdf" });
+    const r = await readiness(ctx, evaluator(), qualificationId);
+    const item = r.items.find((i) => i.code === "4.2.9")!;
+    expect(item.status).toBe("ready");
+    expect(item.document!.file).toMatchObject({ name: "Zoom invoice.pdf", contentType: "application/pdf" });
+    expect(item.document!.file!.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(item.links[0]!.href).toBe("/staff/evidence/form5/document/4.2.9");
+    expect(r.manualStillNeeded.map((m) => m.code)).not.toContain("4.2.9");
+    expect(await documentFileUrl(ctx, evaluator(), "4.2.9")).toContain("memory.invalid");
+    expect(await auditActions(t.db, ids.evaluator)).toContain("compliance.document.file_viewed");
+    await expect(documentFileUrl(ctx, facilitator(), "4.2.9")).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(documentFileUrl(ctx, admin(), "4.1.4")).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("editing the reference keeps the file; removing the file deletes it and returns the row to Manual document needed; a new file replaces and deletes the old one", async () => {
+    const ctx = makeCtx(t.db);
+    await recordDocument(ctx, admin(), { itemCode: "4.2.9", title: "Zoom Pro (fake)", issuer: "Zoom (fake)", location: "Finance folder", validUntil: "2030-12-31", notes: "" });
+    let item = (await readiness(ctx, admin(), qualificationId)).items.find((i) => i.code === "4.2.9")!;
+    expect(item).toMatchObject({ status: "ready" });
+    expect(item.document!.title).toBe("Zoom Pro (fake)");
+    const first = item.document!.file!;
+    const [current] = await t.db
+      .select({ filePathname: complianceDocuments.filePathname })
+      .from(complianceDocuments)
+      .where(and(eq(complianceDocuments.itemCode, "4.2.9"), isNull(complianceDocuments.archivedAt)));
+    const firstPath = current!.filePathname;
+    expect(first.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(await evidenceStore().head(firstPath!)).not.toBeNull();
+    // Replace with a photo.
+    const photo = `${documentFilePrefix("4.2.9")}invoice.png`;
+    putTestObject(photo, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]), "image/png");
+    await confirmDocumentFile(ctx, admin(), { itemCode: "4.2.9", pathname: photo, fileName: "invoice.png" });
+    expect(await evidenceStore().head(firstPath!)).toBeNull();
+    item = (await readiness(ctx, admin(), qualificationId)).items.find((i) => i.code === "4.2.9")!;
+    expect(item.document!.file!.name).toBe("invoice.png");
+    // Remove: the reference stays, the file is gone, the row needs a document again.
+    await expect(removeDocumentFile(ctx, evaluator(), "4.2.9")).rejects.toBeInstanceOf(AccessDeniedError);
+    await removeDocumentFile(ctx, admin(), "4.2.9");
+    expect(await evidenceStore().head(photo)).toBeNull();
+    item = (await readiness(ctx, admin(), qualificationId)).items.find((i) => i.code === "4.2.9")!;
+    expect(item).toMatchObject({ status: "manual", problems: ["Attach the file for this document"] });
+    expect(item.document!.title).toBe("Zoom Pro (fake)");
+    expect(item.links).toEqual([]);
+    await expect(removeDocumentFile(ctx, admin(), "4.2.9")).rejects.toMatchObject({ code: "not_found" });
+    expect(await auditActions(t.db, ids.admin)).toEqual(expect.arrayContaining(["compliance.document.file_attached", "compliance.document.file_removed"]));
+  });
+
+  it("the evidence pack lists each file's name, size and SHA-256", async () => {
+    const ctx = makeCtx(t.db);
+    const path = `${documentFilePrefix("4.1.4")}connectivity.pdf`;
+    putTestObject(path, await onePagePdf(), "application/pdf");
+    await confirmDocumentFile(ctx, admin(), { itemCode: "4.1.4", pathname: path, fileName: "connectivity.pdf" });
+    const [row] = await t.db.select({ sha: complianceDocuments.fileSha256 }).from(complianceDocuments).where(and(eq(complianceDocuments.itemCode, "4.1.4"), isNull(complianceDocuments.archivedAt)));
+    const sha = row!.sha!;
+    const pack = await exportEvidencePack(ctx, admin(), { qualificationId });
+    const text = await pdfText(pack.bytes);
+    expect(sha).toMatch(/^[0-9a-f]{64}$/);
+    expect(text).toContain(sha);
+    expect(text).toContain("connectivity.pdf");
   });
 });
 
@@ -209,8 +341,11 @@ describe("backups", () => {
     expect(backupItemStatus(days(8), days(30), now).problems[0]).toMatch(/8 days ago/);
     expect(backupItemStatus(days(1), days(91), now).problems[0]).toMatch(/91 days ago/);
     expect(backupItemStatus(null, null, now).problems).toEqual(["No successful backup yet", "No restore test logged yet"]);
+    const file = { name: "x.pdf" };
     expect(documentStatus(null, now).status).toBe("manual");
-    expect(documentStatus({ validUntil: "2026-11-01" }, now)).toEqual({ status: "attention", note: "Expired 2026-11-01" });
+    expect(documentStatus({ validUntil: null, file: null }, now)).toEqual({ status: "manual", note: "Attach the file for this document" });
+    expect(documentStatus({ validUntil: null, file }, now).status).toBe("ready");
+    expect(documentStatus({ validUntil: "2026-11-01", file }, now)).toEqual({ status: "attention", note: "Expired 2026-11-01" });
   });
 });
 

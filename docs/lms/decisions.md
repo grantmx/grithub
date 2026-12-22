@@ -148,7 +148,7 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
 - **Context:** QCTO Form 5 section 4 needs a Yes/No and evidence for 25 items. Evidence was scattered across screens, and nothing recorded backups or restore tests (4.1.6; architecture.md open question 3).
 - **Decision:**
   - A per-qualification dashboard computes each item's status from live data on every load (`lib/server/readiness.ts`); nothing is cached or stored. Rules live in `lib/form5.ts`: backups within 7 days, restore tests within 90, document expiry warnings 30 days ahead, at least one check question per lesson and test question sets at least as large as the draw. Topic coverage isn't computed (every topic is always loaded); the uploaded learner guide is the coverage evidence.
-  - Licences and contracts are **references only** (the repo is public and the documents stay with GRIT Hub). The learner guide is the one uploaded file: direct, private upload, verified as a PDF, checksummed, opened through audited 5-minute links.
+  - Licences and contracts were **references only** (the repo is public and the documents stay with GRIT Hub); **superseded by ADR-028 (2026-12-22)**, which attaches the file too. The learner guide was the one uploaded file: direct, private upload, verified as a PDF, checksummed, opened through audited 5-minute links.
   - The evidence pack is **one combined PDF** built by joining existing generators (paper, moderation report, communication log) behind a contents page. Learners are pseudonymised; SDP admins' exports leave out answer keys and per-question marks (`buildPaperPdf(…, { withKeys: false })`).
   - The LMS makes its own **nightly backup**: every table as JSON lines, gzipped, AES-256-GCM under `BACKUP_ENCRYPTION_KEY` (kept outside the database host), stored privately, last 7 kept. It complements, not replaces, the host's backups and point-in-time recovery.
   - Section-check retries re-ask the same question with the options reshuffled (supersedes "fresh question each time").
@@ -286,6 +286,18 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - **Rate limit** 60 requests a minute per IP (`PRACTICE_RATE_LIMIT_PER_MINUTE`), counted in the practice database so it holds across serverless instances, and in memory per instance if that database is unreachable.
   - **WebSockets are a separate service**, `services/practice-ws`, because Vercel functions cannot hold a connection open and nothing else in the repo runs as a long-lived process. It is a standalone package (not a Yarn workspace) with a Dockerfile, deployed by hand to **Render's free web service** (owner decision 2026-12-21: "something that is free"). Nothing is deployed by this change.
 - **Consequences:** Practice data never shares a database with learner records, and a practice outage or flood cannot touch the LMS pool. A second database to set up once (and a Neon project to keep an eye on: free-plan limits can change). Behind a shared network (a class in the hub) learners share one rate limit. Render's free WebSocket host sleeps after 15 idle minutes and takes about a minute to wake, so a facilitator opens its `/health` address a couple of minutes before a class; free-plan terms can change, and a paid instance removes the sleep. A learner who ignores the warning and posts personal data creates data that is deleted within 24 hours but is not covered by the LMS's POPIA controls; the banner and the handout say so.
+
+## ADR-028: Files attached to manual Form 5 documents
+
+- **Status:** Accepted (2026-12-22, owner).
+- **Context:** The five manual Form 5 rows (4.1.1 OS licence, 4.1.3 LMS ownership and hosting, 4.1.4 connectivity, 4.1.5 ISP contract, 4.2.9 Zoom licence) held only a reference ("kept in the Compliance folder"). An evaluator could not open anything from the dashboard, and the evidence pack could not show the document.
+- **Decision:**
+  - Each manual row takes **the file itself**: PDF, JPEG/PNG/WebP photo, Word or Excel, up to 20 MB, uploaded directly from the browser to the private evidence store (never this public repo). The server checks the type, the extension and the file's first bytes, records a SHA-256 and attaches it to the item's current document record.
+  - **A row is Ready only once its file is attached** (a reference alone now shows "Manual document needed"). Existing references without a file therefore return to that state until a file is attached.
+  - On the row: an **Attach file** button; once attached, the file's link with an **✕** that removes it so another can be uploaded. Attaching a file with no reference creates one named after the item, which the admin can refine in "Record document reference"; editing the reference keeps the file.
+  - Files open through audited 5-minute signed links (SDP admins and external evaluators); upload, removal, rejection and every view are audited with ids, item code and checksum only. The evidence pack lists each file's name, size and SHA-256 (it does not embed the files).
+  - Staff black out account numbers, card digits and licence keys on the copy before uploading.
+- **Consequences:** Migration 0048 adds five nullable columns (backwards compatible). The file store is the evidence Blob store, so T-27 (second copy of Blob files) now also covers these documents. The SOP wording "record a reference only" is updated.
 
 ## Open questions
 

@@ -1,5 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { complianceDocuments, curriculumReferences, learnerGuides, qualifications, users } from "db";
+import { DOCUMENT_FILE_MAX_BYTES, DOCUMENT_FILE_TYPES, documentFilePrefix, documentFileProblem } from "@/lib/documentFiles";
+import { cleanFileName, contentMatchesType } from "@/lib/evidenceRules";
 import type { AccessContext, Requirement } from "@/lib/access";
 import { MANUAL_ITEMS } from "@/lib/form5";
 import { writeAudit } from "./audit";
@@ -14,8 +16,10 @@ import { RATE_LIMITS, enforceRateLimit } from "./ratelimit";
  * Form 5 evidence held outside the LMS (design.md §14, 2026-11-09):
  * references to licences and contracts, the curriculum reference confirming
  * there is no workplace module (4.4), and the learner guide PDF per
- * qualification (the one uploaded file; private, access-checked, audited).
- * Recording a new reference archives the previous one.
+ * qualification. Since 2026-12-22 each manual document also carries its own
+ * file (PDF, photo, Word or Excel; private storage, access-checked, audited),
+ * and a manual row is Ready only once the file is attached.
+ * Recording a new reference archives the previous one and keeps its file.
  */
 
 const ADMIN: Requirement = { kind: "roles", anyOf: ["sdp_admin"], stepUp: true };
@@ -44,6 +48,10 @@ export async function recordDocument(
   const validUntil = clip(input.validUntil, 10) || null;
   if (validUntil && !isoDate(validUntil)) throw new CommsError("invalid", "Valid-until must be a date.");
   await ctx.db.transaction(async (tx) => {
+    const [previous] = await tx
+      .select(fileColumns)
+      .from(complianceDocuments)
+      .where(and(eq(complianceDocuments.itemCode, input.itemCode), isNull(complianceDocuments.archivedAt)));
     await tx
       .update(complianceDocuments)
       .set({ archivedAt: ctx.now() })
@@ -55,6 +63,8 @@ export async function recordDocument(
       location,
       validUntil,
       notes: clip(input.notes, 2000),
+      // Editing the reference never loses the attached file.
+      ...(previous ?? {}),
       recordedBy: a.userId,
     });
   });
@@ -66,8 +76,11 @@ export async function recordDocument(
   });
 }
 
+export type DocumentFile = { name: string; contentType: string; sizeBytes: number; sha256: string };
+
 export type DocumentRef = {
   itemCode: string;
+  file: DocumentFile | null;
   title: string;
   issuer: string;
   location: string;
@@ -81,6 +94,10 @@ export async function currentDocuments(ctx: Pick<ServerCtx, "db">): Promise<Map<
   const rows = await ctx.db
     .select({
       itemCode: complianceDocuments.itemCode,
+      fileName: complianceDocuments.fileName,
+      fileContentType: complianceDocuments.fileContentType,
+      fileSizeBytes: complianceDocuments.fileSizeBytes,
+      fileSha256: complianceDocuments.fileSha256,
       title: complianceDocuments.title,
       issuer: complianceDocuments.issuer,
       location: complianceDocuments.location,
@@ -92,7 +109,138 @@ export async function currentDocuments(ctx: Pick<ServerCtx, "db">): Promise<Map<
     .from(complianceDocuments)
     .innerJoin(users, eq(users.id, complianceDocuments.recordedBy))
     .where(isNull(complianceDocuments.archivedAt));
-  return new Map(rows.map((r) => [r.itemCode, r]));
+  return new Map(
+    rows.map(({ fileName, fileContentType, fileSizeBytes, fileSha256, ...r }) => [
+      r.itemCode,
+      {
+        ...r,
+        file:
+          fileName && fileContentType && fileSizeBytes && fileSha256
+            ? { name: fileName, contentType: fileContentType, sizeBytes: fileSizeBytes, sha256: fileSha256 }
+            : null,
+      },
+    ]),
+  );
+}
+
+// --- Manual document file (uploaded; private) ------------------------------------
+
+const fileColumns = {
+  filePathname: complianceDocuments.filePathname,
+  fileName: complianceDocuments.fileName,
+  fileContentType: complianceDocuments.fileContentType,
+  fileSizeBytes: complianceDocuments.fileSizeBytes,
+  fileSha256: complianceDocuments.fileSha256,
+};
+
+const checkItem = (itemCode: string) => {
+  if (!(itemCode in MANUAL_ITEMS)) throw new CommsError("invalid", "That item doesn't take a document.");
+};
+const pathOk = (itemCode: string, pathname: string) => pathname.startsWith(documentFilePrefix(itemCode)) && !pathname.includes("..");
+
+/** Constraints for a direct client upload of a manual document's file (Vercel Blob handleUpload). */
+export async function documentUploadPolicy(ctx: Ctx, actor: AccessContext | null, itemCode: string, pathname: string) {
+  const a = await authorize(ctx, actor, ADMIN, "compliance.documentUpload");
+  await enforceRateLimit(ctx, RATE_LIMITS.evidenceUpload, a.userId);
+  if (evidenceStore().kind === "none") throw new CommsError("invalid", "Uploads aren't available right now.");
+  checkItem(itemCode);
+  if (!pathOk(itemCode, pathname)) throw new CommsError("invalid", "Upload path not allowed.");
+  return {
+    allowedContentTypes: [...DOCUMENT_FILE_TYPES],
+    maximumSizeInBytes: DOCUMENT_FILE_MAX_BYTES,
+    addRandomSuffix: true,
+    validUntil: ctx.now().getTime() + 15 * 60 * 1000,
+  };
+}
+
+/**
+ * After the direct upload: verify the type, size and first bytes, checksum it
+ * and attach it to the item's current document. With no reference yet, one is
+ * created from the item's name (the admin can refine it in "Record document
+ * reference"). Any earlier file is deleted from storage.
+ */
+export async function confirmDocumentFile(
+  ctx: Ctx,
+  actor: AccessContext | null,
+  input: { itemCode: string; pathname: string; fileName: string },
+): Promise<void> {
+  const a = await authorize(ctx, actor, ADMIN, "compliance.documentConfirm");
+  checkItem(input.itemCode);
+  if (!pathOk(input.itemCode, input.pathname)) throw new CommsError("invalid", "Upload path not allowed.");
+  const store = evidenceStore();
+  const reject = async (reason: string, message: string) => {
+    await store.remove(input.pathname);
+    await writeAudit(ctx, { action: "compliance.document.file_rejected", actorId: a.userId, entityType: "compliance_document", after: { itemCode: input.itemCode, reason } });
+    throw new CommsError("invalid", message);
+  };
+  const obj = await store.head(input.pathname);
+  if (!obj) throw new CommsError("invalid", "The upload didn't finish. Please try again.");
+  const name = cleanFileName(clip(input.fileName, 200)) || "document";
+  const problem = documentFileProblem(name, obj.contentType, obj.size);
+  if (problem) return reject(DOCUMENT_FILE_TYPES.includes(obj.contentType) ? "size_or_name" : "type", problem);
+  const bytes = await store.read(input.pathname);
+  if (!bytes || !contentMatchesType(bytes, obj.contentType)) return reject("content", "That file's contents don't match its type.");
+  const sha256 = sha256Hex(bytes);
+  const file = { filePathname: input.pathname, fileName: name, fileContentType: obj.contentType, fileSizeBytes: bytes.byteLength, fileSha256: sha256 };
+  const replaced = await ctx.db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ id: complianceDocuments.id, old: complianceDocuments.filePathname })
+      .from(complianceDocuments)
+      .where(and(eq(complianceDocuments.itemCode, input.itemCode), isNull(complianceDocuments.archivedAt)));
+    if (current) {
+      await tx.update(complianceDocuments).set(file).where(eq(complianceDocuments.id, current.id));
+      return current.old;
+    }
+    await tx.insert(complianceDocuments).values({
+      itemCode: input.itemCode,
+      title: MANUAL_ITEMS[input.itemCode]!,
+      location: "Attached file (private storage in the LMS)",
+      ...file,
+      recordedBy: a.userId,
+    });
+    return null;
+  });
+  if (replaced && replaced !== input.pathname) await store.remove(replaced);
+  await writeAudit(ctx, {
+    action: "compliance.document.file_attached",
+    actorId: a.userId,
+    entityType: "compliance_document",
+    after: { itemCode: input.itemCode, bytes: bytes.byteLength, sha256 },
+  });
+}
+
+/** Remove the attached file (the reference stays; the row goes back to "Manual document needed"). */
+export async function removeDocumentFile(ctx: Ctx, actor: AccessContext | null, itemCode: string): Promise<void> {
+  const a = await authorize(ctx, actor, ADMIN, "compliance.documentFileRemove");
+  checkItem(itemCode);
+  const old = await ctx.db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ id: complianceDocuments.id, old: complianceDocuments.filePathname })
+      .from(complianceDocuments)
+      .where(and(eq(complianceDocuments.itemCode, itemCode), isNull(complianceDocuments.archivedAt)));
+    if (!current?.old) throw new CommsError("not_found", "There is no file attached to remove.");
+    await tx
+      .update(complianceDocuments)
+      .set({ filePathname: null, fileName: null, fileContentType: null, fileSizeBytes: null, fileSha256: null })
+      .where(eq(complianceDocuments.id, current.id));
+    return current.old;
+  });
+  await evidenceStore().remove(old);
+  await writeAudit(ctx, { action: "compliance.document.file_removed", actorId: a.userId, entityType: "compliance_document", after: { itemCode } });
+}
+
+/** A 5-minute signed link to the item's attached file, for SDP admins and evaluators; every view is audited. */
+export async function documentFileUrl(ctx: Ctx, actor: AccessContext | null, itemCode: string): Promise<string> {
+  const a = await authorize(ctx, actor, VIEW, "compliance.documentFileView");
+  await enforceRateLimit(ctx, RATE_LIMITS.evidenceView, a.userId);
+  checkItem(itemCode);
+  const [row] = await ctx.db
+    .select({ id: complianceDocuments.id, path: complianceDocuments.filePathname })
+    .from(complianceDocuments)
+    .where(and(eq(complianceDocuments.itemCode, itemCode), isNull(complianceDocuments.archivedAt)));
+  if (!row?.path) throw new CommsError("not_found", "No file has been attached to this document.");
+  await writeAudit(ctx, { action: "compliance.document.file_viewed", actorId: a.userId, entityType: "compliance_document", entityId: row.id });
+  return evidenceStore().signedGetUrl(row.path, SIGNED_URL_TTL_MS);
 }
 
 // --- Curriculum reference (4.4) ------------------------------------------------

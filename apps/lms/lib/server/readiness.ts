@@ -210,7 +210,8 @@ export async function readiness(ctx: Ctx, actor: AccessContext | null, qualifica
       if (code === "4.1.3") facts.push(`${APP_NAME} is self-built (no vendor licence)`, `${n(f.active_learners, "active learner")} in ${n(f.cohorts, "cohort")}`);
       if (code === "4.1.4") facts.push("Autosave per answer, resume after a dropped connection, text-first content, media never autoplays");
       if (code === "4.2.9") facts.push("Platform: Zoom (live sessions store Zoom links only)");
-      return { status: ds.status, facts, problems: ds.note ? [ds.note] : [], links: [], document: doc, manualLabel: MANUAL_ITEMS[code] };
+      const fileLink: EvidenceLink[] = doc?.file ? [{ label: `Document file (${doc.file.name})`, href: `${evidence}/document/${code}` }] : [];
+      return { status: ds.status, facts, problems: ds.note ? [ds.note] : [], links: fileLink, document: doc, manualLabel: MANUAL_ITEMS[code] };
     }
     switch (code) {
       case "4.1.2":

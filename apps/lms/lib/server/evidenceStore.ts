@@ -49,14 +49,23 @@ export interface EvidenceStore {
   check(): Promise<void>;
 }
 
-/** Vercel Blob driver. `token` selects the store; omitted = BLOB_READ_WRITE_TOKEN (evidence). */
+/**
+ * Vercel Blob driver. `token` selects the store; omitted = BLOB_READ_WRITE_TOKEN (evidence).
+ *
+ * The token is always passed to the SDK explicitly. Left to default, the SDK
+ * switches to Vercel OIDC whenever BLOB_STORE_ID is also set (as `vercel env
+ * pull` does), and OIDC is refused outside Vercel's own environments: every
+ * `head` then failed (and was read as "not there"), so uploads reported
+ * "The upload didn't finish" even though the file had arrived.
+ */
 function makeBlobStore(token?: string): EvidenceStore {
-  const auth = token ? { token } : {};
+  const backup = Boolean(token);
+  const authNow = () => ({ token: token ?? process.env.BLOB_READ_WRITE_TOKEN });
   return {
     kind: "blob",
     async head(pathname) {
       try {
-        const h = await head(pathname, auth);
+        const h = await head(pathname, authNow());
         return {
           pathname: h.pathname,
           size: h.size,
@@ -67,18 +76,19 @@ function makeBlobStore(token?: string): EvidenceStore {
       }
     },
     async read(pathname) {
-      const r = await get(pathname, { access: "private", ...auth });
+      const r = await get(pathname, { access: "private", ...authNow() });
       if (!r || r.statusCode !== 200) return null;
       return new Uint8Array(await new Response(r.stream).arrayBuffer());
     },
     async signedGetUrl(pathname, ttlMs, opts) {
-      if (token)
+      if (backup)
         throw new Error("Signed links are only issued for the evidence store.");
       const validUntil = Date.now() + ttlMs;
       const signed = await issueSignedToken({
         pathname,
         operations: ["get"],
         validUntil,
+        ...authNow(),
       });
       const { presignedUrl } = await presignUrl(signed, {
         operation: "get",
@@ -94,10 +104,10 @@ function makeBlobStore(token?: string): EvidenceStore {
       return u.toString();
     },
     async remove(pathname) {
-      await del(pathname, auth);
+      await del(pathname, authNow());
     },
     async check() {
-      await list({ limit: 1, ...auth });
+      await list({ limit: 1, ...authNow() });
     },
     async put(pathname, bytes, contentType) {
       const r = await put(pathname, Buffer.from(bytes), {
@@ -105,7 +115,7 @@ function makeBlobStore(token?: string): EvidenceStore {
         contentType,
         addRandomSuffix: false,
         allowOverwrite: false,
-        ...auth,
+        ...authNow(),
       });
       return { pathname: r.pathname, size: bytes.byteLength, contentType };
     },

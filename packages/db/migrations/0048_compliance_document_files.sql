@@ -1,0 +1,8 @@
+ALTER TABLE "compliance_documents" ADD COLUMN "file_pathname" text;--> statement-breakpoint
+ALTER TABLE "compliance_documents" ADD COLUMN "file_name" text;--> statement-breakpoint
+ALTER TABLE "compliance_documents" ADD COLUMN "file_content_type" text;--> statement-breakpoint
+ALTER TABLE "compliance_documents" ADD COLUMN "file_size_bytes" integer;--> statement-breakpoint
+ALTER TABLE "compliance_documents" ADD COLUMN "file_sha256" text;--> statement-breakpoint
+ALTER TABLE "compliance_documents" ADD CONSTRAINT "compliance_documents_file_all_or_none" CHECK (("compliance_documents"."file_pathname" IS NULL) = ("compliance_documents"."file_name" IS NULL) AND ("compliance_documents"."file_pathname" IS NULL) = ("compliance_documents"."file_content_type" IS NULL) AND ("compliance_documents"."file_pathname" IS NULL) = ("compliance_documents"."file_size_bytes" IS NULL) AND ("compliance_documents"."file_pathname" IS NULL) = ("compliance_documents"."file_sha256" IS NULL));--> statement-breakpoint
+ALTER TABLE "compliance_documents" ADD CONSTRAINT "compliance_documents_file_sha256_format" CHECK ("compliance_documents"."file_sha256" IS NULL OR "compliance_documents"."file_sha256" ~ '^[0-9a-f]{64}$');--> statement-breakpoint
+ALTER TABLE "compliance_documents" ADD CONSTRAINT "compliance_documents_file_size" CHECK ("compliance_documents"."file_size_bytes" IS NULL OR "compliance_documents"."file_size_bytes" > 0);

@@ -636,6 +636,8 @@ const FORM5_MATRIX: [route: string, expected: readonly ("allow" | "forbidden")[]
   ["/staff/evidence/form5", [F, F, F, F, A, A]],
   ["/staff/evidence/form5/pack", [F, F, F, F, A, A]],
   ["/staff/evidence/form5/guide/q1", [F, F, F, F, A, A]],
+  ["/api/compliance/document-upload", [F, F, F, F, A, F]],
+  ["/staff/evidence/form5/document/4.1.5", [F, F, F, F, A, A]],
 ];
 
 describe("Form 5 readiness and QCTO panel routes per role", () => {
@@ -650,6 +652,7 @@ describe("Form 5 readiness and QCTO panel routes per role", () => {
   it("admin Form 5 screens need a passkey (step-up)", () => {
     expect(decide(requirementFor("/admin/form5"), ctx(["sdp_admin"], { activePasskeys: 0 })).result).toBe("stepup");
     expect(decide(requirementFor("/api/compliance/guide-upload"), ctx(["sdp_admin"], { activePasskeys: 0 })).result).toBe("stepup");
+    expect(decide(requirementFor("/api/compliance/document-upload"), ctx(["sdp_admin"], { activePasskeys: 0 })).result).toBe("stepup");
   });
   it("the nightly backup cron endpoint is reachable without a session (CRON_SECRET checked in the handler)", () => {
     expect(decide(requirementFor("/api/cron/nightly-backup"), null).result).toBe("allow");

@@ -60,7 +60,7 @@ export default async function CertificatesPage({
         <h2 id="issued-heading" className={ui.h2}>
           Issued certificates
         </h2>
-        <form method="get" className={ui.row} role="search">
+        <form method="get" className={ui.searchRow} role="search">
           <label htmlFor="q" className={ui.srOnly}>
             Search certificates
           </label>
@@ -99,7 +99,11 @@ export default async function CertificatesPage({
                 {rows.map((c) => (
                   <tr key={c.id}>
                     <td>
-                      <Link prefetch={false} href={`/certificates/${c.number}/pdf`} download>
+                      <Link
+                        prefetch={false}
+                        href={`/certificates/${c.number}/pdf`}
+                        download
+                      >
                         {c.number}
                       </Link>
                     </td>

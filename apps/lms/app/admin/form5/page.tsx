@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import {
   curriculumReferenceAction,
   recordDocumentAction,
+  removeDocumentFileAction,
   restoreTestAction,
 } from "@/app/admin/form5-actions";
 import { SAST, StatusBanner } from "@/components/comms/staff/Shared";
+import { DocumentUploader } from "@/components/form5/DocumentUploader";
 import { GuideUploader } from "@/components/form5/GuideUploader";
 import {
   BackupsSection,
@@ -43,6 +45,8 @@ const dateFmt = new Intl.DateTimeFormat("en-ZA", {
 const DONE: Record<string, string> = {
   document:
     "Document reference saved. Any earlier reference for that item was archived.",
+  "document-file-removed":
+    "File removed. Upload the new one to make this item Ready again.",
   curriculum: "Curriculum reference saved.",
   restore: "Restore test logged.",
 };
@@ -152,8 +156,8 @@ export default async function Form5Page({
             />
           </label>
           <p className={ui.hint}>
-            Only a reference is stored, never the file. Saving replaces the
-            current reference; the old one is kept in the history.
+            Saving replaces the current reference; the old one is kept in the
+            history. The attached file stays with it.
           </p>
           <SubmitButton type="submit" className={ui.button}>
             Save reference
@@ -161,6 +165,43 @@ export default async function Form5Page({
         </form>
       </details>
     ) : null;
+
+  // The file for a manual document: an upload button until a file is
+  // attached, then its link with an ✕ to remove it so another can be added
+  // (owner decision 2026-12-22).
+  const fileBlock = (item: ReadinessItem) => {
+    if (!item.manualLabel) return null;
+    const file = item.document?.file;
+    return (
+      <div className={styles.docFile}>
+        {file ? (
+          <>
+            <span>
+              File:{" "}
+              <Link prefetch={false} download href={`/staff/evidence/form5/document/${item.code}`}>
+                {file.name}
+              </Link>{" "}
+              ({(file.sizeBytes / 1024 / 1024).toFixed(1)} MB)
+            </span>
+            <form action={removeDocumentFileAction}>
+              <input type="hidden" name="back" value={`${back}#item-${item.code}`} />
+              <input type="hidden" name="itemCode" value={item.code} />
+              <SubmitButton
+                type="submit"
+                className={styles.removeFile}
+                aria-label={`Remove the file for ${item.code}`}
+                title="Remove the file"
+              >
+                ✕
+              </SubmitButton>
+            </form>
+          </>
+        ) : (
+          <DocumentUploader itemCode={item.code} />
+        )}
+      </div>
+    );
+  };
 
   const guideBlock = (item: ReadinessItem) =>
     item.code === "4.2.2" ? (
@@ -293,6 +334,7 @@ export default async function Form5Page({
         readiness={r}
         rowExtra={(item) => (
           <>
+            {fileBlock(item)}
             {documentForm(item)}
             {guideBlock(item)}
           </>

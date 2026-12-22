@@ -5,7 +5,7 @@ import { safeNext } from "@/lib/access";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { logRestoreTest } from "@/lib/server/backup";
 import { CommsError } from "@/lib/server/comms";
-import { confirmGuideUpload, recordCurriculumReference, recordDocument } from "@/lib/server/complianceDocs";
+import { confirmDocumentFile, confirmGuideUpload, recordCurriculumReference, recordDocument, removeDocumentFile } from "@/lib/server/complianceDocs";
 import { InputError, checkId, checkText, id, text } from "@/lib/server/input";
 import { RateLimitError } from "@/lib/server/ratelimit";
 import { getActor, getServerCtx } from "@/lib/server/request";
@@ -110,4 +110,28 @@ export async function confirmGuideAction(
     if (e instanceof RateLimitError) return { ok: false, message: "Too many tries. Please wait a few minutes." };
     throw e;
   }
+}
+
+/** Called by the document uploader after the direct upload finishes. */
+export async function confirmDocumentFileAction(itemCode: string, pathname: string, fileName: string): Promise<GuideResult> {
+  const ctx = await getServerCtx();
+  const actor = await getActor(ctx);
+  try {
+    await confirmDocumentFile(ctx, actor, {
+      itemCode: checkText(itemCode, 10),
+      pathname: checkText(pathname, 1000),
+      fileName: checkText(fileName, 300),
+    });
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof CommsError || e instanceof InputError) return { ok: false, message: e.message };
+    if (e instanceof AccessDeniedError) return { ok: false, message: "You don't have access to do that." };
+    if (e instanceof RateLimitError) return { ok: false, message: "Too many tries. Please wait a few minutes." };
+    throw e;
+  }
+}
+
+/** The ✕ next to an attached file: remove it so another can be uploaded. */
+export async function removeDocumentFileAction(form: FormData) {
+  await run(text(form, "back"), "document-file-removed", (ctx, actor) => removeDocumentFile(ctx, actor, text(form, "itemCode")));
 }

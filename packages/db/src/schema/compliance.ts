@@ -7,10 +7,10 @@ import { users } from "./people";
 
 /**
  * Form 5 readiness evidence (design.md §14, 2026-11-09). Licences, contracts
- * and the 4.4 curriculum confirmation are references only (no files: this
- * repo is public and those documents stay with GRIT Hub). The learner guide
- * is the one uploaded file (private storage). Replacing a record archives
- * the old one, so the history stays.
+ * and the 4.4 curriculum confirmation are references; since 2026-12-22 each
+ * manual document also carries its file (private storage, never this public
+ * repo), as does the learner guide. Replacing a record archives the old one,
+ * so the history stays.
  */
 
 const length = (col: unknown, min: number, max: number) =>
@@ -29,6 +29,12 @@ export const complianceDocuments = pgTable(
     location: text().notNull(),
     validUntil: date(),
     notes: text().notNull().default(""),
+    // The attached file (all five columns set together, or all null).
+    filePathname: text(),
+    fileName: text(),
+    fileContentType: text(),
+    fileSizeBytes: integer(),
+    fileSha256: text(),
     recordedBy: uuid()
       .notNull()
       .references(() => users.id),
@@ -43,6 +49,12 @@ export const complianceDocuments = pgTable(
     check("compliance_documents_title_length", length(t.title, 1, 200)),
     check("compliance_documents_location_length", length(t.location, 1, 300)),
     check("compliance_documents_notes_length", length(t.notes, 0, 2000)),
+    check(
+      "compliance_documents_file_all_or_none",
+      sql`(${t.filePathname} IS NULL) = (${t.fileName} IS NULL) AND (${t.filePathname} IS NULL) = (${t.fileContentType} IS NULL) AND (${t.filePathname} IS NULL) = (${t.fileSizeBytes} IS NULL) AND (${t.filePathname} IS NULL) = (${t.fileSha256} IS NULL)`,
+    ),
+    check("compliance_documents_file_sha256_format", sql`${t.fileSha256} IS NULL OR ${t.fileSha256} ~ '^[0-9a-f]{64}$'`),
+    check("compliance_documents_file_size", sql`${t.fileSizeBytes} IS NULL OR ${t.fileSizeBytes} > 0`),
   ],
 );
 

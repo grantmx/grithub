@@ -2,9 +2,9 @@
 
 GRIT Hub owns and built GRIT Hub Learning, so a set of Form 5 section 4 items has **one answer for every course**. They are recorded once, on the Form 5 readiness dashboard (Admin → Form 5 readiness), and show on every accredited course's dashboard. This page holds the agreed wording and the few facts still to fill in.
 
-**This repository is public.** Record references only (title, issuer, where the document is kept, valid-until date). Never contract numbers, account numbers, invoices or licence keys.
+**This repository is public.** The repo holds wording and references only (title, issuer, where the document is kept, valid-until date). Never contract numbers, account numbers, invoices or licence keys. Since 2026-12-22 the **file itself** is attached on the dashboard (Admin → Form 5 readiness, "Attach file" on each manual row): PDF, photo (JPEG, PNG, WebP), Word or Excel, up to 20 MB, kept in private storage and opened only through audited 5-minute links. **A manual row is Ready only once its file is attached.** Black out account numbers, card digits and licence keys on the copy before you upload it (see [ADR-028](../decisions.md)).
 
-How to read the table in each section: **Dashboard fields** are what the SDP admin types into the row's "Record the document" form (title, issuer, where it is kept, valid until, notes). Anything marked **FILL IN** is a fact only GRIT Hub holds.
+How to read the table in each section: **Dashboard fields** are what the SDP admin types into the row's "Record the document" form (title, issuer, where it is kept, valid until, notes). Anything marked **FILL IN** is a fact only GRIT Hub holds. Then press **Attach file** on the row and upload the document (scan, photo or PDF); that turns the row Ready.
 
 ## What is global and what is not
 
@@ -47,13 +47,13 @@ How to read the table in each section: **Dashboard fields** are what the SDP adm
 
 **Still open for 4.1.3:**
 
-1. Run the k6 load test on staging and fill in the report in dossier 03 (T-15). Until then the capacity statement has no figures.
-2. Ask the quality partner or QCTO whether an ownership statement plus hosting and capacity evidence is acceptable for a self-built LMS (T-21). Record their answer here.
+1. **Deferred (owner decision 2026-12-22):** the k6 load test (T-15) is not run yet, so 4.1.3 goes in **without a capacity figure**: the evidence is ownership, hosting subscriptions and the live count of active learners and cohorts, and the statement says no capacity has been measured. Run the test on staging before the first large cohort and add the figures then. Do not quote any capacity number until it has been measured.
+2. **Skipped for now (owner decision 2026-12-22):** asking the quality partner or QCTO whether an ownership statement plus hosting evidence is acceptable for a self-built LMS (T-21). It stays open; record their answer here when asked.
 3. Fill in the plan, region and provider for Vercel, the database, both Blob stores, Mux and Resend (T-03, T-04, T-05). These are decisions only GRIT Hub can make.
 
 ## 4.1.4 Connectivity: how it is provided and guaranteed
 
-**Answer (Yes):** The hub's computers are connected to the internet by a fibre line. Learners may also use their own devices on their own connections. Power cuts are covered by an inverter or UPS that keeps the router and the delivery computers running. The LMS is built to cope with dropped connections: each answer is saved as it is given, a learner resumes where they stopped after reconnecting, lesson content is text-first, and audio and video never start by themselves.
+**Answer (Yes):** The hub's computers are connected to the internet by a fibre line. If the fibre fails, a backup LTE router kept at the hub provides internet: staff switch the delivery computers over to it by hand (there is no automatic failover). Learners may also use their own devices on their own connections. Power cuts are covered by an inverter or UPS that keeps the router and the delivery computers running. The LMS is built to cope with dropped connections: each answer is saved as it is given, a learner resumes where they stopped after reconnecting, lesson content is text-first, and audio and video never start by themselves.
 
 | Dashboard field | Value                                                                                                  |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
@@ -61,9 +61,11 @@ How to read the table in each section: **Dashboard fields** are what the SDP adm
 | Issuer          | GRIT Hub                                                                                               |
 | Where kept      | **FILL IN:** where the signed statement and network diagram are filed                                  |
 | Valid until     | Review date, for example 12 months from signing (**FILL IN**)                                          |
-| Notes           | Fibre main line; inverter/UPS for power cuts. No backup internet line yet (see gap below).             |
+| Notes           | Fibre main line; backup LTE router switched over by hand if the fibre fails; inverter/UPS for power cuts. No generator. |
 
-**Honest gap to close:** there is no backup internet line (for example an LTE or 5G router) if the fibre fails, and no generator. An evaluator may ask. Either buy a failover router and update the statement, or leave the statement as it is: it says only what is in place.
+**Backup line (owner statement, 2026-12-22):** the hub has a backup LTE router for fibre outages, and staff switch to it manually. The statement says exactly that and no more. Before signing, check three facts that only GRIT Hub can confirm: the router has an active data SIM or bundle; the delivery computers have been tested on it once; and someone is named (by role) to do the switch-over.
+
+**Gaps that remain, stated honestly:** the switch-over is manual (an outage can interrupt a timed assessment until someone switches), and there is no generator (the inverter/UPS covers short power cuts only). If an evaluator asks, say so; a timed assessment interrupted this way is paused or rescheduled by the assessor.
 
 ## 4.1.5 Internet service provider contract
 
@@ -120,11 +122,13 @@ Holding both roles in one person is a single point of failure for key custody an
 
 ## Checklist: to get every global row off "manual document needed"
 
-| Row   | Needs from GRIT Hub                                                                     |
-| ----- | --------------------------------------------------------------------------------------- |
-| 4.1.1 | Where the Windows/macOS licence proof is filed.                                         |
-| 4.1.3 | Ownership statement signed; hosting renewal date; ideally the load-test figures.        |
-| 4.1.4 | Sign the connectivity statement; where it is filed; a review date.                      |
-| 4.1.5 | Where the Afrihost contract is filed and its end date.                                  |
-| 4.2.9 | Where the Zoom invoice is filed; renewal date.                                          |
-| 4.1.6 | Backup store and token confirmed; first restore test logged.                            |
+For every row except 4.1.6, finish by pressing **Attach file** on the row and uploading the document. The row stays "Manual document needed" until the file is attached.
+
+| Row   | Needs from GRIT Hub                                                                                        |
+| ----- | ---------------------------------------------------------------------------------------------------------- |
+| 4.1.1 | The Windows/macOS licence proof (asset register, invoice, sticker photo), and where it is filed.           |
+| 4.1.3 | Ownership statement signed and attached; hosting renewal date. Load-test figures are deferred (T-15).      |
+| 4.1.4 | Signed connectivity statement (with the backup LTE router and manual switch-over) attached; a review date. |
+| 4.1.5 | The Afrihost contract attached (account numbers blacked out); where it is filed and its end date.          |
+| 4.2.9 | The Zoom invoice or subscription page attached; renewal date.                                               |
+| 4.1.6 | Backup store and token confirmed; first restore test logged.                                                |

@@ -46,7 +46,7 @@ The LMS has six roles. Each person is given only the roles they need, for the co
 2. **Load the content.** Follow [SOP-TRN-008 Knowledge Module Delivery](/sops/training/sop-trn-008-knowledge-module-delivery) and [SOP-TRN-009 Practical Module Delivery](/sops/training/sop-trn-009-practical-module-delivery).
 3. **Prepare assessments.** Follow [SOP-TRN-010 Question Bank Development and Randomization](/sops/training/sop-trn-010-question-bank-development-and-randomization).
 4. **Assign staff.** The SDP admin gives each cohort one assessor, at least one facilitator and a moderator, and sets the cohort's moderation sampling rate.
-5. **Record the supporting documents** on the dashboard as references (title, issuer, where the document is kept, valid-until date). The documents themselves stay in GRIT Hub's records, never on this public site:
+5. **Record the supporting documents** on the dashboard: a reference (title, issuer, where the document is kept, valid-until date) and the file itself (press Attach file on the row; a row is Ready only once its file is attached). Files are held in private storage, never on this public site:
    - 4.1.1: operating system licences for GRIT Hub's computers.
    - 4.1.3: LMS ownership statement, hosting subscriptions and capacity statement (the LMS is built and owned by GRIT Hub, so there is no vendor licence).
    - 4.1.4: connectivity statement (how learners get internet access at the hub, and backup power).
@@ -70,7 +70,7 @@ The LMS has six roles. Each person is given only the roles they need, for the co
 
 > [!WARNING]
 >
-> Never put a licence, contract, invoice or learner record on this public site or in the LMS's public pages. Record a reference only.
+> Never put a licence, contract, invoice or learner record on this public site or in the LMS's public pages. Attach the file on the Form 5 readiness dashboard (private storage) after blacking out account numbers, card digits and licence keys.
 
 ## 4. Required forms, records and evidence
 

@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, ne, or, gt, sql } from "drizzle-orm";
-import { cohorts, enrolments, roleGrants, users } from "db";
+import { cohorts, enrolments, qualifications, roleGrants, users } from "db";
 import type { AccessContext, StaffRole } from "@/lib/access";
 import { EMAIL_RE } from "@/lib/csv";
 import {
@@ -381,6 +381,9 @@ export type StaffGrant = {
   role: StaffRole;
   cohortId: string | null;
   cohortName: string | null;
+  /** The cohort's course (qualification) title and start date; null for "All cohorts" and global roles. */
+  courseTitle: string | null;
+  cohortStartsOn: string | null;
   expiresAt: Date | null;
   expired: boolean;
 };
@@ -415,11 +418,14 @@ export async function listStaff(
       role: roleGrants.role,
       cohortId: roleGrants.cohortId,
       cohortName: cohorts.name,
+      courseTitle: qualifications.title,
+      cohortStartsOn: cohorts.startsOn,
       expiresAt: roleGrants.expiresAt,
     })
     .from(roleGrants)
     .innerJoin(users, eq(users.id, roleGrants.userId))
     .leftJoin(cohorts, eq(cohorts.id, roleGrants.cohortId))
+    .leftJoin(qualifications, eq(qualifications.id, cohorts.qualificationId))
     .orderBy(users.displayName, roleGrants.role, cohorts.name);
 
   const byUser = new Map<string, StaffMember>();
@@ -447,6 +453,8 @@ export async function listStaff(
       role: r.role,
       cohortId: r.cohortId,
       cohortName: r.cohortName,
+      courseTitle: r.courseTitle,
+      cohortStartsOn: r.cohortStartsOn,
       expiresAt: r.expiresAt,
       expired: r.expiresAt !== null && new Date(r.expiresAt) <= now,
     });

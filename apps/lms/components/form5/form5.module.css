@@ -144,3 +144,32 @@
 .hash {
   font-family: ui-monospace, monospace;
 }
+
+/* Manual document file (2026-12-22): upload button, or its link with an ✕ to remove it. */
+.docFile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.docFile form {
+  display: inline-flex;
+}
+
+.removeFile {
+  font: inherit;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--color-danger);
+  cursor: pointer;
+}
+
+.removeFile:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

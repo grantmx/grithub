@@ -159,6 +159,10 @@ export type AuditAction =
   | "compliance.guide.uploaded"
   | "compliance.guide.rejected"
   | "compliance.guide.viewed"
+  | "compliance.document.file_attached"
+  | "compliance.document.file_rejected"
+  | "compliance.document.file_removed"
+  | "compliance.document.file_viewed"
   | "compliance.pack.exported"
   | "compliance.backup.downloaded"
   // Digital library (design.md §14, 2026-12-15). Opens are counted in library_opens, not audited.
