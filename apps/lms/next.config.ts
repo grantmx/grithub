@@ -12,6 +12,8 @@ import {
 // eslint-disable-next-line turbo/no-undeclared-env-vars -- NODE_ENV is set by Next itself
 const dev = process.env.NODE_ENV !== "production";
 
+const PDF_ASSETS = ["./public/fonts/*.ttf", "./public/brand/grithub-logo-horz.svg"];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -20,9 +22,13 @@ const nextConfig: NextConfig = {
   // Monorepo root (two levels up), so stray lockfiles elsewhere on a machine
   // can't change how workspace packages resolve.
   turbopack: { root: path.join(__dirname, "..", "..") },
-  // The certificate PDF reads its fonts and the logo from disk (ADR-022).
+  // The certificate and syllabus PDFs read their fonts and the logo from disk
+  // (ADR-022). Vercel only bundles files it can trace, so list them per route:
+  // the course page renders the syllabus to show its size, the route serves it.
   outputFileTracingIncludes: {
-    "/certificates/[number]/pdf": ["./public/fonts/*.ttf", "./public/brand/grithub-logo-horz.svg"],
+    "/certificates/[number]/pdf": PDF_ASSETS,
+    "/learn/courses/[courseId]": PDF_ASSETS,
+    "/learn/courses/[courseId]/syllabus": PDF_ASSETS,
   },
   // Server actions: same-origin only (Next's default Origin check) and a
   // 1 MB body cap, stated explicitly (CSV imports are the largest payload).

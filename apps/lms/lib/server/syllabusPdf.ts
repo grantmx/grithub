@@ -258,8 +258,8 @@ export async function renderSyllabusPdf(c: PublicCourse, courseUrl: string): Pro
   doc.setModificationDate(stamp);
 
   const face = async (latin: string, ext: string): Promise<Face> => {
-    const l = await doc.embedFont(await asset("assets", "fonts", latin), { subset: true });
-    const e = await doc.embedFont(await asset("assets", "fonts", ext), { subset: true });
+    const l = await doc.embedFont(await asset("public", "fonts", latin), { subset: true });
+    const e = await doc.embedFont(await asset("public", "fonts", ext), { subset: true });
     return { latin: l, ext: e, has: new Set(l.getCharacterSet()) };
   };
   const fonts: Fonts = {

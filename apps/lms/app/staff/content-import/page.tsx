@@ -22,7 +22,8 @@ export default async function ContentImportPage() {
       <p className={ui.hint}>
         The package is checked first and nothing is saved until you press
         Save as draft. Saved lessons, questions and briefs stay drafts until
-        they are approved in Content review.
+        they are approved in Content review. Drag the course folder Claude produced (for example
+        SP-220373-js-programmer), or a .zip of it, onto the box below. It is checked as soon as you drop it.
       </p>
       <ImportCourse canPublish={canPublish} topics={topics} />
     </>

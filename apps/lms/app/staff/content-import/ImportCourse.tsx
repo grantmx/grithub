@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type ChangeEvent, useRef, useState } from "react";
+import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { zipSync } from "fflate";
 import { PublishCourseForm } from "@/app/admin/courses/CourseForms";
 import ui from "@/components/ui.module.css";
 import styles from "./import.module.css";
@@ -16,6 +15,7 @@ import {
 import type { Finding } from "@/lib/contentImport/text";
 import type { EntityCount } from "@/lib/server/contentImport";
 import type { ImportState } from "@/lib/server/contentImportRun";
+import { type DroppedEntry, type Picked, filesFromEntries, isZipName, zipPicked } from "@/lib/contentImport/pick";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Alert } from "@/components/Alert";
 import clsx from "clsx";
@@ -71,32 +71,10 @@ function Progress({
   );
 }
 
-type Picked = { name: string; files: number; zip: Blob };
 type StreamLine =
   | ({ type: "progress" } & ImportProgress)
   | { type: "result"; state: ImportState }
   | { type: "redirect"; to: string };
-
-/** Zip a folder chosen in the browser; hidden files (.DS_Store, .git) are left out. */
-async function zipFolder(list: FileList): Promise<Picked | null> {
-  const entries: Record<string, Uint8Array> = {};
-  let top = "";
-  for (const f of Array.from(list)) {
-    const rel = f.webkitRelativePath || f.name;
-    if (rel.split("/").some((p) => p.startsWith("."))) continue;
-    top ||= rel.split("/")[0] ?? "";
-    entries[rel] = new Uint8Array(await f.arrayBuffer());
-  }
-  const count = Object.keys(entries).length;
-  if (count === 0) return null;
-  return {
-    name: top || "Folder",
-    files: count,
-    zip: new Blob([zipSync(entries, { level: 6 })], {
-      type: "application/zip",
-    }),
-  };
-}
 
 function CountsTable({
   counts,
@@ -235,6 +213,8 @@ export function ImportCourse({
   const [running, setRunning] = useState<Mode | null>(null);
   const [steps, setSteps] = useState<StepState>({});
   const pending = running !== null;
+  const [dragging, setDragging] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const folderRef = useRef<HTMLInputElement>(null);
   const zipRef = useRef<HTMLInputElement>(null);
 
@@ -245,30 +225,60 @@ export function ImportCourse({
     if (zipRef.current) zipRef.current.value = "";
   };
 
-  const onFolder = async (e: ChangeEvent<HTMLInputElement>) => {
-    const list = e.currentTarget.files;
-    if (!list?.length) return;
-    const p = await zipFolder(list);
-    setState(
-      p
-        ? { stage: "upload" }
-        : { stage: "upload", error: "That folder has no package files." },
-    );
+  /** A package was chosen or dropped: show it, then check it straight away (design.md §14, 2026-12-22). */
+  const take = (p: Picked | null, emptyError: string) => {
     setPicked(p);
+    if (!p) {
+      setState({ stage: "upload", error: emptyError });
+      return;
+    }
+    setState({ stage: "upload" });
+    void send("check", p);
+  };
+
+  const onFolder = async (e: ChangeEvent<HTMLInputElement>) => {
+    // Copy the list, then clear the input so choosing the same folder again still fires.
+    const list = Array.from(e.currentTarget.files ?? []);
+    e.currentTarget.value = "";
+    if (!list.length) return;
+    take(
+      await zipPicked(list.map((file) => ({ path: file.webkitRelativePath || file.name, file }))),
+      "That folder has no package files.",
+    );
   };
 
   const onZip = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
     if (!f) return;
-    setState({ stage: "upload" });
-    setPicked({ name: f.name, files: 0, zip: f });
+    take({ name: f.name, files: 0, zip: f }, "");
+  };
+
+  const onDrop = async (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    if (pending) return;
+    // The entries must be read now: the browser empties dataTransfer after this handler yields.
+    const items = Array.from(e.dataTransfer.items).filter((i) => i.kind === "file");
+    const entries = items
+      .map((i) => i.webkitGetAsEntry() as unknown as DroppedEntry | null)
+      .filter((x): x is DroppedEntry => x !== null);
+    const files = Array.from(e.dataTransfer.files);
+    const only = entries.length === 1 ? entries[0]! : null;
+    if (files.length === 1 && isZipName(files[0]!.name) && !(only && only.isDirectory)) {
+      take({ name: files[0]!.name, files: 0, zip: files[0]! }, "");
+    } else if (entries.some((x) => x.isDirectory)) {
+      take(await zipPicked(await filesFromEntries(entries)), "That folder has no package files.");
+    } else {
+      setState({ stage: "upload", error: "Drop one course folder or one .zip file." });
+    }
   };
 
   /** POST to /api/content-import and follow its step-by-step stream. */
-  const send = async (mode: Mode) => {
-    if (!picked || running) return;
+  const send = async (mode: Mode, pkg: Picked | null = picked) => {
+    if (!pkg || running) return;
     const form = new FormData();
-    form.set("package", picked.zip, "package.zip");
+    form.set("package", pkg.zip, "package.zip");
     form.set("mode", mode);
     setSteps({});
     setRunning(mode);
@@ -349,7 +359,7 @@ export function ImportCourse({
           <>
             <p className={ui.hint}>
               Publishing lists the course on Learn. Each lesson opens to
-              learners only once it&apos;s approved.
+              learners only once it&apos;s approved. 
             </p>
             <PublishCourseForm
               course={{
@@ -453,50 +463,93 @@ export function ImportCourse({
           {state.error}
         </Alert>
       ) : null}
-      <p>
-        Choose the course folder Claude produced (for example
-        SP-220373-js-programmer), or a .zip of it.
-      </p>
-      <div className={ui.row}>
-        <label className={ui.secondary}>
-          Choose folder
-          <input
-            ref={folderRef}
-            type="file"
-            className={ui.srOnly}
-            onChange={onFolder}
-            // Folder picking (all current browsers); not in React's types.
-            {...{ webkitdirectory: "", directory: "" }}
-          />
-        </label>
-        <label className={ui.secondary}>
-          Choose .zip
-          <input
-            ref={zipRef}
-            type="file"
-            accept=".zip,application/zip"
-            className={ui.srOnly}
-            onChange={onZip}
-          />
-        </label>
+      <div
+        className={clsx(styles.drop, dragging && styles.dropActive)}
+        onDragEnter={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragOver={(e) => e.preventDefault()}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={onDrop}
+      >
+        <p className={styles.dropText}>
+          {dragging ? "Drop it here" : "Drag your course folder or .zip here"}
+        </p>
+        <div className={styles.menuWrap}>
+          <button
+            type="button"
+            className={ui.secondary}
+            aria-expanded={menuOpen}
+            aria-controls="import-choose-menu"
+            onClick={() => setMenuOpen((o) => !o)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setMenuOpen(false);
+            }}
+          >
+            Choose…
+          </button>
+          {menuOpen ? (
+            <div
+              id="import-choose-menu"
+              className={styles.menu}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setMenuOpen(false);
+              }}
+            >
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => {
+                  setMenuOpen(false);
+                  folderRef.current?.click();
+                }}
+              >
+                Course folder
+              </button>
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => {
+                  setMenuOpen(false);
+                  zipRef.current?.click();
+                }}
+              >
+                .zip file
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <input
+          ref={folderRef}
+          type="file"
+          className={ui.srOnly}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={onFolder}
+          // Folder picking (all current browsers); not in React's types.
+          {...{ webkitdirectory: "", directory: "" }}
+        />
+        <input
+          ref={zipRef}
+          type="file"
+          accept=".zip,application/zip"
+          className={ui.srOnly}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={onZip}
+        />
       </div>
+
       {picked ? (
         <p>
           <strong>{picked.name}</strong>
           {picked.files ? ` · ${picked.files} files` : ""}
         </p>
       ) : null}
-      <div>
-        <SubmitButton
-          type="button"
-          className={ui.button}
-          pending={pending}
-          disabled={!picked}
-          onClick={() => send("check")}
-        >
-          {pending ? "Checking…" : "Check package"}
-        </SubmitButton>
-      </div>
+
       <PackageHelp />
     </div>
   );
