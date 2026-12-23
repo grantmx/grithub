@@ -2,16 +2,17 @@ import { randomBytes } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { backupRuns, cohorts, complianceDocuments, curriculumReferences, learnerQctoProfiles, providerAccreditations, users } from "db";
+import { backupRuns, cohorts, complianceDocuments, curriculumReferences, learnerGuides, learnerQctoProfiles, providerAccreditations, users } from "db";
 import { seedDemo } from "db/seed";
 import type { AccessContext, StaffRole } from "@/lib/access";
 import { WORKPLACE_NOT_APPLICABLE_STATEMENT, backupItemStatus, documentStatus } from "@/lib/form5";
 import { addWorkingDays, monthsBefore } from "@/lib/workingTime";
 import { AccessDeniedError } from "@/lib/server/auth";
-import { KEEP_BACKUPS, type BackupHeader, backupLog, decryptBackup, encryptBackup, logRestoreTest, readBackupKey, runNightlyBackup } from "@/lib/server/backup";
+import { BACKUP_LOG_LIMIT, KEEP_BACKUPS, type BackupHeader, backupLog, decryptBackup, encryptBackup, logRestoreTest, readBackupKey, runNightlyBackup } from "@/lib/server/backup";
 import { documentFilePrefix, documentStoragePath } from "@/lib/documentFiles";
-import { confirmDocumentFile, confirmGuideUpload, documentFileUrl, documentUploadPolicy, guidePrefix, guideUploadPolicy, guideUrl, recordDocument, removeDocumentFile } from "@/lib/server/complianceDocs";
+import { confirmDocumentFile, confirmGuideUpload, documentFileUrl, documentUploadPolicy, guidePrefix, guideUploadPolicy, guideUrl, learnerGuideUrl, recordDocument, removeDocumentFile } from "@/lib/server/complianceDocs";
 import { backupStore, blobStoreId, evidenceStore, putTestObject } from "@/lib/server/evidenceStore";
+import { hasLearnerGuide, listProgrammes } from "@/lib/server/learning";
 import { exportEvidencePack, packSamples, pseudonymiser } from "@/lib/server/evidencePack";
 import { qctoPanel } from "@/lib/server/qctoPanel";
 import { readiness } from "@/lib/server/readiness";
@@ -153,6 +154,31 @@ describe("references and the learner guide", () => {
     expect(await guideUrl(ctx, evaluator(), qualificationId)).toContain("memory.invalid");
     expect(await auditActions(t.db, ids.evaluator)).toContain("compliance.guide.viewed");
     await expect(guideUrl(ctx, facilitator(), qualificationId)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it("learners download the guide for their own programme only (2026-12-23)", async () => {
+    const ctx = makeCtx(t.db);
+    const learner = actor("learner1", []);
+    expect(await hasLearnerGuide(ctx, qualificationId)).toBe(true);
+    const url = await learnerGuideUrl(ctx, learner, qualificationId);
+    expect(url).toContain("memory.invalid");
+    expect(url).toContain("download=1");
+    // Signed out, or enrolled in nothing for that programme: refused.
+    await expect(learnerGuideUrl(ctx, null, qualificationId)).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(learnerGuideUrl(ctx, facilitator(), qualificationId)).rejects.toMatchObject({ code: "not_enrolled" });
+    // The programme list and page tell the card whether to show the button.
+    const mine = await listProgrammes(ctx, learner);
+    expect(mine.find((p) => p.qualificationId === qualificationId)!.hasGuide).toBe(true);
+    // A closed group that did not complete gets nothing.
+    const [c] = await t.db.select().from(cohorts).where(eq(cohorts.qualificationId, qualificationId));
+    await t.db.update(cohorts).set({ rolling: true, startsOn: "2020-01-01", endsOn: "2020-01-31" }).where(eq(cohorts.id, c!.id));
+    await expect(learnerGuideUrl(ctx, learner, qualificationId)).rejects.toMatchObject({ code: "group_closed" });
+    await t.db.update(cohorts).set({ rolling: c!.rolling, startsOn: c!.startsOn, endsOn: c!.endsOn }).where(eq(cohorts.id, c!.id));
+    // No current guide: not found.
+    await t.db.update(learnerGuides).set({ archivedAt: new Date() }).where(eq(learnerGuides.qualificationId, qualificationId));
+    expect(await hasLearnerGuide(ctx, qualificationId)).toBe(false);
+    await expect(learnerGuideUrl(ctx, learner, qualificationId)).rejects.toMatchObject({ code: "not_found" });
+    await t.db.update(learnerGuides).set({ archivedAt: null }).where(eq(learnerGuides.qualificationId, qualificationId));
   });
 });
 
@@ -300,6 +326,15 @@ describe("backups", () => {
     const log = await backupLog(makeCtx(t.db), evaluator());
     expect(log.some((l) => l.kind === "prune")).toBe(true);
     expect(JSON.stringify(log)).not.toContain("backups/");
+  });
+
+  it(`shows only the last ${BACKUP_LOG_LIMIT} entries of the backup and restore log`, async () => {
+    for (let d = 1; d <= BACKUP_LOG_LIMIT + 5; d++) {
+      await runNightlyBackup(makeCtx(t.db, { now: () => new Date(Date.now() + d * 86_400_000) }));
+    }
+    const log = await backupLog(makeCtx(t.db), evaluator());
+    expect(log).toHaveLength(BACKUP_LOG_LIMIT);
+    for (let i = 1; i < log.length; i++) expect(log[i - 1]!.startedAt.getTime()).toBeGreaterThanOrEqual(log[i]!.startedAt.getTime());
   });
 
   it("backups need their own store: never the evidence store, no fallback", () => {

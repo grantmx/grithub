@@ -42,6 +42,8 @@ export const RATE_LIMITS = {
   practicalSubmit: { scope: "practical-submit", limit: 10, windowSeconds: 900 },
   // Digital library (per user): opening files, links and videos; video look-ups for staff.
   libraryOpen: { scope: "library-open", limit: 300, windowSeconds: 3600 },
+  // Learner guide download from the programme (per user; 2026-12-23).
+  learnerGuideOpen: { scope: "learner-guide-open", limit: 60, windowSeconds: 3600 },
   libraryLookup: { scope: "library-lookup", limit: 60, windowSeconds: 3600 },
   // Messaging (per user; design.md §14, 2026-11-08). Learners: 10 posts or
   // messages per 10 minutes and 60 per day; 3 new tickets per day. Staff higher.

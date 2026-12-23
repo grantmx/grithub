@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   announcements,
   assessmentAttempts,
@@ -6,6 +6,7 @@ import {
   cohorts,
   contentItems,
   enrolments,
+  learnerGuides,
   modules,
   qualifications,
   sectionAudio,
@@ -168,7 +169,19 @@ export type ProgrammeSummary = {
   continueTo: { sectionId: string; resume: boolean } | null;
   /** Monthly groups (ADR-025): where the group is; self_paced otherwise. */
   access: GroupAccess;
+  /** The qualification has a current learner guide PDF, so the card offers a download (2026-12-23). */
+  hasGuide: boolean;
 };
+
+/** Whether the qualification has a current (not archived) learner guide. */
+export async function hasLearnerGuide(ctx: Pick<ServerCtx, "db">, qualificationId: string): Promise<boolean> {
+  const [g] = await ctx.db
+    .select({ id: learnerGuides.id })
+    .from(learnerGuides)
+    .where(and(eq(learnerGuides.qualificationId, qualificationId), isNull(learnerGuides.archivedAt)))
+    .limit(1);
+  return Boolean(g);
+}
 
 /** One card per programme on Home (design-gate decision 2026-11-08). */
 export async function listProgrammes(
@@ -230,6 +243,7 @@ export async function listProgrammes(
             ? firstOf(outline)
             : continueTarget(outline, progress),
       access,
+      hasGuide: await hasLearnerGuide(ctx, r.qualificationId),
     });
   }
   return result;
@@ -369,6 +383,7 @@ export async function getProgramme(
     continueTo:
       access.phase === "closed" ? null : access.phase === "waiting" ? firstOf(outline) : continueTarget(outline, progress),
     access,
+    hasGuide: await hasLearnerGuide(ctx, qualificationId),
   };
 }
 

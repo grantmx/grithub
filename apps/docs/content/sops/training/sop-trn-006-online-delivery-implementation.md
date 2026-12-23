@@ -6,7 +6,7 @@
 | **Department** | Training and Quality Assurance |
 | **Process owner** | [TBC: role, for example the Curriculum Development and Qualifications Director] |
 | **Approved by** | [TBC: per the Delegation of Authority] |
-| **Version** | 0.2 (DRAFT - owner to review) |
+| **Version** | 0.3 (DRAFT - owner to review) |
 | **Review cycle** | Annually, or when QCTO requirements or the LMS change |
 | **Related policies** | [Training (Teaching and Learning) Policy](/policies/training-teaching-and-learning-policy), [QCTO Quality Assurance](/policies/qcto-quality-assurance-policies) |
 | **QCTO Form 5** | Section 4.1, rows [4.1.1 to 4.1.6](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/form5-mapping.md#41-documented-process-implementation-management-and-administration-of-online-delivery) |
@@ -49,7 +49,7 @@ The LMS has six roles. Each person is given only the roles they need, for the co
 5. **Record the supporting documents** on the dashboard: a reference (title, issuer, where the document is kept, valid-until date) and the file itself (press Attach file on the row; a row is Ready only once its file is attached). Files are held in private storage, never on this public site:
    - 4.1.1: operating system licences for GRIT Hub's computers.
    - 4.1.3: LMS ownership statement, hosting subscriptions and capacity statement (the LMS is built and owned by GRIT Hub, so there is no vendor licence).
-   - 4.1.4: connectivity statement (how learners get internet access at the hub, and backup power).
+   - 4.1.4: connectivity statement (how learners get internet access at the hub, and backup power). The wording is [SOP-FAC-002 Internet Connectivity and Backup](/sops/facilities/sop-fac-002-internet-connectivity-and-backup); sign it and attach it.
    - 4.1.5: internet service provider contract.
    - 4.2.9: conferencing platform licence (Zoom).
 6. **Check readiness.** The process owner opens the Form 5 readiness dashboard for the qualification. Every row must show Ready, Not applicable or a recorded manual document before the first cohort starts.
@@ -111,3 +111,4 @@ The LMS has six roles. Each person is given only the roles they need, for the co
 | --- | --- | --- | --- |
 | 0.1 | 2026-11-10 | LMS project team | Initial draft (DRAFT - owner to review) |
 | 0.2 | 2026-12-21 | LMS project team | Set the technical custodian and system owner roles; Form 5 section 4.4 is not applicable for every programme (global Form 5 answers, ADR-026) |
+| 0.3 | 2026-12-23 | LMS project team | Row 4.1.4 now points to SOP-FAC-002 for the connectivity statement |

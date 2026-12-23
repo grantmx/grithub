@@ -274,7 +274,7 @@ export async function exportEvidencePack(
   // 6. Backup and restore log
   {
     const { doc, w } = await newDoc();
-    const rows = await backupLogUnchecked(ctx, 120);
+    const rows = await backupLogUnchecked(ctx);
     w.text("Backup and restore log", { bold: true, size: 14 });
     w.text("Nightly encrypted backups (AES-256-GCM) to private storage; the last 7 are kept. Restore tests are logged by an SDP admin.", { size: 9 });
     w.rule();

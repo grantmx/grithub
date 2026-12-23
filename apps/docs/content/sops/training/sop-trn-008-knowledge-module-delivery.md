@@ -37,7 +37,7 @@ This SOP explains how the Knowledge module of a qualification is loaded onto the
 2. **Write each section** (content author). Text comes first, so learners on low data can study. Content uses the LMS's Markdown format. Every image needs a text description (alt text).
 3. **Add audio or video only where it helps.** Media is hosted by the LMS's video provider and never plays automatically. Every published audio or video item needs a full transcript.
 4. **Add one check question per section** ([SOP-TRN-010](/sops/training/sop-trn-010-question-bank-development-and-randomization)).
-5. **Upload the learner guide** (SDP admin, Form 5 readiness dashboard): one PDF per qualification. It is the evidence that every topic in the curriculum document is covered (4.2.2). The LMS checks that it is a real PDF and records its fingerprint.
+5. **Upload the learner guide** (SDP admin, Form 5 readiness dashboard): one PDF per qualification. It is the evidence that every topic in the curriculum document is covered (4.2.2). The LMS checks that it is a real PDF and records its fingerprint. Learners enrolled in the programme can download it from the **Learner guide** button beside Start or Continue on their programme card and page, so upload a new version whenever the curriculum changes.
 6. **Publish library resources** (SDP admin): extra readings, links and files for academic support (4.2.7).
 7. **Check readiness** (process owner): on the dashboard, rows 4.2.1, 4.2.2, 4.2.3 and 4.2.7 show Ready. The dashboard flags any knowledge section without published text or without a check question.
 

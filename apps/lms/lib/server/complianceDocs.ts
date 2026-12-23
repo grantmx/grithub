@@ -10,6 +10,7 @@ import type { ServerCtx } from "./context";
 import { sha256Hex } from "./crypto";
 import { CommsError } from "./comms";
 import { SIGNED_URL_TTL_MS, evidenceStore } from "./evidenceStore";
+import { LearningError, requireEnrolment } from "./learning";
 import { RATE_LIMITS, enforceRateLimit } from "./ratelimit";
 
 /**
@@ -390,4 +391,21 @@ export async function guideUrl(ctx: Ctx, actor: AccessContext | null, qualificat
   if (!g) throw new CommsError("not_found", "No learner guide has been uploaded for this qualification.");
   await writeAudit(ctx, { action: "compliance.guide.viewed", actorId: a.userId, entityType: "learner_guide", entityId: g.id });
   return evidenceStore().signedGetUrl(g.storagePathname, SIGNED_URL_TTL_MS);
+}
+
+/**
+ * A 5-minute signed download link to the current learner guide for a learner
+ * enrolled in the programme (2026-12-23). The same PDF is the Form 5 coverage
+ * evidence (4.2.2, 4.3.2); learners get it from the programme card and page.
+ * Not audited per download (like library opens): ids only, never logged with
+ * personal data. A closed group that did not complete has no access.
+ */
+export async function learnerGuideUrl(ctx: Ctx, actor: AccessContext | null, qualificationId: string): Promise<string> {
+  const a = await authorize(ctx, actor, { kind: "user" }, "learner.guideDownload");
+  await enforceRateLimit(ctx, RATE_LIMITS.learnerGuideOpen, a.userId);
+  const { access } = await requireEnrolment(ctx, a, qualificationId, { kind: "outline" });
+  if (access.phase === "closed" && !access.completed) throw new LearningError("group_closed", "Your group has closed.", qualificationId);
+  const g = await currentGuide(ctx, qualificationId);
+  if (!g) throw new CommsError("not_found", "No learner guide has been uploaded for this programme.");
+  return evidenceStore().signedGetUrl(g.storagePathname, SIGNED_URL_TTL_MS, { download: true });
 }

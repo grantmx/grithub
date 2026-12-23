@@ -15,6 +15,7 @@ An **SOP** (standard operating procedure) explains how a specific activity is ca
 | [SOP-TRN-003](/sops/training/sop-trn-003-assessment-and-moderation) | Assessment and Moderation | Curriculum Development and Qualifications Director | Draft |
 | [SOP-TRN-005](/sops/training/sop-trn-005-appeals-handling) | Appeals Handling | Appeals Committee | Draft |
 | [SOP-FAC-001](/sops/facilities/sop-fac-001-incident-and-near-miss-reporting) | Incident and Near-Miss Reporting | Safety Officer | Draft |
+| [SOP-FAC-002](/sops/facilities/sop-fac-002-internet-connectivity-and-backup) | Internet Connectivity and Backup (Form 5 row 4.1.4) | [TBC] | Draft |
 | [SOP-DAT-001](/sops/data-protection/sop-dat-001-personal-information-incidents-and-requests) | Personal Information Incidents and Data Subject Requests | Information Officer | Draft |
 
 ### Online delivery on the LMS (QCTO Form 5, section 4)

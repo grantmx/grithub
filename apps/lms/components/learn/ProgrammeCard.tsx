@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ProgrammeSummary } from "@/lib/server/learning";
 import { formatGroupDate } from "@/lib/intake";
 import { Icon } from "../Icon";
+import { GuideDownload } from "./GuideDownload";
 import styles from "./learn.module.css";
 import clsx from "clsx";
 
@@ -27,6 +28,8 @@ export function ProgrammeCard({
   const continueHref = p.continueTo
     ? `/learn/section/${p.continueTo.sectionId}${p.continueTo.resume ? "?resume=1" : ""}`
     : `/learn/${p.qualificationId}`;
+  // A closed group that did not complete has no access to the guide (learnerGuideUrl).
+  const guideVisible = p.hasGuide && p.access.phase !== "closed";
   return (
     <article className={styles.card} aria-labelledby={`prog-${p.enrolmentId}`}>
       <Heading id={`prog-${p.enrolmentId}`} className={styles.cardTitle}>
@@ -78,11 +81,16 @@ export function ProgrammeCard({
           ? ` · ${p.modulesCompetent} assessed competent`
           : ""}
       </p>
-      {p.continueTo ? (
-        <Link className={styles.button} href={continueHref}>
-          {p.access.phase === "waiting" ? "Open the first lesson" : p.status === "not_started" ? "Start" : "Continue"}
-          <Icon name="next" />
-        </Link>
+      {p.continueTo || guideVisible ? (
+        <div className={styles.cardButtons}>
+          {p.continueTo ? (
+            <Link className={styles.button} href={continueHref}>
+              {p.access.phase === "waiting" ? "Open the first lesson" : p.status === "not_started" ? "Start" : "Continue"}
+              <Icon name="next" />
+            </Link>
+          ) : null}
+          {guideVisible ? <GuideDownload qualificationId={p.qualificationId} /> : null}
+        </div>
       ) : null}
     </article>
   );

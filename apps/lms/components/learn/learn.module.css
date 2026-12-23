@@ -119,6 +119,14 @@
   color: var(--color-link);
 }
 
+/* Start/Continue with the learner guide download beside it (2026-12-23). */
+.cardButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .list {
   list-style: none;
   padding: 0;

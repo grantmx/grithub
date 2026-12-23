@@ -16,14 +16,14 @@ import {
 /** Monthly groups date rules (ADR-025, design.md §14 2026-12-15). */
 describe("monthly group dates", () => {
   it("starts on the 1st Monday of each month", () => {
-    expect(startsFrom("2027-01-01", 6)).toEqual([
-      "2027-01-04",
-      "2027-02-01",
-      "2027-03-01",
-      "2027-04-05",
-      "2027-05-03",
-      "2027-06-07",
-    ]);
+    expect(startsFrom("2027-02-01", 5)).toEqual(["2027-02-01", "2027-03-01", "2027-04-05", "2027-05-03", "2027-06-07"]);
+    expect(startDateFor(2027, 1)).toBe("2027-01-04"); // the rule itself is unchanged
+  });
+
+  it("never starts a group before the first intake (Feb 2027)", () => {
+    expect(startsFrom("2026-12-23", 3)).toEqual(["2027-02-01", "2027-03-01", "2027-04-05"]);
+    expect(nextStartOn("2026-12-23")).toBe("2027-02-01");
+    expect(nextStartAfter("2026-12-23")).toBe("2027-02-01");
   });
 
   it("moves to the next working day when the 1st Monday is a public holiday", () => {

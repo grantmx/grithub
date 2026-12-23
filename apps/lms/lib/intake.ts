@@ -8,7 +8,8 @@ import { isWorkingDate } from "./workingTime";
  * - a buyer joins the next start (the start day itself counts);
  * - a group runs duration_days calendar days, so it ends on start + days − 1;
  * - a learner may defer to a later group until 14 days after their start;
- * - each facilitator takes at most 20 learners in a group.
+ * - each facilitator takes at most 20 learners in a group;
+ * - no group starts before FIRST_START_ON (the first intake is Feb 2027).
  */
 
 /** Short courses have no Skills Programme duration; their groups run 30 days. */
@@ -19,6 +20,8 @@ export const LEARNERS_PER_FACILITATOR = 20;
 export const DEFERRAL_DAYS = 14;
 /** How many months of groups the nightly job keeps ready. */
 export const MONTHS_AHEAD = 2;
+/** The earliest a monthly group may start: all courses begin in Feb 2027, not Jan. Remove once past. */
+export const FIRST_START_ON = "2027-02-01";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const toDate = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
@@ -44,8 +47,9 @@ export function startDateFor(year: number, month: number): string {
   return day;
 }
 
-/** Start dates on or after `from`, in order. */
-export function startsFrom(from: string, count: number): string[] {
+/** Start dates on or after `from` (and never before FIRST_START_ON), in order. */
+export function startsFrom(requestedFrom: string, count: number): string[] {
+  const from = requestedFrom < FIRST_START_ON ? FIRST_START_ON : requestedFrom;
   const out: string[] = [];
   let year = Number(from.slice(0, 4));
   let month = Number(from.slice(5, 7));

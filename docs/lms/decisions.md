@@ -264,6 +264,7 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - **Staff are set per course** (`course_staff`) and copied into every group that hasn't started. **Cap: 20 learners per facilitator**; learners are shared out evenly and each facilitator's lists show their own learners. A full group sends buyers to the next month.
   - Learners may **defer** themselves until 14 days after the start; staff can **move** a learner later. Both start fresh in the new group.
   - Free courses keep the open cohort (self-paced, no groups). 12-month Occupational Certificates keep fixed cohorts with EISA dates; monthly groups have no EISA.
+  - **First intake is Feb 2027 (2026-12-23, owner).** No monthly group starts before `FIRST_START_ON` in `lib/intake.ts` (Mon 1 Feb 2027), so a buyer today joins Feb, not Mon 4 Jan. The 1st-Monday rule is otherwise unchanged; remove the floor once it is in the past.
 - **Consequences:** Many more cohorts (one per paid course per month), all created and staffed automatically. `requireEnrolment` must choose the learner's current enrolment and gate content by the group's dates. Learners already in open cohorts of paid courses stay there.
 
 ## ADR-026: Global Form 5 answers
@@ -298,6 +299,13 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
   - Files open through audited 5-minute signed links (SDP admins and external evaluators); upload, removal, rejection and every view are audited with ids, item code and checksum only. The evidence pack lists each file's name, size and SHA-256 (it does not embed the files).
   - Staff black out account numbers, card digits and licence keys on the copy before uploading.
 - **Consequences:** Migration 0048 adds five nullable columns (backwards compatible). The file store is the evidence Blob store, so T-27 (second copy of Blob files) now also covers these documents. The SOP wording "record a reference only" is updated.
+
+## ADR-029: Learners can download the learner guide
+
+- **Status:** Accepted (2026-12-23, owner).
+- **Context:** The learner guide PDF was uploaded only as Form 5 coverage evidence (4.2.2, 4.3.2) and opened by SDP admins and evaluators. An evaluator could fairly ask where learners get it.
+- **Decision:** A **Learner guide** button with a download icon sits beside Start/Continue on the programme card and the programme page. It uses the same current PDF. `/learn/guide/:qualificationId` requires a signed-in learner enrolled in that programme (not a closed group that did not complete) and redirects to a 5-minute signed link that saves the file. Rate limited per learner; not audited per download (like library opens).
+- **Consequences:** No schema change. Uploading a new guide version replaces what learners download. The file stays in private storage; the link is never public.
 
 ## Open questions
 

@@ -46,7 +46,7 @@ This SOP explains how learners ask for help through the LMS and how staff respon
 
 1. **Digital library:** each qualification has a library of extra readings, links and files ([SOP-TRN-008](/sops/training/sop-trn-008-knowledge-module-delivery)).
 2. **Learners who may be falling behind:** staff see "at risk" flags when a learner has had no learning activity for a week, or has got every check try wrong in two sections within two weeks. These flags are for staff only and are never shown to the learner. The facilitator contacts the learner. [TBC: how quickly, and by which channel]
-3. **Connectivity and devices:** learners who can't study online can use hub computers. [TBC: hub access hours and booking]
+3. **Connectivity and devices:** learners who can't study online can use hub computers. [TBC: hub access hours and booking] How the hub's internet and backup line work: [SOP-FAC-002](/sops/facilities/sop-fac-002-internet-connectivity-and-backup).
 
 ### Part D: Review
 

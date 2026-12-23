@@ -11,6 +11,7 @@ import { FinalExamCard } from "@/components/assess/FinalExamCard";
 import { LiveSessionsBlock } from "@/components/comms/learner/LiveSessionsBlock";
 import { PracticalBlock } from "@/components/practical/PracticalBlock";
 import { Icon } from "@/components/Icon";
+import { GuideDownload } from "@/components/learn/GuideDownload";
 import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import styles from "@/components/learn/learn.module.css";
 import { spokenDuration } from "@/lib/fundisa";
@@ -49,12 +50,13 @@ export default async function ProgrammePage({
     if (e instanceof LearningError) notFound();
     throw e;
   }
-  const { qualification, outline, continueTo, access } = data;
+  const { qualification, outline, continueTo, access, hasGuide } = data;
   const shortCourse = qualification.kind === "short_course";
   // Monthly groups (ADR-025): a closed group shows results only if completed;
   // before the start only the first lesson opens.
   const lockedOut = access.phase === "closed" && !access.completed;
   const lessonsLocked = access.phase === "closed";
+  const guideVisible = hasGuide && !lockedOut;
   const firstId = outline.find((m) => m.sections.length > 0)?.sections[0]?.id;
   const opens = (sectionId: string) => !lessonsLocked && (access.phase !== "waiting" || sectionId === firstId);
   const finalExam = shortCourse && !lockedOut
@@ -91,13 +93,18 @@ export default async function ProgrammePage({
               : "Work through each module, then your assessments and practical tasks."
           }
           actions={
-            continueTo ? (
-              <Link
-                className={styles.button}
-                href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
-              >
-                {access.phase === "waiting" ? "Open the first lesson" : "Continue"} <Icon name="next" />
-              </Link>
+            continueTo || guideVisible ? (
+              <>
+                {continueTo ? (
+                  <Link
+                    className={styles.button}
+                    href={`/learn/section/${continueTo.sectionId}${continueTo.resume ? "?resume=1" : ""}`}
+                  >
+                    {access.phase === "waiting" ? "Open the first lesson" : "Continue"} <Icon name="next" />
+                  </Link>
+                ) : null}
+                {guideVisible ? <GuideDownload qualificationId={qualificationId} /> : null}
+              </>
             ) : null
           }
         />

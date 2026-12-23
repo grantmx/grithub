@@ -193,8 +193,11 @@ export type BackupLogRow = {
   prunedAt: Date | null;
 };
 
+/** How many entries the backup and restore log shows (dashboard and evidence pack). */
+export const BACKUP_LOG_LIMIT = 20;
+
 /** The log, newest first (no storage paths). */
-export async function backupLogUnchecked(ctx: Pick<ServerCtx, "db">, limit = 60): Promise<BackupLogRow[]> {
+export async function backupLogUnchecked(ctx: Pick<ServerCtx, "db">, limit = BACKUP_LOG_LIMIT): Promise<BackupLogRow[]> {
   return ctx.db
     .select({
       id: backupRuns.id,
@@ -215,7 +218,7 @@ export async function backupLogUnchecked(ctx: Pick<ServerCtx, "db">, limit = 60)
     .limit(limit);
 }
 
-export async function backupLog(ctx: Ctx, actor: AccessContext | null, limit = 60) {
+export async function backupLog(ctx: Ctx, actor: AccessContext | null, limit = BACKUP_LOG_LIMIT) {
   await authorize(ctx, actor, VIEW, "backup.log");
   return backupLogUnchecked(ctx, limit);
 }

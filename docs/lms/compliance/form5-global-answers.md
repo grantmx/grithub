@@ -63,6 +63,8 @@ How to read the table in each section: **Dashboard fields** are what the SDP adm
 | Valid until     | Review date, for example 12 months from signing (**FILL IN**)                                          |
 | Notes           | Fibre main line; backup LTE router switched over by hand if the fibre fails; inverter/UPS for power cuts. No generator. |
 
+**Written up as an SOP (2026-12-23):** the full statement, the outage and power-cut procedure and the records to keep are in [SOP-FAC-002 Internet Connectivity and Backup](../../../apps/docs/content/sops/facilities/sop-fac-002-internet-connectivity-and-backup.md). Complete its `[TBC]` items, sign section 2, then attach the signed copy to row 4.1.4 on the dashboard.
+
 **Backup line (owner statement, 2026-12-22):** the hub has a backup LTE router for fibre outages, and staff switch to it manually. The statement says exactly that and no more. Before signing, check three facts that only GRIT Hub can confirm: the router has an active data SIM or bundle; the delivery computers have been tested on it once; and someone is named (by role) to do the switch-over.
 
 **Gaps that remain, stated honestly:** the switch-over is manual (an outage can interrupt a timed assessment until someone switches), and there is no generator (the inverter/UPS covers short power cuts only). If an evaluator asks, say so; a timed assessment interrupted this way is paused or rescheduled by the assessor.

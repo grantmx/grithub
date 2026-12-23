@@ -317,6 +317,8 @@ export function requirementFor(pathname: string): Requirement {
   // Learn (design.md §14, 2026-12-13): any signed-in user. The catalogue
   // (/learn/courses) is public since 2026-12-15 (PUBLIC_PATHS above).
   if (pathname === "/learn") return { kind: "user" };
+  // Learner guide download (2026-12-23): /learn/guide/:qualificationId. Any signed-in user;
+  // the handler checks the learner is enrolled in that programme.
   // Profile (design.md §14, 2026-11-14): the signed-in user's own details,
   // email preferences and passkeys. Replaces /more.
   if (pathname === "/profile") {

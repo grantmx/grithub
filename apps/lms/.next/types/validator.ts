@@ -1163,6 +1163,15 @@ type RouteHandlerConfig<Route extends AppRouteHandlerRoutes = AppRouteHandlerRou
   type __Unused = __Check
 }
 
+// Validate ../../app/(learn)/learn/guide/[qualificationId]/route.ts
+{
+  type __IsExpected<Specific extends RouteHandlerConfig<"/learn/guide/[qualificationId]">> = Specific
+  const handler = {} as typeof import("../../app/(learn)/learn/guide/[qualificationId]/route.js")
+  type __Check = __IsExpected<typeof handler>
+  // @ts-ignore
+  type __Unused = __Check
+}
+
 // Validate ../../app/(learn)/notifications/[notificationId]/route.ts
 {
   type __IsExpected<Specific extends RouteHandlerConfig<"/notifications/[notificationId]">> = Specific
