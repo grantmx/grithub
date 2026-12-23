@@ -305,6 +305,7 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
 - **Status:** Accepted (2026-12-23, owner).
 - **Context:** The learner guide PDF was uploaded only as Form 5 coverage evidence (4.2.2, 4.3.2) and opened by SDP admins and evaluators. An evaluator could fairly ask where learners get it.
 - **Decision:** A **Learner guide** button with a download icon sits beside Start/Continue on the programme card and the programme page. It uses the same current PDF. `/learn/guide/:qualificationId` requires a signed-in learner enrolled in that programme (not a closed group that did not complete) and redirects to a 5-minute signed link that saves the file. Rate limited per learner; not audited per download (like library opens).
+- **Preview:** the course preview page shows the same button, served from `/preview/guide/:qualificationId` for staff who can preview (disabled until a guide is uploaded).
 - **Consequences:** No schema change. Uploading a new guide version replaces what learners download. The file stays in private storage; the link is never public.
 
 ## Open questions

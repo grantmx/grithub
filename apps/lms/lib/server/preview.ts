@@ -21,10 +21,13 @@ import { hmacHex, sha256Hex } from "./crypto";
 import {
   type OutlineModule,
   type SectionContent,
+  hasLearnerGuide,
   loadOutline,
   loadSectionContent,
   loadSectionRow,
 } from "./learning";
+import { currentGuide } from "./complianceDocs";
+import { SIGNED_URL_TTL_MS, evidenceStore } from "./evidenceStore";
 import { SECTION_CHECK_MAX_ATTEMPTS, type CheckOption } from "./sectionCheck";
 
 /**
@@ -105,6 +108,8 @@ export type PreviewProgramme = {
   outline: OutlineModule[];
   firstSectionId: string | null;
   finalExam: PreviewExamInfo | null;
+  /** A current learner guide exists, so the preview button downloads it (2026-12-23). */
+  hasGuide: boolean;
 };
 
 async function finalBlueprint(ctx: Pick<ServerCtx, "db">, qualificationId: string) {
@@ -158,7 +163,16 @@ export async function previewProgramme(
     outline,
     firstSectionId: outline.flatMap((m) => m.sections)[0]?.id ?? null,
     finalExam: bp ? await examInfo(ctx, bp) : null,
+    hasGuide: await hasLearnerGuide(ctx, qualificationId),
   };
+}
+
+/** A 5-minute download link to the course's learner guide for staff previewing the course (nothing is recorded). */
+export async function previewGuideUrl(ctx: Ctx, actor: AccessContext | null, qualificationId: string): Promise<string> {
+  await authorize(ctx, actor, PREVIEW, "preview.guide");
+  const g = await currentGuide(ctx, qualificationId);
+  if (!g) throw new PreviewError("not_found", "No learner guide has been uploaded for this course.");
+  return evidenceStore().signedGetUrl(g.storagePathname, SIGNED_URL_TTL_MS, { download: true });
 }
 
 /** A lesson in preview: the learner's content, read-only (no visit or progress recorded). */

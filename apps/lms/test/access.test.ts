@@ -748,6 +748,7 @@ const PREVIEW_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   ["/preview/q1", [F, F, A, A, A, F]],
   ["/preview/q1/exam", [F, F, A, A, A, F]],
   ["/preview/section/s1", [F, F, A, A, A, F]],
+  ["/preview/guide/q1", [F, F, A, A, A, F]],
 ];
 
 describe("course preview routes per role", () => {

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { PreviewChip, previewExit } from "@/components/learn/PreviewChip";
+import { GuideDownload } from "@/components/learn/GuideDownload";
 import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import styles from "@/components/learn/learn.module.css";
 import { spokenDuration } from "@/lib/fundisa";
@@ -39,7 +40,7 @@ export default async function PreviewProgrammePage({
     if (e instanceof PreviewError) notFound();
     throw e;
   }
-  const { qualification, outline, firstSectionId, finalExam } = data;
+  const { qualification, outline, firstSectionId, finalExam, hasGuide } = data;
   const welcome = await welcomeForCourse(ctx, qualificationId);
   const shortCourse = qualification.kind === "short_course";
   const exit = previewExit(actor, qualificationId);
@@ -70,14 +71,21 @@ export default async function PreviewProgrammePage({
               : "Work through each module, then your assessments and practical tasks."
           }
           actions={
-            firstSectionId ? (
-              <Link
-                className={styles.button}
-                href={`/preview/section/${firstSectionId}`}
-              >
-                Start <Icon name="next" />
-              </Link>
-            ) : null
+            <>
+              {firstSectionId ? (
+                <Link
+                  className={styles.button}
+                  href={`/preview/section/${firstSectionId}`}
+                >
+                  Start <Icon name="next" />
+                </Link>
+              ) : null}
+              <GuideDownload
+                qualificationId={qualificationId}
+                href={`/preview/guide/${qualificationId}`}
+                unavailable={!hasGuide}
+              />
+            </>
           }
         />
 

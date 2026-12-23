@@ -7,16 +7,19 @@ import {
   auditLog,
   contentItems,
   enrolments,
+  learnerGuides,
   modules,
   qualifications,
   questionVersions,
   sectionProgress,
   sections,
+  users,
 } from "db";
 import type { AccessContext } from "@/lib/access";
 import { SHORT_EXAMPLE_PACKAGE } from "@/lib/contentImport/exampleShortCourse";
 import { parsePackage } from "@/lib/contentImport/parse";
 import { AccessDeniedError } from "@/lib/server/auth";
+import { guidePrefix } from "@/lib/server/complianceDocs";
 import { importPackage } from "@/lib/server/contentImport";
 import {
   PreviewError,
@@ -24,6 +27,7 @@ import {
   gradePreviewPaper,
   newPaperSeed,
   previewCheck,
+  previewGuideUrl,
   previewPaper,
   previewProgramme,
   previewSection,
@@ -245,6 +249,27 @@ describe("course preview", () => {
     const noKey = await makeUser(t.db, { roles: ["super_admin"], passkeys: 0 });
     const nk = (await actorFor(ctx, noKey.id)).actor;
     await expect(previewProgramme(ctx, nk, courseId)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it("staff preview offers the learner guide download, and nothing is recorded (2026-12-23)", async () => {
+    process.env.EVIDENCE_STORE = "memory";
+    const ctx = makeCtx(t.db);
+    const before = await counts();
+    expect((await previewProgramme(ctx, superAdmin, courseId)).hasGuide).toBe(false);
+    await expect(previewGuideUrl(ctx, superAdmin, courseId)).rejects.toBeInstanceOf(PreviewError);
+    // The guide upload itself is covered in form5.test.ts; here only its presence matters.
+    const [uploader] = await t.db.select({ id: users.id }).from(users).limit(1);
+    const path = `${guidePrefix(courseId)}guide.pdf`;
+    await t.db.insert(learnerGuides).values({ qualificationId: courseId, title: "Guide (fake)", version: "1", issuedOn: "2026-11-01", storagePathname: path, sizeBytes: 1, sha256: "0".repeat(64), uploadedBy: uploader!.id });
+    expect((await previewProgramme(ctx, superAdmin, courseId)).hasGuide).toBe(true);
+    const url = await previewGuideUrl(ctx, superAdmin, courseId);
+    expect(url).toContain("download=1");
+    // Previewing writes nothing (a refused attempt below is audited by design, so count first).
+    expect((await counts()).audit).toBe(before.audit);
+    const learner = await makeUser(t.db, { roles: [], passkeys: 1 });
+    const la = (await actorFor(ctx, learner.id)).actor;
+    await expect(previewGuideUrl(ctx, la, courseId)).rejects.toBeInstanceOf(AccessDeniedError);
+    delete process.env.EVIDENCE_STORE;
   });
 
   it("unknown courses, sections and bad seeds are not found", async () => {
