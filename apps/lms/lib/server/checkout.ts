@@ -4,7 +4,7 @@ import type { AccessContext } from "@/lib/access";
 import { bundlePath, bundlePrice } from "@/lib/bundleOffer";
 import type { CheckoutCourse, Person } from "@/lib/checkout";
 import { canBuy, coursePath } from "@/lib/courseOffer";
-import { type PaystackConfig, readPaystackConfig } from "@/lib/paystack";
+import { type PayfastConfig, readPayfastConfig } from "@/lib/payfast";
 import { authorize } from "./auth";
 import { loadBundles, startBundleOrder } from "./bundles";
 import type { ServerCtx } from "./context";
@@ -42,7 +42,7 @@ export async function getCheckoutOffer(
   actor: AccessContext | null,
   kind: CheckoutKind,
   id: string,
-  config: PaystackConfig | null = readPaystackConfig(),
+  config: PayfastConfig | null = readPayfastConfig(),
 ): Promise<CheckoutOffer> {
   const a = await authorize(ctx, actor, LEARNER, "order.checkout_page");
   if (!config) throw new OrderError(BUY_MESSAGES.closed, "closed");
@@ -98,14 +98,14 @@ export async function accountEmail(ctx: Pick<ServerCtx, "db">, userId: string): 
   return me?.email ?? "";
 }
 
-/** Pay with Paystack on the Who page: create (or reuse) the order. */
+/** Pay with PayFast on the Who page: create (or reuse) the order. */
 export function startCheckout(
   ctx: ServerCtx,
   actor: AccessContext | null,
   kind: CheckoutKind,
   id: string,
   people: readonly Person[],
-  config: PaystackConfig | null = readPaystackConfig(),
+  config: PayfastConfig | null = readPayfastConfig(),
   receiptCompany: string | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
   return kind === "course"

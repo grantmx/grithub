@@ -65,9 +65,9 @@ export async function sendBookingNotificationEmail({ metadata, amountRands, refe
         </ul>
         <p><strong>Payment</strong></p>
         <ul>
-            <li><strong>Paid</strong>: ${escapeHtml(formatPrice(amountRands))} via Paystack</li>
+            <li><strong>Paid</strong>: ${escapeHtml(formatPrice(amountRands))} via PayFast</li>
             ${row("Paid at", paidAt)}
-            ${row("Paystack reference", reference)}
+            ${row("PayFast payment ID", reference)}
         </ul>
     `;
 
@@ -85,22 +85,21 @@ export async function sendBookingNotificationEmail({ metadata, amountRands, refe
 
 
 /**
- * Internal alert: Paystack confirmed a payment on the bookings page but we couldn't match it to a
- * stored booking (or save it), so someone has to follow up by hand. Only what Paystack told us.
+ * Internal alert: PayFast confirmed a payment on the bookings page but we couldn't match it to a
+ * stored booking (or save it), so someone has to follow up by hand. Only what PayFast told us.
  */
 
-export async function sendUnmatchedBookingPaymentEmail({ transaction, reference, reason }){
-    const customer = transaction.customer ?? {};
-    const customerName = `${customer.first_name ?? ""} ${customer.last_name ?? ""}`.trim();
+export async function sendUnmatchedBookingPaymentEmail({ payer, amountRands, paidAt, reference, reason }){
+    const customer = payer ?? {};
 
     const message = `
         <p>A payment was received on the co-working bookings page, but the booking details were not recorded automatically (${escapeHtml(reason)}). Please follow up with the customer.</p>
         <ul>
-            ${row("Name", customerName)}
+            ${row("Name", customer.name)}
             ${row("Email", customer.email)}
-            <li><strong>Paid</strong>: ${escapeHtml(formatPrice(transaction.amount / 100))} via Paystack</li>
-            ${row("Paid at", transaction.paid_at)}
-            ${row("Paystack reference", reference)}
+            <li><strong>Paid</strong>: ${escapeHtml(formatPrice(amountRands))} via PayFast</li>
+            ${row("Paid at", paidAt)}
+            ${row("PayFast payment ID", reference)}
         </ul>
     `;
 

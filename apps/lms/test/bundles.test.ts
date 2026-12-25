@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cohorts, enrolments, orderLines, orders, qualifications, seats } from "db";
 import { bundleOnSale, bundlePrice, bundleWarnings, notSellable } from "@/lib/bundleOffer";
+import { signFields } from "@/lib/payfast";
 import { AccessDeniedError } from "@/lib/server/auth";
 import {
   BundleError,
@@ -14,13 +15,14 @@ import {
 } from "@/lib/server/bundles";
 import { getPublicCourse } from "@/lib/server/coursePublic";
 import { memoryOutbox } from "@/lib/server/email";
-import { getOwnOrder, listOwnOrders } from "@/lib/server/orders";
+import { type ItnDeps, getOwnOrder, handleItn, listOwnOrders, orderReference } from "@/lib/server/orders";
 import { actorFor, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
-import { CONFIG, payOrder } from "./paystackFake";
 
-/** Bundles (ADR-024 phase 2). All people, courses and Paystack keys are made up. */
+/** Bundles (ADR-024 phase 2). All people, courses and PayFast credentials are made up. */
 
-const ENV = { PAYSTACK_SECRET_KEY: CONFIG.secretKey };
+const CONFIG = { mode: "sandbox" as const, merchantId: "10000999", merchantKey: "fakekey123", passphrase: "fake-passphrase" };
+const PAYFAST_IP = "197.97.145.150";
+const ENV = { PAYFAST_MERCHANT_ID: CONFIG.merchantId, PAYFAST_MERCHANT_KEY: CONFIG.merchantKey, PAYFAST_PASSPHRASE: CONFIG.passphrase, PAYFAST_MODE: "sandbox" };
 
 describe("bundle rules (pure)", () => {
   const c = (id: string, over: Partial<Parameters<typeof notSellable>[0]> = {}) => ({
@@ -137,7 +139,21 @@ async function bundleOf(courseIds: string[], publish = true) {
   return bundleId;
 }
 
-const payByWebhook = (orderId: string) => payOrder(t.db, orderId);
+const deps: ItnDeps = { config: CONFIG, sourceAllowed: async (ip) => ip === PAYFAST_IP, validate: async () => true };
+
+async function payItn(orderId: string) {
+  const [o] = await t.db.select({ number: orders.number, total: orders.totalCents }).from(orders).where(eq(orders.id, orderId));
+  const amount = `${Math.floor(o!.total / 100)}.${String(o!.total % 100).padStart(2, "0")}`;
+  const fields: [string, string][] = [
+    ["m_payment_id", orderReference(o!.number)],
+    ["pf_payment_id", `${Math.floor(Math.random() * 1e9)}`],
+    ["payment_status", "COMPLETE"],
+    ["amount_gross", amount],
+    ["merchant_id", CONFIG.merchantId],
+  ];
+  const body = new URLSearchParams([...fields, ["signature", signFields(fields, CONFIG.passphrase)]]).toString();
+  return handleItn(makeCtx(t.db), body, PAYFAST_IP, deps);
+}
 
 describe("setting up bundles (SDP admins)", () => {
   it("creates a draft, publishes it with 2+ courses on sale, and refuses unpriced programmes", async () => {
@@ -245,7 +261,7 @@ describe("bundles for learners", () => {
     const l = await learner();
 
     const { orderId } = await startBundleOrder(l.ctx, l.actor, id, CONFIG);
-    expect(await payByWebhook(orderId)).toMatchObject({ outcome: "paid" });
+    expect(await payItn(orderId)).toMatchObject({ outcome: "paid" });
 
     const enrolled = await t.db.select({ cohortId: enrolments.cohortId }).from(enrolments).where(and(eq(enrolments.userId, l.user.id), eq(enrolments.status, "active")));
     expect(enrolled.map((e) => e.cohortId).sort()).toEqual([paid.cohortId, free.cohortId].sort());

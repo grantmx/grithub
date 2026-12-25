@@ -14,7 +14,7 @@ import { getActor, getServerCtx } from "@/lib/server/request";
 export type RefundState = { error?: string; success?: string };
 
 /**
- * Mark refunded (after refunding in the Paystack dashboard). SDP admin with a
+ * Mark refunded (after refunding in the PayFast dashboard). SDP admin with a
  * passkey: authorize() in markOrderRefunded, as well as the proxy.
  */
 export async function markRefundedAction(_prev: RefundState, form: FormData): Promise<RefundState> {

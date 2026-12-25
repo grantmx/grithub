@@ -18,11 +18,12 @@ import { qualifications } from "./curriculum";
 import { enrolments, users } from "./people";
 
 /**
- * Buying courses with Paystack Checkout (docs/lms/bundles-and-payments.md,
- * ADR-024; Paystack replaced PayFast on 2026-12-14). Paystack's webhook,
- * confirmed by its verify call, is the only proof of payment; fulfilment is
- * one transaction per order (lib/server/orders.ts). No card data is ever
- * stored: Paystack hosts the payment page.
+ * Buying courses with PayFast (docs/lms/bundles-and-payments.md, ADR-024).
+ * Paystack replaced PayFast on 2026-12-14 and PayFast replaced it again on
+ * 2026-12-24 (the Paystack account was cancelled). PayFast's ITN, confirmed
+ * by its validate call, is the only proof of payment; fulfilment is one
+ * transaction per order (lib/server/orders.ts). No card data is ever stored:
+ * PayFast hosts the payment page.
  */
 
 /** Order numbers shown to people: GRIT-1001, GRIT-1002, … (prefix in apps/lms/lib/tenant.ts). */
@@ -43,10 +44,12 @@ export const orders = pgTable(
     // Computed on the server from the order lines; never taken from the browser.
     totalCents: integer().notNull(),
     currency: text().notNull().default("ZAR"),
-    // Legacy: PayFast's pf_payment_id. Nothing writes it since 2026-12-14;
-    // dropped in a later migration once no deployed version reads it.
+    // PayFast's pf_payment_id: the payment that paid the order.
     payfastPaymentId: text(),
-    // The Paystack transaction reference that paid the order ("GRIT-1001-…").
+    // Legacy: the Paystack reference ("GRIT-1001-…") of an order paid between
+    // 2026-12-14 and 2026-12-24. Nothing writes it any more; it stays as the
+    // record of those payments (dropped in a later migration, if ever, once
+    // no deployed version reads it).
     paystackReference: text(),
     paidAt: timestamp({ withTimezone: true }),
     cancelledAt: timestamp({ withTimezone: true }),

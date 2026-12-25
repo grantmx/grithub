@@ -769,7 +769,7 @@ describe("course preview routes per role", () => {
   }
 });
 
-// Buying courses with Paystack (ADR-024; design.md §14, 2026-12-13).
+// Buying courses with PayFast (ADR-024; design.md §14, 2026-12-13).
 const ORDER_MATRIX: [string, ("allow" | "forbidden")[]][] = [
   //                       learner fac assr  mod  admin eval
   ["/orders/o1", [A, A, A, A, A, A]],
@@ -850,12 +850,12 @@ describe("order routes per role", () => {
     expect(decide(requirementFor("/admin/orders"), ctx(["super_admin"])).result).toBe("forbidden");
   });
 
-  it("the Paystack webhook and the orders cron are public (checked inside the handlers)", () => {
-    expect(decide(requirementFor("/api/paystack/webhook"), null).result).toBe("allow");
+  it("the PayFast ITN and the orders cron are public (checked inside the handlers)", () => {
+    expect(decide(requirementFor("/api/payfast/itn"), null).result).toBe("allow");
     expect(decide(requirementFor("/api/cron/orders"), null).result).toBe("allow");
     expect(decide(requirementFor("/api/cron/library-thumbnails"), null).result).toBe("allow");
-    expect(decide(requirementFor("/api/paystack/other"), null).result).toBe("signin");
-    expect(decide(requirementFor("/api/payfast/itn"), null).result).toBe("signin");
+    expect(decide(requirementFor("/api/payfast/other"), null).result).toBe("signin");
+    expect(decide(requirementFor("/api/paystack/webhook"), null).result).toBe("signin");
   });
 
   it("the practice endpoint and its purge cron are public; nothing next to them is (ADR-027)", () => {

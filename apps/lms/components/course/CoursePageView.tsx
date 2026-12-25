@@ -345,7 +345,7 @@ function EnrolAction({
         {priceNote}
         <p className={styles.actionNote}>
           {c.viewer.signedIn ? (
-            "For you or others · secure payment on Paystack"
+            "For you or others · secure payment on PayFast"
           ) : (
             <>
               New here? <Link href={`/signup?next=${back}`}>Sign up</Link>

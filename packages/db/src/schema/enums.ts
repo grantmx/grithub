@@ -269,11 +269,11 @@ export const sectionAudioStatus = pgEnum("section_audio_status", [
   "failed",
 ]);
 
-// Buying courses with Paystack (docs/lms/bundles-and-payments.md, ADR-024).
-// pending: waiting for Paystack's webhook. paid: the webhook (confirmed by
-// Paystack's verify call) paid it and the order was fulfilled. failed /
-// cancelled: never paid ("failed" was only set by PayFast, before
-// 2026-12-14). refunded: refunded in Paystack and marked here by an SDP admin.
+// Buying courses with PayFast (docs/lms/bundles-and-payments.md, ADR-024).
+// pending: waiting for PayFast's ITN. paid: the ITN (confirmed by PayFast's
+// validate call) paid it and the order was fulfilled. failed / cancelled:
+// never paid. refunded: refunded in PayFast (or Paystack, for orders paid
+// with it) and marked here by an SDP admin.
 export const orderStatus = pgEnum("order_status", [
   "pending",
   "paid",

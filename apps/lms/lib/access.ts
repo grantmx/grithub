@@ -76,9 +76,9 @@ const PUBLIC_PATHS: RegExp[] = [
   // It reads no session and no LMS data, and is off unless
   // PRACTICE_ENDPOINT_ENABLED is "true" (lib/practice/handler.ts).
   /^\/api\/practice(\/.*)?$/,
-  // Paystack webhook, server to server (ADR-024): checked by signature, source
-  // address and order, then Paystack's verify call, in lib/server/orders.ts.
-  /^\/api\/paystack\/webhook$/,
+  // PayFast ITN, server to server (ADR-024): checked by signature, source
+  // address, merchant, amount and PayFast's validate call in lib/server/orders.ts.
+  /^\/api\/payfast\/itn$/,
   // Course cover images (ADR-023): public for published courses; the route
   // shows drafts only to publishers and 404s everything else.
   /^\/learn\/courses\/[^/]+\/cover$/,
@@ -287,7 +287,7 @@ export function requirementFor(pathname: string): Requirement {
       stepUp: false,
     };
   }
-  // A buyer's own order (ADR-024): the Paystack hop, the return page and the
+  // A buyer's own order (ADR-024): the PayFast hop, the return page and the
   // cancel link. Open during setup, because paying for a first short course
   // makes setup ask for certificate details while the order page is open.
   // Each order is checked against the buyer in lib/server/orders.ts.

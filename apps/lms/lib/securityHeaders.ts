@@ -15,8 +15,8 @@
  *   vercel.com/api/blob; evidence images load from signed links on
  *   *.blob.vercel-storage.com (via /evidence/:id redirects); section
  *   narration MP3s play from signed links there too (media-src).
- * - form-action: 'self' only. The buyer reaches Paystack's hosted checkout
- *   (ADR-024) by a link/redirect from /orders/<id>/pay, not a form post.
+ * - form-action: the checkout form posts to PayFast's hosted payment page
+ *   (ADR-024), which may move on within PayFast's own domains.
  * - frame-src: only the library's video players (design.md §14,
  *   2026-12-15): YouTube's privacy-enhanced no-cookie player and Vimeo's
  *   player (dnt=1). They load only after the learner presses play.
@@ -59,7 +59,13 @@ export function contentSecurityPolicy(opts: { dev: boolean }): string {
     "frame-ancestors": ["'none'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
-    "form-action": ["'self'"],
+    "form-action": [
+      "'self'",
+      "https://www.payfast.co.za",
+      "https://sandbox.payfast.co.za",
+      "https://*.payfast.co.za",
+      "https://*.payfast.io",
+    ],
     "manifest-src": ["'self'"],
   };
   const parts = Object.entries(directives).map(

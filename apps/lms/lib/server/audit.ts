@@ -98,6 +98,9 @@ export type AuditAction =
   | "order.cancelled"
   | "order.expired"
   | "order.refunded"
+  | "order.itn.rejected"
+  | "order.itn.repeat_payment"
+  // Written by the Paystack webhook until 2026-12-24; kept so old audit rows still type-check.
   | "order.payment.rejected"
   | "order.payment.repeat"
   | "order.place.claimed"

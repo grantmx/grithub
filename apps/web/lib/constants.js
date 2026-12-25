@@ -3,9 +3,6 @@
 export const blurImage = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAFUlEQVQYlWN89+4dA27AhEduBEsDAGiHAt4fSRHvAAAAAElFTkSuQmCC";
 
 
-export const paystackBookingPageUrl = "https://paystack.shop/pay/grithub-bookings";
-
-
 // Receives an email for every paid co-working booking (and for payments we couldn't match to a booking)
 export const bookingNotificationEmail = "workforce@grithub.org.za";
 

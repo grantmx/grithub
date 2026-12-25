@@ -27,17 +27,16 @@ The stepper's highlighted step comes from the resolved URL step. Submit handlers
 
 These two sibling step components use different, incompatible router APIs. Don't copy either pattern as "the" convention for this directory — check which hook a given file actually imports before extending it, and expect `router.query`/`router.asPath` reads in `BookingDetails.jsx` to be unreliable under the App Router.
 
-## Payment (step 4, `PayDetails.jsx`): Paystack
+## Payment (step 4, `PayDetails.jsx`): PayFast
 
-`PayDetails.jsx` shows a review of the booking, then posts `globalBook.data` to `pages/api/paystack/createBookingLink.js`. That route saves the whole booking as pending on the customer's Airtable Users record ("Pending Booking Data", `savePendingCoworkingBooking` in `services/airtable/coworkingBookings.js`) and returns a link to Paystack's hosted **`grithub-bookings` Payment Page** (`paystackBookingPageUrl` in `lib/constants.js`) with email, name and amount prefilled read-only. The browser goes there to pay.
+`PayDetails.jsx` shows a review of the booking, then posts `globalBook.data` to `pages/api/payfast/createBookingPayment.js`. That route saves the whole booking as pending on the customer's Airtable Users record ("Pending Booking Data", `savePendingCoworkingBooking` in `services/airtable/coworkingBookings.js`, tagged with a `payment_reference`) and returns signed PayFast form fields; `PayDetails.jsx` builds a form from them and posts it to PayFast's hosted payment page (`postToPayfast`).
 
-Paystack then redirects to `app/(pages)/cowork/book/payment/callback`, which:
-- verifies the `reference` with `services/paystack/paystack.service.js` (Transaction Verify);
-- recovers the pending booking by the customer's email (`claimPendingCoworkingBooking`), because the Payment Page only carries email/name/amount back;
-- records it in Airtable, idempotently by Paystack reference (`recordCoworkingBooking`), and sends the customer a confirmation email plus a staff notification (`services/emails/sendBookingNotificationEmail.js`, to `bookingNotificationEmail` in `lib/constants.js`). If the pending booking is missing or Airtable fails, staff still get an email so the payment can be followed up by hand. `ResendService.send()` throws on Resend errors, so failures show up in the logs;
-- redirects to `/cowork/book/success`, or `/cowork/book/cancel` if verification fails.
+PayFast then sends the browser to `/cowork/book/success` (or `/cowork/book/cancel`), and, separately and server to server, calls `pages/api/payfast/itn.js`, which is the only thing that confirms payment:
+- it checks the signature, source address, merchant id and PayFast's validate call (`lib/payfast.js`);
+- recovers the pending booking by the booking email (`custom_str1`) and payment reference (`claimPendingCoworkingBooking`), so a newer attempt by the same email isn't lost;
+- records it in Airtable, idempotently by PayFast's `pf_payment_id` (`recordCoworkingBooking`), and sends the customer a confirmation email plus a staff notification (`services/emails/sendBookingNotificationEmail.js`, to `bookingNotificationEmail` in `lib/constants.js`). If the pending booking is missing, the amount differs or Airtable fails, staff still get an email so the payment can be followed up by hand. `ResendService.send()` throws on Resend errors, so failures show up in the logs.
 
-There's no webhook: a payment whose customer never reaches the callback isn't recorded automatically. The amount comes from the browser's `cost` (computed in `BookingDetails.jsx`), not recomputed on the server. PayFast isn't used here (its code elsewhere in the app is unused legacy).
+The success page is only a "thanks, a confirmation email follows" page: a paid booking whose ITN never arrives isn't recorded automatically (PayFast retries a few times). The amount comes from the browser's `cost` (computed in `BookingDetails.jsx`), not recomputed on the server. Env names are in the root `turbo.json` (`payfast_*`).
 
 ## Pricing config
 

@@ -10,6 +10,25 @@ import { StepperContext } from "../navigation/Stepper/context/StepperContext";
 import { bookingSettings } from "../../lib/constants";
 
 
+// PayFast's hosted payment page takes a signed form post, not a link.
+function postToPayfast(action, fields){
+    const form = document.createElement("form")
+    form.method = "POST"
+    form.action = action
+
+    fields.forEach(([ name, value ]) => {
+        const input = document.createElement("input")
+        input.type = "hidden"
+        input.name = name
+        input.value = value
+        form.appendChild(input)
+    })
+
+    document.body.appendChild(form)
+    form.submit()
+}
+
+
 function PayDetails(){
     const router = useRouter()
     const [ globalBook, dispatch ] = useContext(StepperContext)
@@ -39,9 +58,9 @@ function PayDetails(){
         setSubmitting(true)
         setError("")
 
-        axios.post("/api/paystack/createBookingLink", globalBook.data)
+        axios.post("/api/payfast/createBookingPayment", globalBook.data)
             .then(res => {
-                window.location.href = res.data.redirectUrl
+                postToPayfast(res.data.action, res.data.fields)
             })
             .catch(() => {
                 setSubmitting(false)

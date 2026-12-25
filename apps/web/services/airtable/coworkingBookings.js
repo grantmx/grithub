@@ -76,8 +76,9 @@ function buildNotes(metadata, dayIndex, totalDays){
 
 /**
  * Stashes the full booking form data on the customer's Users record before handing off to
- * Paystack's hosted payment page, which only carries email/name/amount back on redirect.
- * Requires a "Pending Booking Data" long text field on the Users table.
+ * PayFast's hosted payment page, so the ITN (which only carries the email, amount and our
+ * payment reference) can recover it. The metadata includes `payment_reference`, the
+ * m_payment_id of the PayFast payment it belongs to. Requires a "Pending Booking Data" long text field on the Users table.
  */
 
 export async function savePendingCoworkingBooking(metadata){
@@ -102,10 +103,12 @@ export async function savePendingCoworkingBooking(metadata){
 
 /**
  * Recovers and clears the pending booking data stashed for this email by
- * savePendingCoworkingBooking, once Paystack confirms the payment succeeded.
+ * savePendingCoworkingBooking, once PayFast confirms the payment succeeded. Only a stash for
+ * this payment reference is claimed: if the customer started a newer booking in the meantime
+ * (which overwrites the stash), nothing is returned and the newer booking's data is kept.
  */
 
-export async function claimPendingCoworkingBooking(email){
+export async function claimPendingCoworkingBooking(email, paymentReference){
     const usersTable = new Airtable({ baseId, baseTable: TABLES.users });
 
     const userRecord = await usersTable.find(`{Email} = "${escapeFormulaValue(email)}"`);
@@ -115,23 +118,43 @@ export async function claimPendingCoworkingBooking(email){
         return null;
     }
 
+    let metadata;
+
+    try {
+        metadata = JSON.parse(pendingData);
+    } catch(err) {
+        console.error("Failed to parse pending booking data", err);
+        return null;
+    }
+
+    if( metadata?.payment_reference !== paymentReference ){
+        return null;
+    }
+
     // The customer has already paid, so don't drop the booking just because clearing
     // the stash failed; a later booking by the same email overwrites it anyway.
     await usersTable.update(userRecord.id, { "Pending Booking Data": "" })
         .catch(err => console.error("Failed to clear pending booking data", err));
 
-    try {
-        return JSON.parse(pendingData);
-    } catch(err) {
-        console.error("Failed to parse pending booking data", err);
-        return null;
-    }
+    return metadata;
+}
+
+
+/**
+ * Has this payment already been recorded? PayFast repeats an ITN until it gets a 200, and
+ * the stash is cleared the first time, so a repeat must not look like a lost booking.
+ */
+
+export async function coworkingPaymentRecorded(reference){
+    const paymentsTable = new Airtable({ baseId, baseTable: TABLES.payments });
+
+    return Boolean(await paymentsTable.find(`{Payment ID} = "${escapeFormulaValue(reference)}"`));
 }
 
 
 /**
  * Records a paid co-working booking in Airtable (Users, Co-Working Bookings, Payments tables),
- * idempotently keyed on the Paystack reference.
+ * idempotently keyed on PayFast's payment id (pf_payment_id).
  */
 
 export async function recordCoworkingBooking({ reference, amountRands, paidAt, metadata }){
@@ -185,7 +208,7 @@ export async function recordCoworkingBooking({ reference, amountRands, paidAt, m
         "User": [ userRecord.id ],
         "Co-Working Booking": bookingRecords.map(record => record.id),
         "Payment Amount": amountRands,
-        "Payment Method": "Paystack",
+        "Payment Method": "PayFast",
         "Payment Timestamp": paidAt
     }, { typecast: true }), "payment");
 

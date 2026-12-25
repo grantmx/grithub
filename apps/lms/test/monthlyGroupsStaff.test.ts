@@ -20,7 +20,7 @@ import { learnerReport, listCohortLearners } from "@/lib/server/reports";
 import { listStaffTickets, raiseTicket } from "@/lib/server/tickets";
 import { actorFor, auditActions, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
 import { makeMonthlyCourse, placeLearner } from "./monthlyWorld";
-import { CONFIG, payOrder } from "./paystackFake";
+import { CONFIG, payOrder } from "./payfastFake";
 
 /** Monthly groups: staff views, moves, deferral, reminders, pacing, intakes (ADR-025). All data is fake. */
 

@@ -1,15 +1,18 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cohorts, enrolments, orderLines, orders, qualifications, seats } from "db";
+import { signFields } from "@/lib/payfast";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { getPublicCourse } from "@/lib/server/coursePublic";
 import { memoryOutbox } from "@/lib/server/email";
 import {
-  type InitializePayment,
+  type ItnDeps,
   OrderError,
   cancelOwnOrder,
+  checkoutForm,
   getOrderForAdmin,
   getOwnOrder,
+  handleItn,
   listOrdersForAdmin,
   listOwnOrders,
   listOwnSeatNotes,
@@ -18,16 +21,17 @@ import {
   orderReference,
   runOrderHousekeeping,
   startCourseOrder,
-  startPayment,
 } from "@/lib/server/orders";
 import { actorFor, auditActions, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
-import { CONFIG, PAYSTACK_IP, fakeDeps as deps, payOrder, send, webhookFor } from "./paystackFake";
 
 /**
- * Buying single courses with Paystack (ADR-024, phase 1). All people, courses
- * and Paystack keys here are made up; webhooks are built and signed by the
- * test (./paystackFake), and Paystack's verify call and source check are stubbed.
+ * Buying single courses with PayFast (ADR-024, phase 1). All people, courses
+ * and PayFast credentials here are made up; the ITN is built and signed by
+ * the test, and PayFast's validate call and source check are stubbed.
  */
+
+const CONFIG = { mode: "sandbox" as const, merchantId: "10000999", merchantKey: "fakekey123", passphrase: "fake-passphrase" };
+const PAYFAST_IP = "197.97.145.150";
 
 let t: TestDb;
 beforeAll(async () => {
@@ -75,13 +79,37 @@ async function buyer() {
   return { ctx, user: u, actor };
 }
 
+const deps = (over: Partial<ItnDeps> = {}): ItnDeps => ({
+  config: CONFIG,
+  sourceAllowed: async (ip) => ip === PAYFAST_IP,
+  validate: async () => true,
+  ...over,
+});
+
 async function referenceOf(orderId: string) {
   const [o] = await t.db.select({ number: orders.number }).from(orders).where(eq(orders.id, orderId));
   return orderReference(o!.number);
 }
 
-/** Pays the order (one charge.success webhook). */
-const pay = (orderId: string) => payOrder(t.db, orderId);
+/** An ITN as PayFast sends it, signed with the (fake) passphrase. */
+async function itn(orderId: string, over: Record<string, string> = {}, passphrase = CONFIG.passphrase) {
+  const fields: [string, string][] = Object.entries({
+    m_payment_id: await referenceOf(orderId),
+    pf_payment_id: `${Math.floor(Math.random() * 1e9)}`,
+    payment_status: "COMPLETE",
+    item_name: "Fake course",
+    item_description: "",
+    amount_gross: "450.00",
+    amount_fee: "-10.35",
+    amount_net: "439.65",
+    name_first: "Fake",
+    name_last: "Buyer",
+    email_address: "buyer@example.invalid",
+    merchant_id: CONFIG.merchantId,
+    ...over,
+  });
+  return new URLSearchParams([...fields, ["signature", signFields(fields, passphrase)]]).toString();
+}
 
 describe("starting an order", () => {
   it("creates a pending order for a paid short course at the course's price, and reuses it", async () => {
@@ -117,60 +145,47 @@ describe("starting an order", () => {
     await expect(startCourseOrder(makeCtx(t.db), null, c.id, CONFIG)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
-  it("starts a Paystack transaction for the buyer's own pending order only, from the order as stored", async () => {
+  it("signs the PayFast form for the buyer's own pending order only", async () => {
     const c = await course();
-    const { ctx, actor, user } = await buyer();
+    const { ctx, actor } = await buyer();
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    const bodies: Parameters<InitializePayment>[1][] = [];
-    const init: InitializePayment = async (_config, body) => {
-      bodies.push(body);
-      return "https://checkout.paystack.com/fake-access-code";
-    };
-    expect(await startPayment(ctx, actor, orderId, CONFIG, init)).toEqual({ url: "https://checkout.paystack.com/fake-access-code" });
-    const ref = await referenceOf(orderId);
-    expect(bodies[0]).toMatchObject({
-      email: user.email,
-      amount: 45000,
-      currency: "ZAR",
-      callback_url: `https://lms.test.invalid/orders/${orderId}`,
-      metadata: { order_id: orderId, cancel_action: `https://lms.test.invalid/orders/${orderId}/cancel` },
+    const form = await checkoutForm(ctx, actor, orderId, CONFIG);
+    expect(form?.action).toBe("https://sandbox.payfast.co.za/eng/process");
+    const fields = Object.fromEntries(form!.fields);
+    expect(fields).toMatchObject({
+      merchant_id: CONFIG.merchantId,
+      amount: "450.00",
+      m_payment_id: await referenceOf(orderId),
+      notify_url: "https://lms.test.invalid/api/payfast/itn",
+      return_url: `https://lms.test.invalid/orders/${orderId}`,
+      cancel_url: `https://lms.test.invalid/orders/${orderId}/cancel`,
     });
-    expect(bodies[0]!.reference.startsWith(`${ref}-`)).toBe(true);
-    // Paystack refuses a reference twice: every trip gets a new one.
-    await startPayment(ctx, actor, orderId, CONFIG, init);
-    expect(bodies[1]!.reference).not.toBe(bodies[0]!.reference);
-    // Nothing about the buyer but their email goes to Paystack.
-    expect(JSON.stringify(bodies[0])).not.toContain(user.displayName);
-
     const other = await buyer();
-    expect(await startPayment(other.ctx, other.actor, orderId, CONFIG, init)).toBeNull();
+    expect(await checkoutForm(other.ctx, other.actor, orderId, CONFIG)).toBeNull();
     expect(await getOwnOrder(other.ctx, other.actor, orderId)).toBeNull();
-    expect(await startPayment(ctx, actor, orderId, null, init)).toBeNull();
-    expect(bodies).toHaveLength(2);
   });
 
-  it("the buyer can cancel an unpaid order from Paystack's cancel link", async () => {
+  it("the buyer can cancel an unpaid order from PayFast's cancel link", async () => {
     const c = await course();
     const { ctx, actor } = await buyer();
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
     expect(await cancelOwnOrder(ctx, actor, orderId)).toBe(true);
     expect(await cancelOwnOrder(ctx, actor, orderId)).toBe(false);
     expect((await getOwnOrder(ctx, actor, orderId))?.status).toBe("cancelled");
-    const init: InitializePayment = async () => "https://checkout.paystack.com/x";
-    expect(await startPayment(ctx, actor, orderId, CONFIG, init)).toBeNull();
+    expect(await checkoutForm(ctx, actor, orderId, CONFIG)).toBeNull();
   });
 });
 
-describe("Paystack webhook", () => {
+describe("PayFast ITN", () => {
   it("pays and fulfils a short course once: enrolled, seat placed, one confirmation email", async () => {
     const c = await course();
     const { ctx, actor, user } = await buyer();
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    const w = await webhookFor(t.db, orderId);
+    const body = await itn(orderId, { pf_payment_id: "900001" });
 
-    expect(await send(t.db, w)).toEqual({ http: 200, outcome: "paid" });
+    expect(await handleItn(makeCtx(t.db), body, PAYFAST_IP, deps())).toEqual({ http: 200, outcome: "paid" });
     const view = await getOwnOrder(ctx, actor, orderId);
-    expect(view).toMatchObject({ status: "paid", paymentReference: w.reference });
+    expect(view).toMatchObject({ status: "paid", payfastPaymentId: "900001" });
     expect(view!.lines[0]!.seats).toMatchObject([{ status: "placed" }]);
     const enrolled = await t.db.select().from(enrolments).where(and(eq(enrolments.userId, user.id), eq(enrolments.cohortId, c.cohortId)));
     expect(enrolled).toMatchObject([{ status: "active" }]);
@@ -179,83 +194,62 @@ describe("Paystack webhook", () => {
     expect(memoryOutbox[0]!.text).toContain("R450");
     expect(memoryOutbox[0]!.link).toBe(`https://lms.test.invalid/orders/${orderId}`);
 
-    // Paystack repeats webhooks: nothing happens twice.
-    expect(await send(t.db, w)).toEqual({ http: 200, outcome: "duplicate" });
+    // PayFast repeats ITNs: nothing happens twice.
+    expect(await handleItn(makeCtx(t.db), body, PAYFAST_IP, deps())).toEqual({ http: 200, outcome: "duplicate" });
     expect(await t.db.select().from(seats).where(eq(seats.userId, user.id))).toHaveLength(1);
     expect(memoryOutbox).toHaveLength(1);
     expect(await listOwnOrders(ctx, actor)).toMatchObject([{ id: orderId, status: "paid", items: c.title }]);
-
-    // A second, different payment for the same order is flagged for a refund.
-    expect(await send(t.db, await webhookFor(t.db, orderId))).toEqual({ http: 200, outcome: "duplicate" });
-    expect(await auditActions(t.db)).toContain("order.payment.repeat");
   });
 
-  it("rejects bad signatures, other sources, unverified payments, wrong amounts and unknown orders, without paying", async () => {
+  it("rejects bad signatures, other sources, other merchants, wrong amounts and unknown orders, without paying", async () => {
     const c = await course();
     const { ctx, actor } = await buyer();
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    const ref = await referenceOf(orderId);
-    const reject = async (w: Promise<Awaited<ReturnType<typeof webhookFor>>>, reason: string, d = deps(), ip: string | null = PAYSTACK_IP) =>
-      expect(await send(t.db, await w, d, ip)).toEqual({ http: 400, outcome: "rejected", reason });
+    const reject = async (body: string, ip: string, reason: string, d = deps()) =>
+      expect(await handleItn(makeCtx(t.db), body, ip, d)).toEqual({ http: 400, outcome: "rejected", reason });
 
-    await reject(webhookFor(t.db, orderId, { secretKey: "sk_test_wrong" }), "signature");
-    const tampered = await webhookFor(t.db, orderId);
-    expect(await send(t.db, { ...tampered, body: tampered.body.replace("Fake", "Evil") })).toMatchObject({ reason: "signature" });
-    expect(await send(t.db, { ...tampered, signature: "" })).toMatchObject({ reason: "signature" });
-    await reject(webhookFor(t.db, orderId), "source", deps(), "203.0.113.9");
-    await reject(webhookFor(t.db, orderId), "source", deps(), null);
-    await reject(webhookFor(t.db, orderId, { charge: { amountCents: 450 } }), "amount");
-    await reject(webhookFor(t.db, orderId, { charge: { currency: "NGN" } }), "amount");
-    await reject(webhookFor(t.db, orderId, { charge: { status: "abandoned" } }), "not_valid");
-    await reject(webhookFor(t.db, orderId), "not_valid", deps({ verify: async () => null }));
-    await reject(webhookFor(t.db, orderId, { reference: "GRIT-999999999-abcd1234" }), "unknown_order");
-    await reject(webhookFor(t.db, orderId, { reference: ref }), "reference");
-    await reject(webhookFor(t.db, orderId), "purchases_off", deps({ config: null }));
+    await reject(await itn(orderId, {}, "wrong-passphrase"), PAYFAST_IP, "signature");
+    await reject(await itn(orderId), "203.0.113.9", "source");
+    await reject(await itn(orderId, { merchant_id: "10000000" }), PAYFAST_IP, "merchant");
+    await reject(await itn(orderId, { amount_gross: "4.50" }), PAYFAST_IP, "amount");
+    await reject(await itn(orderId, { m_payment_id: "GRIT-999999999" }), PAYFAST_IP, "unknown_order");
+    await reject(await itn(orderId, { m_payment_id: "EVIL-1001" }), PAYFAST_IP, "reference");
+    await reject(await itn(orderId), PAYFAST_IP, "not_valid", deps({ validate: async () => false }));
+    await reject(await itn(orderId), PAYFAST_IP, "purchases_off", deps({ config: null }));
 
     expect((await getOwnOrder(ctx, actor, orderId))?.status).toBe("pending");
     expect(memoryOutbox).toHaveLength(0);
-    expect(await auditActions(t.db)).toContain("order.payment.rejected");
+    expect(await auditActions(t.db)).toContain("order.itn.rejected");
   });
 
-  it("ignores other events, and the website's co-working payments on the same Paystack account", async () => {
+  it("answers 500 when PayFast's validate call fails, so PayFast tries again", async () => {
     const c = await course();
     const { ctx, actor } = await buyer();
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    const before = (await auditActions(t.db)).filter((x) => x === "order.payment.rejected").length;
-    expect(await send(t.db, await webhookFor(t.db, orderId, { event: "transfer.success" }))).toEqual({ http: 200, outcome: "ignored" });
-    // A Payment Page reference (Paystack's own) and another prefix: not LMS orders.
-    expect(await send(t.db, await webhookFor(t.db, orderId, { reference: "T123456789012345" }))).toEqual({ http: 200, outcome: "ignored" });
-    expect(await send(t.db, await webhookFor(t.db, orderId, { reference: "EVIL-1001-abcd1234" }))).toEqual({ http: 200, outcome: "ignored" });
-    // Still checked first: an unsigned one is rejected.
-    const w = await webhookFor(t.db, orderId, { reference: "T123456789012345" });
-    expect(await send(t.db, { ...w, signature: "" })).toMatchObject({ http: 400, reason: "signature" });
-    expect((await auditActions(t.db)).filter((x) => x === "order.payment.rejected").length).toBe(before + 1);
+    const down = deps({ validate: async () => Promise.reject(new Error("timeout")) });
+    expect(await handleItn(makeCtx(t.db), await itn(orderId), PAYFAST_IP, down)).toEqual({ http: 500, outcome: "error" });
     expect((await getOwnOrder(ctx, actor, orderId))?.status).toBe("pending");
   });
 
-  it("answers 500 when Paystack's verify call fails, so Paystack tries again", async () => {
+  it("records a failed payment, and still accepts a late payment on a cancelled order", async () => {
     const c = await course();
     const { ctx, actor } = await buyer();
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    const down = deps({ verify: async () => Promise.reject(new Error("timeout")) });
-    expect(await send(t.db, await webhookFor(t.db, orderId), down)).toEqual({ http: 500, outcome: "error" });
-    expect((await getOwnOrder(ctx, actor, orderId))?.status).toBe("pending");
-  });
+    expect(await handleItn(makeCtx(t.db), await itn(orderId, { payment_status: "FAILED" }), PAYFAST_IP, deps())).toMatchObject({ outcome: "failed" });
+    expect((await getOwnOrder(ctx, actor, orderId))?.status).toBe("failed");
 
-  it("still accepts a late payment on a cancelled order", async () => {
-    const c = await course();
-    const { ctx, actor } = await buyer();
-    const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    await cancelOwnOrder(ctx, actor, orderId);
-    expect(await pay(orderId)).toMatchObject({ outcome: "paid" });
-    expect((await getOwnOrder(ctx, actor, orderId))?.status).toBe("paid");
+    const second = await startCourseOrder(ctx, actor, c.id, CONFIG);
+    expect(second.orderId).not.toBe(orderId);
+    await cancelOwnOrder(ctx, actor, second.orderId);
+    expect(await handleItn(makeCtx(t.db), await itn(second.orderId), PAYFAST_IP, deps())).toMatchObject({ outcome: "paid" });
+    expect((await getOwnOrder(ctx, actor, second.orderId))?.status).toBe("paid");
   });
 
   it("a short course without an open cohort leaves the paid seat for staff", async () => {
     const c = await course({ open: false });
     const { ctx, actor } = await buyer();
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    await pay(orderId);
+    await handleItn(makeCtx(t.db), await itn(orderId), PAYFAST_IP, deps());
     expect((await getOwnOrder(ctx, actor, orderId))!.lines[0]!.seats).toMatchObject([{ status: "claimed" }]);
   });
 });
@@ -268,7 +262,7 @@ describe("accredited programmes: paid seats", () => {
     const { actor: adminActor } = await actorFor(ctx, admin.id);
 
     const { orderId } = await startCourseOrder(ctx, actor, p.id, CONFIG);
-    await pay(orderId);
+    await handleItn(makeCtx(t.db), await itn(orderId, { amount_gross: "18000.00" }), PAYFAST_IP, deps());
 
     // Not enrolled: staff collect the QCTO details and choose the cohort.
     expect(await t.db.select().from(enrolments).where(eq(enrolments.userId, user.id))).toHaveLength(0);
@@ -307,7 +301,7 @@ describe("refunds", () => {
     const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
 
     await expect(markOrderRefunded(ctx, adminActor, orderId, "Asked for a refund")).rejects.toBeInstanceOf(OrderError);
-    await pay(orderId);
+    await handleItn(makeCtx(t.db), await itn(orderId), PAYFAST_IP, deps());
     await expect(markOrderRefunded(ctx, actor, orderId, "Asked for a refund")).rejects.toBeInstanceOf(AccessDeniedError);
     await expect(markOrderRefunded(ctx, adminActor, orderId, "")).rejects.toBeInstanceOf(OrderError);
 
@@ -323,7 +317,7 @@ describe("refunds", () => {
 
     // Buying again re-activates the old enrolment (progress kept).
     const again = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    await pay(again.orderId);
+    await handleItn(makeCtx(t.db), await itn(again.orderId), PAYFAST_IP, deps());
     const [back] = await t.db.select().from(enrolments).where(eq(enrolments.id, e!.id));
     expect(back!.status).toBe("active");
   });
@@ -339,15 +333,6 @@ describe("money records", () => {
     await expect(t.db.update(orders).set({ totalCents: 1 }).where(eq(orders.id, orderId))).rejects.toThrow();
     await expect(t.db.update(orderLines).set({ unitCents: 1 }).where(eq(orderLines.orderId, orderId))).rejects.toThrow();
   });
-
-  it("a paid order needs its Paystack reference, which then never changes", async () => {
-    const c = await course();
-    const { ctx, actor } = await buyer();
-    const { orderId } = await startCourseOrder(ctx, actor, c.id, CONFIG);
-    await expect(t.db.update(orders).set({ status: "paid", paidAt: new Date() }).where(eq(orders.id, orderId))).rejects.toThrow();
-    await pay(orderId);
-    await expect(t.db.update(orders).set({ paystackReference: "GRIT-1-other123" }).where(eq(orders.id, orderId))).rejects.toThrow();
-  });
 });
 
 describe("daily housekeeping", () => {
@@ -359,7 +344,7 @@ describe("daily housekeeping", () => {
 
     const c2 = await course();
     const { orderId: paidId } = await startCourseOrder(ctx, actor, c2.id, CONFIG);
-    await pay(paidId);
+    await handleItn(makeCtx(t.db), await itn(paidId), PAYFAST_IP, deps());
     await t.db.update(orders).set({ confirmationSentAt: null }).where(eq(orders.id, paidId));
     memoryOutbox.length = 0;
 

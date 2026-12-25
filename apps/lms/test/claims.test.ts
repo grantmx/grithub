@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { bundleCourses, bundles, cohorts, enrolments, orderLines, orderRecipients, orders, qualifications, seats } from "db";
+import { signFields } from "@/lib/payfast";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { getCheckoutOffer, startCheckout } from "@/lib/server/checkout";
 import {
@@ -18,22 +19,26 @@ import {
 import { sha256Hex } from "@/lib/server/crypto";
 import { memoryOutbox } from "@/lib/server/email";
 import {
+  type ItnDeps,
   fulfilOrder,
   getOrderForAdmin,
   getOwnOrder,
+  handleItn,
   markOrderRefunded,
+  orderReference,
   runOrderHousekeeping,
 } from "@/lib/server/orders";
 import { actorFor, auditActions, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
-import { CONFIG, payOrder } from "./paystackFake";
 
 /**
  * Buying for others (ADR-024 phase 3; design.md §14, 2026-12-13): the Who
  * page's order, claim emails and links, claiming by email, "already had it",
  * Resend, Give to someone else, the admin Move and refunds. All people,
- * courses and Paystack keys here are made up.
+ * courses and PayFast credentials here are made up.
  */
 
+const CONFIG = { mode: "sandbox" as const, merchantId: "10000999", merchantKey: "fakekey123", passphrase: "fake-passphrase" };
+const PAYFAST_IP = "197.97.145.150";
 const DAY = 86_400_000;
 
 let t: TestDb;
@@ -80,7 +85,20 @@ async function person(now?: () => Date) {
   return { ctx, user, actor };
 }
 
-const payByWebhook = (orderId: string) => payOrder(t.db, orderId);
+const deps: ItnDeps = { config: CONFIG, sourceAllowed: async (ip) => ip === PAYFAST_IP, validate: async () => true };
+
+async function payByItn(orderId: string) {
+  const [o] = await t.db.select().from(orders).where(eq(orders.id, orderId));
+  const fields: [string, string][] = [
+    ["m_payment_id", orderReference(o!.number)],
+    ["pf_payment_id", `${Math.floor(Math.random() * 1e9)}`],
+    ["payment_status", "COMPLETE"],
+    ["amount_gross", (o!.totalCents / 100).toFixed(2)],
+    ["merchant_id", CONFIG.merchantId],
+  ];
+  const body = new URLSearchParams([...fields, ["signature", signFields(fields, CONFIG.passphrase)]]).toString();
+  return handleItn(makeCtx(t.db), body, PAYFAST_IP, deps);
+}
 
 /** The claim token from the last email sent to this address. */
 function tokenFor(email: string): string {
@@ -172,7 +190,7 @@ describe("the Who page's order", () => {
       ].sort(),
     );
 
-    await payByWebhook(orderId);
+    await payByItn(orderId);
     const email = memoryOutbox.find((m) => m.to === "fp@example.invalid")!;
     expect(email.subject).toBe(`${b.user.displayName} bought you a place on the ${bundle!.title} bundle`);
     expect(email.text).toContain(`It includes ${a.title} and ${z.title}.`);
@@ -192,7 +210,7 @@ describe("paying, claim emails and claiming", () => {
       [{ name: "Me", email: b.user.email }, { name: "Fake Friend", email: friend.user.email }],
       CONFIG,
     );
-    expect(await payByWebhook(orderId)).toEqual({ http: 200, outcome: "paid" });
+    expect(await payByItn(orderId)).toEqual({ http: 200, outcome: "paid" });
 
     expect((await enrolmentOf(b.user.id, c.cohortId))?.status).toBe("active");
     expect(await enrolmentOf(friend.user.id, c.cohortId)).toBeUndefined();
@@ -245,7 +263,7 @@ describe("paying, claim emails and claiming", () => {
     const b = await person();
     const friend = await person();
     const { orderId } = await startCheckout(b.ctx, b.actor, "course", c.id, [{ name: "Fake Friend", email: friend.user.email.toUpperCase() }], CONFIG);
-    await payByWebhook(orderId);
+    await payByItn(orderId);
     const waiting = await listWaitingPlaces(friend.ctx, friend.actor);
     expect(waiting).toMatchObject([{ buyerName: b.user.displayName, what: c.title }]);
     expect(await listWaitingPlaces(b.ctx, b.actor)).toEqual([]);
@@ -263,7 +281,7 @@ describe("paying, claim emails and claiming", () => {
     const has = await person();
     await t.db.insert(enrolments).values({ userId: has.user.id, cohortId: c.cohortId });
     const { orderId } = await startCheckout(b.ctx, b.actor, "course", c.id, [{ name: "Fake Has", email: has.user.email }], CONFIG);
-    await payByWebhook(orderId);
+    await payByItn(orderId);
     const recipientId = await claimByToken(has.ctx, has.actor, tokenFor(has.user.email));
     expect(await getClaimResult(has.ctx, has.actor, recipientId)).toMatchObject({ claimed: [], returned: [c.title] });
 
@@ -287,7 +305,7 @@ describe("paying, claim emails and claiming", () => {
     const first = await person();
     const second = await person();
     const { orderId } = await startCheckout(b.ctx, b.actor, "course", c.id, [{ name: "Fake First", email: first.user.email }], CONFIG);
-    await payByWebhook(orderId);
+    await payByItn(orderId);
     const oldToken = tokenFor(first.user.email);
     const [r] = await t.db.select().from(orderRecipients).where(eq(orderRecipients.orderId, orderId));
 
@@ -331,7 +349,7 @@ describe("paying, claim emails and claiming", () => {
     const b = await person(() => new Date(clock));
     const friend = await person(() => new Date(clock));
     const { orderId } = await startCheckout(b.ctx, b.actor, "course", c.id, [{ name: "Fake Friend", email: friend.user.email }], CONFIG);
-    await payByWebhook(orderId);
+    await payByItn(orderId);
     const token = tokenFor(friend.user.email);
     clock += 31 * DAY;
     memoryOutbox.length = 0;
@@ -355,7 +373,7 @@ describe("paying, claim emails and claiming", () => {
     const admin = await makeUser(t.db, { roles: ["sdp_admin"], passkeys: 1 });
     const { actor: adminActor } = await actorFor(b.ctx, admin.id);
     const { orderId } = await startCheckout(b.ctx, b.actor, "course", c.id, [{ name: "Me", email: b.user.email }, { name: "Fake Friend", email: friend.user.email }], CONFIG);
-    await payByWebhook(orderId);
+    await payByItn(orderId);
     expect(await markOrderRefunded(b.ctx, adminActor, orderId, "Fake refund reason")).toEqual({ seats: 2, enrolments: 1 });
     const token = tokenFor(friend.user.email);
     expect(await lookupClaim(friend.ctx, token, friend.actor)).toMatchObject({ state: "withdrawn" });
@@ -373,7 +391,7 @@ describe("SDP admins: Move a claimed place", () => {
     const admin = await makeUser(t.db, { roles: ["sdp_admin"], passkeys: 1 });
     const { actor: adminActor } = await actorFor(b.ctx, admin.id);
     const { orderId } = await startCheckout(b.ctx, b.actor, "course", c.id, [{ name: "Fake Holder", email: holder.user.email }], CONFIG);
-    await payByWebhook(orderId);
+    await payByItn(orderId);
     await claimByToken(holder.ctx, holder.actor, tokenFor(holder.user.email));
     const [seat] = await t.db.select().from(seats).where(eq(seats.userId, holder.user.id));
     expect(seat!.status).toBe("placed");

@@ -45,8 +45,10 @@
         "airTable_base_id",
         "airTable_table_id",
         "airTable_coworking_base_id",
-        "paystack_secret_key",
-        "paystack_public_key",
+        "payfast_merchant_id",
+        "payfast_merchant_key",
+        "payfast_passphrase",
+        "payfast_mode",
         "resend_api_key"
       ],
       "inputs": [

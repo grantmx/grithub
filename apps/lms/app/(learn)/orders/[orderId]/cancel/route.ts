@@ -4,8 +4,7 @@ import { cancelOwnOrder, orderPath } from "@/lib/server/orders";
 import { getActor, getServerCtx } from "@/lib/server/request";
 
 /**
- * Paystack's cancel action (metadata.cancel_action): the buyer left
- * Paystack's page without paying. Their pending
+ * PayFast's cancel_url: the buyer left PayFast without paying. Their pending
  * order is cancelled (a later payment for it is still accepted) and the
  * order page says so.
  */

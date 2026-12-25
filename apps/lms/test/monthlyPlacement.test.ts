@@ -8,7 +8,7 @@ import { nextOpenStart, releaseWaitingSeats } from "@/lib/server/monthlyGroups";
 import { listPaidSeats, startCourseOrder } from "@/lib/server/orders";
 import { actorFor, createTestDb, makeCtx, makeUser, type TestDb } from "./helpers";
 import { makeMonthlyCourse, placeLearner } from "./monthlyWorld";
-import { CONFIG, payOrder } from "./paystackFake";
+import { CONFIG, payOrder } from "./payfastFake";
 
 /** Monthly groups, placement and access (ADR-025, design.md §14 2026-12-15). All data is fake. */
 

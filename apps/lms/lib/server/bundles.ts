@@ -17,7 +17,7 @@ import type { CourseCover } from "./catalogue";
 import type { ServerCtx } from "./context";
 import { CoverError, cleanAlt, processCover } from "./courseCover";
 import { type EvidenceStore, evidenceStore } from "./evidenceStore";
-import { type PaystackConfig, readPaystackConfig } from "@/lib/paystack";
+import { type PayfastConfig, readPayfastConfig } from "@/lib/payfast";
 import { type Person, planLines } from "@/lib/checkout";
 import { BUY_MESSAGES, OrderError, ownedCourseIds, placeOrder, purchasesOn, resolvePeople, toOrderLine } from "./orders";
 
@@ -25,7 +25,7 @@ import { BUY_MESSAGES, OrderError, ownedCourseIds, placeOrder, purchasesOn, reso
  * Bundles (phase 2 of docs/lms/bundles-and-payments.md; design.md §14,
  * 2026-12-13). SDP admins set them up on Admin → Courses → Bundles; learners
  * see published ones on Browse and at /learn/courses/bundles/<id>, and buy them through the
- * same Paystack checkout as single courses (lib/server/orders.ts). Pricing
+ * same PayFast checkout as single courses (lib/server/orders.ts). Pricing
  * rules are in lib/bundleOffer.ts. Audits hold ids and counts only.
  */
 
@@ -366,7 +366,7 @@ export async function startBundleOrder(
   ctx: ServerCtx,
   actor: AccessContext | null,
   bundleId: string,
-  config: PaystackConfig | null = readPaystackConfig(),
+  config: PayfastConfig | null = readPayfastConfig(),
   people: readonly Person[] | null = null,
   receiptCompany: string | null = null,
 ): Promise<{ orderId: string; reused: boolean }> {
