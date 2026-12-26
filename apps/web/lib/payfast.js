@@ -12,7 +12,8 @@ import { resolve4 } from "node:dns/promises";
  *   own validate call. The return URL never confirms anything.
  *
  * Env (names also registered in the root turbo.json): payfast_merchant_id,
- * payfast_merchant_key, payfast_passphrase, payfast_mode ("sandbox" | "live").
+ * payfast_merchant_key, payfast_passphrase, payfast_mode ("sandbox" | "live"), and optionally
+ * payfast_allow_sandbox ("true" lets sandbox mode run in production).
  */
 
 const HOSTS = {
@@ -41,7 +42,8 @@ const ITN_HOSTS = [
 /**
  * Credentials from the environment, or null when online payment is off. The passphrase is
  * required (it keys the signature). In production only live mode counts, so the sandbox can
- * never take real bookings.
+ * never take real bookings, unless `payfast_allow_sandbox` is "true": a deliberate, temporary
+ * switch for testing the sandbox on the production site (remove it afterwards).
  */
 
 export function readPayfastConfig(env = process.env){
@@ -52,7 +54,7 @@ export function readPayfastConfig(env = process.env){
 
     if( !merchantId || !merchantKey || !passphrase ) return null;
     if( mode !== "sandbox" && mode !== "live" ) return null;
-    if( env.VERCEL_ENV === "production" && mode !== "live" ) return null;
+    if( env.VERCEL_ENV === "production" && mode !== "live" && env.payfast_allow_sandbox?.trim() !== "true" ) return null;
 
     return { mode, merchantId, merchantKey, passphrase };
 }

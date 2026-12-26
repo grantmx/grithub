@@ -49,6 +49,7 @@
         "payfast_merchant_key",
         "payfast_passphrase",
         "payfast_mode",
+        "payfast_allow_sandbox",
         "resend_api_key"
       ],
       "inputs": [
