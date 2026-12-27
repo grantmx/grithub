@@ -89,7 +89,7 @@ export default async function CoursePage({ params, searchParams }: Params & Sear
 
   if (!inApp) {
     return (
-      <PublicShell signInHref={`/signin?next=${encodeURIComponent(coursePath(c.id))}`}>{view}</PublicShell>
+      <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${encodeURIComponent(coursePath(c.id))}`}>{view}</PublicShell>
     );
   }
   const state = await shellState(ctx, actor);

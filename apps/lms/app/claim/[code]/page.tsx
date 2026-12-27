@@ -126,7 +126,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ code: st
     </div>
   );
   if (!actor || !actor.setupComplete) {
-    return <PublicShell signInHref={`/signin?next=${here}`}>{view}</PublicShell>;
+    return <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${here}`}>{view}</PublicShell>;
   }
   const state = await shellState(ctx, actor);
   return (

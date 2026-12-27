@@ -260,4 +260,5 @@
 
 .publicMain {
   max-width: 128rem;
+  margin-inline: auto;
 }

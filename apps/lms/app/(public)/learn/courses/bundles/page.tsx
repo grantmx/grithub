@@ -57,7 +57,7 @@ export default async function BundlesPage() {
 
   if (!inApp) {
     return (
-      <PublicShell signInHref={`/signin?next=${encodeURIComponent(PATH)}`}>
+      <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${encodeURIComponent(PATH)}`}>
         {view}
       </PublicShell>
     );

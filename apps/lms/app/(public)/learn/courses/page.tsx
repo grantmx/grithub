@@ -169,7 +169,7 @@ export default async function BrowsePage({
 
   if (!inApp) {
     const here = browseHref(q, topic);
-    return <PublicShell signInHref={`/signin?next=${encodeURIComponent(here)}`}>{view}</PublicShell>;
+    return <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${encodeURIComponent(here)}`}>{view}</PublicShell>;
   }
   const state = await shellState(ctx, actor);
   return (

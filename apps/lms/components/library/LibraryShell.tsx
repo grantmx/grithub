@@ -25,7 +25,7 @@ export async function LibraryShell({
 }) {
   if (!actor || !actor.setupComplete) {
     return (
-      <PublicShell signInHref={`/signin?next=${encodeURIComponent(here)}`}>
+      <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${encodeURIComponent(here)}`}>
         {children}
       </PublicShell>
     );

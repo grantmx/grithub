@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthPage } from "@/components/AuthPage";
+import { PublicShell } from "@/components/course/PublicShell";
 import ui from "@/components/ui.module.css";
 import { CERTIFICATE_BRAND, verifyCertificate } from "@/lib/server/certificates";
 import { RateLimitError } from "@/lib/server/ratelimit";
-import { getServerCtx } from "@/lib/server/request";
+import { getActor, getServerCtx } from "@/lib/server/request";
 import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = {
@@ -21,15 +22,14 @@ const dateFmt = new Intl.DateTimeFormat("en-ZA", { day: "numeric", month: "short
  * Never the ID number. Rate-limited per IP; not indexed by search engines.
  * TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
  */
-export default async function VerifyPage({ params }: { params: Promise<{ number: string }> }) {
-  const { number } = await params;
+async function CertificateCheck({ number, as }: { number: string; as: "main" | "div" }) {
   let result;
   try {
     result = await verifyCertificate(await getServerCtx(), decodeURIComponent(number));
   } catch (e) {
     if (!(e instanceof RateLimitError)) throw e;
     return (
-      <AuthPage title="Check a certificate">
+      <AuthPage as={as} title="Check a certificate">
         <Alert role="alert" tone="error">
           Too many checks from this connection. Please try again in a while.
         </Alert>
@@ -38,7 +38,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ number:
   }
   if (!result) {
     return (
-      <AuthPage title="No certificate found">
+      <AuthPage as={as} title="No certificate found">
         <p className={ui.muted}>
           There is no {CERTIFICATE_BRAND.issuer} certificate with this number. Check the number on the certificate, or
           scan its QR code again.
@@ -48,7 +48,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ number:
     );
   }
   return (
-    <AuthPage title="Valid certificate">
+    <AuthPage as={as} title="Valid certificate">
       <Alert tone="success" role="status">
         <span aria-hidden="true">✓ </span>This is a genuine {CERTIFICATE_BRAND.issuer} certificate of completion.
       </Alert>
@@ -75,5 +75,16 @@ export default async function VerifyPage({ params }: { params: Promise<{ number:
       <p className={ui.hint}>{CERTIFICATE_BRAND.disclaimer.replace(/^Certificate of completion\. /, "")}</p>
       <Link href={CERTIFICATE_BRAND.siteUrl}>{CERTIFICATE_BRAND.siteUrl.replace(/^https?:\/\//, "")}</Link>
     </AuthPage>
+  );
+}
+
+export default async function VerifyPage({ params }: { params: Promise<{ number: string }> }) {
+  const { number } = await params;
+  // Signed-out visitors get the sidebar too (design.md §14, 2026-12-27).
+  if (await getActor(await getServerCtx())) return <CertificateCheck number={number} as="main" />;
+  return (
+    <PublicShell signInHref="/signin">
+      <CertificateCheck number={number} as="div" />
+    </PublicShell>
   );
 }

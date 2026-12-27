@@ -64,6 +64,58 @@ export const LEARNER_GROUPS: NavGroup[] = [
   { items: LEARNER_ACCOUNT_NAV },
 ];
 
+/** The sidebar's links, shared with the signed-out shell (PublicShell). */
+export function SideNav({
+  label,
+  groups,
+  home = "/",
+}: {
+  label: string;
+  groups: NavGroup[];
+  /** The area's home link, current only on that exact page. */
+  home?: string;
+}) {
+  const paths = groups.flatMap((g) => g.items.map((i) => i.match ?? i.href));
+
+  const link = (item: NavItem) => (
+    <li key={item.href}>
+      <NavLink
+        href={item.href}
+        className={styles.navLink}
+        exact={(item.match ?? item.href) === "/" || item.href === home}
+        match={item.match}
+        excludes={navExcludes(item.match ?? item.href, paths)}
+        tip={item.label}
+      >
+        <span className={styles.iconWrap}>
+          <Icon name={item.icon} size={24} />
+          {item.badge ? (
+            <span className={styles.railDot} aria-hidden="true" />
+          ) : null}
+        </span>
+        <span className={styles.label}>{item.label}</span>
+        {item.badge ? (
+          <span className={styles.badge}>
+            {item.badge}
+            <span className={styles.srOnly}> new</span>
+          </span>
+        ) : null}
+      </NavLink>
+    </li>
+  );
+
+  return (
+    <nav aria-label={label} className={styles.sideNav}>
+      {groups.map((g, i) => (
+        <div key={g.label ?? i} className={styles.navGroup}>
+          {g.label ? <p className={styles.groupLabel}>{g.label}</p> : null}
+          <ul className={styles.navList}>{g.items.map((item) => link(item))}</ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
 /**
  * The one shell for learner, staff and admin screens (design.md §14,
  * 2026-12-05: same top bar, sidebar, colours and shadows everywhere; staff
@@ -119,34 +171,6 @@ export function AppShell({
   // Staff sidebars are long: on the icon rail they scroll, and names show as
   // a native tooltip instead of the learner rail's pop-out label.
   const longNav = nav.reduce((n, g) => n + g.items.length, 0) > 8;
-  const paths = nav.flatMap((g) => g.items.map((i) => i.match ?? i.href));
-
-  const link = (item: NavItem) => (
-    <li key={item.href}>
-      <NavLink
-        href={item.href}
-        className={styles.navLink}
-        exact={item.href === "/" || item.href === home}
-        match={item.match}
-        excludes={navExcludes(item.match ?? item.href, paths)}
-        tip={item.label}
-      >
-        <span className={styles.iconWrap}>
-          <Icon name={item.icon} size={24} />
-          {item.badge ? (
-            <span className={styles.railDot} aria-hidden="true" />
-          ) : null}
-        </span>
-        <span className={styles.label}>{item.label}</span>
-        {item.badge ? (
-          <span className={styles.badge}>
-            {item.badge}
-            <span className={styles.srOnly}> new</span>
-          </span>
-        ) : null}
-      </NavLink>
-    </li>
-  );
 
   const bar = (
     <>
@@ -220,21 +244,7 @@ export function AppShell({
     </>
   );
 
-  const sidebar = (
-    <nav
-      aria-label={labels.nav}
-      className={styles.sideNav}
-    >
-      {nav.map((g, i) => (
-        <div key={g.label ?? i} className={styles.navGroup}>
-          {g.label ? <p className={styles.groupLabel}>{g.label}</p> : null}
-          <ul className={styles.navList}>
-            {g.items.map((item) => link(item))}
-          </ul>
-        </div>
-      ))}
-    </nav>
-  );
+  const sidebar = <SideNav label={labels.nav} groups={nav} home={home} />;
 
   // The shell <div> itself is rendered by NavDrawer (a client component), so
   // the rail can follow the route: course pages start collapsed.

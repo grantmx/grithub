@@ -57,7 +57,7 @@ export default async function BundlePage({ params, searchParams }: Params & Sear
   const inApp = actor !== null && actor.setupComplete;
   const view = <BundlePageView b={b} learnCrumb={inApp} buyError={buyError} />;
   if (!inApp) {
-    return <PublicShell signInHref={`/signin?next=${encodeURIComponent(bundlePath(b.id))}`}>{view}</PublicShell>;
+    return <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${encodeURIComponent(bundlePath(b.id))}`}>{view}</PublicShell>;
   }
   const state = await shellState(ctx, actor);
   return (
