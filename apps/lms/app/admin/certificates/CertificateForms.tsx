@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState, useEffect, useState } from "react";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import ui from "@/components/ui.module.css";
@@ -112,8 +113,7 @@ function SignatoryForm({
       </div>
       {current?.hasSignature ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- private admin preview, served by our own route */}
-          <img src="/admin/certificates/signature" alt="Current signature" style={{ maxWidth: 240, maxHeight: 90 }} />
+          <Image unoptimized width={240} height={90} src="/admin/certificates/signature" alt="Current signature" style={{ width: "auto", height: "auto", maxWidth: 240, maxHeight: 90 }} />
           <label className={ui.checkbox}>
             <input type="checkbox" name="removeSignature" value="yes" />
             <span>Remove the signature image</span>

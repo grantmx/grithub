@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import ui from "./ui.module.css";
 import clsx from "clsx";
@@ -16,8 +17,8 @@ export function AuthPage({
   return (
     <Tag id={Tag === "main" ? "main" : undefined} className={ui.narrowPage}>
       <div className={ui.narrow}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-        <img
+        <Image
+          loading="eager"
           className={ui.logo}
           src="/brand/grithub-logo-horz.svg"
           alt="GRIT Hub"

@@ -1,8 +1,9 @@
-import Link from "next/link";
+import Image from "next/image";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { AREA_LABELS, HelpLink, LEARNER_GROUPS, LOGO_LINK_LABEL, SideNav, type NavGroup } from "../AppShell";
 import { NavDrawer } from "../NavDrawer";
+import { SignInLink } from "./SignInLink";
 import { NAV_COLLAPSED_COOKIE } from "@/lib/navCookie";
 import { ORG } from "@/lib/tenant";
 import shell from "../AppShell.module.css";
@@ -35,7 +36,8 @@ export async function PublicShell({
   signedIn = false,
   children,
 }: {
-  signInHref: string;
+  /** Where "Sign in" goes; by default it returns to the current page. */
+  signInHref?: string;
   /** Signed in but setup not finished: links go straight to their pages. */
   signedIn?: boolean;
   children: ReactNode;
@@ -53,14 +55,11 @@ export async function PublicShell({
       bar={
         <>
           <a href={ORG.website} aria-label={LOGO_LINK_LABEL} className={shell.barLogo}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-            <img className={shell.logo} src="/brand/grithub-logo-horz.svg" alt="" width={250} />
+            <Image height={70} loading="eager" className={shell.logo} src="/brand/grithub-logo-horz.svg" alt="" width={250} />
           </a>
           <div className={shell.barCenter} />
           <HelpLink />
-          <Link href={signInHref} className={styles.signIn}>
-            Sign in
-          </Link>
+          <SignInLink href={signInHref} className={styles.signIn} />
         </>
       }
       sidebar={

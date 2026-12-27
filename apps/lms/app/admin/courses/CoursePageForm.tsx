@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
@@ -120,14 +121,14 @@ export function CoursePageForm({
         <div className={styles.coverRow}>
           <div className={clsx(learn.cardMedia, styles.coverPreview)}>
             {chosen ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
+                unoptimized width={640} height={360}
                 src={chosen}
                 alt="Preview of the chosen image, cropped to 16:9"
               />
             ) : course.cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
+                unoptimized width={640} height={360}
                 src={courseCoverPath(id, course.cover.version)}
                 alt={course.cover.alt}
               />

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { getPlaybackAction } from "@/app/(learn)/actions";
@@ -74,8 +75,8 @@ export function MediaBlock(props: MediaBlockProps) {
   return (
     <div className={styles.media}>
       {props.kind === "video" && props.posterUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- tiny signed poster (~20 KB)
-        <img
+        <Image
+          unoptimized
           className={styles.mediaPoster}
           src={props.posterUrl}
           alt=""

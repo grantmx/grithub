@@ -12,11 +12,7 @@ import {
   listCatalogue,
   uniqueCourses,
 } from "@/lib/server/catalogue";
-import { AppShell } from "@/components/AppShell";
-import { PublicShell } from "@/components/course/PublicShell";
 import { getActor, getServerCtx } from "@/lib/server/request";
-import { shellState } from "@/lib/server/shell";
-import { areaLinks } from "@/lib/shellLinks";
 import { Alert } from "@/components/Alert";
 
 export const metadata: Metadata = { title: "Browse courses" };
@@ -37,8 +33,7 @@ function browseHref(q: string, topic: string): string {
  * Home's search (?q=) filter the list; chips are plain links, so it works
  * without JavaScript.
  *
- * Public since 2026-12-15 (design.md §14): signed-in viewers (setup done) get
- * the app shell, everyone else the slim public header, as on course pages.
+ * Public since 2026-12-15 (design.md §14); the frame is in layout.tsx.
  */
 export default async function BrowsePage({
   searchParams,
@@ -73,7 +68,7 @@ export default async function BrowsePage({
   const showBundles = bundles.length > 0 && !topic && !q;
 
   // TODO(copy): wording to be supplied by GRIT Hub (design.md §13).
-  const view = (
+  return (
     <div className={page.page}>
       <PageHero
         art="learn"
@@ -165,16 +160,5 @@ export default async function BrowsePage({
         </section>
       ) : null}
     </div>
-  );
-
-  if (!inApp) {
-    const here = browseHref(q, topic);
-    return <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${encodeURIComponent(here)}`}>{view}</PublicShell>;
-  }
-  const state = await shellState(ctx, actor);
-  return (
-    <AppShell {...state} area="learner" menuLinks={areaLinks(actor.roles, "learner")}>
-      {view}
-    </AppShell>
   );
 }

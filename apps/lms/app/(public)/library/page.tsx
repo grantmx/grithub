@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import page from "@/components/page.module.css";
 import { LibraryBrowser } from "@/components/library/LibraryBrowser";
-import { LibraryShell } from "@/components/library/LibraryShell";
 import { PageHero } from "@/components/PageHero";
 import { shareMetadata } from "@/lib/seo";
 import { learnerLibrary } from "@/lib/server/library";
@@ -37,11 +36,9 @@ export default async function LibraryPage() {
   const actor = await getActor(ctx);
   const { categories, items } = await learnerLibrary(ctx, actor);
   return (
-    <LibraryShell ctx={ctx} actor={actor} here="/library">
-      <div className={page.page}>
-        <PageHero art="library" title="Library" byline={BYLINE} />
-        <LibraryBrowser categories={categories} items={items} />
-      </div>
-    </LibraryShell>
+    <div className={page.page}>
+      <PageHero art="library" title="Library" byline={BYLINE} />
+      <LibraryBrowser categories={categories} items={items} />
+    </div>
   );
 }

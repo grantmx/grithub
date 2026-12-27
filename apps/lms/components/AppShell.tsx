@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { savePreferencesAction } from "@/app/(learn)/actions";
 import { signOut } from "@/app/account/actions";
@@ -192,8 +193,7 @@ export function AppShell({
         aria-label={LOGO_LINK_LABEL}
         className={styles.barLogo}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-        <img className={styles.logo} src={logo} alt="" width={250} />{" "}
+        <Image height={70} loading="eager" className={styles.logo} src={logo} alt="" width={250} />{" "}
         <span>{labels.bar}</span>
       </a>
       {/* Search goes here later (design.md §14, 2026-11-14). */}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import {
@@ -673,8 +674,7 @@ function VideoFields({
       </div>
       {thumb ? (
         <div className={styles.preview}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- provider thumbnail */}
-          <img src={thumb} alt="" referrerPolicy="no-referrer" />
+          <Image unoptimized width={128} height={72} src={thumb} alt="" referrerPolicy="no-referrer" />
           <span className={ui.hint}>
             Learners see this picture until they press play.
           </span>

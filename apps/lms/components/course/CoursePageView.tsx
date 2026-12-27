@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { plainText } from "@/lib/markdownParse";
 import { courseInterestAction } from "@/app/(learn)/actions";
@@ -75,8 +76,7 @@ export function CoursePageView({
       <aside className={styles.panel} aria-label="Enrol" id="enrol">
         <div className={learn.cardMedia}>
           {c.cover ? (
-            // eslint-disable-next-line @next/next/no-img-element -- one small pre-sized WebP
-            <img src={courseCoverPath(c.id, c.cover.version)} alt={c.cover.alt} width={640} height={360} />
+            <Image unoptimized loading="eager" src={courseCoverPath(c.id, c.cover.version)} alt={c.cover.alt} width={640} height={360} />
           ) : (
             <span className={learn.cardMediaTile} aria-hidden="true">
               <Icon name="courses" size={48} />

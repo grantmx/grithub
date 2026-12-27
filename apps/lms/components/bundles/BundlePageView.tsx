@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { plainText } from "@/lib/markdownParse";
 import clsx from "clsx";
@@ -47,8 +48,7 @@ export function BundlePageView({ b, buyError }: { b: PublicBundle; buyError: str
       <aside className={course.panel} aria-label="Buy" id="buy">
         <div className={learn.cardMedia}>
           {b.cover ? (
-            // eslint-disable-next-line @next/next/no-img-element -- one small pre-sized WebP
-            <img src={bundleCoverPath(b.id, b.cover.version)} alt={b.cover.alt} width={640} height={360} />
+            <Image unoptimized loading="eager" src={bundleCoverPath(b.id, b.cover.version)} alt={b.cover.alt} width={640} height={360} />
           ) : (
             <span className={learn.cardMediaTile} aria-hidden="true">
               <Icon name="courses" size={48} />
@@ -91,8 +91,7 @@ export function BundlePageView({ b, buyError }: { b: PublicBundle; buyError: str
               <li key={c.id} className={styles.course}>
                 <div className={styles.thumb}>
                   {c.cover ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- small pre-sized WebP
-                    <img src={courseCoverPath(c.id, c.cover.version)} alt="" loading="lazy" width={160} height={90} />
+                    <Image unoptimized src={courseCoverPath(c.id, c.cover.version)} alt="" loading="lazy" width={160} height={90} />
                   ) : (
                     <Icon name="courses" size={28} />
                   )}

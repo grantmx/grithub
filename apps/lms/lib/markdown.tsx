@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import clsx from "clsx";
@@ -131,8 +132,7 @@ export function Markdown({ source }: { source: string }) {
             }
             return (
               <figure key={key} className={styles.figure}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- content images, lazy-loaded */}
-                <img src={src} alt={b.alt} loading="lazy" decoding="async" />
+                <Image unoptimized width={0} height={0} style={{ width: "auto", height: "auto" }} src={src} alt={b.alt} loading="lazy" decoding="async" />
               </figure>
             );
           }

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import styles from "./HoldingPage.module.css";
 
@@ -16,8 +17,8 @@ export function HoldingPage({ title, message, notice }: HoldingPageProps) {
   return (
     <main id="main" className={styles.page}>
       <div className={styles.content}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
-        <img
+        <Image
+          loading="eager"
           className={styles.logo}
           src="/brand/grithub-logo-horz.svg"
           alt="GRIT Hub"

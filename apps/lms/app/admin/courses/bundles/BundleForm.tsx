@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
@@ -111,11 +112,9 @@ export function BundleForm({
         <div className={styles.coverRow}>
           <div className={clsx(learn.cardMedia, styles.coverPreview)}>
             {chosen ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={chosen} alt="Preview of the chosen image, cropped to 16:9" />
+              <Image unoptimized width={640} height={360} src={chosen} alt="Preview of the chosen image, cropped to 16:9" />
             ) : bundle?.cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={bundleCoverPath(bundle.id, bundle.cover.version)} alt={bundle.cover.alt} />
+              <Image unoptimized width={640} height={360} src={bundleCoverPath(bundle.id, bundle.cover.version)} alt={bundle.cover.alt} />
             ) : (
               <span className={learn.cardMediaTile} aria-hidden="true">
                 <Icon name="courses" size={40} />

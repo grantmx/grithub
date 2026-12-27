@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { plainText } from "@/lib/markdownParse";
 import clsx from "clsx";
@@ -19,8 +20,7 @@ export function BundleCard({ b }: { b: Bundle }) {
     <article className={clsx(styles.card, styles.courseCard)} aria-labelledby={titleId}>
       <Link href={href} className={styles.cardMedia} tabIndex={-1}>
         {b.cover ? (
-          // eslint-disable-next-line @next/next/no-img-element -- one small pre-sized WebP
-          <img src={bundleCoverPath(b.id, b.cover.version)} alt={b.cover.alt} loading="lazy" decoding="async" width={640} height={360} />
+          <Image unoptimized src={bundleCoverPath(b.id, b.cover.version)} alt={b.cover.alt} loading="lazy" decoding="async" width={640} height={360} />
         ) : (
           <span className={styles.cardMediaTile} aria-hidden="true">
             <Icon name="courses" size={40} />

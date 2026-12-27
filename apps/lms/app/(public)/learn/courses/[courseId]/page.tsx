@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { plainText } from "@/lib/markdownParse";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/AppShell";
 import { CoursePageView } from "@/components/course/CoursePageView";
 import { nextOpenStart } from "@/lib/server/monthlyGroups";
-import { PublicShell } from "@/components/course/PublicShell";
 import { courseCoverPath, coursePath } from "@/lib/courseOffer";
 import { courseJsonLd, jsonLdScript, shareMetadata } from "@/lib/seo";
 import { ORG } from "@/lib/tenant";
@@ -12,8 +10,6 @@ import { getPublicCourse } from "@/lib/server/coursePublic";
 import { BUY_MESSAGES, type BuyProblem } from "@/lib/server/orders";
 import { isUuid } from "@/lib/server/input";
 import { getActor, getServerCtx } from "@/lib/server/request";
-import { shellState } from "@/lib/server/shell";
-import { areaLinks } from "@/lib/shellLinks";
 import { fileSize, syllabusFor } from "@/lib/server/syllabusPdf";
 
 type Params = { params: Promise<{ courseId: string }> };
@@ -44,8 +40,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /**
  * Course page (L30; ADR-023; design.md §14, 2026-12-06). Public: anyone may
- * read a published course. Signed-in viewers (setup done) get the app shell;
- * everyone else the slim public header.
+ * read a published course. The frame is in ../layout.tsx.
  */
 export default async function CoursePage({ params, searchParams }: Params & Search) {
   const { courseId } = await params;
@@ -60,7 +55,6 @@ export default async function CoursePage({ params, searchParams }: Params & Sear
 
   const pdf = await syllabusFor(c, `${ctx.config.appUrl}${coursePath(c.id)}`);
   const syllabus = { href: `${coursePath(c.id)}/syllabus`, label: `PDF, ${fileSize(pdf.byteLength)}` };
-  const inApp = actor !== null && actor.setupComplete;
   // Monthly groups (ADR-025): "Next start: Mon 1 Feb 2027" with Buy.
   const nextStart = c.buyable ? await nextOpenStart(ctx, c.id) : null;
   // schema.org Course for search (2026-12-15); never for drafts, which aren't indexed.
@@ -80,22 +74,10 @@ export default async function CoursePage({ params, searchParams }: Params & Sear
       }}
     />
   ) : null;
-  const view = (
+  return (
     <>
       {jsonLd}
       <CoursePageView c={c} syllabus={syllabus} buyError={buyError} nextStart={nextStart} />
     </>
-  );
-
-  if (!inApp) {
-    return (
-      <PublicShell signedIn={actor !== null} signInHref={`/signin?next=${encodeURIComponent(coursePath(c.id))}`}>{view}</PublicShell>
-    );
-  }
-  const state = await shellState(ctx, actor);
-  return (
-    <AppShell {...state} area="learner" menuLinks={areaLinks(actor.roles, "learner")}>
-      {view}
-    </AppShell>
   );
 }

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { plainText } from "@/lib/markdownParse";
 import { courseInterestAction } from "@/app/(learn)/actions";
@@ -68,10 +69,8 @@ export function CourseCard({
           "Learn more" is the same link for keyboard users. */}
       <Link href={href} className={styles.cardMedia} tabIndex={-1}>
         {c.cover ? (
-          // Plain <img>: the cover route serves one small, pre-sized WebP
-          // (low-data rules, design.md §11), so next/image adds nothing.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
+            unoptimized
             src={courseCoverPath(c.id, c.cover.version)}
             alt={c.cover.alt}
             loading="lazy"

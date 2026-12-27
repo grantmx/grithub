@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { courseInterestAction } from "@/app/(learn)/actions";
@@ -166,7 +167,7 @@ export default async function HomePage({
           </p>
         </div>
 
-        <img src={hero.src} alt="" width="700" />
+        <Image height={438} style={{ height: "auto" }} src={hero} alt="" width={700} />
       </section>
 
       {actor.activePasskeys === 0 ? (

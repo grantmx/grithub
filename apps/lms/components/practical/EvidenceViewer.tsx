@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { INLINE_IMAGE_TYPES } from "@/lib/evidenceRules";
 import type { PracticalReplay } from "@/lib/server/practicalMarking";
@@ -47,8 +48,7 @@ export function EvidenceViewer({ evidence }: { evidence: PracticalReplay["eviden
                   </span>
                 </p>
                 {e.openable && e.mimeType && INLINE_IMAGE_TYPES.has(e.mimeType) ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- private evidence via a signed redirect
-                  <img src={`/evidence/${e.id}`} alt={`Evidence: ${e.fileName}`} loading="lazy" style={{ maxWidth: "100%", height: "auto", borderRadius: 4 }} />
+                  <Image unoptimized width={0} height={0} src={`/evidence/${e.id}`} alt={`Evidence: ${e.fileName}`} loading="lazy" style={{ width: "auto", maxWidth: "100%", height: "auto", borderRadius: 4 }} />
                 ) : null}
                 <p>
                   {e.openable ? (

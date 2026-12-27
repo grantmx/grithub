@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons.generated";
 import type { TileTone } from "@/lib/library";
@@ -32,8 +33,8 @@ const TONE_ICON: Record<TileTone, IconName> = {
 export function Picture({ item }: { item: Pictured }) {
   if (item.thumbnail)
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- small stored JPEG (or a video provider's picture), already 640×360.
-      <img
+      <Image
+        unoptimized width={640} height={360}
         src={item.thumbnail}
         alt=""
         loading="lazy"
