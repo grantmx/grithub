@@ -8,6 +8,7 @@ import { PasskeyRegister } from "@/components/PasskeyRegister";
 import comms from "@/components/comms/learner.module.css";
 import { Notice } from "@/components/comms/learner/Notice";
 import page from "@/components/page.module.css";
+import { CookieSettingsButton } from "@/components/analytics/CookieSettingsButton";
 import { PageHero } from "@/components/PageHero";
 import { ProfileSummary } from "@/components/profile/ProfileSummary";
 import ui from "@/components/ui.module.css";
@@ -103,6 +104,16 @@ export default async function ProfilePage({
         title="Profile"
         byline="Your details, the emails we send you, and how you sign in."
       />
+
+      {process.env.NEXT_PUBLIC_GA_ID ? (
+        <section id="cookies" aria-labelledby="cookies-h" className={page.panel}>
+          <h2 id="cookies-h" className={ui.h2}>
+            Cookies
+          </h2>
+          <p className={ui.muted}>Choose whether course and checkout pages may use analytics and marketing cookies.</p>
+          <CookieSettingsButton />
+        </section>
+      ) : null}
 
       <section id="details" aria-labelledby="details-h" className={page.panel}>
         <h2 id="details-h" className={ui.h2}>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { Alert } from "@/components/Alert";
 import learn from "@/components/learn/learn.module.css";
 import { OrderStatusPoller } from "@/components/orders/OrderStatusPoller";
@@ -16,6 +17,8 @@ import { requirePage } from "@/lib/server/page";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
+const PURCHASE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 /**
  * The buyer's order (PayFast's return URL; design.md §14, 2026-12-13). It
  * shows the status the ITN recorded and never marks anything paid itself.
@@ -30,6 +33,24 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
 
   return (
     <div className={page.page}>
+      {/* A sale counts when the ITN has marked it paid; old orders opened later don't. */}
+      {order.status === "paid" && order.paidAt && ctx.now().getTime() - order.paidAt.getTime() < PURCHASE_WINDOW_MS ? (
+        <TrackEvent
+          name="purchase"
+          onceKey={`purchase:${order.reference}`}
+          params={{
+            transaction_id: order.reference,
+            currency: "ZAR",
+            value: order.totalCents / 100,
+            items: order.lines.map((l) => ({
+              item_id: l.qualificationId,
+              item_name: l.title,
+              price: l.unitCents / 100,
+              quantity: l.quantity,
+            })),
+          }}
+        />
+      ) : null}
       <section className={page.panel} aria-labelledby="order-h">
         <p className={ui.muted}>
           <Link href="/profile#orders">Your orders</Link> <span aria-hidden="true">›</span> {order.reference}

@@ -86,6 +86,7 @@ async function PrivacyPolicy(){
                         <a href="#cookies-and-website-usage" className={Style.headerAnchor}>11. Cookies & Website Usage</a>
                     </h2>
                     <p>Our website may use cookies and similar technologies to enhance user experience, analyse site usage, and improve performance. This includes the collection of information such as IP address, pages visited, and time spent on the site. You may adjust your browser settings to refuse cookies; however, this may affect the functionality of certain features of the website.</p>
+                    <p>If you allow it in the cookie banner, we use Google Analytics to measure visits, sign-ups and purchases on this website and on learn.grithub.org.za, and Google Ads to measure our advertising and show it to you again. Google receives information such as cookie identifiers, your IP address, the pages you visit and what you buy, and may process it outside South Africa. Google Tag Manager is used only if you allow both analytics and marketing cookies. You can change your choice at any time using &ldquo;Cookie settings&rdquo; or by clearing your browser&rsquo;s cookies.</p>
 
                     <h2 className="display-5 mt-5" id="online-payments-and-donations">
                         <a href="#online-payments-and-donations" className={Style.headerAnchor}>12. Online Payments & Donations</a>

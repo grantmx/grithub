@@ -20,6 +20,9 @@
  * - frame-src: only the library's video players (design.md §14,
  *   2026-12-15): YouTube's privacy-enhanced no-cookie player and Vimeo's
  *   player (dnt=1). They load only after the learner presses play.
+ * - Google Analytics (design.md §14, 2026-12-27): gtag.js loads from
+ *   googletagmanager.com after consent and reports to Google's analytics and,
+ *   with marketing consent, ad domains.
  * - img-src allows any https: image because staff-authored Markdown may
  *   reference images by https URL (lib/markdown.tsx only allows https or /).
  */
@@ -35,6 +38,7 @@ export function contentSecurityPolicy(opts: { dev: boolean }): string {
     "script-src": [
       "'self'",
       "'unsafe-inline'",
+      "https://www.googletagmanager.com",
       ...(opts.dev ? ["'unsafe-eval'"] : []),
     ],
     "style-src": ["'self'", "'unsafe-inline'"],
@@ -52,6 +56,12 @@ export function contentSecurityPolicy(opts: { dev: boolean }): string {
       "https://*.litix.io",
       "https://vercel.com/api/blob/",
       "https://*.blob.vercel-storage.com",
+      "https://*.googletagmanager.com",
+      "https://*.google-analytics.com",
+      "https://*.analytics.google.com",
+      "https://*.g.doubleclick.net",
+      "https://*.google.com",
+      "https://*.google.co.za",
       ...(opts.dev ? ["ws:"] : []),
     ],
     "worker-src": ["'self'", "blob:"],

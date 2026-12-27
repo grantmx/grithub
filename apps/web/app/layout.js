@@ -1,9 +1,7 @@
 import "../styles/global.scss"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Analytics } from "@vercel/analytics/react"
-import GoogleEventTracker from '../thirdparty/google/GoogleEventTracker'
 import OrganizationSchema from '@/components/schema/Organization';
-import { Suspense } from 'react';
 import { Inter, Playfair_Display } from "next/font/google"
 import clsx from "clsx";
 import ConsentManager from "@/thirdparty/ConsentManager";
@@ -62,10 +60,6 @@ function RootLayout({ children }){
                
                 <SpeedInsights/>
                 <Analytics />
-
-                <Suspense>
-                    <GoogleEventTracker />
-                </Suspense>
 
             </body>
         </html>

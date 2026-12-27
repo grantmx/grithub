@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./styles/globals.css";
 import clsx from "clsx";
+import { Analytics } from "@/components/analytics/Analytics";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -35,6 +36,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  // Unset (local, preview): no cookie banner and nothing sent to Google.
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
   return (
     <html lang="en-ZA" className={clsx(inter.variable, playfair.variable)}>
       <body>
@@ -42,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         {children}
+        {gaId ? <Analytics gaId={gaId} /> : null}
       </body>
     </html>
   );

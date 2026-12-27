@@ -1,0 +1,18 @@
+/* "Cookie settings · Privacy" under the public and buying pages. */
+.footer {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: var(--space-1);
+  font: inherit;
+  font-size: 1.4rem;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}

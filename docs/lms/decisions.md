@@ -345,3 +345,13 @@ Format: each ADR has a status (`Proposed`, `Accepted`, `Superseded by ADR-NNN`),
 21. ~~Which email provider becomes the single LMS sender?~~ Resend (decided 2026-11-07).
 22. Bootstrap of the first production SDP admin (one-off audited CLI script).
 23. Should step-up also require a _recent_ passkey sign-in (not just having a passkey)? Deferred by product owner on 2026-11-07.
+
+## ADR-030: Google Analytics on the buying journey, after consent
+
+**Date:** 2026-12-27. **Status:** accepted.
+
+**Context:** GRIT Hub wants to measure how course views turn into sign-ups and sales, across the website and the LMS.
+
+**Decision:** GA4 through `gtag.js` directly (no Tag Manager in the LMS), using the website's property. It loads only when `NEXT_PUBLIC_GA_ID` is set, the visitor has allowed analytics, and the page is on the list in `lib/analyticsPaths.ts`. Addresses are cleaned before sending (no order ids, tokens or private query strings). Events: `view_item`, `begin_checkout`, `purchase`, `sign_up`; none carry personal data. Google Ads imports conversions from GA4; the LMS has no Ads tag.
+
+**Consequences:** the CSP allows Google's script and collection domains. A buyer who never returns from PayFast is not counted (compare with Admin → Orders; a server-side event from the ITN would close the gap). GA4's "page changes based on browser history events" must be off, so it doesn't record addresses the app didn't clean.

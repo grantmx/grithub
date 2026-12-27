@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { TrackEvent } from "@/components/analytics/TrackEvent";
 import AutoSubmitSelect from "@/components/AutoSubmitSelect";
 import { CheckoutForm } from "@/components/orders/CheckoutForm";
 import styles from "@/components/orders/orders.module.css";
@@ -48,6 +49,14 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
 
   return (
     <div className={page.page}>
+      <TrackEvent
+        name="begin_checkout"
+        params={{
+          currency: "ZAR",
+          value: (offer.iHaveAll ? places * offer.personCents : offer.myCents + (places - 1) * offer.personCents) / 100,
+          items: [{ item_id: offer.id, item_name: offer.title, item_category: offer.kind, quantity: places }],
+        }}
+      />
       <section className={page.panel} aria-labelledby="who-h">
         <p className={ui.muted}>
           <Link href={offer.backHref}>{offer.title}</Link> <span aria-hidden="true">›</span> Buy

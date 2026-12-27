@@ -1,3 +1,4 @@
+import CookieSettingsLink from "@/thirdparty/ConsentManager/CookieSettingsLink"
 import Image from 'next/image';
 import Link from 'next/link';
 import FooterEmailForm from "../emails/FooterEmailForm";
@@ -109,7 +110,7 @@ function FooterNav(){
             </div>
              
             <small className="col-12 px-0 py-5 py-md-4 mb-5 mb-md-0 border-top mt-2 text-center text-muted">
-                <Suspense><CopyrightDate /></Suspense> Garden Route Innovation & Technology Hub, NPC (GRIT Hub). All rights reserved.  &nbsp;&nbsp; <Link href="/terms" title="terms of use">Terms</Link> &nbsp;|&nbsp;  <Link href="/privacy" title="privacy policy">Privacy</Link> 
+                <Suspense><CopyrightDate /></Suspense> Garden Route Innovation & Technology Hub, NPC (GRIT Hub). All rights reserved.  &nbsp;&nbsp; <Link href="/terms" title="terms of use">Terms</Link> &nbsp;|&nbsp;  <Link href="/privacy" title="privacy policy">Privacy</Link> &nbsp;|&nbsp;  <CookieSettingsLink /> 
             </small>
         </footer>
     )

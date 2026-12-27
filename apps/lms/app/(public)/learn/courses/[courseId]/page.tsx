@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { plainText } from "@/lib/markdownParse";
 import { notFound } from "next/navigation";
+import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { CoursePageView } from "@/components/course/CoursePageView";
 import { nextOpenStart } from "@/lib/server/monthlyGroups";
 import { courseCoverPath, coursePath } from "@/lib/courseOffer";
@@ -77,6 +78,16 @@ export default async function CoursePage({ params, searchParams }: Params & Sear
   return (
     <>
       {jsonLd}
+      {c.listed ? (
+        <TrackEvent
+          name="view_item"
+          params={{
+            currency: "ZAR",
+            value: (c.priceCents ?? 0) / 100,
+            items: [{ item_id: c.id, item_name: c.title, item_category: "course" }],
+          }}
+        />
+      ) : null}
       <CoursePageView c={c} syllabus={syllabus} buyError={buyError} nextStart={nextStart} />
     </>
   );

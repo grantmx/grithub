@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { users } from "db";
+import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { AuthPage } from "@/components/AuthPage";
 import { PasskeyRegister } from "@/components/PasskeyRegister";
 import { ProfileSummary } from "@/components/profile/ProfileSummary";
@@ -69,6 +70,8 @@ function Steps({
   );
 }
 
+const NEW_ACCOUNT_MS = 7 * 24 * 60 * 60 * 1000;
+
 const PARTS_AND_REVIEW: readonly (ProfilePart | "review")[] = [
   ...PROFILE_PARTS,
   "review",
@@ -94,7 +97,7 @@ export default async function SetupPage({
   const { step, part, next: nextParam } = await searchParams;
   const next = safeNext(nextParam, "/");
   const [user] = await ctx.db
-    .select({ displayName: users.displayName, email: users.email })
+    .select({ displayName: users.displayName, email: users.email, createdAt: users.createdAt })
     .from(users)
     .where(eq(users.id, actor.userId));
   const state = await getSetupState(ctx, actor.userId);
@@ -107,6 +110,10 @@ export default async function SetupPage({
     return (
       <AuthPage title="Add a passkey">
         <Steps step={total} total={total} />
+        {/* A new learner account (not staff, not an old account adding a passkey). */}
+        {canSkip && !state.isLearner && ctx.now().getTime() - user.createdAt.getTime() < NEW_ACCOUNT_MS ? (
+          <TrackEvent name="sign_up" params={{ method: "email" }} onceKey="sign_up" />
+        ) : null}
         <p className={ui.muted}>
           A passkey lets you sign in with your fingerprint, face or screen lock
           instead of waiting for an email. It stays on your device; we never see

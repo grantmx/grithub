@@ -20,6 +20,7 @@
     "content:audio": "tsx scripts/generate-audio.ts"
   },
   "dependencies": {
+    "@c15t/nextjs": "1.8.5",
     "@elevenlabs/elevenlabs-js": "^2.81.0",
     "@mux/mux-player-react": "^3.13.4",
     "@napi-rs/canvas": "^1.2.1",

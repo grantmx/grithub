@@ -31,6 +31,40 @@ This policy establishes the governance and financial management framework for th
 
 - GRIT Hub may establish advisory committees, such as a Finance Committee, Audit Committee, and Ethics Committee, to provide expert guidance on governance and financial matters.
 
+### 2.4 Independent Advisory Board
+
+**Role**
+
+- GRIT Hub has an independent, non-voting Advisory Board that gives the Board of Directors and the Executive Director strategic advice, specialist expertise and access to networks.
+- The Advisory Board is separate from the Board of Directors and from the advisory committees in section 2.3.
+- Its advice is not binding. Decisions, fiduciary duties and legal accountability remain with the Board of Directors.
+- Advisors have no vote, do not count towards a Board quorum, and may not sign for, commit or represent GRIT Hub unless the Board authorises it in writing.
+- Advisors may attend Board meetings by invitation, without a vote.
+
+**Membership and appointment**
+
+- The Advisory Board has between three (3) and seven (7) members.
+- The Executive Director nominates advisors and the Board approves each appointment by majority vote.
+- Advisors serve a two (2) year term, renewable once.
+- An advisor may resign in writing. The Board may end an appointment by majority vote.
+- Each appointment is confirmed in a letter setting out the role, term and obligations.
+
+**Independence**
+
+- An advisor, or an advisor's close family member, may not be a director, employee, contractor, funder or supplier of GRIT Hub, or have been one in the past two (2) years. This includes people who act for a funder or supplier.
+- An advisor whose circumstances change so that they are no longer independent must tell the Board, and their appointment ends.
+
+**Meetings**
+
+- The Advisory Board meets at least once a year. Advice may also be requested between meetings.
+- Its advice is recorded and reported to the Board of Directors, which notes its response.
+
+**Conduct and remuneration**
+
+- Advisors must declare conflicts of interest, which are entered in the conflict-of-interest register (section 5.1), and recuse themselves from related discussions.
+- Advisors must keep GRIT Hub information confidential, comply with the [POPIA Policy](/policies/popia-policy) and follow the code of conduct (section 5.2).
+- Service is fully voluntary. Advisors receive no fee, honorarium or expense reimbursement.
+
 ## 3. Financial Management
 
 ### 3.1 Budgeting and Financial Planning
