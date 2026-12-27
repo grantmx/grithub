@@ -65,6 +65,34 @@ This policy establishes the governance and financial management framework for th
 - Advisors must keep GRIT Hub information confidential, comply with the [POPIA Policy](/policies/popia-policy) and follow the code of conduct (section 5.2).
 - Service is fully voluntary. Advisors receive no fee, honorarium or expense reimbursement.
 
+### 2.5 Junior Board
+
+**Role**
+
+- GRIT Hub has a non-voting Junior Board that brings the views of young people to the Board of Directors and the Executive Director, and develops future leaders.
+- Its advice is not binding. Decisions, fiduciary duties and legal accountability remain with the Board of Directors.
+- Junior Board members have no vote, do not count towards a Board quorum, and may not sign for, commit or represent GRIT Hub unless the Executive Director authorises it in writing.
+
+**Membership and appointment**
+
+- The Junior Board has between three (3) and seven (7) members.
+- Anyone aged 18 to 35 at the time of appointment may be appointed.
+- The Executive Director selects and appoints members.
+- Members serve a two (2) year term, renewable once.
+- A member may resign in writing. The Executive Director may end an appointment.
+- Each appointment is confirmed in a letter setting out the role, term and obligations.
+
+**Meetings**
+
+- The Junior Board meets at least once a year.
+- Its advice is recorded and reported to the Executive Director and the Board of Directors.
+
+**Conduct and remuneration**
+
+- Members must declare conflicts of interest, which are entered in the conflict-of-interest register (section 5.1), and recuse themselves from related discussions.
+- Members must keep GRIT Hub information confidential, comply with the [POPIA Policy](/policies/popia-policy) and follow the code of conduct (section 5.2).
+- Service is fully voluntary. Members receive no fee, honorarium or expense reimbursement.
+
 ## 3. Financial Management
 
 ### 3.1 Budgeting and Financial Planning
