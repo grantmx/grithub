@@ -110,7 +110,7 @@ function BookingDetails(){
             <form className="form-floating" onSubmit={submitForm}>
 
                 <h3 className="fs-2 fw-bold lh-1 mb-4">
-                    Select a workspace:
+                    Your Workspace Booking Details:
                 </h3>
 
                 <fieldset className="row g-4">
