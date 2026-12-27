@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { LEARNER_GROUPS } from "@/components/AppShell";
+import { HELP_LINK, LEARNER_GROUPS } from "@/components/AppShell";
 import { isNavCurrent, navExcludes } from "@/lib/navCurrent";
 
 const items = LEARNER_GROUPS.flatMap((g) => g.items);
-const paths = items.map((i) => i.match ?? i.href);
+const paths = [...items.map((i) => i.match ?? i.href), HELP_LINK.match];
 const current = (pathname: string) =>
   items
     .filter((i) => {
@@ -18,11 +18,16 @@ describe("sidebar current link", () => {
     ["/learn/q1", ["/learn"]],
     ["/messages", ["/messages"]],
     ["/messages/c/abc", ["/messages"]],
-    ["/messages/help/new", ["/messages/help/new"]],
-    ["/messages/help/t1", ["/messages/help/new"]],
+    ["/messages/help/new", []],
+    ["/messages/help/t1", []],
     ["/library", ["/library"]],
   ])("%s highlights %j", (pathname, want) => {
     expect(current(pathname)).toEqual(want);
+  });
+
+  it("highlights the top bar's Help on help pages", () => {
+    expect(isNavCurrent("/messages/help/t1", HELP_LINK.match)).toBe(true);
+    expect(isNavCurrent("/messages", HELP_LINK.match)).toBe(false);
   });
 
   it("ignores query strings", () => {

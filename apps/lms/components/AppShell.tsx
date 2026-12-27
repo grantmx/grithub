@@ -8,6 +8,7 @@ import type { IconName } from "./icons.generated";
 import { NavDrawer } from "./NavDrawer";
 import { NavLink } from "./NavLink";
 import { navExcludes } from "@/lib/navCurrent";
+import { ORG } from "@/lib/tenant";
 import { TextSizeControl } from "./TextSizeControl";
 import styles from "./AppShell.module.css";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -26,18 +27,20 @@ export type NavGroup = { label?: string; items: NavItem[] };
 /** Extra links in the avatar menu (ways between learner, staff and admin). */
 export type MenuLink = { href: string; label: string; icon: IconName };
 
+/** The logo link's name, in every shell. */
+export const LOGO_LINK_LABEL = `${ORG.shortName} website`;
+
 /** Which part of the LMS the shell is showing (design.md §14, 2026-12-05). */
 export type ShellArea = "learner" | "staff" | "admin";
 
 /**
  * Wording per area, in one place (design.md §14, 2026-12-06: admin screens
- * read "Admin", not "Staff"): the top-bar label, the logo link's name and the
- * sidebar's name.
+ * read "Admin", not "Staff"): the top-bar label and the sidebar's name.
  */
-export const AREA_LABELS: Record<ShellArea, { bar: string; home: string; nav: string }> = {
-  learner: { bar: "Learn", home: "GRIT Hub Learning home", nav: "Main" },
-  staff: { bar: "Staff", home: "GRIT Hub Learning staff home", nav: "Staff navigation" },
-  admin: { bar: "Admin", home: "GRIT Hub Learning admin home", nav: "Admin navigation" },
+export const AREA_LABELS: Record<ShellArea, { bar: string; nav: string }> = {
+  learner: { bar: "Learn", nav: "Main" },
+  staff: { bar: "Staff", nav: "Staff navigation" },
+  admin: { bar: "Admin", nav: "Admin navigation" },
 };
 
 /** Main destinations (design.md §3, §14 2026-11-14). */
@@ -48,21 +51,26 @@ export const LEARNER_NAV: NavItem[] = [
   { href: "/messages", label: "Messages", icon: "messages" },
 ];
 
-/** Support links, shown under the main ones. Profile is in the header. */
-export const LEARNER_ACCOUNT_NAV: NavItem[] = [
-  {
-    href: "/messages/help/new",
-    label: "Help",
-    icon: "help",
-    match: "/messages/help",
-  },
-];
+/** Help sits in the top bar, not the sidebar (design.md §14, 2026-12-27). */
+export const HELP_LINK = { href: "/messages/help/new", match: "/messages/help" };
 
-/** The learner sidebar: main destinations, then support. */
-export const LEARNER_GROUPS: NavGroup[] = [
-  { items: LEARNER_NAV },
-  { items: LEARNER_ACCOUNT_NAV },
-];
+/** The learner sidebar: main destinations. */
+export const LEARNER_GROUPS: NavGroup[] = [{ items: LEARNER_NAV }];
+
+/** The top bar's Help button, shared with the signed-out shell (PublicShell). */
+export function HelpLink() {
+  return (
+    <NavLink
+      href={HELP_LINK.href}
+      match={HELP_LINK.match}
+      className={styles.iconButton}
+      title="Help"
+      aria-label="Help"
+    >
+      <Icon name="help" size={24} />
+    </NavLink>
+  );
+}
 
 /** The sidebar's links, shared with the signed-out shell (PublicShell). */
 export function SideNav({
@@ -75,7 +83,11 @@ export function SideNav({
   /** The area's home link, current only on that exact page. */
   home?: string;
 }) {
-  const paths = groups.flatMap((g) => g.items.map((i) => i.match ?? i.href));
+  // Help's path is listed so Messages gives way to the top bar's Help button.
+  const paths = [
+    ...groups.flatMap((g) => g.items.map((i) => i.match ?? i.href)),
+    HELP_LINK.match,
+  ];
 
   const link = (item: NavItem) => (
     <li key={item.href}>
@@ -122,14 +134,14 @@ export function SideNav({
  * and admin keep their own sidebar links; the bar reads "Staff" or "Admin").
  *
  * Learner shell (design.md §3, §14 2026-11-14 and 2026-12-03): a full-width
- * header (phone ☰, logo, search slot for later, notifications bell, Display
+ * header (phone ☰, logo, search slot for later, Help, notifications bell, Display
  * popover with text size, avatar popover with Profile, a Dark mode switch and
  * Sign out) above a left sidebar. The header is the same on every screen size.
  * Theme is white by default (2026-11-11): the stored "system" value means light.
  * Laptops (900px and up): "Collapse" at the foot of the sidebar shrinks it to
  * icons instantly (CSS only), remembered in a cookie.
  * Below 900px: ☰ opens the same sidebar as a drawer.
- * Sidebar: Home · Learn · Library · Messages, then Help. Plain forms and
+ * Sidebar: Home · Learn · Library · Messages. Plain forms and
  * <details>, so everything except the drawer animation works without
  * JavaScript.
  */
@@ -174,18 +186,19 @@ export function AppShell({
 
   const bar = (
     <>
-      <NavLink
-        href={home}
-        exact
-        aria-label={labels.home}
+      {/* The logo leaves for the website (design.md §14, 2026-12-27). */}
+      <a
+        href={ORG.website}
+        aria-label={LOGO_LINK_LABEL}
         className={styles.barLogo}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
         <img className={styles.logo} src={logo} alt="" width={250} />{" "}
         <span>{labels.bar}</span>
-      </NavLink>
+      </a>
       {/* Search goes here later (design.md §14, 2026-11-14). */}
       <div className={styles.barCenter} />
+      {area === "learner" ? <HelpLink /> : null}
       <NavLink href="/notifications" className={styles.iconButton}>
         <span className={styles.iconWrap}>
           <Icon name="notifications" size={24} />

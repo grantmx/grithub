@@ -83,6 +83,11 @@
   .logo {
     width: 120px;
   }
+
+  /* No room for the "Learn" word beside Help (design.md §14, 2026-12-27). */
+  .shell[data-area="learner"] .barLogo span {
+    display: none;
+  }
 }
 
 .iconButton[aria-current="page"] {

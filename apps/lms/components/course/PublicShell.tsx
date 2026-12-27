@@ -1,29 +1,33 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { AREA_LABELS, LEARNER_GROUPS, SideNav, type NavGroup } from "../AppShell";
+import { AREA_LABELS, HelpLink, LEARNER_GROUPS, LOGO_LINK_LABEL, SideNav, type NavGroup } from "../AppShell";
 import { NavDrawer } from "../NavDrawer";
 import { NAV_COLLAPSED_COOKIE } from "@/lib/navCookie";
+import { ORG } from "@/lib/tenant";
 import shell from "../AppShell.module.css";
 import styles from "./course.module.css";
 
 /**
- * The Library is public, but its sidebar link asks a signed-out visitor to
- * sign in like the others. The other links need no change: the proxy sends
- * them to sign-in and back.
+ * Signed out, Learn opens the course list so visitors can explore (/learn is
+ * someone's own courses). The Library is public, but its sidebar link asks a
+ * visitor to sign in like the rest: the proxy does that for the other links.
  */
+const SIGNED_OUT_HREFS: Record<string, string> = {
+  "/learn": "/learn/courses",
+  "/library": `/signin?next=${encodeURIComponent("/library")}`,
+};
 const SIGNED_OUT_GROUPS: NavGroup[] = LEARNER_GROUPS.map((g) => ({
   ...g,
-  items: g.items.map((i) =>
-    i.href === "/library"
-      ? { ...i, href: `/signin?next=${encodeURIComponent(i.href)}`, match: i.href }
-      : i,
-  ),
+  items: g.items.map((i) => {
+    const href = SIGNED_OUT_HREFS[i.href];
+    return href ? { ...i, href, match: i.href } : i;
+  }),
 }));
 
 /**
  * The frame for visitors without the app shell (design.md §14, 2026-12-27):
- * the learner sidebar, and a header with only the logo and "Sign in". No bell,
+ * the learner sidebar, and a header with only the logo, Help and "Sign in". No bell,
  * Display menu or avatar. Light theme, default text size.
  */
 export async function PublicShell({
@@ -48,11 +52,12 @@ export async function PublicShell({
       }}
       bar={
         <>
-          <Link href="/" aria-label={AREA_LABELS.learner.home} className={shell.barLogo}>
+          <a href={ORG.website} aria-label={LOGO_LINK_LABEL} className={shell.barLogo}>
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG logo */}
             <img className={shell.logo} src="/brand/grithub-logo-horz.svg" alt="" width={250} />
-          </Link>
+          </a>
           <div className={shell.barCenter} />
+          <HelpLink />
           <Link href={signInHref} className={styles.signIn}>
             Sign in
           </Link>

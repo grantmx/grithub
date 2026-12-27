@@ -56,6 +56,11 @@ describe("proxy (middleware) enforcement", () => {
     expect(await visit("/admin/people")).toBe("/signin?next=%2Fadmin%2Fpeople");
   });
 
+  it("sends anonymous visitors from Learn to the public course list", async () => {
+    expect(await visit("/learn")).toBe("/learn/courses");
+    expect(await visit("/learn/discuss")).toBe("/signin?next=%2Flearn%2Fdiscuss");
+  });
+
   it("ignores an unknown or revoked session cookie", async () => {
     expect(await visit("/", "not-a-session")).toBe("/signin?next=%2F");
   });

@@ -76,6 +76,8 @@ export async function proxy(request: NextRequest) {
       }
       return NextResponse.next();
     case "signin":
+      // /learn is someone's own courses: visitors get the public course list.
+      if (pathname === "/learn") return to("/learn/courses");
       return to(`/signin?next=${next}`);
     case "setup":
       return to("/setup");
