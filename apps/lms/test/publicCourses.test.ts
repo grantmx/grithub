@@ -17,6 +17,9 @@ const course = (
   priceCents: null,
   priceNote: null,
   createdAt: new Date("2026-12-01T08:00:00Z"),
+  credits: null,
+  durationDays: null,
+  studyMinutes: 0,
   cover: null,
   ...extra,
 });
@@ -69,7 +72,7 @@ describe("public course feed (2026-12-16)", () => {
   it("carries course facts only: no learner or interest fields", () => {
     const [c] = publicCourseFeed([{ topic: null, courses: [course("x")] }], "https://l.test").courses;
     expect(Object.keys(c!).sort()).toEqual(
-      ["coverAlt", "coverUrl", "createdAt", "id", "kind", "nqfLevel", "priceLabel", "summary", "title", "topics", "url"],
+      ["coverAlt", "coverUrl", "createdAt", "credits", "durationDays", "id", "kind", "nqfLevel", "priceLabel", "studyMinutes", "summary", "title", "topics", "url"],
     );
   });
 });
@@ -93,6 +96,8 @@ describe("public course feed from the database", () => {
           curriculumCode: `PF-${title}-${stamp}`,
           title: `PF ${title}`,
           nqfLevel: 5,
+          credits: 8,
+          durationDays: 60,
           status,
           archivedAt: archived ? new Date() : null,
         })
@@ -108,6 +113,7 @@ describe("public course feed from the database", () => {
     const feed = publicCourseFeed(await listCatalogue(ctx, null), ctx.config.appUrl);
     const mine = feed.courses.filter((c) => c.title.startsWith("PF "));
     expect(mine.map((c) => c.id)).toEqual([live.id]);
+    expect(mine[0]).toMatchObject({ credits: 8, durationDays: 60, studyMinutes: 0 });
     expect(mine[0]!.topics).toEqual([`PF topic ${stamp}`]);
   });
 });

@@ -77,6 +77,12 @@ export type CatalogueCourse = {
   /** Price in cents (rand); null = free (design.md §14, 2026-12-06). */
   priceCents: number | null;
   priceNote: string | null;
+  /** QCTO credits; null for short courses, or when not set yet. */
+  credits: number | null;
+  /** The course's length in calendar days, when one is set. */
+  durationDays: number | null;
+  /** Total estimated minutes of its lessons (0 when none have an estimate). */
+  studyMinutes: number;
 };
 
 export type CourseCover = { alt: string; version: string };
@@ -115,6 +121,11 @@ export async function listCatalogue(
       coverAlt: qualifications.coverAlt,
       priceCents: qualifications.priceCents,
       priceNote: qualifications.priceNote,
+      credits: qualifications.credits,
+      durationDays: qualifications.durationDays,
+      studyMinutes: sql<number>`(select coalesce(sum(s.estimated_minutes), 0)::int
+        from sections s join modules m on m.id = s.module_id
+        where m.qualification_id = "qualifications"."id")`,
       topicId: topics.id,
       topicName: topics.name,
       interested: userId === null ? sql<boolean>`false` : sql<boolean>`exists(
@@ -173,6 +184,9 @@ export async function listCatalogue(
       cover: toCover(r.coverKey, r.coverAlt),
       priceCents: r.priceCents,
       priceNote: r.priceNote,
+      credits: r.kind === "accredited" ? r.credits : null,
+      durationDays: r.durationDays,
+      studyMinutes: r.studyMinutes,
     });
   }
   return groups;

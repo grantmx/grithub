@@ -14,6 +14,12 @@ export type PublicCourse = {
   summary: string | null;
   kind: "accredited" | "short_course";
   nqfLevel: number | null;
+  /** QCTO credits; null for short courses, or when not set yet. */
+  credits: number | null;
+  /** The course's length in calendar days, when one is set. */
+  durationDays: number | null;
+  /** Total estimated minutes of its lessons (0 when none have an estimate). */
+  studyMinutes: number;
   /** "Free", "R450", "From R18 000", or null (an accredited course with no price yet). */
   priceLabel: string | null;
   /** The course page. */
@@ -41,6 +47,9 @@ export type FeedGroup = {
     priceCents: number | null;
     priceNote: string | null;
     createdAt: Date;
+    credits: number | null;
+    durationDays: number | null;
+    studyMinutes: number;
     cover: { alt: string; version: string } | null;
   }[];
 };
@@ -65,6 +74,9 @@ export function publicCourseFeed(groups: FeedGroup[], appUrl: string): PublicCou
         summary: c.summary ? plainText(c.summary) : null,
         kind: c.kind,
         nqfLevel: c.nqfLevel,
+        credits: c.credits,
+        durationDays: c.durationDays,
+        studyMinutes: c.studyMinutes,
         priceLabel: priceLabel(c),
         url: `${origin}${coursePath(c.id)}`,
         coverUrl: c.cover ? `${origin}${courseCoverPath(c.id, c.cover.version)}` : null,

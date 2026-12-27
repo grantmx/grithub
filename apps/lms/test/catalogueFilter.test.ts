@@ -28,6 +28,9 @@ const course = (
   cover: null,
   priceCents: null,
   priceNote: null,
+  credits: null,
+  durationDays: null,
+  studyMinutes: 0,
   ...opts,
 });
 

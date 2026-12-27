@@ -1,4 +1,9 @@
 
+// In development LMS_URL points at the local LMS, so its course covers need
+// allowing too. Production only uses the learn.grithub.org.za pattern below.
+const isDev = process.env.NODE_ENV === 'development'
+const localLms = isDev && process.env.LMS_URL ? new URL(process.env.LMS_URL) : null
+
 const NextConfig = {
     output: 'standalone',
     reactStrictMode: true,
@@ -28,7 +33,15 @@ const NextConfig = {
         NEXT_PUBLIC_GA_ID: 'G-NH2S1GEN8H'
     },
     images: {
+        // The image optimizer refuses local addresses unless told otherwise.
+        dangerouslyAllowLocalIP: localLms?.hostname === 'localhost',
         remotePatterns: [
+            ...(localLms ? [{
+                protocol: localLms.protocol.replace(':', ''),
+                hostname: localLms.hostname,
+                port: localLms.port,
+                pathname: '/learn/courses/**',
+            }] : []),
             {
                 protocol: 'https',
                 hostname: 'cdn.sanity.io',

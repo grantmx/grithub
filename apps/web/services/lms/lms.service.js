@@ -17,7 +17,8 @@ export const LMS_CATALOGUE_URL = `${LMS_URL}/learn/courses`
  * Never throws: if the LMS can't be reached the course sections are hidden.
  * @returns {Promise<Array<{
  *   id: string, title: string, summary: string|null, kind: 'accredited'|'short_course',
- *   nqfLevel: number|null, priceLabel: string|null, url: string,
+ *   nqfLevel: number|null, credits?: number|null, durationDays?: number|null,
+ *   studyMinutes?: number, priceLabel: string|null, url: string,
  *   coverUrl: string|null, coverAlt: string|null, createdAt: string, topics: string[]
  * }>>}
  */
