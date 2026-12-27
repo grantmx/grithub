@@ -4,7 +4,7 @@ import Image from "next/image";
 
 /**
  * Hero illustrations (public/assets), one per learner area (design.md §14,
- * 2026-12-04). Decorative: empty alt, hidden and never downloaded on phones.
+ * 2026-12-04). Decorative: empty alt, hidden on phones.
  */
 const ART = {
   learn: "/assets/online-learning-knowledge-acquisition-with-digital-tools.png",
@@ -17,10 +17,6 @@ const ART = {
 } as const;
 
 export type HeroArt = keyof typeof ART;
-
-/** 1×1 transparent GIF: what phones load instead of the illustration. */
-const BLANK =
-  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /**
  * The white banner at the top of every learner page: optional crumb (back
@@ -53,12 +49,10 @@ export function PageHero({
         {byline ? <p className={styles.heroLead}>{byline}</p> : null}
         {actions ? <div className={styles.heroActions}>{actions}</div> : null}
       </div>
-      <picture className={styles.heroArt}>
-        <source media="(min-width: 650px)" srcSet={ART[art]} />
-        <Image 
-          blurDataURL={BLANK}
-          src={BLANK} alt="" width={240} height={240} placeholder="blur" decoding="async" />
-      </picture>
+      {/* Lazy (the default), so phones, where CSS hides it, don't download it. */}
+      <div className={styles.heroArt}>
+        <Image src={ART[art]} alt="" width={240} height={240} sizes="50vw" />
+      </div>
     </header>
   );
 }

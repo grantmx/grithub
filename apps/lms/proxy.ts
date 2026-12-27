@@ -102,5 +102,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Everything except Next internals and static assets.
-  matcher: ["/((?!_next/|brand/|icon\\.svg|favicon\\.ico).*)"],
+  matcher: ["/((?!_next/|assets/|brand/|icon\\.svg|favicon\\.ico).*)"],
 };

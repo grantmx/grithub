@@ -27,7 +27,6 @@ import clsx from "clsx";
 export function CoursePageView({
   c,
   syllabus,
-  learnCrumb,
   buyError = null,
   nextStart = null,
 }: {
@@ -38,8 +37,6 @@ export function CoursePageView({
   buyError?: string | null;
   /** Syllabus link and size, e.g. { href, label: "PDF, 84 KB" }. */
   syllabus: { href: string; label: string } | null;
-  /** Signed-in viewers get "Learn ›" (Learn needs an account). */
-  learnCrumb: boolean;
 }) {
   const facts = courseFacts({
     kind: c.kind,
@@ -61,11 +58,10 @@ export function CoursePageView({
   return (
     <div className={styles.layout}>
       <header className={styles.head}>
-        {learnCrumb ? (
-          <p className={styles.crumb}>
-            <Link href="/learn">Learn</Link> <span aria-hidden="true">›</span> {c.title}
-          </p>
-        ) : null}
+        {/* Visitors too: signed out, /learn opens the course list (proxy.ts). */}
+        <p className={styles.crumb}>
+          <Link href="/learn">Learn</Link> <span aria-hidden="true">›</span> {c.title}
+        </p>
         {!c.listed ? (
           <p className={styles.preview} role="status">
             Preview: learners can&apos;t see this course until it is published.

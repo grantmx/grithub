@@ -18,7 +18,7 @@ import styles from "./bundles.module.css";
  * the panel with the cover, course count, total (or "Your price" when the
  * viewer already has some courses), accredited price notes, and Buy.
  */
-export function BundlePageView({ b, learnCrumb, buyError }: { b: PublicBundle; learnCrumb: boolean; buyError: string | null }) {
+export function BundlePageView({ b, buyError }: { b: PublicBundle; buyError: string | null }) {
   const owned = new Set(b.viewer.owned);
   const ownedTitles = b.sellable.filter((c) => owned.has(c.id)).map((c) => c.title);
   const notes = b.sellable.filter((c) => c.kind === "accredited" && c.priceNote);
@@ -31,12 +31,10 @@ export function BundlePageView({ b, learnCrumb, buyError }: { b: PublicBundle; l
   return (
     <div className={course.layout}>
       <header className={course.head}>
-        {learnCrumb ? (
-          <p className={course.crumb}>
-            <Link href="/learn/courses">Browse courses</Link> <span aria-hidden="true">›</span>{" "}
-            <Link href="/learn/courses/bundles">Bundles</Link> <span aria-hidden="true">›</span> {b.title}
-          </p>
-        ) : null}
+        <p className={course.crumb}>
+          <Link href="/learn/courses">Browse courses</Link> <span aria-hidden="true">›</span>{" "}
+          <Link href="/learn/courses/bundles">Bundles</Link> <span aria-hidden="true">›</span> {b.title}
+        </p>
         {!b.listed ? (
           <p className={course.preview} role="status">
             Preview: learners can&apos;t see this bundle until it is published with at least 2 courses on sale.

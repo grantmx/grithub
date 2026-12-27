@@ -85,7 +85,7 @@
   gap: var(--space-3);
 }
 
-/* Phones get no illustration (and, via <picture>, never download it). */
+/* Phones get no illustration (it loads lazily, so they don't download it). */
 .heroArt {
   display: none;
   flex-shrink: 0;

@@ -83,7 +83,7 @@ export default async function CoursePage({ params, searchParams }: Params & Sear
   const view = (
     <>
       {jsonLd}
-      <CoursePageView c={c} syllabus={syllabus} learnCrumb={inApp} buyError={buyError} nextStart={nextStart} />
+      <CoursePageView c={c} syllabus={syllabus} buyError={buyError} nextStart={nextStart} />
     </>
   );
 
