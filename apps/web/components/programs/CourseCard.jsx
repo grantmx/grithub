@@ -13,6 +13,7 @@ import { lmsLink } from "@/services/lms/lms.service";
 
 export default function CourseCard({ course, medium = "programs" }){
     const accredited = course.kind === "accredited"
+    const href = lmsLink(course.url, medium)
 
     return(
         <div className="col-xl-4 col-md-6 col-12 p-3">
@@ -21,17 +22,20 @@ export default function CourseCard({ course, medium = "programs" }){
                     <span>{accredited ? "QCTO" : "Workforce"}</span>
                 </div>
 
-                {course.coverUrl ? (
-                    <Image
-                        src={course.coverUrl}
-                        width={400}
-                        height={225}
-                        className={Style.cardTopOverflow}
-                        alt={course.coverAlt || ""}
-                    />
-                ):(
-                    <Image src="/assets/programmer.svg" width={150} height={150} className={Style.cardTopOverflow} alt="" />
-                )}
+                {/* Same destination as the button below, so it is skipped by keyboard and screen readers */}
+                <a href={href} className="d-block w-100" tabIndex={-1} aria-hidden="true">
+                    {course.coverUrl ? (
+                        <Image
+                            src={course.coverUrl}
+                            width={400}
+                            height={225}
+                            className={Style.cardTopOverflow}
+                            alt={course.coverAlt || ""}
+                        />
+                    ):(
+                        <Image src="/assets/programmer.svg" width={150} height={150} className={Style.cardTopOverflow} alt="" />
+                    )}
+                </a>
 
                 <div className="card-body d-flex flex-column justify-content-between">
                     <h3 className="card-title fs-4 fw-bold">{course.title}</h3>
@@ -46,7 +50,7 @@ export default function CourseCard({ course, medium = "programs" }){
                     <div>
                         <p className="d-grid">
                             <a
-                                href={lmsLink(course.url, medium)}
+                                href={href}
                                 title={`View the ${course.title} course`}
                                 className="btn rounded-pill btn-danger btn-lg"
                             >

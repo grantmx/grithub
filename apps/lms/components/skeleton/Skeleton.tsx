@@ -3,6 +3,7 @@ import page from "../page.module.css";
 import ui from "../ui.module.css";
 import styles from "./skeleton.module.css";
 import clsx from "clsx";
+import { ART, type HeroArt } from "../PageHero";
 
 /**
  * Loading skeletons for `loading.tsx` files (design.md §14, 2026-12-04).
@@ -73,11 +74,14 @@ export function SkeletonPage({
 
 /** Learner hero: optional crumb, title, byline, actions, art placeholder. */
 export function SkHero({
+  art,
   crumb = false,
   titleWidth = 45,
   bylineLines = 1,
   actions = 0,
 }: {
+  /** The page's PageHero art, so the placeholder is the same shape. Leave out on the Dashboard (its own photo). */
+  art?: HeroArt;
   crumb?: boolean;
   titleWidth?: Width;
   bylineLines?: number;
@@ -100,7 +104,14 @@ export function SkHero({
           </div>
         ) : null}
       </div>
-      <span className={clsx(styles.block, styles.art)} />
+      <div className={page.heroArt}>
+        <span
+          className={clsx(styles.block, styles.art)}
+          style={{
+            aspectRatio: art ? `${ART[art].width} / ${ART[art].height}` : "8 / 5",
+          }}
+        />
+      </div>
     </div>
   );
 }

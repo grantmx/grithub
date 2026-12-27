@@ -15,7 +15,7 @@ export default function Loading() {
         <SkRows count={6} meta={false} trail="none" />
       </SkPanel>
       <div className={styles.content}>
-        <SkHero crumb titleWidth={65} actions={1} />
+        <SkHero art="learn" crumb titleWidth={65} actions={1} />
         <SkPanel title={false}>
           <SkLines count={5} />
           <SkLines count={4} />

@@ -11,7 +11,7 @@ import {
 export default function Loading() {
   return (
     <SkeletonPage>
-      <SkHero crumb titleWidth={55} />
+      <SkHero art="practical" crumb titleWidth={55} />
       <SkPanel titleWidth={20}>
         <SkLines count={4} />
       </SkPanel>

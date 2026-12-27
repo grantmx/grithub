@@ -4,16 +4,17 @@ import Image from "next/image";
 
 /**
  * Hero illustrations (public/assets), one per learner area (design.md §14,
- * 2026-12-04). Decorative: empty alt, hidden on phones.
+ * 2026-12-04). Decorative: empty alt, hidden on phones. width and height are the
+ * file's own, so the space is reserved before it loads: keep them in step.
  */
-const ART = {
-  learn: "/assets/online-learning-knowledge-acquisition-with-digital-tools.png",
-  programme: "/assets/11667285_20943517.svg",
-  practical: "/assets/11668623_20945227.svg",
-  library: "/assets/reading-books-encyclopedias-students-studying-learning-public-library-events-free-tutoring-workshops-library-homework-help-concept-bright-vibrant-violet-isolated-illustration.png",
-  messages: "/assets/group-people-chatting-each-other-using-phone.png",
-  profile: "/assets/11669300_20945883.svg",
-  help: "/assets/employees-giving-hands-helping-colleagues-walk-upstairs.png"
+export const ART = {
+  learn: { src: "/assets/online-learning-knowledge-acquisition-with-digital-tools.png", width: 2000, height: 1091 },
+  programme: { src: "/assets/11667285_20943517.svg", width: 3710, height: 3710 },
+  practical: { src: "/assets/11668623_20945227.svg", width: 2475, height: 1650 },
+  library: { src: "/assets/reading-books-encyclopedias-students-studying-learning-public-library-events-free-tutoring-workshops-library-homework-help-concept-bright-vibrant-violet-isolated-illustration.png", width: 2000, height: 1333 },
+  messages: { src: "/assets/group-people-chatting-each-other-using-phone.png", width: 2000, height: 1333 },
+  profile: { src: "/assets/11669300_20945883.svg", width: 2475, height: 1650 },
+  help: { src: "/assets/employees-giving-hands-helping-colleagues-walk-upstairs.png", width: 2000, height: 1142 }
 } as const;
 
 export type HeroArt = keyof typeof ART;
@@ -51,7 +52,7 @@ export function PageHero({
       </div>
       {/* Lazy (the default), so phones, where CSS hides it, don't download it. */}
       <div className={styles.heroArt}>
-        <Image src={ART[art]} alt="" width={240} height={240} sizes="50vw" />
+        <Image {...ART[art]} alt="" sizes="50vw" />
       </div>
     </header>
   );

@@ -10,7 +10,7 @@ import {
 export default function Loading() {
   return (
     <SkeletonPage>
-      <SkHero titleWidth={25} />
+      <SkHero art="learn" titleWidth={25} />
       <SkPanel titleWidth={25}>
         <SkCards count={2} progress />
       </SkPanel>

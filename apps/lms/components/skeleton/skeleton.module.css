@@ -159,14 +159,7 @@
 /* ---- Hero art placeholder (matches .heroArt in page.module.css) --------- */
 
 .art {
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .art {
-    display: block;
-    width: 40rem;
-    height: 40rem;
-    border-radius: var(--radius-card);
-  }
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
 }

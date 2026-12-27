@@ -9,7 +9,7 @@ import {
 export default function Loading() {
   return (
     <SkeletonPage>
-      <SkHero titleWidth={40} actions={1} />
+      <SkHero art="messages" titleWidth={40} actions={1} />
       <SkPanel title={false}>
         <SkRows count={6} meta={false} />
       </SkPanel>
