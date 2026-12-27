@@ -487,7 +487,7 @@ export default async function Home(){
 					</h2>
 
 					<p className="lead text-muted fs-5 text-center mb-5 px-5">
-						Identifying untapped inclusive human potential and refocusing it using the power of digital technology.<br/><a href={LMS_CATALOGUE_URL} title="browse all our courses">View All Workforce Trainings and Courses &rsaquo;</a>
+						Identifying untapped inclusive human potential and refocusing it using the power of digital technology.<br/><Link href="/programs" title="browse all our courses">View All Workforce Trainings and Courses &rsaquo;</Link>
 					</p>
 
 					<div className="container-xxl col-12 d-flex justify-content-between flex-wrap">
@@ -495,12 +495,6 @@ export default async function Home(){
 							<CourseCard key={course.id} course={course} medium="home" />
 						))}
 					</div>
-
-					<p className="mt-4">
-						<a href={LMS_CATALOGUE_URL} title="browse all our courses" className="btn rounded-pill btn-outline-danger btn-lg px-4">
-							Browse all courses &nbsp;&rsaquo;
-						</a>
-					</p>
 				</section>
 				)}
 
@@ -509,7 +503,7 @@ export default async function Home(){
 
 
 
-<section className="container-xxl col-12 d-flex justify-content-center align-items-center p-0 flex-column  mb-5">
+				<section className="container-xxl col-12 d-flex justify-content-center align-items-center p-0 flex-column  mb-5">
 					<h2 className="display-5 mt-5 mb-3 text-center">
 						<strong>Sandbox:</strong> Built for Learning, Working and Connecting
 					</h2>

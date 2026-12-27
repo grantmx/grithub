@@ -94,7 +94,11 @@ function Terms(){
                         <a href="#payments-and-refunds" className={Style.headerAnchor}>Payments & Refunds</a>
                     </h2>
 
-                    <p>Certain programmes or services may require payment. Fees must be paid in accordance with the agreed terms prior to programme commencement unless otherwise specified. Refunds may be considered before the start of a programme at the discretion of GRIT Hub, but generally will not be issued once a programme has begun, except where required by law.</p>
+                    <p>Certain programmes or services may require payment. Fees must be paid in accordance with the agreed terms prior to programme commencement unless otherwise specified. </p>
+
+                    <p>For courses and programmes: <strong>All sales are final. Refunds will only be given for life events and will be in the form of credit to use for a future class.</strong> This does not limit any rights you have under South African law.</p>
+
+                    <p>For course bundles: All sales are final. Refunds will only be given for life events, only for courses in the bundle that you have not yet taken, and will be in the form of credit to use for a future class. This does not limit any rights you have under South African law.</p>
 
                     <p>For sponsored or funded programmes, continued participation is expected. Failure to attend or comply with programme requirements may result in removal from the programme.</p>
 

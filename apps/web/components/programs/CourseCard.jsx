@@ -26,7 +26,6 @@ export default function CourseCard({ course, medium = "programs" }){
                         src={course.coverUrl}
                         width={400}
                         height={225}
-                        unoptimized
                         className={Style.cardTopOverflow}
                         alt={course.coverAlt || ""}
                     />
@@ -45,10 +44,6 @@ export default function CourseCard({ course, medium = "programs" }){
                     )}
 
                     <div>
-                        {course.priceLabel && (
-                            <p className="fs-5 fw-bold mb-2">{course.priceLabel}</p>
-                        )}
-
                         <p className="d-grid">
                             <a
                                 href={lmsLink(course.url, medium)}

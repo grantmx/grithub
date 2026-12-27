@@ -86,10 +86,10 @@ export default async function Programs(){
                
                 <div className="col-12 d-flex justify-content-between flex-wrap bg-light p-5">
                     <div className="col-md-6 col-12 p-md-5 p-md-5">
-                        <h3 className="fs-2 fw-bold">Each class is taught by QCTO Certified industry professionals starting from R 999</h3>
+                        <h3 className="fs-2 fw-bold">Each class is taught by QCTO Certified industry professionals.</h3>
                        
                         <p className="lead">
-                            <strong>REQUIREMENTS:</strong> All students will need to bring their own laptop computer. Mac or PC with enough space to run and install software.  Don't have a computer? <a href="mailto:workforce@grithub.org.za">Email</a> us and we can help you with financing options.
+                            <strong>REQUIREMENTS:</strong> All students should bring their own laptop computer, but we can accommodate those who do not have one. Mac or PC with enough space to run and install software.  Don't have a computer? <a href="mailto:workforce@grithub.org.za">Email</a> us and we can help you with financing options.
                         </p>
                     </div>
 
@@ -103,17 +103,11 @@ export default async function Programs(){
 
                 {courses.length > 0 && (
                     <>
-                        <div className="container-xxl col-12 d-flex justify-content-between flex-wrap">
+                        <div className="container-xxl col-12 d-flex justify-space-evenly flex-wrap">
                             {courses.map((course) => (
                                 <CourseCard key={course.id} course={course} medium="programs" />
                             ))}
                         </div>
-
-                        <p className="mt-4">
-                            <a href={LMS_CATALOGUE_URL} title="browse all our courses" className="btn rounded-pill btn-outline-danger btn-lg px-4">
-                                Browse all courses &nbsp;&rsaquo;
-                            </a>
-                        </p>
                     </>
                 )}
 

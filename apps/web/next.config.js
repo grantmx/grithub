@@ -34,6 +34,14 @@ const NextConfig = {
                 hostname: 'cdn.sanity.io',
             },
             {
+                // Course cover images from the LMS feed (components/programs/CourseCard).
+                // They must go through the image optimizer: the LMS sends
+                // Cross-Origin-Resource-Policy: same-site, so browsers block direct links.
+                protocol: 'https',
+                hostname: 'learn.grithub.org.za',
+                pathname: '/learn/courses/**',
+            },
+            {
                 protocol: 'https',
                 hostname: '"maps.googleapis.com',
             }
