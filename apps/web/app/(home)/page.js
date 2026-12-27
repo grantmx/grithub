@@ -17,6 +17,8 @@ import hero from "@/public/assets/hero.webp"
 import heroMobile from "@/public/assets/hero-mobile.webp"
 import Link from 'next/link';
 import { getLatestPosts } from "@/services/sanity/sanity.service";
+import { getFeaturedLmsCourses, LMS_CATALOGUE_URL } from "@/services/lms/lms.service";
+import CourseCard from '@/components/programs/CourseCard';
 import NewsroomPod from '@/components/newsroom/NewsroomPod';
 import rasberypifoundation from "@/public/assets/partners/rpf-logo-white.svg"
 import tedx from "@/public/assets/partners/TEDx_Logo_George-white-horz-2.png"
@@ -34,6 +36,7 @@ export const metadata = {
 
 export default async function Home(){
     const latest = await getLatestPosts({ start: 0, end: 3 })
+    const courses = await getFeaturedLmsCourses(3)
 
 	const heroCommon = {
 		alt: "See your future ahead of you",
@@ -477,111 +480,29 @@ export default async function Home(){
 
 
 
+				{courses.length > 0 && (
 				<section className="container-xxl col-12 d-flex justify-content-center align-items-center p-0 mb-5 flex-column">
 					<h2 className="display-5 mt-5 mb-3 text-center">
 						Up Coming Trainings, Courses & Programs
 					</h2>
 
 					<p className="lead text-muted fs-5 text-center mb-5 px-5">
-						Identifying untapped inclusive human potential and refocusing it using the power of digital technology.<br/><a href="/programs" title="learn more about our programs">View All Workforce Trainings and Programs &rsaquo;</a>
+						Identifying untapped inclusive human potential and refocusing it using the power of digital technology.<br/><a href={LMS_CATALOGUE_URL} title="browse all our courses">View All Workforce Trainings and Courses &rsaquo;</a>
 					</p>
 
 					<div className="container-xxl col-12 d-flex justify-content-between flex-wrap">
-							<div className="col-xl-4 col-md-6 col-12 p-3">
-								<div className="card shadow-sm position-relative h-100 align-items-center">
-									<div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-									<Image src="/assets/web-design.svg" width={400} height={200} className={Style.cardTopOverflow} alt="html" />
-									<div className="card-body d-flex flex-column justify-content-between">
-										<h3 className="card-title fs-4 fw-bold">Web Designer</h3>
-										<p className="card-text">
-											<strong>QCTO Accredited Course:</strong> By the end of this course, you will be able to design and build a multi-page website using HTML, CSS and JavaScript. You will have a basic understanding of how the internet works, how to select a hosting service, and publish your hand-made website for the world to see.
-										</p>
-										
-										<p className="d-grid">
-											<Link 
-												href="/programs/web-designer" 
-												title="learn more about Web Designer"
-												className="btn rounded-pill btn-danger btn-lg"
-											>
-												Read more &nbsp;&rsaquo;
-											</Link>
-										</p>
-									</div>
-								</div>
-							</div>
+						{courses.map((course) => (
+							<CourseCard key={course.id} course={course} medium="home" />
+						))}
+					</div>
 
-							{/* <div className="col-xl-4 col-md-6 col-12 p-3">
-								<div className="card shadow-sm position-relative h-100 align-items-center">
-								<div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-									<Image src="/assets/programmer.svg" width={150} height={150} className={Style.cardTopOverflow} alt="Hackathons"/>
-									<div className="card-body d-flex flex-column justify-content-between">
-										<h3 className="card-title fs-4 fw-bold">Technopreneur</h3>
-
-										<p className="card-text">
-											<strong>QCTO Accredited Course:</strong> This is a class that will take you from a beginner to a professional technopreneur.  You will learn how to ideate, validate, build and launch a technology startup.  This class is for those who want to learn to build and launch a technology startup.
-										</p>
-									</div>
-								</div>
-							</div> */}
-
-
-
-
-							<div className="col-xl-4 col-md-6 col-12 p-3">
-								<div className="card shadow-sm position-relative h-100 align-items-center">
-									<div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-									<Image src="/assets/html.png" width={150} height={150} className={Style.cardTopOverflow} alt="html" />
-									<div className="card-body d-flex flex-column justify-content-between">
-										<h3 className="card-title fs-4 fw-bold">Website (HTML) Programmer</h3>
-										<p className="card-text"><strong>QCTO Accredited Course:</strong> By the end of this course, you will be able to describe how the world wide web works and have a basic understanding of the internet. You would have designed and built your own multi-page website, select a hosting service, and publish your hand-made website for the world to see.</p>
-										
-										<p className="d-grid">
-											<Link 
-												href="/programs/websites-for-beginners" 
-												title="learn more about websites for beginners"
-												className="btn rounded-pill btn-danger btn-lg"
-											>
-												Read more &nbsp;&rsaquo;
-											</Link>
-										</p>
-
-									</div>
-								</div>
-							</div>
-
-                    
-
-
-							<div className="col-xl-4 col-md-6 col-12 p-3">
-								<div className="card shadow-sm position-relative h-100 align-items-center">
-									<div className={ribbon.ribbon_top_right}><span>QCTO</span></div>
-									<Image src="/assets/js.png" width={150} height={150} className={Style.cardTopOverflow} alt="javascript"  />
-									<div className="card-body d-flex flex-column justify-content-between">
-										<h3 className="card-title fs-4 fw-bold">JavaScript Programmer</h3>
-										
-										<p className="card-text"><strong>QCTO Accredited Course:</strong> Learn the history of JavaScript; how to write proper functional JavaScript syntax and Object Oriented Programming concepts; You should be able to iterate data and show the results in the browser and have completed a JavaScript application.</p>
-										
-
-										<p className="d-grid">
-											<Link 
-												href="/programs/intro-into-javascript" 
-												title="learn more about Intro into JavaScript"
-												className="btn rounded-pill btn-danger btn-lg"
-											>
-												Read more &nbsp;&rsaquo;
-											</Link>
-										</p>
-
-										{/* <p className="d-grid">
-											<a href="https://grithub-za-1.hubspotpagebuilder.com/javascript" target='_blank' className="btn rounded-pill btn-success btn-lg" rel="noreferrer">
-												Register
-											</a>
-										</p> */}
-									</div>
-								</div>
-							</div>
-                	</div>
+					<p className="mt-4">
+						<a href={LMS_CATALOGUE_URL} title="browse all our courses" className="btn rounded-pill btn-outline-danger btn-lg px-4">
+							Browse all courses &nbsp;&rsaquo;
+						</a>
+					</p>
 				</section>
+				)}
 
 
 
