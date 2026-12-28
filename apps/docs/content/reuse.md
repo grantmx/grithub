@@ -28,7 +28,3 @@ Adapted from the GRIT Hub policies and SOPs (https://github.com/grantmx/grithub/
 > [!WARNING]
 >
 > These documents are provided as they are, as examples. They are not legal, financial, or safety advice. You are responsible for making sure that your version is correct and suitable for your hub.
-
-## Give back
-
-If you improve a document, or spot a mistake, we would like to hear about it. See [How to edit](/contributing/how-to-edit) for how to suggest a change.

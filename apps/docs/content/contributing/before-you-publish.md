@@ -1,5 +1,9 @@
 # Before you publish
 
+> [!NOTE]
+>
+> This page is for GRIT Hub staff. We do not accept public edits or suggestions.
+
 This site and its source files are **public**. Anything you commit can be read, copied, and reused by anyone, and it stays in the history even if you delete it later. Work through this checklist before you open a pull request.
 
 ## Checklist

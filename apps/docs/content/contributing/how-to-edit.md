@@ -1,6 +1,10 @@
 # How to edit a document
 
-Every change goes through a **pull request**, which is a proposed change that someone reviews before it goes live. Nothing reaches the site until a maintainer approves it. Anyone with a free GitHub account can suggest a change.
+> [!NOTE]
+>
+> This page is for GRIT Hub staff. We do not accept public edits or suggestions.
+
+Every change goes through a **pull request**, which is a proposed change that someone reviews before it goes live. Nothing reaches the site until a maintainer approves it.
 
 > [!IMPORTANT]
 >

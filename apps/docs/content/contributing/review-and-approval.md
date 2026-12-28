@@ -1,5 +1,9 @@
 # Review and approval
 
+> [!NOTE]
+>
+> This page is for GRIT Hub staff. We do not accept public edits or suggestions.
+
 ## What happens to a change
 
 ```mermaid

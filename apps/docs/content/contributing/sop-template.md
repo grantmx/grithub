@@ -1,5 +1,9 @@
 # SOP template
 
+> [!NOTE]
+>
+> This page is for GRIT Hub staff. We do not accept public edits or suggestions.
+
 Copy everything in the box below (use the copy button) into a new file, then replace the placeholders. Delete this guidance as you go. Replace `AAA` with the category code from the [SOP Library](/sops).
 
 ```markdown

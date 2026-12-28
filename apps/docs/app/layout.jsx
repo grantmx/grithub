@@ -42,8 +42,8 @@ export default async function RootLayout({ children }) {
           navbar={navbar}
           footer={footer}
           pageMap={await getPageMap()}
-          docsRepositoryBase="https://github.com/grantmx/grithub/edit/main/apps/docs"
-          editLink="Edit this page on GitHub"
+          editLink={null}
+          feedback={{ content: null }}
           darkMode
           sidebar={{ defaultOpen: true }}
           toc={{ float: true }}

@@ -3,6 +3,6 @@ export default {
   policies: 'Policies',
   sops: 'SOPs',
   'getting-started': 'Getting Started',
-  contributing: 'Contributing',
+  contributing: 'Contributing (GRIT Hub staff)',
   reuse: 'Use these documents'
 }

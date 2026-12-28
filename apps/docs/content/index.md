@@ -9,9 +9,9 @@ These are the working policies and Standard Operating Procedures (SOPs) of the G
 - **To be transparent.** Funders, partners, learners, and our community can see the rules we set for ourselves.
 - **To save you time.** Good policies take time to write. Start from ours instead of a blank page.
 - **To help nonprofits grow.** Clear policies and procedures can help you make better decisions, prepare for funders, and deliver better results for the people you serve.
-- **To keep improving.** We are still learning too. Some documents are drafts, and we welcome your suggestions.
+- **To keep improving.** We are still learning too, so we review our documents regularly. Some are still drafts and are marked as drafts.
 
-## For other nonprofits: how to use these documents
+## How to use these documents at your nonprofit
 
 1. **Choose one area to improve,** such as finance, training, or data protection.
 2. **Read the policy first,** then the SOP that puts it into practice.
@@ -30,14 +30,16 @@ Every SOP links to the policy behind it. See [Policies, SOPs, and forms](/contri
 
 ## Where to start
 
-- **Find a document:** browse the [Policy Library](/policies) or the [SOP Library](/sops), or use the search box.
-- **Suggest a change or add an SOP:** read [How to edit](/contributing/how-to-edit), then start from the [SOP template](/contributing/sop-template).
-- **New to Markdown?** The [cheat sheet](/getting-started/markdown-cheatsheet) takes about 10 minutes.
+- **Find a policy:** browse the [Policy Library](/policies).
+- **Find a procedure:** browse the [SOP Library](/sops).
+- **Reuse a document:** read [Use these documents](/reuse).
 
-## Tell us how you used them
+You can also use the search box to find a topic.
 
-Did one of these documents help your organisation, or did you find a way to improve it? Email [workforce@grithub.org.za](mailto:workforce@grithub.org.za). Your feedback helps us and every nonprofit that uses these documents after you.
+## Using our documents?
+
+If one of these documents helped your organisation, we would love to hear about it. Email [workforce@grithub.org.za](mailto:workforce@grithub.org.za).
 
 > [!NOTE]
 >
-> These documents are examples, not legal, tax, or financial advice. Always check the version, status, and review date. Printed or downloaded copies may be out of date.
+> GRIT Hub maintains these documents, and we do not accept public edits or suggestions. They are examples, not legal, tax, or financial advice. Always check the version, status, and review date. Printed or downloaded copies may be out of date.
