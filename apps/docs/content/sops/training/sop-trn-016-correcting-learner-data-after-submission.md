@@ -9,7 +9,7 @@
 | **Version** | 0.1 (DRAFT - owner to review) |
 | **Review cycle** | Annually, or when the QCTO changes its correction process |
 | **Related policies** | [POPIA Policy](/policies/popia-policy) (right to correction), [QCTO Quality Assurance](/policies/qcto-quality-assurance-policies) |
-| **Specification** | [LMS mapping of the QCTO file, including how stage 2 refreshes learner details](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/qcto-leisa-mapping.md) |
+| **Specification** | LMS mapping of the QCTO file, including how stage 2 refreshes learner details (kept privately) |
 
 > [!IMPORTANT]
 >

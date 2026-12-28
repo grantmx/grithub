@@ -9,7 +9,7 @@
 | **Version** | 0.1 (DRAFT - owner to review) |
 | **Review cycle** | Annually, or when the QCTO changes its learner data specification |
 | **Related policies** | [POPIA Policy](/policies/popia-policy), [QCTO Quality Assurance](/policies/qcto-quality-assurance-policies) |
-| **Specification** | QCTO learner enrolment and EISA readiness (LEISA) file: [LMS column mapping](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/qcto-leisa-mapping.md) |
+| **Specification** | QCTO learner enrolment and EISA readiness (LEISA) file: LMS column mapping (kept privately) |
 
 > [!IMPORTANT]
 >
@@ -91,7 +91,7 @@ We collect only what the QCTO file needs, directly from the learner, inside the 
 
 - [POPIA Policy](/policies/popia-policy) (including special personal information)
 - [QCTO Quality Assurance Policies and Procedures](/policies/qcto-quality-assurance-policies)
-- QCTO Data Load Specifications for the learner enrolment and EISA readiness file, and the current QCTO template ([LMS mapping](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/qcto-leisa-mapping.md))
+- QCTO Data Load Specifications for the learner enrolment and EISA readiness file, and the current QCTO template (LMS mapping (kept privately))
 
 ## 8. Document control and revision history
 

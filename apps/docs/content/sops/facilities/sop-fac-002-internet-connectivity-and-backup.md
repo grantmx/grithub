@@ -27,11 +27,11 @@ It does not cover the LMS's own backups (see [SOP-DAT-003](/sops/data-protection
 
 **Are the computers connected to the internet?** Yes.
 
-**Main connection.** The hub's computers connect to the internet over a fibre line supplied by Afrihost, under a service contract that is recorded on the Form 5 readiness dashboard (row 4.1.5). [TBC: line speed, and whether computers are wired, on Wi-Fi or both]
+**Main connection.** The hub's computers connect to the internet over a fibre line, under a service contract that is recorded on the Form 5 readiness dashboard (row 4.1.5).
 
-**Backup connection.** If the fibre line fails, a backup LTE router kept at the hub provides internet. Staff switch the delivery computers over to it by hand. There is no automatic failover. [TBC: where the router is kept; the SIM or data bundle it uses, and who tops it up]
+**Backup connection.** If the fibre line fails, a backup mobile (LTE) connection provides internet, using the switch-over steps in Part B.
 
-**Power cuts.** [TBC: confirm that an inverter or UPS keeps the router and the delivery computers running during short power cuts, and for roughly how long.] There is no generator.
+**Power cuts.** [TBC: confirm the backup power for the network and delivery computers]
 
 **Learners' own devices.** Learners may also use their own devices on their own connections. Learners who cannot study online can use the hub's computers ([SOP-TRN-012](/sops/training/sop-trn-012-learner-support)). [TBC: hub access hours and how a computer is booked]
 
@@ -41,20 +41,20 @@ It does not cover the LMS's own backups (see [SOP-DAT-003](/sops/data-protection
 - A learner who reconnects resumes where they stopped.
 - Lesson content is text first, and audio and video never start by themselves.
 
-**What is not guaranteed, stated honestly.** The switch to the backup line is manual, so an outage can interrupt a timed assessment until someone switches over. The inverter or UPS covers short power cuts only. A timed assessment interrupted this way is paused or rescheduled by the assessor (see step 5 in [section 3](#3-step-by-step-operating-procedure)).
+**What is not guaranteed.** No connection can be guaranteed. A timed assessment interrupted by an outage or power cut is paused or rescheduled by the assessor (see step 5 in [section 3](#3-step-by-step-operating-procedure)).
 
 ## 3. Step-by-step operating procedure
 
 ### Part A: Keeping the connection ready
 
-1. **Check the backup line once a term, and before each assessment day.** Confirm the LTE router is powered, has signal and has data. Connect one delivery computer to it and open the LMS. Record the check in the connectivity log. [TBC: who checks; confirm the frequency]
+1. **Check the backup line regularly, and before each assessment day.** Confirm it works and open the LMS over it. Record the check in the connectivity log. [TBC: who checks, and how often]
 2. **Keep the SIM or data bundle active.** The process owner makes sure the backup line's data does not run out or expire. [TBC: who tops it up, and how the expiry date is tracked]
 3. **Renew the fibre contract on time.** The Form 5 readiness dashboard warns 30 days before the contract's end date. The process owner renews it or escalates to [TBC: role].
 
 ### Part B: When the internet fails
 
-1. **Tell the person who switches over.** Anyone who notices the outage tells [TBC: role named to do the switch-over, and a backup person]. If the outage is on the fibre line, they also report it to Afrihost. [TBC: how, and the support contact]
-2. **Switch the delivery computers to the backup LTE router** and confirm the LMS loads. [TBC: the steps, for example the network name and where the password is kept; never write the password in this SOP]
+1. **Tell the person who switches over.** Anyone who notices the outage tells [TBC: role named to do the switch-over, and a backup person]. If the outage is on the fibre line, they also report it to the internet provider. [TBC: how, and the support contact]
+2. **Switch the delivery computers to the backup line** and confirm the LMS loads. The detailed steps are kept privately.
 3. **Tell learners and staff** that the hub is on the backup line and that some pages may load slowly. [TBC: channel]
 4. **Switch back** when the fibre line is working again, and tell people.
 5. **If a timed assessment was interrupted,** the assessor pauses or reschedules it and records why, following [SOP-TRN-011](/sops/training/sop-trn-011-assessment-and-moderation-in-the-lms). A learner's saved answers are kept, so they resume where they stopped.
@@ -62,14 +62,14 @@ It does not cover the LMS's own backups (see [SOP-DAT-003](/sops/data-protection
 
 ### Part C: When the power fails
 
-1. **Keep the router and the delivery computers on the inverter or UPS.** [TBC: confirm which sockets are on backup power]
+1. **Keep the network and delivery computers on backup power,** where the hub has it.
 2. **If the power cut will outlast the backup,** tell the assessor and facilitators, and pause or reschedule any timed assessment as in Part B, step 5.
 
 ## 4. Required forms, records and evidence
 
 | Record | Kept by | Retention |
 | --- | --- | --- |
-| **Signed connectivity statement** (section 2 of this SOP, signed and dated by the process owner), attached to Form 5 row 4.1.4 on the readiness dashboard | SDP admin, in the LMS (private storage) | Until replaced at the next review |
+| **Signed connectivity statement** (section 2 of this SOP, completed with the provider and equipment details, signed and dated by the process owner), attached to Form 5 row 4.1.4 on the readiness dashboard | SDP admin, in the LMS (private storage) | Until replaced at the next review |
 | Network diagram: main line, backup router, computers (optional but helpful; never include passwords) | [TBC: role and location] | [TBC] |
 | Internet service provider contract (Form 5 row 4.1.5) | SDP admin, in the LMS (private storage) | Per the dashboard; renewed before it ends |
 | Connectivity log: backup line checks and outages | [TBC: role and location] | [TBC] |
@@ -92,7 +92,7 @@ It does not cover the LMS's own backups (see [SOP-DAT-003](/sops/data-protection
 | Both the fibre line and the backup line are down | Tell the assessor and facilitators straight away. Pause or reschedule timed assessments, and tell learners how they will be told when delivery resumes. [TBC: channel used when the LMS is unreachable] |
 | The person who switches over is not on site | The named backup person does it. [TBC: name the backup role] |
 | The backup line has no data | Top it up at once, then record why it ran out. |
-| The fibre line fails repeatedly | The process owner raises it with Afrihost and reviews the contract and the backup arrangements with management. |
+| The fibre line fails repeatedly | The process owner raises it with the internet provider and reviews the contract and the backup arrangements with management. |
 
 ## 7. Related policies and regulatory requirements
 
@@ -104,4 +104,4 @@ It does not cover the LMS's own backups (see [SOP-DAT-003](/sops/data-protection
 
 | Version | Date | Author | Summary of change |
 | --- | --- | --- | --- |
-| 0.1 | 2026-12-23 | LMS project team | Initial draft (DRAFT - owner to review). Written from the Form 5 global answers (owner statement, 2026-12-22: fibre main line, backup LTE router switched over by hand) |
+| 0.1 | 2026-12-23 | LMS project team | Initial draft (DRAFT - owner to review). Written from the Form 5 global answers (owner statement, 2026-12-22) |

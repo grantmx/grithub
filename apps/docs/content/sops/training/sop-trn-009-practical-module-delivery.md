@@ -54,7 +54,7 @@ This SOP explains how the Practical module of a qualification is set up and deli
 
 > [!WARNING]
 >
-> Uploaded files are not virus-scanned yet; the LMS labels them "not scanned". Staff open evidence only through the LMS, never by downloading and forwarding it. [TBC: connect a scanner]
+> Treat every uploaded file with care. Staff open evidence only through the LMS, never by downloading and forwarding it.
 
 ## 4. Required forms, records and evidence
 

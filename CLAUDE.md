@@ -14,6 +14,19 @@ The marketing/community website for GRIT Hub (Garden Route Innovation and Techno
 - `packages/eslint-config-custom` — shared **ESLint 9 flat config** (`eslint-config-next` 16 + turbo + prettier). Workspaces use it from their own `eslint.config.mjs` (`import custom from "eslint-config-custom"`). There is no root `.eslintrc.js` any more. `apps/web` still has a legacy `.eslintrc` and its `next lint` script is broken under Next 16 (`next lint` was removed); it needs migrating separately.
 - `packages/tsconfig` — shared tsconfig presets (`base.json` is `strict: true`).
 
+## SOP site is public (apps/docs)
+
+The SOPs and policies are published so other NPOs can learn from them. **Check everything added or changed in `apps/docs`** (pages, attached files such as PDFs, images, document metadata) against this list before adding it. If something matches, leave it out and tell the user.
+
+Keep these private:
+
+- Bank names, account numbers, balances and investment providers
+- Names and signatures of payment signatories, and payment approval limits (these help fraudsters)
+- Personal information about staff, learners or donors
+- Completed forms, registers, incident reports and minutes
+- Passwords, alarm details and detailed IT security steps
+- Assessment papers, answers, and any QCTO or partner material we don't have the right to share
+
 ## Commands
 
 Run from the repo root unless noted. Package manager is Yarn 1 (classic), Node >=18.

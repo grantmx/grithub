@@ -12,6 +12,8 @@ An **SOP** (standard operating procedure) explains how a specific activity is ca
 | --- | --- | --- | --- |
 | [SOP-GOV-001](/sops/governance/sop-gov-001-document-control) | Document Control | [TBC] | Draft |
 | [SOP-FIN-001](/sops/finance/sop-fin-001-refund-requests) | Refund Requests | [TBC] | Draft |
+| [SOP-FIN-004](/sops/finance/sop-fin-004-operating-reserve) | Operating Reserve | [TBC] | Draft |
+| [SOP-FIN-005](/sops/finance/sop-fin-005-investment-management) | Investment Management | [TBC] | Draft |
 | [SOP-TRN-003](/sops/training/sop-trn-003-assessment-and-moderation) | Assessment and Moderation | Curriculum Development and Qualifications Director | Draft |
 | [SOP-TRN-005](/sops/training/sop-trn-005-appeals-handling) | Appeals Handling | Appeals Committee | Draft |
 | [SOP-FAC-001](/sops/facilities/sop-fac-001-incident-and-near-miss-reporting) | Incident and Near-Miss Reporting | Safety Officer | Draft |

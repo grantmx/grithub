@@ -9,7 +9,7 @@
 | **Version** | 0.1 (DRAFT - owner to review) |
 | **Review cycle** | Annually, and whenever the QCTO issues a new template or specification |
 | **Related policies** | [QCTO Quality Assurance](/policies/qcto-quality-assurance-policies), [POPIA Policy](/policies/popia-policy) |
-| **Specification** | QCTO learner enrolment and EISA readiness (LEISA) template and Data Load Specifications: [LMS mapping, file rules and decisions](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/qcto-leisa-mapping.md) |
+| **Specification** | QCTO learner enrolment and EISA readiness (LEISA) template and Data Load Specifications: LMS mapping, file rules and decisions (kept privately) |
 
 > [!IMPORTANT]
 >
@@ -61,7 +61,7 @@ One submission batch covers **one cohort of one qualification**.
 
 > [!WARNING]
 >
-> The file contains identity numbers, race and disability. The current plan is to email it as an ordinary attachment, which the Information Officer has not yet accepted. [TBC: Information Officer decision; the safer options are the QCTO's own upload channel, if available, or an encrypted file with the password sent separately] Never send the file through WhatsApp, a personal mailbox or a file-sharing link, and never keep copies on personal devices.
+> The file contains identity numbers, race and disability. Send it only by a method the Information Officer has approved, such as the QCTO's own upload channel or an encrypted file with the password sent separately. Never send the file through WhatsApp, a personal mailbox or a file-sharing link, and never keep copies on personal devices.
 
 ### Part D: Record the QCTO's acknowledgement
 
@@ -98,7 +98,7 @@ One submission batch covers **one cohort of one qualification**.
 
 - [QCTO Quality Assurance Policies and Procedures](/policies/qcto-quality-assurance-policies)
 - [POPIA Policy](/policies/popia-policy)
-- QCTO learner enrolment and EISA readiness template and Data Load Specifications ([LMS mapping](https://github.com/grantmx/grithub/blob/main/docs/lms/compliance/qcto-leisa-mapping.md))
+- QCTO learner enrolment and EISA readiness template and Data Load Specifications (LMS mapping (kept privately))
 
 ## 8. Document control and revision history
 

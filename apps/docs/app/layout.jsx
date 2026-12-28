@@ -9,8 +9,7 @@ export const metadata = {
     default: "GRIT Hub SOPs",
     template: "%s | GRIT Hub SOPs",
   },
-  description: "Internal standard operating procedures for GRIT Hub.",
-  robots: { index: false, follow: false },
+  description: "GRIT Hub's standard operating procedures, shared so other non-profits can learn from them.",
 };
 
 const navbar = (
@@ -29,7 +28,7 @@ const navbar = (
 );
 const footer = (
   <Footer>
-    GRIT Hub (Garden Route Innovation and Technology Hub) internal SOPs ·{" "}
+    GRIT Hub (Garden Route Innovation and Technology Hub) SOPs ·{" "}
     {new Date().getFullYear()}
   </Footer>
 );

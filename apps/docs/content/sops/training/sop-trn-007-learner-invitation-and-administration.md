@@ -65,7 +65,7 @@ The LMS is **invite-only**: there is no public sign-up. Recruitment and admissio
 
 > [!WARNING]
 >
-> Staff must not be enrolled as learners in a cohort where they hold a staff role. The LMS does not block this yet, so the SDP admin checks it when inviting. [TBC: confirm]
+> Staff must not be enrolled as learners in a cohort where they hold a staff role. The SDP admin checks this when inviting.
 
 ## 4. Required forms, records and evidence
 
