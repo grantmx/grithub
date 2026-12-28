@@ -10,6 +10,7 @@ export const metadata = {
     template: "%s | GRIT Hub SOPs",
   },
   description: "GRIT Hub's standard operating procedures, shared so other non-profits can learn from them.",
+  robots: { index: false, follow: false },
 };
 
 const navbar = (

@@ -14,9 +14,9 @@ The marketing/community website for GRIT Hub (Garden Route Innovation and Techno
 - `packages/eslint-config-custom` — shared **ESLint 9 flat config** (`eslint-config-next` 16 + turbo + prettier). Workspaces use it from their own `eslint.config.mjs` (`import custom from "eslint-config-custom"`). There is no root `.eslintrc.js` any more. `apps/web` still has a legacy `.eslintrc` and its `next lint` script is broken under Next 16 (`next lint` was removed); it needs migrating separately.
 - `packages/tsconfig` — shared tsconfig presets (`base.json` is `strict: true`).
 
-## SOP site is public (apps/docs)
+## SOP content is public (apps/docs)
 
-The SOPs and policies are published so other NPOs can learn from them. **Check everything added or changed in `apps/docs`** (pages, attached files such as PDFs, images, document metadata) against this list before adding it. If something matches, leave it out and tell the user.
+The SOP site is password protected (`apps/docs/proxy.js`, `SOP_SITE_PASSWORD`) and hidden from search engines, but its source is in this public repo. **Check everything added or changed in `apps/docs`** (pages, attached files such as PDFs, images, document metadata) against this list before adding it. If something matches, leave it out and tell the user.
 
 Keep these private:
 

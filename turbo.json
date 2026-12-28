@@ -50,7 +50,8 @@
         "payfast_passphrase",
         "payfast_mode",
         "payfast_allow_sandbox",
-        "resend_api_key"
+        "resend_api_key",
+        "SOP_SITE_PASSWORD"
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
