@@ -1,8 +1,8 @@
 # GRIT Hub Policies and SOPs
 
-**Open policies for stronger nonprofits.**
+**Shared policies for stronger nonprofits.**
 
-These are the working policies and Standard Operating Procedures (SOPs) of the GRIT Hub, the Garden Route Innovation and Technology Hub, a nonprofit in George, South Africa. We publish them so that other nonprofits and hubs can learn from them, copy them, and adapt them.
+These are the working policies and Standard Operating Procedures (SOPs) of the GRIT Hub, the Garden Route Innovation and Technology Hub, a nonprofit in George, South Africa. In special cases, we give verified nonprofits access so that they can learn from them, copy them, and adapt them.
 
 ## Why we share them
 

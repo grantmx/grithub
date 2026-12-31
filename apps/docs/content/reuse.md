@@ -1,6 +1,6 @@
 # Use these documents
 
-We share our policies and SOPs so that more innovation and technology hubs can start from something that already works, instead of from a blank page.
+In special cases, we share our policies and SOPs with verified nonprofits so that they can start from something that already works, instead of from a blank page. Please do not share your password.
 
 ## Licence
 
@@ -13,7 +13,7 @@ The GRIT Hub name, logos, and branding are not covered by this licence.
 Add a line like this to anything you adapt:
 
 ```text
-Adapted from the GRIT Hub policies and SOPs (https://github.com/grantmx/grithub/tree/main/apps/docs/content), licensed under CC BY 4.0.
+Adapted from the GRIT Hub policies and SOPs (https://grithub.org.za), licensed under CC BY 4.0.
 ```
 
 ## How to adapt a document for your hub

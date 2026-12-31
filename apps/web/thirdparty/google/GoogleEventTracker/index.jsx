@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import Script from 'next/script'
 import { useConsentManager } from '@c15t/nextjs/client'
 
-const ADS_ID = 'AW-11196953099'
+const ADS_IDS = ['AW-11196953099', 'AW-18663928613']
 const GTM_ID = 'GTM-PRVBFD65'
 
 /** gtag.js only reads real `arguments` objects, so this can't be an arrow function. */
@@ -48,7 +48,7 @@ export default function GoogleEventTracker(){
     }, [analytics, pathname, searchParams])
 
     useEffect(() => {
-        if (marketing) window.gtag('config', ADS_ID)
+        if (marketing) ADS_IDS.forEach((id) => window.gtag('config', id))
     }, [marketing])
 
     return(
@@ -57,7 +57,7 @@ export default function GoogleEventTracker(){
                 <Script
                     id="gtag-js"
                     strategy="afterInteractive"
-                    src={`https://www.googletagmanager.com/gtag/js?id=${analytics ? gtag.GA_TRACKING_ID : ADS_ID}`}
+                    src={`https://www.googletagmanager.com/gtag/js?id=${analytics ? gtag.GA_TRACKING_ID : ADS_IDS[0]}`}
                 />
             )}
 
