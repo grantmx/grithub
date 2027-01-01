@@ -7,11 +7,11 @@ export const metadata = {
     openGraph:{
         title: "Media Kit",
         description: "Download GRIT Hub's Media Kit, including logos, brand assets, and usage guidelines to ensure consistent and proper representation of our brand.",
-        url: "https://grithub.co.za/media-kit",
+        url: "https://grithub.org.za/media-kit",
         siteName: "GRIT Hub",
     },
     alternates: {
-        canonical: "https://grithub.co.za/media-kit"
+        canonical: "https://grithub.org.za/media-kit"
     }
 }
 

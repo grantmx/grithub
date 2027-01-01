@@ -12,11 +12,11 @@ export const metadata = {
 	openGraph:{
 		title: "Coworking Space in George",
 		description: "Join our modern coworking and meeting spaces in George, Western Cape, South Africa to inspire creativity and promote cluster collaboration.",
-		url: "https://grithub.co.za/cowork",
+		url: "https://grithub.org.za/cowork",
 		siteName: "GRIT Hub",
 	},
 	alternates: {
-		canonical: "https://grithub.co.za/cowork"
+		canonical: "https://grithub.org.za/cowork"
 	}
 }
 

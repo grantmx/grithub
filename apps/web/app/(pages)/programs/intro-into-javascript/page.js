@@ -7,7 +7,7 @@ export const metadata = {
     title: "JavaScript Programmer",
     description: "Learn the history of JavaScript, functional syntax, Object Oriented Programming concepts, and build your first JavaScript application.",
     alternates: {
-        canonical: "https://grithub.co.za/programs/intro-into-javascript"
+        canonical: "https://grithub.org.za/programs/intro-into-javascript"
     }
 }
 

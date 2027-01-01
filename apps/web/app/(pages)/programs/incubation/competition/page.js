@@ -12,11 +12,11 @@ export const metadata = {
     openGraph: {
         title: "Innovative Ideas Competition",
         description: "The GRIT Hub Innovative Ideas Competition is designed to provide students with early-stage ideas to compete for cash prizes of R10,000!",
-        url: "https://grithub.co.za/programs/incubation/competition",
+        url: "https://grithub.org.za/programs/incubation/competition",
         siteName: "GRIT Hub",
         images: [
             {
-                url: "https://grithub.co.za/assets/nmu-idea-compeition-web.jpg",
+                url: "https://grithub.org.za/assets/nmu-idea-compeition-web.jpg",
                 width: 711,
                 height: 400,
                 alt: "Innovative Ideas Competition",

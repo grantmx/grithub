@@ -7,11 +7,11 @@ export const metadata = {
     openGraph:{
         title: "About Us",
         description: "The Garden Route Innovation and Technology Hub (GRIT Hub) is a South African registered non-profit company with a simple mission: To identify untapped potential and refocus it using the power of digital technology.",
-        url: "https://grithub.co.za/about",
+        url: "https://grithub.org.za/about",
         siteName: "GRIT Hub",
     },
     alternates: {
-        canonical: "https://grithub.co.za/about"
+        canonical: "https://grithub.org.za/about"
     }
 }
 

@@ -12,11 +12,11 @@ export const metadata = {
     openGraph:{
         title: "Business Incubator",
         description: "Our Incubator is custom designed for Small to Medium Enterprises to help grow digital skills, refine or create an online business model through masterclasses, workshops, events and direct mentorship.",
-        url: "https://grithub.co.za/programs/incubation",
+        url: "https://grithub.org.za/programs/incubation",
         siteName: "GRIT Hub",
     },
     alternates: {
-        canonical: "https://grithub.co.za/programs/incubation"
+        canonical: "https://grithub.org.za/programs/incubation"
     }
 }
 

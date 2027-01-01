@@ -1,0 +1,204 @@
+// Layout follows the "work" section of the Sevengage website
+.consulting{
+    width: 100%;
+    padding-bottom: 5rem;
+    background-color: #f6f6f6;
+}
+
+.sectionHeader{
+    padding: 5rem 2rem 0;
+    text-align: center;
+}
+
+.sectionHeading{
+    margin: 0;
+    font-family: inherit;
+    font-size: clamp(3rem, 8vw, 4.5rem);
+    font-weight: 900;
+}
+
+.lead{
+    max-width: 60rem;
+    margin: 1rem auto 0;
+    font-size: 1.15rem;
+    line-height: 1.6;
+}
+
+.brands{
+    display: block;
+    width: 100%;
+    max-width: 1314px;
+    height: auto;
+    margin: 2rem auto 0;
+
+    @media (max-width: 700px){
+        max-width: 400px;
+    }
+}
+
+.workGrid{
+    display: grid;
+    grid-template-columns: 1fr;
+    margin-top: 5rem;
+
+    @media (min-width: 992px){
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.workColumn{
+    display: flex;
+    flex-direction: column;
+}
+
+.workRow{
+    display: grid;
+    grid-template-columns: 1fr;
+    flex: 1;
+
+    @media (min-width: 576px){
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.workText{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    background-color: #fff;
+    text-align: center;
+}
+
+.workHeading{
+    margin-bottom: 0.75rem;
+    font-family: inherit;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.workDesc{
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.workImage{
+    position: relative;
+    min-height: 320px;
+
+    // White pointer from the text panel into the image
+    &::before{
+        content: "";
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        margin-top: -25px;
+        border-style: solid;
+
+        // Panels are stacked on small screens, so no pointer there
+        @media (max-width: 575.98px){
+            display: none;
+        }
+    }
+}
+
+.arrowLeft::before{
+    left: 0;
+    border-width: 25px 0 25px 25px;
+    border-color: transparent transparent transparent #fff;
+}
+
+.arrowRight{
+    @media (min-width: 576px){
+        order: -1;
+    }
+
+    &::before{
+        right: 0;
+        border-width: 25px 25px 25px 0;
+        border-color: transparent #fff transparent transparent;
+    }
+}
+
+.cover{
+    object-fit: cover;
+}
+
+.coverBottom{
+    object-position: bottom;
+}
+
+.saber{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 600px;
+    color: #fff;
+}
+
+.saberContent{
+    position: relative;
+    padding: 2rem 1.5rem 3rem;
+    background: linear-gradient(transparent, rgba(#000, 0.6) 25%);
+    text-align: center;
+
+    .workHeading{
+        padding-top: 2rem;
+        color: #fff;
+    }
+}
+
+.services{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 3rem;
+}
+
+// 1px gap between tiles, like the flat panels of the work grid
+.service{
+    width: 100%;
+    padding: 1px;
+
+    @media (min-width: 576px){
+        width: 50%;
+    }
+
+    @media (min-width: 1200px){
+        width: 25%;
+    }
+}
+
+.serviceTile{
+    height: 100%;
+    padding: 2.5rem 1.5rem;
+    background-color: #fff;
+    text-align: center;
+}
+
+.serviceBody{
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    p{
+        font-size: 0.95rem;
+        line-height: 1.5;
+    }
+}
+
+.serviceIcon{
+    margin-bottom: 1.5rem;
+}
+
+.cta{
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 0;
+    text-align: center;
+
+    .lead{
+        margin-bottom: 1.5rem;
+    }
+}

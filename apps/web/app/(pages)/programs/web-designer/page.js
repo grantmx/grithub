@@ -7,7 +7,7 @@ export const metadata = {
     title: "Web Designer",
     description: "This class that will take you from a beginner to a professional web designer.",
     alternates: {
-        canonical: "https://grithub.co.za/programs/web-designer"
+        canonical: "https://grithub.org.za/programs/web-designer"
     }
 }
 

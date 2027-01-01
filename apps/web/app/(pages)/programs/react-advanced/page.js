@@ -6,7 +6,7 @@ export const metadata = {
     title: "React (Advanced)",
     description: "This class that will take you from a beginner to a professional React developer.",
     alternates: {
-        canonical: "https://grithub.co.za/programs/react-advanced"
+        canonical: "https://grithub.org.za/programs/react-advanced"
     }
 }
 

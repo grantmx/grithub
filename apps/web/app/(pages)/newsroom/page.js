@@ -60,7 +60,7 @@ export async function generateMetadata({ params, searchParams }) {
         openGraph:{
             title: "Newsroom",
             description: "Innovating the Future: Stories, Insights, and Opportunities from GRIT Hub's Tech Ecosystem",
-            url: "https://grithub.co.za/newsroom",
+            url: "https://grithub.org.za/newsroom",
             siteName: "GRIT Hub",
         },
         alternates: {

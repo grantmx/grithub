@@ -3,7 +3,7 @@ export const metadata = {
     title: "Volunteer",
     description: "Get real referenceable experience and make a tangible impact by volunteering your time and skills to support our initiatives and community projects.",
     alternates: {
-		canonical: "https://grithub.co.za/cowork"
+		canonical: "https://grithub.org.za/volunteer"
 	}
 }
 

@@ -8,11 +8,11 @@ export const metadata = {
     opensGraph: {
         title: "Terms of Use",
         description: "Read the Terms of Use for the Garden Route Innovation & Technology Hub (GRIT Hub) website and services. Understand your rights and responsibilities when accessing our resources, participating in our programmes, and engaging with our community. Stay informed about our policies on donations, facility use, events, payments, training, and more.",
-        url: "https://grithub.co.za/terms",
+        url: "https://grithub.org.za/terms",
         siteName: "GRIT Hub",
     },
     alternates: {
-        canonical: "https://grithub.co.za/terms"
+        canonical: "https://grithub.org.za/terms"
     }
 }
 

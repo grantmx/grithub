@@ -19,7 +19,7 @@ export const metadata = {
     title: "The Coder Dojo",
     description: "We believe that developing digital-savviness and tech confidence in our children will foster the next generation of digital innovators",
     alternates: {
-        canonical: "https://grithub.co.za/programs/dojo"
+        canonical: "https://grithub.org.za/programs/dojo"
     }
 }
 

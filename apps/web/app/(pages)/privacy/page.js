@@ -6,11 +6,11 @@ export const metadata = {
     openGraph:{
         title: "Privacy Policy",
         description: "Read GRIT Hub's Privacy Policy to understand how we collect, use, and protect your personal information when you visit our website and engage with our services.",
-        url: "https://grithub.co.za/privacy",
+        url: "https://grithub.org.za/privacy",
         siteName: "GRIT Hub",
     },
     alternates: {
-        canonical: "https://grithub.co.za/privacy"
+        canonical: "https://grithub.org.za/privacy"
     }
 }
 

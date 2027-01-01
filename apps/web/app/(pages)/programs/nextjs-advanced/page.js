@@ -6,7 +6,7 @@ export const metadata = {
     title: "Next.js (Advanced)",
     description: "This class that will take you from a beginner to a professional Next.js developer.",
     alternates: {
-        canonical: "https://grithub.co.za/programs/nextjs-advanced"
+        canonical: "https://grithub.org.za/programs/nextjs-advanced"
     }
 }
 
