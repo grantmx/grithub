@@ -9,6 +9,8 @@ import {
   listCohorts,
   listPeople,
 } from "@/lib/server/onboarding";
+import { cohortsByCourse, defaultCohort } from "@/lib/cohortPicker";
+import { sastToday } from "@/lib/intake";
 import { requirePage } from "@/lib/server/page";
 import { type ProfileStatus, profileStatuses } from "@/lib/server/qctoProfile";
 import { deactivateAction, resendInviteAction } from "../actions";
@@ -112,7 +114,7 @@ export default async function PeoplePage({
     );
   }
 
-  const cohort = cohorts.find((c) => c.id === sp.cohort) ?? cohorts[0];
+  const cohort = cohorts.find((c) => c.id === sp.cohort) ?? defaultCohort(cohorts, sastToday(ctx.now()));
   const filter = (PERSON_FILTERS as readonly string[]).includes(sp.filter ?? "")
     ? (sp.filter as PersonFilter)
     : "all";
@@ -207,10 +209,14 @@ export default async function PeoplePage({
             defaultValue={cohort.id}
             style={{ width: "auto" }}
           >
-            {cohorts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+            {cohortsByCourse(cohorts).map((group) => (
+              <optgroup key={group.course} label={group.course}>
+                {group.cohorts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </AutoSubmitSelect>
           <noscript>

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 // NOTE: correlated subqueries below name the outer column explicitly ("users"."id").
 // Drizzle renders ${users.id} unqualified in single-table selects, which would
@@ -86,7 +86,9 @@ export async function listCohorts(ctx: Pick<ServerCtx, "db">) {
     })
     .from(cohorts)
     .innerJoin(qualifications, eq(qualifications.id, cohorts.qualificationId))
-    .orderBy(desc(cohorts.startsOn));
+    // Monthly groups of different courses share a start date and a name: break the
+    // tie, or their order (and any "first cohort" default) changes between loads.
+    .orderBy(desc(cohorts.startsOn), asc(qualifications.title), asc(cohorts.name), asc(cohorts.id));
 }
 
 export async function createCohort(

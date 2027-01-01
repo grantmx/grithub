@@ -437,12 +437,12 @@ export default async function Home(){
 					<div className="container text-center">
 						<div className="row gap-3 p-2">
 							<div className={clsx(Style.impactHighlight, "col-md card p-4 shadow-sm d-flex align-items-center justify-content-center flex-column")}>
-								<h3 className="card-title display-6 fw-bold">R2.45M+</h3>
-								<small className="card-body p-0 text-body-tertiary flex-grow-0">International capital mobilised into the ZA economy last year</small>
+								<h3 className="card-title display-6 fw-bold">R7.2M+</h3>
+								<small className="card-body p-0 text-body-tertiary flex-grow-0">Capital mobilised into the ZA economy since 2021</small>
 							</div>
 	
 							<div className={clsx(Style.impactHighlight, "col-md card p-4 shadow-sm d-flex align-items-center justify-content-center flex-column")}>
-								<h3 className="card-title display-5 fw-bold">120+</h3>
+								<h3 className="card-title display-5 fw-bold">150+</h3>
 								<small className="card-body p-0 text-body-tertiary flex-grow-0">SMMEs and entrepreneurs supported & trained</small>
 							</div>
 
@@ -457,13 +457,13 @@ export default async function Home(){
 							</div> */}
 
 							<div className={clsx(Style.impactHighlight, "col-md card p-4 shadow-sm d-flex align-items-center justify-content-center flex-column")}>
-								<h3 className="card-title display-5 fw-bold">5,400+</h3>
-								<small className="card-body p-0 text-body-tertiary flex-grow-0">Youth code learning engagements delivered</small>
+								<h3 className="card-title display-5 fw-bold">5,600+</h3>
+								<small className="card-body p-0 text-body-tertiary flex-grow-0">Youth code and robotics learning engagements delivered</small>
 							</div>
 
 							<div className={clsx(Style.impactHighlight, "col-md card p-4 shadow-sm d-flex align-items-center justify-content-center flex-column")}>
-								<h3 className="card-title display-5 fw-bold">440+ </h3>
-								<small className="card-body p-0 text-body-tertiary flex-grow-0">Individuals engaged in digital skills development pathways</small>
+								<h3 className="card-title display-5 fw-bold">990+</h3>
+								<small className="card-body p-0 text-body-tertiary flex-grow-0">Individuals trained or engaged in digital skills</small>
 							</div>
 
 						</div>
