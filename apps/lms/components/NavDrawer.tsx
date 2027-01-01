@@ -12,6 +12,7 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { NAV_COLLAPSED_COOKIE, isCourseView } from "@/lib/navCookie";
+import { ConsentFooter } from "./analytics/ConsentFooter";
 import { Icon } from "./Icon";
 import styles from "./AppShell.module.css";
 import clsx from "clsx";
@@ -236,6 +237,7 @@ export function NavDrawer({
 
       <main id="main" className={styles.main} inert={open || undefined}>
         {children}
+        <ConsentFooter />
       </main>
     </div>
   );

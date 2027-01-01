@@ -6,7 +6,6 @@ import { useEffect, useSyncExternalStore } from "react";
 import { pauseAnalytics, syncAnalytics, trackPageView } from "@/lib/analytics";
 import { isMeasuredPath } from "@/lib/analyticsPaths";
 import { ORG } from "@/lib/tenant";
-import styles from "./analytics.module.css";
 
 /** Profile asks for the settings window with this (components/analytics/CookieSettingsButton). */
 export const OPEN_SETTINGS_EVENT = "lms:cookie-settings";
@@ -48,12 +47,12 @@ export function Analytics({ gaId }: { gaId: string }) {
     >
       <CookieBanner />
       <ConsentManagerDialog />
-      <Consent gaId={gaId} measured={measured} pathname={pathname} />
+      <Consent gaId={gaId} pathname={pathname} />
     </ConsentManagerProvider>
   );
 }
 
-function Consent({ gaId, measured, pathname }: { gaId: string; measured: boolean; pathname: string }) {
+function Consent({ gaId, pathname }: { gaId: string; pathname: string }) {
   const { consents, setIsPrivacyDialogOpen } = useConsentManager();
   const analytics = Boolean(consents.measurement);
   const marketing = Boolean(consents.marketing);
@@ -72,15 +71,5 @@ function Consent({ gaId, measured, pathname }: { gaId: string; measured: boolean
     return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open);
   }, [setIsPrivacyDialogOpen]);
 
-  if (!measured) return null;
-  return (
-    <footer className={styles.footer}>
-      <button type="button" className={styles.link} onClick={() => setIsPrivacyDialogOpen(true)}>
-        Cookie settings
-      </button>
-      <a className={styles.link} href={`${ORG.website}/privacy#cookies-and-website-usage`}>
-        Privacy
-      </a>
-    </footer>
-  );
+  return null;
 }
