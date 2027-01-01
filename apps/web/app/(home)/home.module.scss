@@ -61,6 +61,7 @@
     height: auto;
     width: 100%;
     object-fit: contain;
+    max-height: 250px;
 }
 
 .cardTopImg{
@@ -171,3 +172,16 @@
     }
 }
 
+
+// Text wordmark, matching the LabourKiosk site header.
+.labourKiosk{
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 2.375rem;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+
+    &:hover{
+        text-decoration: none;
+    }
+}

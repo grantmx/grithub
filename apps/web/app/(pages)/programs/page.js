@@ -127,7 +127,7 @@ export default async function Programs(){
                         <div className="card shadow-sm position-relative h-100 align-items-center">
                             <div className={`${ribbon.ribbon_top_right} ${ribbon.ribbon__green}`}><span>STEM</span></div>
                             <a href="/programs/dojo" className="d-block w-100" tabIndex={-1} aria-hidden="true">
-                                <Image src="/assets/CoderDojo-Logo.svg" width={250} height={150} className={Style.cardTopOverflow} alt="STEM"/>
+                                <Image src="/assets/Code_Club_Green_Stacked.png" width={250} height={150} className={Style.cardTopOverflow} alt="STEM"/>
                             </a>
                             <div className="card-body d-flex flex-column justify-content-between">
                                 <h3 className="card-title fs-4 fw-bold">The CoderDojo</h3>
