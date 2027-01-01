@@ -8,6 +8,7 @@ import {
   contentItems,
   enrolments,
   learnerGuides,
+  libraryResources,
   modules,
   qualifications,
   questionVersions,
@@ -21,6 +22,7 @@ import { parsePackage } from "@/lib/contentImport/parse";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { guidePrefix } from "@/lib/server/complianceDocs";
 import { importPackage } from "@/lib/server/contentImport";
+import { courseBookHref, courseBookPanel, setCourseBook } from "@/lib/server/courseBook";
 import {
   PreviewError,
   type PreviewCheckView,
@@ -278,5 +280,38 @@ describe("course preview", () => {
     await expect(previewProgramme(ctx, superAdmin, missing)).rejects.toBeInstanceOf(PreviewError);
     await expect(previewSection(ctx, superAdmin, missing)).rejects.toBeInstanceOf(PreviewError);
     await expect(previewPaper(ctx, superAdmin, courseId, "short")).rejects.toBeInstanceOf(PreviewError);
+  });
+});
+
+describe("digital book (2027-01-01)", () => {
+  it("shows a button only for a published library item chosen for the course", async () => {
+    const ctx = makeCtx(t.db);
+    expect((await previewProgramme(ctx, superAdmin, courseId)).bookHref).toBeNull();
+    const [link] = await t.db
+      .insert(libraryResources)
+      .values({ title: "Book (fake)", kind: "link", url: "https://example.com/book", published: true })
+      .returning({ id: libraryResources.id });
+    const [pdf] = await t.db
+      .insert(libraryResources)
+      .values({ title: "Book file (fake)", kind: "document", storageKey: "library/x/book.pdf", fileName: "book.pdf", published: true })
+      .returning({ id: libraryResources.id });
+
+    await setCourseBook(ctx, superAdmin, { qualificationId: courseId, resourceId: link!.id });
+    expect((await previewProgramme(ctx, superAdmin, courseId)).bookHref).toBe(`/library/${link!.id}/open`);
+
+    // Choosing another replaces it; a PDF opens in the browser.
+    await setCourseBook(ctx, superAdmin, { qualificationId: courseId, resourceId: pdf!.id });
+    expect((await courseBookPanel(ctx, superAdmin, courseId)).selectedId).toBe(pdf!.id);
+    expect(await courseBookHref(ctx, courseId)).toBe(`/library/${pdf!.id}/view`);
+
+    await t.db.update(libraryResources).set({ published: false }).where(eq(libraryResources.id, pdf!.id));
+    expect(await courseBookHref(ctx, courseId)).toBeNull();
+
+    await setCourseBook(ctx, superAdmin, { qualificationId: courseId, resourceId: null });
+    expect((await courseBookPanel(ctx, superAdmin, courseId)).selectedId).toBeNull();
+
+    const learner = await makeUser(t.db, { roles: [], passkeys: 1 });
+    const la = (await actorFor(ctx, learner.id)).actor;
+    await expect(setCourseBook(ctx, la, { qualificationId: courseId, resourceId: link!.id })).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });

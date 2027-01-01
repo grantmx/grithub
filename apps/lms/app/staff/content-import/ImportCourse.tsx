@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PublishCourseForm } from "@/app/admin/courses/CourseForms";
 import ui from "@/components/ui.module.css";
 import styles from "./import.module.css";
 import { PackageHelp } from "./PackageHelp";
+import { importedCourseHref } from "@/lib/contentImport/importedNotice";
 import {
   type ImportProgress,
   type ImportStep,
@@ -75,6 +75,14 @@ type StreamLine =
   | ({ type: "progress" } & ImportProgress)
   | { type: "result"; state: ImportState }
   | { type: "redirect"; to: string };
+
+function editHref(state: Extract<ImportState, { stage: "done" }>): string {
+  return importedCourseHref(state.qualificationId, {
+    update: Boolean(state.existing),
+    shortCourse: state.summary.kind === "short_course",
+    keptLmsEdits: state.counts.keptLmsEdits,
+  });
+}
 
 function CountsTable({
   counts,
@@ -198,15 +206,10 @@ const statusLabel = (e: { status: string; archived: boolean }) =>
 
 /**
  * Staff → Import a course (design.md §14, 2026-12-03): choose a folder or a
- * .zip → check report (nothing saved) → Import → SDP admins publish.
+ * .zip → check report (nothing saved) → Import → the course's edit page, to
+ * finish its details and publish (2027-01-01).
  */
-export function ImportCourse({
-  canPublish,
-  topics,
-}: {
-  canPublish: boolean;
-  topics: { id: string; name: string }[];
-}) {
+export function ImportCourse() {
   const router = useRouter();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [state, setState] = useState<ImportState>({ stage: "upload" });
@@ -324,7 +327,10 @@ export function ImportCourse({
       });
     } else if (line.type === "redirect") {
       router.push(line.to);
-    } else setState(line.state);
+    } else {
+      setState(line.state);
+      if (line.state.stage === "done") router.push(editHref(line.state));
+    }
   };
 
   if (running) {
@@ -334,50 +340,12 @@ export function ImportCourse({
   }
 
   if (state.stage === "done") {
-    const { summary, existing, counts } = state;
-    const listed = existing?.status === "active" && !existing.archived;
+    // Saved: the course's edit page is opening (see `handle`).
     return (
-      <div className={ui.stack}>
-        <Alert tone="success" stay role="status">
-          Saved {summary.title}
-          {existing ? " (update)" : ""} as a draft. Everything new or changed
-          stays a draft until{" "}
-          {summary.kind === "short_course"
-            ? "an SDP admin approves the course."
-            : "an assessor and a moderator approve it."}
-          {counts.keptLmsEdits > 0
-            ? ` ${counts.keptLmsEdits} item(s) edited in the LMS were kept.`
-            : ""}
-        </Alert>
-        <p>
-          <Link href="/staff/content-review">Open Content review</Link>
-        </p>
-        <h2 className={ui.h2}>Publish</h2>
-        {listed ? (
-          <p>Already listed on Learn.</p>
-        ) : canPublish ? (
-          <>
-            <p className={ui.hint}>
-              Publishing lists the course on Learn. Each lesson opens to
-              learners only once it&apos;s approved. 
-            </p>
-            <PublishCourseForm
-              course={{
-                id: state.qualificationId,
-                title: summary.title,
-                topicIds: [],
-                summary: null,
-              }}
-              topics={topics}
-            />
-          </>
-        ) : (
-          <p>Waiting for an admin to publish it on Learn.</p>
-        )}
-        <button type="button" className={ui.secondary} onClick={reset}>
-          Import another course
-        </button>
-      </div>
+      <p role="status">
+        Saved {state.summary.title}.{" "}
+        <Link href={editHref(state)}>Open the course</Link>
+      </p>
     );
   }
 

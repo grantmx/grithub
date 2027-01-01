@@ -8,7 +8,7 @@ import {
   publishAnnouncement,
   setAnnouncementPinned,
 } from "@/lib/server/announcements";
-import { atRiskCount, cohortRisk } from "@/lib/server/atRisk";
+import { atRiskCount, cohortRisk, flaggedLearners } from "@/lib/server/atRisk";
 import { AccessDeniedError } from "@/lib/server/auth";
 import { CommsError } from "@/lib/server/comms";
 import { buildCommsLog, exportCommsLog } from "@/lib/server/commsLog";
@@ -424,11 +424,16 @@ describe("at-risk flags", () => {
     expect(risk.get(enr3.id)?.[0]?.kind).toBe("inactive");
     // learner1 enrolled today and has been active, so is not flagged.
     expect(risk.has((await w.enrolmentOf(w.ids.learner1)).id)).toBe(false);
-    expect(await atRiskCount(fac.ctx, fac.actor)).toBeGreaterThanOrEqual(2);
+    // The "Needs attention" list holds exactly the learners the badge counts.
+    const flagged = await flaggedLearners(fac.ctx, fac.actor);
+    expect(flagged).toHaveLength(await atRiskCount(fac.ctx, fac.actor));
+    expect(flagged.find((f) => f.enrolmentId === enr3.id)).toMatchObject({ cohortName: w.cohort.name, reasons: risk.get(enr3.id) });
     const learner = await w.as(w.ids.learner1);
     await expect(cohortRisk(learner.ctx, learner.actor, w.cohort.id)).rejects.toBeInstanceOf(AccessDeniedError);
     const other = await w.as(w.ids.otherFacilitator);
     await expect(cohortRisk(other.ctx, other.actor, w.cohort.id)).rejects.toBeInstanceOf(AccessDeniedError);
+    expect((await flaggedLearners(other.ctx, other.actor)).map((f) => f.enrolmentId)).not.toContain(enr3.id);
+    await expect(flaggedLearners(learner.ctx, learner.actor)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });
 

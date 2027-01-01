@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ProgrammeSummary } from "@/lib/server/learning";
 import { formatGroupDate } from "@/lib/intake";
 import { Icon } from "../Icon";
+import { DigitalBook } from "./DigitalBook";
 import { GuideDownload } from "./GuideDownload";
 import styles from "./learn.module.css";
 import clsx from "clsx";
@@ -30,6 +31,7 @@ export function ProgrammeCard({
     : `/learn/${p.qualificationId}`;
   // A closed group that did not complete has no access to the guide (learnerGuideUrl).
   const guideVisible = p.hasGuide && p.access.phase !== "closed";
+  const bookHref = p.access.phase !== "closed" ? p.bookHref : null;
   return (
     <article className={styles.card} aria-labelledby={`prog-${p.enrolmentId}`}>
       <Heading id={`prog-${p.enrolmentId}`} className={styles.cardTitle}>
@@ -81,7 +83,7 @@ export function ProgrammeCard({
           ? ` · ${p.modulesCompetent} assessed competent`
           : ""}
       </p>
-      {p.continueTo || guideVisible ? (
+      {p.continueTo || guideVisible || bookHref ? (
         <div className={styles.cardButtons}>
           {p.continueTo ? (
             <Link className={styles.button} href={continueHref}>
@@ -90,6 +92,7 @@ export function ProgrammeCard({
             </Link>
           ) : null}
           {guideVisible ? <GuideDownload qualificationId={p.qualificationId} /> : null}
+          {bookHref ? <DigitalBook href={bookHref} /> : null}
         </div>
       ) : null}
     </article>

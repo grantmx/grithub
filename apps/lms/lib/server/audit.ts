@@ -169,6 +169,7 @@ export type AuditAction =
   | "compliance.pack.exported"
   | "compliance.backup.downloaded"
   // Digital library (design.md §14, 2026-12-15). Opens are counted in library_opens, not audited.
+  | "admin.course.book_updated"
   | "library.resource.added"
   | "library.resource.updated"
   | "library.resource.shown"

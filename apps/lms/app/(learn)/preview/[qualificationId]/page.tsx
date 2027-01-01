@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { PreviewChip, previewExit } from "@/components/learn/PreviewChip";
+import { DigitalBook } from "@/components/learn/DigitalBook";
 import { GuideDownload } from "@/components/learn/GuideDownload";
 import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import styles from "@/components/learn/learn.module.css";
@@ -40,7 +41,7 @@ export default async function PreviewProgrammePage({
     if (e instanceof PreviewError) notFound();
     throw e;
   }
-  const { qualification, outline, firstSectionId, finalExam, hasGuide } = data;
+  const { qualification, outline, firstSectionId, finalExam, hasGuide, bookHref } = data;
   const welcome = await welcomeForCourse(ctx, qualificationId);
   const shortCourse = qualification.kind === "short_course";
   const exit = previewExit(actor, qualificationId);
@@ -80,11 +81,13 @@ export default async function PreviewProgrammePage({
                   Start <Icon name="next" />
                 </Link>
               ) : null}
-              <GuideDownload
-                qualificationId={qualificationId}
-                href={`/preview/guide/${qualificationId}`}
-                unavailable={!hasGuide}
-              />
+              {hasGuide ? (
+                <GuideDownload
+                  qualificationId={qualificationId}
+                  href={`/preview/guide/${qualificationId}`}
+                />
+              ) : null}
+              {bookHref ? <DigitalBook href={bookHref} /> : null}
             </>
           }
         />

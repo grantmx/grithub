@@ -14,6 +14,7 @@ import {
 import { type AccessContext, PREVIEW_ROLES, type Requirement } from "@/lib/access";
 import { drawPaper, PoolTooSmallError } from "@/lib/paper";
 import { orderOptions, rngFromSeed } from "@/lib/randomization";
+import { courseBookHref } from "./courseBook";
 import { finalPassed, rulesWithQuestions } from "./assessments";
 import { authorize } from "./auth";
 import type { ServerCtx } from "./context";
@@ -110,6 +111,8 @@ export type PreviewProgramme = {
   finalExam: PreviewExamInfo | null;
   /** A current learner guide exists, so the preview button downloads it (2026-12-23). */
   hasGuide: boolean;
+  /** Where the "Digital book" button goes; null when the course has none (2027-01-01). */
+  bookHref: string | null;
 };
 
 async function finalBlueprint(ctx: Pick<ServerCtx, "db">, qualificationId: string) {
@@ -164,6 +167,7 @@ export async function previewProgramme(
     firstSectionId: outline.flatMap((m) => m.sections)[0]?.id ?? null,
     finalExam: bp ? await examInfo(ctx, bp) : null,
     hasGuide: await hasLearnerGuide(ctx, qualificationId),
+    bookHref: await courseBookHref(ctx, qualificationId),
   };
 }
 

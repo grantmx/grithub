@@ -22,6 +22,7 @@ import {
   isAudioLanguage,
 } from "@/lib/audioLanguages";
 import { groupPhase, sastToday } from "@/lib/intake";
+import { courseBookHref } from "./courseBook";
 import type { ServerCtx } from "./context";
 import { type SectionNarration, narrationForSection } from "./sectionAudio";
 
@@ -171,6 +172,8 @@ export type ProgrammeSummary = {
   access: GroupAccess;
   /** The qualification has a current learner guide PDF, so the card offers a download (2026-12-23). */
   hasGuide: boolean;
+  /** Where the "Digital book" button goes; null when the course has none (2027-01-01). */
+  bookHref: string | null;
 };
 
 /** Whether the qualification has a current (not archived) learner guide. */
@@ -244,6 +247,7 @@ export async function listProgrammes(
             : continueTarget(outline, progress),
       access,
       hasGuide: await hasLearnerGuide(ctx, r.qualificationId),
+      bookHref: await courseBookHref(ctx, r.qualificationId),
     });
   }
   return result;
@@ -384,6 +388,7 @@ export async function getProgramme(
       access.phase === "closed" ? null : access.phase === "waiting" ? firstOf(outline) : continueTarget(outline, progress),
     access,
     hasGuide: await hasLearnerGuide(ctx, qualificationId),
+    bookHref: await courseBookHref(ctx, qualificationId),
   };
 }
 

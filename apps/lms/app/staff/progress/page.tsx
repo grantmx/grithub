@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@/components/Icon";
 import ui from "@/components/ui.module.css";
-import { riskText } from "@/lib/comms";
-import { cohortRisk } from "@/lib/server/atRisk";
+import { type RiskReason, riskText } from "@/lib/comms";
+import { cohortRisk, flaggedLearners } from "@/lib/server/atRisk";
 import { requirePage } from "@/lib/server/page";
 import { listCohortLearners, listReportCohorts } from "@/lib/server/reports";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -11,6 +11,18 @@ import { SubmitButton } from "@/components/SubmitButton";
 export const metadata: Metadata = { title: "Learner progress" };
 
 const dateFmt = new Intl.DateTimeFormat("en-ZA", { dateStyle: "medium" });
+
+function Reasons({ reasons }: { reasons: RiskReason[] }) {
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", gap: "var(--space-1)" }}>
+      {reasons.map((r) => (
+        <span key={r.kind} className={ui.statusWarn} style={{ display: "inline-flex", gap: "var(--space-1)", alignItems: "center" }}>
+          <Icon name="warning" size={16} /> {riskText(r)}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /** Facilitator: learners in my cohorts, with a report per learner. */
 export default async function ProgressPage({
@@ -31,15 +43,58 @@ export default async function ProgressPage({
       </>
     );
   }
-  const [learners, risk] = await Promise.all([
+  const [learners, risk, flagged] = await Promise.all([
     listCohortLearners(ctx, actor, cohort.id),
     cohortRisk(ctx, actor, cohort.id),
+    flaggedLearners(ctx, actor),
   ]);
   // At-risk flags are staff only (design.md §14, 2026-11-08); facilitators can message the learner.
   const canMessage = actor.roles.has("facilitator");
 
   return (
     <>
+      {flagged.length ? (
+        <section aria-labelledby="needs-attention">
+          <h2 id="needs-attention" className={ui.h2}>
+            Needs attention
+          </h2>
+          <div className={ui.tableWrap}>
+            <table className={ui.table}>
+              <thead>
+                <tr>
+                  <th scope="col">Learner</th>
+                  <th scope="col">Cohort</th>
+                  <th scope="col">Attention</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {flagged.map((l) => (
+                  <tr key={l.enrolmentId}>
+                    <td>{l.name}</td>
+                    <td>
+                      {l.cohortName}
+                      <div className={ui.muted}>{l.qualificationTitle}</div>
+                    </td>
+                    <td>
+                      <Reasons reasons={l.reasons} />
+                    </td>
+                    <td>
+                      <Link href={`/staff/progress/${l.enrolmentId}`}>View</Link>
+                      {canMessage ? (
+                        <>
+                          {" "}
+                          · <Link href={`/staff/messages/new?enrolment=${l.enrolmentId}`}>Message learner</Link>
+                        </>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
       <form method="get" className={ui.row}>
         <h1 className={ui.h1} style={{ margin: 0 }}>
           Learner progress ·
@@ -98,11 +153,7 @@ export default async function ProgressPage({
                   <td>
                     {risk.get(l.enrolmentId) ? (
                       <span style={{ display: "inline-flex", flexDirection: "column", gap: "var(--space-1)" }}>
-                        {risk.get(l.enrolmentId)!.map((r) => (
-                          <span key={r.kind} className={ui.statusWarn} style={{ display: "inline-flex", gap: "var(--space-1)", alignItems: "center" }}>
-                            <Icon name="warning" size={16} /> {riskText(r)}
-                          </span>
-                        ))}
+                        <Reasons reasons={risk.get(l.enrolmentId)!} />
                         {canMessage ? <Link href={`/staff/messages/new?enrolment=${l.enrolmentId}`}>Message learner</Link> : null}
                       </span>
                     ) : (

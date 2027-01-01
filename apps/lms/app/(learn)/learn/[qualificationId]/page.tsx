@@ -11,6 +11,7 @@ import { FinalExamCard } from "@/components/assess/FinalExamCard";
 import { LiveSessionsBlock } from "@/components/comms/learner/LiveSessionsBlock";
 import { PracticalBlock } from "@/components/practical/PracticalBlock";
 import { Icon } from "@/components/Icon";
+import { DigitalBook } from "@/components/learn/DigitalBook";
 import { GuideDownload } from "@/components/learn/GuideDownload";
 import { FundisaOrb } from "@/components/learn/FundisaOrb";
 import styles from "@/components/learn/learn.module.css";
@@ -57,6 +58,7 @@ export default async function ProgrammePage({
   const lockedOut = access.phase === "closed" && !access.completed;
   const lessonsLocked = access.phase === "closed";
   const guideVisible = hasGuide && !lockedOut;
+  const bookHref = lockedOut ? null : data.bookHref;
   const firstId = outline.find((m) => m.sections.length > 0)?.sections[0]?.id;
   const opens = (sectionId: string) => !lessonsLocked && (access.phase !== "waiting" || sectionId === firstId);
   const finalExam = shortCourse && !lockedOut
@@ -93,7 +95,7 @@ export default async function ProgrammePage({
               : "Work through each module, then your assessments and practical tasks."
           }
           actions={
-            continueTo || guideVisible ? (
+            continueTo || guideVisible || bookHref ? (
               <>
                 {continueTo ? (
                   <Link
@@ -104,6 +106,7 @@ export default async function ProgrammePage({
                   </Link>
                 ) : null}
                 {guideVisible ? <GuideDownload qualificationId={qualificationId} /> : null}
+                {bookHref ? <DigitalBook href={bookHref} /> : null}
               </>
             ) : null
           }

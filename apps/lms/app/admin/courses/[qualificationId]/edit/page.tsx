@@ -2,11 +2,15 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ui from "@/components/ui.module.css";
+import { Alert } from "@/components/Alert";
+import { readImportedNotice } from "@/lib/contentImport/importedNotice";
+import { courseBookPanel } from "@/lib/server/courseBook";
 import { listCoursesForAdmin, listTopics } from "@/lib/server/catalogue";
 import { isUuid } from "@/lib/server/input";
 import { getMonthlyPanel } from "@/lib/server/monthlyGroups";
 import { listAssessmentCentres } from "@/lib/server/onboarding";
 import { requirePage } from "@/lib/server/page";
+import { CourseBookForm } from "../../CourseBookForm";
 import { CourseListingForm, PublishCourseForm } from "../../CourseForms";
 import { CoursePageForm } from "../../CoursePageForm";
 import { FundisaForm } from "../../FundisaForm";
@@ -19,7 +23,7 @@ export const metadata: Metadata = { title: "Edit course" };
 /**
  * Admin → Courses → one course (design.md §14, 2026-12-06): one column of
  * panels, one per save (2026-12-17): the course page (cover, overview,
- * price), Fundisa (welcome, recording, coding partner), then publish (drafts) or its Learn card's topic
+ * price), Fundisa (welcome, recording, coding partner), the digital book, then publish (drafts) or its Learn card's topic
  * and description, then monthly groups (SDP admins). Reached from the course
  * title or "Edit" in the list.
  */
@@ -35,6 +39,10 @@ export default async function EditCoursePage({
     fundisaSaved?: string;
     fundisaError?: string;
     course?: string;
+    /** Set when Import a course lands here (lib/contentImport/importedNotice). */
+    imported?: string;
+    type?: string;
+    kept?: string;
   }>;
 }) {
   const { qualificationId } = await params;
@@ -68,6 +76,8 @@ export default async function EditCoursePage({
   const [monthly, centres] = seesLearners
     ? await Promise.all([getMonthlyPanel(ctx, actor, course.id), listAssessmentCentres(ctx)])
     : [null, []];
+  const imported = readImportedNotice(sp);
+  const book = await courseBookPanel(ctx, actor, course.id);
   return (
     // One shell panel per block on the grey page, not the shell's single
     // panel (design.md §14, 2026-12-17; as Content review, 2026-12-09).
@@ -102,6 +112,32 @@ export default async function EditCoursePage({
         </p>
       </header>
 
+      {/* Upload confirmation (design.md §14, 2027-01-01). */}
+      {imported ? (
+        <Alert tone="success" stay role="status" as="div">
+          <p>
+            Saved {course.title}
+            {imported.update ? " (update)" : ""} as a draft. Everything new or
+            changed stays a draft until{" "}
+            {imported.shortCourse
+              ? "an SDP admin approves the course."
+              : "an assessor and a moderator approve it."}
+            {imported.keptLmsEdits > 0
+              ? ` ${imported.keptLmsEdits} item(s) edited in the LMS were kept.`
+              : ""}
+          </p>
+          {publishable ? (
+            <p>
+              Finish the course details below, then publish. Each lesson opens
+              to learners only once it&apos;s approved.
+            </p>
+          ) : null}
+          <p>
+            <Link href="/staff/content-review">Open Content review</Link>
+          </p>
+        </Alert>
+      ) : null}
+
       {/* One column, one panel per save (design.md §14, 2026-12-17). */}
       <div className={styles.section}>
         <CoursePageForm course={course} initial={pageStatus} />
@@ -109,6 +145,10 @@ export default async function EditCoursePage({
 
       <div className={styles.section}>
         <FundisaForm course={course} initial={fundisaStatus} />
+      </div>
+
+      <div className={styles.section}>
+        <CourseBookForm courseId={course.id} panel={book} />
       </div>
 
       <section className={styles.section} aria-labelledby="listing-heading">

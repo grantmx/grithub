@@ -11,6 +11,7 @@ import {
   setCourseListing,
   setCoursePublished,
 } from "@/lib/server/catalogue";
+import { setCourseBook } from "@/lib/server/courseBook";
 import {
   InputError,
   id,
@@ -120,6 +121,21 @@ export async function setCourseListingAction(
         summary: optionalText(form, "summary", 2000) ?? "",
       }),
     )) ?? { success: "Saved." }
+  );
+}
+
+/** The course's digital book; empty = none (design.md §14, 2027-01-01). */
+export async function setCourseBookAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  return (
+    (await run(async (ctx) =>
+      setCourseBook(ctx, await getActor(ctx), {
+        qualificationId: id(form, "qualificationId"),
+        resourceId: optionalId(form, "resourceId") ?? null,
+      }),
+    )) ?? { success: "Digital book saved." }
   );
 }
 

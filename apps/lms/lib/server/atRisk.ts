@@ -1,4 +1,5 @@
-import { sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
+import { cohorts, enrolments, qualifications, users } from "db";
 import type { AccessContext, Requirement } from "@/lib/access";
 import { type RiskReason, riskReasons } from "@/lib/comms";
 import { authorize } from "./auth";
@@ -84,11 +85,37 @@ export async function cohortRisk(ctx: Ctx, actor: AccessContext | null, cohortId
   return ownOnly(ctx, a, evaluate([...(await riskRows(ctx, [cohortId]))], ctx.now()));
 }
 
+/** Flags across every cohort the staff member covers. */
+async function allFlags(ctx: Ctx, actor: AccessContext) {
+  const scope = await cohortScope(ctx, actor, RISK_ROLES);
+  return ownOnly(ctx, actor, evaluate([...(await riskRows(ctx, scope))], ctx.now()));
+}
+
 /** Sidebar badge: flagged learners across the staff member's cohorts. */
 export async function atRiskCount(ctx: Ctx, actor: AccessContext): Promise<number> {
   if (!RISK_ROLES.some((r) => actor.roles.has(r))) return 0;
-  const scope = await cohortScope(ctx, actor, RISK_ROLES);
-  return (await ownOnly(ctx, actor, evaluate([...(await riskRows(ctx, scope))], ctx.now()))).size;
+  return (await allFlags(ctx, actor)).size;
+}
+
+/** The learners behind the badge, for the "Needs attention" list (design.md §14, 2027-01-01). */
+export async function flaggedLearners(ctx: Ctx, actor: AccessContext | null) {
+  const a = await authorize(ctx, actor, STAFF, "atRisk.flagged");
+  const flags = await allFlags(ctx, a);
+  if (!flags.size) return [];
+  const rows = await ctx.db
+    .select({
+      enrolmentId: enrolments.id,
+      name: users.displayName,
+      cohortName: cohorts.name,
+      qualificationTitle: qualifications.title,
+    })
+    .from(enrolments)
+    .innerJoin(users, eq(users.id, enrolments.userId))
+    .innerJoin(cohorts, eq(cohorts.id, enrolments.cohortId))
+    .innerJoin(qualifications, eq(qualifications.id, cohorts.qualificationId))
+    .where(inArray(enrolments.id, [...flags.keys()]))
+    .orderBy(cohorts.name, qualifications.title, users.displayName);
+  return rows.map((r) => ({ ...r, reasons: flags.get(r.enrolmentId)! }));
 }
 
 /** Monthly groups: a facilitator's flags cover their own learners (ADR-025). */

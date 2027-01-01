@@ -158,3 +158,30 @@ export const libraryOpens = pgTable(
     index("library_opens_user_idx").on(t.userId),
   ],
 );
+
+/**
+ * A course's digital book (design.md §14, 2027-01-01): one library item per
+ * course, chosen on the course's admin page. Removing the item removes the link.
+ */
+export const courseBooks = pgTable(
+  "course_books",
+  {
+    id: id(),
+    tenantId: tenantId(),
+    qualificationId: uuid()
+      .notNull()
+      .references(() => qualifications.id, { onDelete: "cascade" }),
+    resourceId: uuid()
+      .notNull()
+      .references(() => libraryResources.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("course_books_tenant_qualification_uq").on(
+      tenantKey(t.tenantId),
+      t.qualificationId,
+    ),
+    index("course_books_resource_idx").on(t.resourceId),
+  ],
+);

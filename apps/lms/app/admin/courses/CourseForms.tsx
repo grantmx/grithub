@@ -106,7 +106,7 @@ export function CourseListingForm({
 
 /**
  * Publish a course: its Learn card's topics and description, then list it
- * (design.md §14, 2026-12-03). Also used on Staff → Import a course.
+ * (design.md §14, 2026-12-03).
  */
 export function PublishCourseForm({
   course,
